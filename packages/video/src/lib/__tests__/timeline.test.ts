@@ -72,6 +72,18 @@ describe("timeline", () => {
     expect("_" in t).toBe(false)
   })
 
+  it("rejects the reserved name 'total'", () => {
+    expect(() => timeline([["total", 1]])).toThrow()
+  })
+
+  it("accepts names that exist on Object.prototype", () => {
+    expect(timeline([["toString", 5]]).toString).toEqual({
+      start: 0,
+      end: 5,
+      duration: 5,
+    })
+  })
+
   it("rejects duplicated names", () => {
     expect(() =>
       timeline([

@@ -100,7 +100,10 @@ export function timeline<const N extends string>(
     const beat = { start: cursor, end: cursor + duration, duration }
     cursor += duration
     if (name.startsWith("_")) continue
-    if (name in result) {
+    if (name === "total") {
+      throw new Error(`Beat name "total" is reserved`)
+    }
+    if (Object.hasOwn(result, name)) {
       throw new Error(`Beat "${name}" is defined twice`)
     }
     result[name] = beat

@@ -25,6 +25,11 @@ type GoogleSerpProps = {
 
 const TABS = ["All", "Images", "Videos", "News", "Maps", "More"]
 
+/** Reveal timing of the results, as fractions of `reveal`. */
+const RESULT_START = 0.2
+const RESULT_DURATION = 0.35
+const RESULT_STAGGER = 0.12
+
 /**
  * Simplified Google search results page, sized for the popup window.
  * Content is illustrative; it is not a copy of real results.
@@ -111,9 +116,21 @@ export function GoogleSerp({
             About 48,300,000 results (0.31 seconds)
           </div>
           {results.map((r, i) => {
-            // Stagger: result i is revealed over [start, start + 0.35].
-            const start = 0.2 + i * 0.12
-            const t = Math.min(1, Math.max(0, (reveal - start) / 0.35))
+            // Stagger: result i is revealed over [start, start + duration].
+            // The step shrinks with many results so the last one still
+            // finishes by reveal = 1.
+            const step =
+              results.length > 1
+                ? Math.min(
+                    RESULT_STAGGER,
+                    (1 - RESULT_START - RESULT_DURATION) / (results.length - 1),
+                  )
+                : 0
+            const start = RESULT_START + i * step
+            const t = Math.min(
+              1,
+              Math.max(0, (reveal - start) / RESULT_DURATION),
+            )
             return (
               <div
                 key={i}

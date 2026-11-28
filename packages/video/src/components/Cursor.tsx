@@ -33,7 +33,8 @@ export function Cursor({
   opacity = 1,
 }: CursorProps) {
   // The most recent click that has started.
-  const lastClick = clicks.filter((c) => c <= frame).pop()
+  const started = clicks.filter((c) => c <= frame)
+  const lastClick = started.length > 0 ? Math.max(...started) : undefined
   const sinceClick = lastClick == null ? Infinity : frame - lastClick
 
   const press =

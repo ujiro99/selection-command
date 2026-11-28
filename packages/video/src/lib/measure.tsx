@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react"
+import { flushSync } from "react-dom"
 import { continueRender, delayRender } from "remotion"
 import { EMPTY_RECT, isSameRect, type Rect } from "./geometry"
 
@@ -54,7 +55,9 @@ export function MeasureRoot({ style, children }: MeasureRootProps) {
       continueRender(handle)
     }
     document.fonts.ready.then(() => {
-      setVersion((v) => v + 1)
+      // Commit the re-measure synchronously so that the frame is not
+      // released with rects measured against the fallback font.
+      flushSync(() => setVersion((v) => v + 1))
       finish()
     })
     return finish
@@ -84,6 +87,12 @@ function measureRelative(el: HTMLElement, root: HTMLElement): Rect | null {
       x -= walker.scrollLeft
       y -= walker.scrollTop
       walker = walker.parentElement
+    }
+    if (parent && parent !== root) {
+      // offsetLeft/Top are relative to the parent's padding edge, while the
+      // parent's own offsets are to its border edge: add its border width.
+      x += parent.clientLeft
+      y += parent.clientTop
     }
     node = parent
   }
