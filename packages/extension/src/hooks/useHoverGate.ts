@@ -1,4 +1,4 @@
-import { useState, useCallback, type SyntheticEvent } from "react"
+import { useState, useRef, useCallback, type SyntheticEvent } from "react"
 
 /**
  * Attribute put on a popup content while the hover background of its items
@@ -27,6 +27,10 @@ export const HOVER_BLOCKED_ATTR = "data-hover-blocked"
 export function useHoverGate() {
   const [animating, setAnimating] = useState(false)
   const [moved, setMoved] = useState(false)
+  // Mirrors `animating` synchronously: animation events have the default
+  // priority, so a pointer move can arrive before the re-render and would
+  // read a stale state value.
+  const animatingRef = useRef(false)
 
   // Animation events bubble: ignore the ones of descendants such as icons
   // or nested popup contents.
@@ -34,19 +38,21 @@ export function useHoverGate() {
 
   const onAnimationStart = useCallback((e: SyntheticEvent) => {
     if (!isSelf(e)) return
+    animatingRef.current = true
     setAnimating(true)
     setMoved(false)
   }, [])
 
   const onAnimationEnd = useCallback((e: SyntheticEvent) => {
     if (!isSelf(e)) return
+    animatingRef.current = false
     setAnimating(false)
   }, [])
 
   const onPointerMove = useCallback(() => {
-    if (animating) return
+    if (animatingRef.current) return
     setMoved(true)
-  }, [animating])
+  }, [])
 
   const blocked = animating || !moved
 

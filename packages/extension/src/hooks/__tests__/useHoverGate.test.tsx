@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { render, screen, fireEvent, act } from "@testing-library/react"
 import { useHoverGate, HOVER_BLOCKED_ATTR } from "../useHoverGate"
 
 function Content() {
@@ -68,6 +68,20 @@ describe("useHoverGate", () => {
   it("HG-05: 正常系: 子孫要素上のポインター移動でも解除する", () => {
     const { content, child } = setup()
     fireEvent.pointerMove(child)
+    expect(isBlocked(content)).toBe(false)
+  })
+
+  it("HG-06: 境界値: 再描画前に届いたポインター移動はアニメーション中として扱う", () => {
+    const { content } = setup()
+    // Both events are handled before the re-render of the animation start.
+    act(() => {
+      fireEvent.animationStart(content)
+      fireEvent.pointerMove(content)
+    })
+    fireEvent.animationEnd(content)
+    expect(isBlocked(content)).toBe(true)
+
+    fireEvent.pointerMove(content)
     expect(isBlocked(content)).toBe(false)
   })
 })
