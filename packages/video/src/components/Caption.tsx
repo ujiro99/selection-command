@@ -1,0 +1,57 @@
+import React from "react"
+import { useCurrentFrame, useVideoConfig } from "remotion"
+import { easeOut, progress } from "../lib/timeline"
+import { fonts } from "../theme"
+
+type CaptionProps = {
+  text: React.ReactNode
+  /** Frame (relative to the parent sequence) at which the caption appears. */
+  from: number
+  /** Frame at which the caption disappears. */
+  to: number
+}
+
+const FADE = 10
+
+/** Lower-third caption pill drawn above the camera (not zoomed). */
+export function Caption({ text, from, to }: CaptionProps) {
+  const frame = useCurrentFrame()
+  const { width } = useVideoConfig()
+  const base = width / 1920
+  const visible =
+    progress(frame, from, FADE, easeOut) *
+    (1 - progress(frame, to - FADE, FADE))
+  if (visible <= 0) return null
+
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        bottom: 56 * base,
+        display: "flex",
+        justifyContent: "center",
+        opacity: visible,
+        transform: `translateY(${(1 - visible) * 12 * base}px)`,
+        pointerEvents: "none",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: fonts.ui,
+          fontSize: 38 * base,
+          fontWeight: 600,
+          color: "#fff",
+          background: "rgba(17, 24, 39, 0.86)",
+          padding: `${16 * base}px ${32 * base}px`,
+          borderRadius: 999,
+          boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
+          letterSpacing: -0.3 * base,
+        }}
+      >
+        {text}
+      </div>
+    </div>
+  )
+}

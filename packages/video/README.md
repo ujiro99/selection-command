@@ -1,0 +1,127 @@
+# @selection-command/video
+
+[Remotion](https://www.remotion.dev/) で Selection Command のプロモーション動画をコードから作るパッケージ。
+Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動画などに使う素材を作る。
+
+画面録画ではなく、ブラウザ・拡張機能のメニュー・検索結果などの UI をすべて React で再現して描画する。
+そのため、文言・サイズ・タイミングの修正や多言語化、解像度違いの書き出しをコードの変更だけで行える。
+
+## コマンド
+
+```bash
+yarn dev                          # Remotion Studio を起動（http://localhost:3000）
+yarn render:google-search         # 16:9 (1920x1080) を out/google-search.mp4 に書き出し
+yarn render:google-search:4x3     # 4:3  (1440x1080) を out/google-search-4x3.mp4 に書き出し
+yarn render <CompositionId> <out> # 任意のコンポジションを書き出し
+yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
+yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
+yarn test                         # lib/ のユニットテスト
+```
+
+ルートからは `yarn dev:video` で Studio を起動できる。
+初回の書き出し時は Remotion が Chrome Headless Shell を自動でダウンロードする。
+
+## 出力サイズ
+
+`src/config.ts` で定義。各動画は両方のサイズで登録し、シーンはコンポジションのサイズに合わせてレイアウトする。
+
+| 名前        | サイズ    | 用途                                      |
+| ----------- | --------- | ----------------------------------------- |
+| `landscape` | 1920x1080 | Chrome Web Store（YouTube）、Product Hunt |
+| `standard`  | 1440x1080 | LP の動画と同じ 4:3                       |
+
+## ディレクトリ構成
+
+```
+src/
+  index.ts            # エントリ（registerRoot）
+  Root.tsx            # コンポジションの登録
+  config.ts           # FPS・出力サイズ
+  theme.ts            # フォント・色・影などのデザイントークン
+  lib/
+    timeline.ts       # sec() / progress() / track() / trackPoint() / timeline()
+    geometry.ts       # Rect とカメラ用の計算（unionRect, zoomToFit など）
+    measure.tsx       # <MeasureRoot> と useAnchor()（要素の位置を計測）
+    transitions.tsx   # fadeThrough()（白を経由するフェード）
+  components/         # 動画をまたいで使う部品
+    Camera.tsx        # ズーム・パン
+    Cursor.tsx        # マウスカーソル（矢印/I ビーム、クリック表現）
+    BrowserWindow.tsx # Chrome のウィンドウ枠
+    PopupWindow.tsx   # 拡張機能が開くポップアップウィンドウ
+    SelectionMenu.tsx # 拡張機能のメニュー（実装のサイズ・色を再現）
+    Selectable.tsx    # 選択範囲が伸びていくテキスト
+    Tooltip.tsx / Caption.tsx / ChapterTitle.tsx / EndCard.tsx / Desktop.tsx
+    icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
+    mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
+  scenes/
+    google-search/    # サンプル: 選択テキストを Google 検索する
+      content.ts      # 文言・検索結果データ（ここだけ直せば文言変更できる）
+      GoogleSearchDemo.tsx   # 操作シーン本体
+      GoogleSearchVideo.tsx  # 章タイトル → 操作 → エンドカードの構成
+```
+
+## 動画の作り方
+
+### 1. タイムラインを決める
+
+`timeline()` に「名前とフレーム数」を順に並べると、各区間の `start` / `end` が得られる。
+名前が `_` で始まる区間は「間」として扱われ、結果には含まれない。
+
+```ts
+const t = timeline([
+  ["moveToText", sec(0.8, FPS)],
+  ["_press", sec(0.15, FPS)],
+  ["drag", sec(0.9, FPS)],
+])
+const selectProgress = progress(frame, t.drag.start, t.drag.duration)
+```
+
+区間の長さを変えると後続の区間がすべてずれるので、タイミング調整は 1 箇所の修正で済む。
+
+### 2. 座標はハードコードせず計測する
+
+カーソルの移動先やカメラの注視点は、DOM の位置を `useAnchor()` で計測して決める。
+文言やフォント、出力サイズが変わっても動きが追従する。
+
+```tsx
+;<MeasureRoot>
+  <Scene />
+</MeasureRoot>
+
+// Scene 内
+const [ref, rect] = useAnchor<HTMLSpanElement>()
+const target = pointIn(rect, 0, 0.5) // 左端・縦中央
+```
+
+- 計測はレイアウト座標（`offsetLeft` 系）で行うため、`Camera` のズームや出現アニメーションの `transform` の影響を受けない
+- 出現前の要素もアンマウントせず `opacity: 0` で置いておく（位置を先に知るため）
+
+### 3. カメラとカーソルをキーフレームで動かす
+
+```ts
+const zoom = track(frame, [
+  { frame: 0, value: 2.1 },
+  { frame: t.load.end, value: 1.4 },
+])
+const cursor = trackPoint(frame, [
+  { frame: t.moveToText.start, value: start },
+  { frame: t.moveToText.end, value: target },
+])
+```
+
+### 4. コンポジションを登録する
+
+`src/scenes/<name>/` にシーンを作り、`Root.tsx` に `landscape` / `standard` の 2 サイズで登録する。
+
+## 拡張機能の UI を再現するときの注意
+
+- メニューのサイズ・色は `packages/extension/src/components/menu/Menu.module.css` と
+  `packages/extension/src/components/Popup.module.css` の既定値に合わせている。拡張機能側の見た目を変えたらこちらも合わせる
+- extension のコンポーネントを直接 import しないのは、Chrome API やコンテキストへの依存が多く、
+  動画用に任意の状態（ホバー中、ツールチップ表示中など）をフレーム単位で作れないため
+- 実在サービスの画面（Google 検索など）は雰囲気を伝える程度の簡略版にとどめ、検索結果の内容は架空のものにする
+
+## ライセンス
+
+Remotion は独自ライセンス。個人や従業員 3 名以下の営利団体は無料で利用できるが、
+それを超える組織では Company License が必要。詳細は https://www.remotion.dev/license を参照。

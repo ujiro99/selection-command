@@ -17,6 +17,7 @@
 | `packages/extension` | ◯         | ◯        |
 | `packages/pages`     | ◯         | -        |
 | `packages/shared`    | -         | -        |
+| `packages/video`     | ◯         | -        |
 
 ---
 
