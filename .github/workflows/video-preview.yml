@@ -1,0 +1,123 @@
+# Render the videos of packages/video and publish them to GitHub Pages
+# (https://<owner>.github.io/<repo>/videos/) for review.
+#
+# Rendered files are kept on the `video-previews` branch, one directory per
+# branch (the latest 3 renders each). That branch always has a single commit,
+# so video files do not pile up in the history. pages.yml (run on main) adds
+# its contents to the site under /videos/.
+
+name: Video preview
+
+on:
+  push:
+    branches-ignore: [video-previews]
+    paths:
+      - "packages/video/**"
+      - ".github/workflows/video-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the video-previews branch
+  actions: write # start pages.yml
+
+# A newer push to the same branch supersedes the running render. Runs of
+# different branches render in parallel; their updates of the video-previews
+# branch are serialized by the lease-and-retry loop below.
+concurrency:
+  group: video-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "lts/*"
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Render videos
+        run: yarn workspace @selection-command/video preview:render --out out/preview
+
+      - name: Update the video-previews branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+          REPO_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          # Same rule as branchSlug() in src/preview/manifest.ts.
+          slug=$(printf '%s' "$BRANCH" | sed 's/[^A-Za-z0-9._-]/-/g')
+
+          # Other runs may update video-previews at the same time. Build on
+          # the commit that was read and push with a lease on it; if another
+          # run pushed in between, start over from the new state.
+          for attempt in 1 2 3 4 5; do
+            storage="$RUNNER_TEMP/video-previews-$attempt"
+            mkdir -p "$storage"
+
+            # Start from scratch only when the branch does not exist yet.
+            # ls-remote prints nothing for a missing branch and fails
+            # (aborting the run via set -e) on errors, so a failed fetch can
+            # never wipe the previews of the other branches.
+            lease=""
+            heads=$(git ls-remote --heads origin video-previews)
+            if [ -n "$heads" ]; then
+              git fetch -q --depth=1 origin video-previews
+              lease=$(git rev-parse FETCH_HEAD)
+              git archive "$lease" | tar -x -C "$storage"
+            fi
+
+            dest="$storage/$slug/${GITHUB_SHA::7}"
+            rm -rf "$dest"
+            mkdir -p "$dest"
+            cp -r packages/video/out/preview/. "$dest/"
+
+            # Drop old renders and branches that no longer exist, and rebuild
+            # the gallery page.
+            git ls-remote --heads origin | sed 's#.*refs/heads/##' > "$RUNNER_TEMP/branches.txt"
+            echo "$BRANCH" >> "$RUNNER_TEMP/branches.txt"
+            yarn workspace @selection-command/video preview:gallery "$storage" \
+              --keep 3 --branches-file "$RUNNER_TEMP/branches.txt"
+
+            # A single-commit branch: video files do not pile up in history.
+            git -C "$storage" init -q -b video-previews
+            git -C "$storage" add -A
+            git -C "$storage" -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "Video previews for $BRANCH@${GITHUB_SHA::7}"
+            # An empty lease means "the branch must not exist yet".
+            if git -C "$storage" push -q --force-with-lease="video-previews:$lease" \
+              "$REPO_URL" video-previews; then
+              exit 0
+            fi
+            echo "video-previews was updated by another run; retrying ($attempt)."
+            sleep $((attempt * 5))
+          done
+          echo "::error::Could not update video-previews after 5 attempts."
+          exit 1
+
+      - name: Deploy GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Pages may only be deployed from main, so run pages.yml there.
+        run: gh workflow run pages.yml --ref main --repo "${{ github.repository }}"
+
+      - name: Summary
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/videos/"
+          {
+            echo "### Video preview"
+            echo ""
+            echo "Rendered \`$BRANCH\` @ \`${GITHUB_SHA::7}\`."
+            echo "It appears at $url after the Pages deployment finishes (a few minutes)."
+          } >> "$GITHUB_STEP_SUMMARY"

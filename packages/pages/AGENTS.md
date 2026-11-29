@@ -19,6 +19,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 （https://github.com/ujiro99/selection-command-hub、selection-command.com へデプロイ）に移行しました。
 
 このパッケージに残っているのは、以下の4つの責務のみです。
+（このほか、デプロイ時に `packages/video` の動画プレビューが `/videos/` に追加される。後述）
 
 1. **ai-services.json の静的ホスティング**
    - `public/data/ai-services.json` を GitHub Pages で静的配信する
@@ -99,6 +100,12 @@ This file provides guidance to AI Agent when working with code in this repositor
    - 日本語フォントはシステムフォント（ヒラギノ角ゴ等）に依存するため、macOS での書き出しを前提とする
    - `noindex` を指定している。Header/Footer は `src/app/[lang]/(site)/layout.tsx`（route group）にあり、
      store-image には適用されない
+
+### 補足: 動画プレビュー（`/videos/`）
+
+- `pages.yml` は、Next.js のビルド結果に `video-previews` ブランチの中身を `out/videos/` として加えてからデプロイする
+- `video-previews` ブランチは `packages/video` の CI（`video-preview.yml`）が更新する。Next.js のアプリには `/videos` のルートを作らないこと（静的ファイルと衝突する）
+- 詳細は `packages/video/README.md` の「プレビュー（GitHub Pages）」を参照
 
 ## 開発コマンド
 
