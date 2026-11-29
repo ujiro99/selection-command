@@ -44,14 +44,15 @@ describe("resolveEditSpec", () => {
     // Title: still 1.1s + fade-in 0.2s + crossfade to the clip 0.4s.
     expect(edit.items[0].frames).toBe(33 + 6 + 12)
     expect(edit.items[0].enter.type).toBe("cut")
-    // Clip: 0.5s..8s played, then held 0.5s.
+    // Clip: 0.5s..8s played, then held 0.5s + the fade-through to the
+    // end card (1.2s), so the 0.5s hold isn't hidden by it.
     expect(edit.items[1]).toMatchObject({
       type: "clip",
       pieces: [{ srcStart: 15, rate: 1, outStart: 0, outFrames: 225 }],
       playFrames: 225,
       holdSrcFrame: 239,
-      holdFrames: 15,
-      frames: 240,
+      holdFrames: 15 + 36,
+      frames: 225 + 15 + 36,
       enter: { type: "crossfade", frames: 12 },
     })
     // End card: still 1.6s + fade-through 0.4s + 0.8s.
@@ -60,7 +61,7 @@ describe("resolveEditSpec", () => {
       enter: { type: "fadeThrough", outFrames: 12, inFrames: 24 },
     })
     // Transitions overlap the items around them.
-    expect(edit.durationInFrames).toBe(51 + 240 + 84 - 12 - 36)
+    expect(edit.durationInFrames).toBe(51 + 276 + 84 - 12 - 36)
   })
 
   it("starts with a crossfade-length fade-in when the first item is a clip", () => {
@@ -68,6 +69,16 @@ describe("resolveEditSpec", () => {
     expect(edit.fadeInFrames).toBe(12)
     // A clip's length doesn't grow with its transitions.
     expect(edit.durationInFrames).toBe(225)
+  })
+
+  it("overlaps the recording with the next transition when there is no hold", () => {
+    const edit = resolveEditSpec(spec([clip, { type: "endCard" }]))
+    expect(edit.items[0]).toMatchObject({ holdFrames: 0, frames: 225 })
+  })
+
+  it("adds no transition to the hold of the last item", () => {
+    const edit = resolveEditSpec(spec([{ ...clip, holdEnd: 1 }]))
+    expect(edit.items[0]).toMatchObject({ holdFrames: 30, frames: 255 })
   })
 
   it("treats zero-length transitions as cuts", () => {

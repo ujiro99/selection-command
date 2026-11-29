@@ -49,7 +49,10 @@ export type ResolvedClip = ItemBase & {
   playFrames: number
   /** Frame of the recording held after playing (the one at `out`). */
   holdSrcFrame: number
-  /** Frames the last frame is held. */
+  /**
+   * Frames the last frame is held: `holdEnd` plus the transition to the
+   * next item, so that the whole `holdEnd` stays visible.
+   */
   holdFrames: number
   camera: CameraKey[]
 }
@@ -176,7 +179,7 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
         }
       case "clip": {
         // Clips: the output length is the recording's length, and
-        // transitions overlap it (see docs/edit-spec.md, 3.6).
+        // transitions overlap it, except a hold (see docs/edit-spec.md, 3.6).
         // Shots with `move.pause` hold the recording during the move.
         const pauses = (item.camera ?? []).flatMap((shot) =>
           typeof shot.move === "object" && shot.move.pause
@@ -193,7 +196,11 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
         if (playFrames <= 0) {
           throw new Error(`${itemLabel(item, i)}: in and out are too close`)
         }
-        const holdFrames = sec(item.holdEnd ?? preset.clip.holdEnd, fps)
+        // Like a card's duration, `holdEnd` is the still time without the
+        // transition to the next item: the transition overlaps the held
+        // frame added after it, not the hold itself.
+        const holdEnd = sec(item.holdEnd ?? preset.clip.holdEnd, fps)
+        const holdFrames = holdEnd > 0 ? holdEnd + exitFrames(i) : 0
         if (item.clicks?.length) {
           warnings.push(
             `${itemLabel(item, i)}: clicks are not rendered ` +
