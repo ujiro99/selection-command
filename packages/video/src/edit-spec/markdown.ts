@@ -143,13 +143,17 @@ function parseFraming(text: string): Omit<Shot, "t" | "move"> {
   )
 }
 
-/** Move column: empty, `cut`, `<s>s` or `<s>s <easing>`. */
+/** Move column: empty, `cut`, or `<s>s [easing] [pause]`. */
 function parseMove(text: string): Shot["move"] {
   const t = text.trim()
   if (t === "") return undefined
   if (t === "cut") return "cut"
-  const m = t.match(/^(\d+(?:\.\d+)?)s(?:\s+(\w+))?$/)
-  if (!m) throw new Error(`move must be empty, "cut" or "<seconds>s [easing]"`)
+  const m = t.match(/^(\d+(?:\.\d+)?)s(?:\s+(?!pause$)(\w+))?(\s+pause)?$/)
+  if (!m) {
+    throw new Error(
+      `move must be empty, "cut" or "<seconds>s [easing] [pause]"`,
+    )
+  }
   const easing = m[2] as "linear" | "easeIn" | "easeOut" | "easeInOut"
   if (
     easing &&
@@ -157,7 +161,11 @@ function parseMove(text: string): Shot["move"] {
   ) {
     throw new Error(`unknown easing "${easing}"`)
   }
-  return { duration: Number(m[1]), ...(easing ? { easing } : {}) }
+  return {
+    duration: Number(m[1]),
+    ...(easing ? { easing } : {}),
+    ...(m[3] ? { pause: true } : {}),
+  }
 }
 
 function splitRow(line: string): string[] {

@@ -140,6 +140,35 @@ describe("resolveEditSpec", () => {
     ])
   })
 
+  it("pauses the recording during a move with pause", () => {
+    const edit = resolveEditSpec(
+      spec([
+        {
+          ...clip,
+          camera: [
+            {
+              t: 2,
+              full: true,
+              move: { duration: 1, easing: "linear", pause: true },
+            },
+            { t: 3, full: true },
+          ],
+        },
+      ]),
+    )
+    const item = edit.items[0]
+    if (item.type !== "clip") throw new Error("not a clip")
+    // 7.5s of recording + 1s of pause.
+    expect(edit.durationInFrames).toBe(255)
+    expect(item.pieces.map((p) => [p.srcStart, p.rate, p.outFrames])).toEqual([
+      [15, 1, 45],
+      [60, 0, 30],
+      [60, 1, 180],
+    ])
+    // The move runs during the pause; later shots come after it.
+    expect(item.camera.map((k) => k.frame)).toEqual([45, 105])
+  })
+
   it("rejects speed segments outside the clip", () => {
     expect(() =>
       resolveEditSpec(

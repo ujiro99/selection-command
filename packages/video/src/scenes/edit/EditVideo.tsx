@@ -172,17 +172,29 @@ function Clip({
         {clip.pieces.map((piece, i) => (
           <Sequence
             key={i}
-            name={piece.rate === 1 ? "Play" : `Play x${piece.rate}`}
+            name={
+              piece.rate === 0
+                ? "Pause"
+                : piece.rate === 1
+                  ? "Play"
+                  : `Play x${piece.rate}`
+            }
             from={piece.outStart}
             durationInFrames={piece.outFrames}
           >
-            <OffthreadVideo
-              src={src}
-              trimBefore={piece.srcStart}
-              playbackRate={piece.rate}
-              muted
-              style={videoStyle}
-            />
+            {piece.rate === 0 ? (
+              <Freeze frame={piece.srcStart}>
+                <OffthreadVideo src={src} muted style={videoStyle} />
+              </Freeze>
+            ) : (
+              <OffthreadVideo
+                src={src}
+                trimBefore={piece.srcStart}
+                playbackRate={piece.rate}
+                muted
+                style={videoStyle}
+              />
+            )}
           </Sequence>
         ))}
         {clip.holdFrames > 0 && (

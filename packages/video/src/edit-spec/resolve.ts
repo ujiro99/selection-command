@@ -177,9 +177,15 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
       case "clip": {
         // Clips: the output length is the recording's length, and
         // transitions overlap it (see docs/edit-spec.md, 3.6).
+        // Shots with `move.pause` hold the recording during the move.
+        const pauses = (item.camera ?? []).flatMap((shot) =>
+          typeof shot.move === "object" && shot.move.pause
+            ? [{ at: shot.t, duration: shot.move.duration }]
+            : [],
+        )
         let pieces: SpeedPiece[]
         try {
-          pieces = speedPieces(item.in, item.out, item.speed ?? [], fps)
+          pieces = speedPieces(item.in, item.out, item.speed ?? [], fps, pauses)
         } catch (e) {
           throw new Error(`${itemLabel(item, i)}: ${(e as Error).message}`)
         }

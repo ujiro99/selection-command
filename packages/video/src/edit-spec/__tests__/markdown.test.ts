@@ -140,6 +140,24 @@ A note about \`- speed: 1–2 x2\`.
     ])
   })
 
+  it("reads pause in the move column", () => {
+    const spec = parseEditSpecMarkdown(`${header}
+## Clip
+
+- clip: a.mov 0–5
+
+| t   | カメラ | 動き                 |
+| --- | ------ | -------------------- |
+| 1   | full   | 0.6s easeInOut pause |
+| 2   | full   | 0.5s pause           |
+`)
+    const clip = spec.timeline.find((item) => item.type === "clip")
+    expect(clip?.camera?.map((shot) => shot.move)).toEqual([
+      { duration: 0.6, easing: "easeInOut", pause: true },
+      { duration: 0.5, pause: true },
+    ])
+  })
+
   it("applies enter to the heading's item before a clip, to the clip after", () => {
     const spec = parseEditSpecMarkdown(`${header}
 ## 1. A

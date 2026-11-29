@@ -57,6 +57,47 @@ describe("speedPieces", () => {
   })
 })
 
+describe("speedPieces with pauses", () => {
+  it("holds the recording at a pause, splitting the piece it falls in", () => {
+    const pieces = speedPieces(0, 4, [], 30, [{ at: 1, duration: 0.5 }])
+    expect(pieces).toEqual([
+      { srcStart: 0, rate: 1, outStart: 0, outFrames: 30 },
+      { srcStart: 30, rate: 0, outStart: 30, outFrames: 15 },
+      { srcStart: 30, rate: 1, outStart: 45, outFrames: 90 },
+    ])
+  })
+
+  it("pauses inside a fast-forwarded part and at the clip's ends", () => {
+    const pieces = speedPieces(0, 4, [{ from: 1, to: 3, rate: 2 }], 30, [
+      { at: 4, duration: 1 },
+      { at: 2, duration: 1 },
+      { at: 0, duration: 1 },
+    ])
+    expect(pieces.map((p) => [p.srcStart, p.rate, p.outFrames])).toEqual([
+      [0, 0, 30],
+      [0, 1, 30],
+      [30, 2, 15],
+      [60, 0, 30],
+      [60, 2, 15],
+      [90, 1, 30],
+      [120, 0, 30],
+    ])
+    expect(piecesFrames(pieces)).toBe(180)
+  })
+
+  it("rejects a pause outside the clip", () => {
+    expect(() => speedPieces(1, 3, [], 30, [{ at: 4, duration: 1 }])).toThrow(
+      "pause at 4 is outside the clip (1–3)",
+    )
+  })
+
+  it("maps the pause's time to the start of the pause", () => {
+    const pieces = speedPieces(0, 4, [], 30, [{ at: 1, duration: 0.5 }])
+    expect(outputFrameAt(pieces, 1, 30)).toBe(30)
+    expect(outputFrameAt(pieces, 2, 30)).toBe(75)
+  })
+})
+
 describe("outputFrameAt", () => {
   const pieces = speedPieces(1, 9, [{ from: 3, to: 7, rate: 2 }], 30)
 
