@@ -1,0 +1,655 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "$ref": "#/$defs/__schema0"
+    },
+    "version": {
+      "$ref": "#/$defs/__schema2"
+    },
+    "preset": {
+      "$ref": "#/$defs/__schema3"
+    },
+    "output": {
+      "$ref": "#/$defs/__schema4"
+    },
+    "defaults": {
+      "$ref": "#/$defs/__schema6"
+    },
+    "timeline": {
+      "$ref": "#/$defs/__schema19"
+    }
+  },
+  "required": ["version", "output", "timeline"],
+  "additionalProperties": false,
+  "description": "EditSpec: editing instructions for screen recordings.",
+  "$defs": {
+    "__schema0": {
+      "description": "Path to this JSON Schema.",
+      "$ref": "#/$defs/__schema1"
+    },
+    "__schema1": {
+      "type": "string"
+    },
+    "__schema2": {
+      "type": "number",
+      "const": 1
+    },
+    "__schema3": {
+      "type": "string",
+      "enum": ["lp-intro"]
+    },
+    "__schema4": {
+      "type": "object",
+      "properties": {
+        "width": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "height": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 9007199254740991
+        },
+        "fps": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "background": {
+          "description": "Default \"#ffffff\".",
+          "$ref": "#/$defs/__schema5"
+        }
+      },
+      "required": ["width", "height", "fps"],
+      "additionalProperties": false
+    },
+    "__schema5": {
+      "type": "string"
+    },
+    "__schema6": {
+      "type": "object",
+      "properties": {
+        "titleCard": {
+          "$ref": "#/$defs/__schema7"
+        },
+        "clip": {
+          "$ref": "#/$defs/__schema14"
+        },
+        "endCard": {
+          "$ref": "#/$defs/__schema15"
+        },
+        "camera": {
+          "$ref": "#/$defs/__schema16"
+        },
+        "click": {
+          "$ref": "#/$defs/__schema18"
+        }
+      },
+      "additionalProperties": false,
+      "description": "Overrides of the preset values."
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "enter": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema8": {
+      "type": "number",
+      "minimum": 0
+    },
+    "__schema9": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/__schema10"
+        },
+        {
+          "$ref": "#/$defs/__schema11"
+        },
+        {
+          "$ref": "#/$defs/__schema12"
+        }
+      ],
+      "description": "How an item comes in after the previous one."
+    },
+    "__schema10": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "cut"
+        }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "__schema11": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "crossfade"
+        },
+        "duration": {
+          "description": "Overlap of the two items.",
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "required": ["type", "duration"],
+      "additionalProperties": false
+    },
+    "__schema12": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "const": "fadeThrough"
+        },
+        "color": {
+          "description": "Default \"#ffffff\".",
+          "$ref": "#/$defs/__schema13"
+        },
+        "out": {
+          "description": "Fade-out of the previous item to the color.",
+          "$ref": "#/$defs/__schema8"
+        },
+        "in": {
+          "description": "Fade-in of this item from the color.",
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "required": ["type", "out", "in"],
+      "additionalProperties": false
+    },
+    "__schema13": {
+      "type": "string"
+    },
+    "__schema14": {
+      "type": "object",
+      "properties": {
+        "enter": {
+          "$ref": "#/$defs/__schema9"
+        },
+        "holdEnd": {
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema15": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "enter": {
+          "$ref": "#/$defs/__schema9"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema16": {
+      "type": "object",
+      "properties": {
+        "move": {
+          "type": "object",
+          "properties": {
+            "duration": {
+              "$ref": "#/$defs/__schema8"
+            },
+            "easing": {
+              "$ref": "#/$defs/__schema17"
+            }
+          },
+          "required": ["duration", "easing"],
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema17": {
+      "type": "string",
+      "enum": ["linear", "easeIn", "easeOut", "easeInOut"],
+      "description": "Easing of a camera move."
+    },
+    "__schema18": {
+      "type": "object",
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "radius": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Pixels in the output."
+        },
+        "duration": {
+          "$ref": "#/$defs/__schema8"
+        }
+      },
+      "additionalProperties": false
+    },
+    "__schema19": {
+      "minItems": 1,
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/__schema20"
+      }
+    },
+    "__schema20": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/__schema21"
+            },
+            "index": {
+              "$ref": "#/$defs/__schema22"
+            },
+            "title": {
+              "$ref": "#/$defs/__schema24"
+            },
+            "subtitle": {
+              "$ref": "#/$defs/__schema25"
+            },
+            "duration": {
+              "$ref": "#/$defs/__schema27"
+            },
+            "enter": {
+              "$ref": "#/$defs/__schema28"
+            }
+          },
+          "required": ["type", "title"],
+          "additionalProperties": false,
+          "description": "Chapter title card."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/__schema29"
+            },
+            "src": {
+              "$ref": "#/$defs/__schema30"
+            },
+            "in": {
+              "$ref": "#/$defs/__schema31"
+            },
+            "out": {
+              "$ref": "#/$defs/__schema32"
+            },
+            "speed": {
+              "$ref": "#/$defs/__schema33"
+            },
+            "camera": {
+              "$ref": "#/$defs/__schema37"
+            },
+            "clicks": {
+              "$ref": "#/$defs/__schema46"
+            },
+            "holdEnd": {
+              "$ref": "#/$defs/__schema49"
+            },
+            "enter": {
+              "$ref": "#/$defs/__schema50"
+            }
+          },
+          "required": ["type", "src", "in", "out"],
+          "additionalProperties": false,
+          "description": "A screen recording."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/__schema51"
+            },
+            "id": {
+              "$ref": "#/$defs/__schema52"
+            },
+            "props": {
+              "$ref": "#/$defs/__schema53"
+            },
+            "duration": {
+              "$ref": "#/$defs/__schema54"
+            },
+            "enter": {
+              "$ref": "#/$defs/__schema55"
+            }
+          },
+          "required": ["type", "id"],
+          "additionalProperties": false,
+          "description": "A scene made in code."
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": {
+              "$ref": "#/$defs/__schema56"
+            },
+            "tagline": {
+              "$ref": "#/$defs/__schema57"
+            },
+            "duration": {
+              "$ref": "#/$defs/__schema58"
+            },
+            "enter": {
+              "$ref": "#/$defs/__schema59"
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false,
+          "description": "Closing card with the logo and tagline."
+        }
+      ]
+    },
+    "__schema21": {
+      "type": "string",
+      "const": "titleCard"
+    },
+    "__schema22": {
+      "description": "1 -> \"1. Title\"",
+      "$ref": "#/$defs/__schema23"
+    },
+    "__schema23": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "__schema24": {
+      "type": "string"
+    },
+    "__schema25": {
+      "description": "Use \"\\n\" for a line break.",
+      "$ref": "#/$defs/__schema26"
+    },
+    "__schema26": {
+      "type": "string"
+    },
+    "__schema27": {
+      "description": "Still time without transitions.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema28": {
+      "$ref": "#/$defs/__schema9"
+    },
+    "__schema29": {
+      "type": "string",
+      "const": "clip"
+    },
+    "__schema30": {
+      "type": "string",
+      "description": "Relative to packages/video/public, e.g. \"recordings/a.mov\"."
+    },
+    "__schema31": {
+      "description": "Start, seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema32": {
+      "description": "End, seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema33": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/__schema34"
+          },
+          "to": {
+            "$ref": "#/$defs/__schema35"
+          },
+          "rate": {
+            "$ref": "#/$defs/__schema36"
+          }
+        },
+        "required": ["from", "to", "rate"],
+        "additionalProperties": false,
+        "description": "Playback speed of a part of the recording."
+      }
+    },
+    "__schema34": {
+      "description": "Start, seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema35": {
+      "description": "End, seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema36": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "2 = twice as fast."
+    },
+    "__schema37": {
+      "type": "array",
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/__schema38"
+          },
+          {
+            "$ref": "#/$defs/__schema44"
+          },
+          {
+            "$ref": "#/$defs/__schema45"
+          }
+        ],
+        "description": "Camera framing from `t`. Give one of region, zoom + center, or full."
+      }
+    },
+    "__schema38": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/__schema39"
+        },
+        "move": {
+          "$ref": "#/$defs/__schema40"
+        },
+        "region": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/__schema43"
+            },
+            {
+              "$ref": "#/$defs/__schema43"
+            },
+            {
+              "$ref": "#/$defs/__schema43"
+            },
+            {
+              "$ref": "#/$defs/__schema43"
+            }
+          ],
+          "items": false,
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Area to show: [x, y, w, h]. Widened to the output aspect."
+        }
+      },
+      "required": ["t", "region"],
+      "additionalProperties": false
+    },
+    "__schema39": {
+      "description": "Start of the move, seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema40": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/__schema41"
+        },
+        {
+          "$ref": "#/$defs/__schema42"
+        }
+      ],
+      "description": "Move from the previous shot. Omit for the preset's move."
+    },
+    "__schema41": {
+      "type": "string",
+      "const": "cut"
+    },
+    "__schema42": {
+      "type": "object",
+      "properties": {
+        "duration": {
+          "$ref": "#/$defs/__schema8"
+        },
+        "easing": {
+          "$ref": "#/$defs/__schema17"
+        }
+      },
+      "required": ["duration"],
+      "additionalProperties": false
+    },
+    "__schema43": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "__schema44": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/__schema39"
+        },
+        "move": {
+          "$ref": "#/$defs/__schema40"
+        },
+        "zoom": {
+          "type": "number",
+          "minimum": 1,
+          "description": "1 = the whole recording fits."
+        },
+        "center": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/__schema43"
+            },
+            {
+              "$ref": "#/$defs/__schema43"
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Center of the view: [x, y]."
+        }
+      },
+      "required": ["t", "zoom", "center"],
+      "additionalProperties": false
+    },
+    "__schema45": {
+      "type": "object",
+      "properties": {
+        "t": {
+          "$ref": "#/$defs/__schema39"
+        },
+        "move": {
+          "$ref": "#/$defs/__schema40"
+        },
+        "full": {
+          "type": "boolean",
+          "const": true,
+          "description": "Show the whole recording."
+        }
+      },
+      "required": ["t", "full"],
+      "additionalProperties": false
+    },
+    "__schema46": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "$ref": "#/$defs/__schema47"
+          },
+          "at": {
+            "$ref": "#/$defs/__schema48"
+          }
+        },
+        "required": ["t", "at"],
+        "additionalProperties": false,
+        "description": "Click highlight ring."
+      }
+    },
+    "__schema47": {
+      "description": "Seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema48": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/__schema43"
+        },
+        {
+          "$ref": "#/$defs/__schema43"
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Clicked position: [x, y]."
+    },
+    "__schema49": {
+      "description": "Freeze the last frame for N seconds.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema50": {
+      "$ref": "#/$defs/__schema9"
+    },
+    "__schema51": {
+      "type": "string",
+      "const": "scene"
+    },
+    "__schema52": {
+      "type": "string",
+      "description": "A scene of the package, e.g. \"google-search-demo\"."
+    },
+    "__schema53": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string"
+      },
+      "additionalProperties": {}
+    },
+    "__schema54": {
+      "description": "Defaults to the scene's length.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema55": {
+      "$ref": "#/$defs/__schema9"
+    },
+    "__schema56": {
+      "type": "string",
+      "const": "endCard"
+    },
+    "__schema57": {
+      "type": "string"
+    },
+    "__schema58": {
+      "description": "Still time without transitions.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema59": {
+      "$ref": "#/$defs/__schema9"
+    }
+  },
+  "$id": "https://github.com/ujiro99/selection-command/packages/video/schema/edit-spec.schema.json",
+  "title": "EditSpec"
+}

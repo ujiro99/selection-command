@@ -11,6 +11,7 @@
     "render:google-search": "remotion render src/index.ts GoogleSearch out/google-search.mp4",
     "render:google-search:4x3": "remotion render src/index.ts GoogleSearch-4x3 out/google-search-4x3.mp4",
     "still": "remotion still src/index.ts",
+    "schema:build": "vite-node scripts/build-schema.ts && prettier --write schema",
     "lint": "eslint .",
     "test": "vitest",
     "test:run": "vitest run",
@@ -24,7 +25,8 @@
     "lucide-react": "^1.16.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "remotion": "4.0.547"
+    "remotion": "4.0.547",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",

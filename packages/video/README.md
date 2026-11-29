@@ -15,7 +15,8 @@ yarn render:google-search:4x3     # 4:3  (1440x1080) を out/google-search-4x3.m
 yarn render <CompositionId> <out> # 任意のコンポジションを書き出し
 yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
-yarn test                         # lib/ のユニットテスト
+yarn test                         # ユニットテスト
+yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
 ```
 
 ルートからは `yarn dev:video` で Studio を起動できる。
@@ -53,11 +54,19 @@ src/
     Tooltip.tsx / Caption.tsx / ChapterTitle.tsx / EndCard.tsx / Desktop.tsx
     icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
     mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
+  edit-spec/          # EditSpec（編集指示フォーマット）の zod 定義とプリセット
   scenes/
     google-search/    # サンプル: 選択テキストを Google 検索する
       content.ts      # 文言・検索結果データ（ここだけ直せば文言変更できる）
       GoogleSearchDemo.tsx   # 操作シーン本体
       GoogleSearchVideo.tsx  # 章タイトル → 操作 → エンドカードの構成
+schema/
+  edit-spec.schema.json   # EditSpec の JSON Schema（yarn schema:build で生成）
+scripts/
+  build-schema.ts         # JSON Schema の生成スクリプト
+docs/
+  edit-spec.md            # EditSpec の仕様と使い方
+  examples/               # EditSpec の記述例
 ```
 
 ## 動画の作り方

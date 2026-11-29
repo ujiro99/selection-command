@@ -5,5 +5,5 @@
     "jsx": "react-jsx",
     "types": ["vitest/globals"]
   },
-  "include": ["src", "remotion.config.ts", "vitest.config.ts"]
+  "include": ["src", "scripts", "remotion.config.ts", "vitest.config.ts"]
 }

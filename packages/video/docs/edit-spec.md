@@ -3,7 +3,7 @@
 画面録画などの素材に、章タイトル・トランジション・ズームやパン・クリックの強調といった編集を指示するためのフォーマット。
 紹介動画「Selection Command - Introduction 2026」（https://youtu.be/YiaoifXxwlc ）と同じ編集を、別の素材に施すことを目的とする。
 
-> **ステータス:** 仕様の提案段階で、まだ実装していない。「2. 使い方」のコマンドは実装後の想定。
+> **ステータス:** 仕様の提案段階。JSON の定義（「3.1 定義ファイル」）と `yarn schema:build` 以外は、まだ実装していない。「2. 使い方」のその他のコマンドは実装後の想定。
 
 ---
 
@@ -51,6 +51,9 @@ yarn dev
 
 # 書き出し
 yarn render Edit out/<name>.mp4 --props=specs/<name>.json
+
+# zod の定義を変えたら JSON Schema を作り直す（実装済み）
+yarn schema:build
 ```
 
 ### 2.3 録画のガイドライン
@@ -66,95 +69,46 @@ yarn render Edit out/<name>.mp4 --props=specs/<name>.json
 
 ## 3. JSON 形式
 
-### 3.1 構造
+### 3.1 定義ファイル
 
-```ts
-type EditSpec = {
-  version: 1
-  /** Default values for durations, transitions and camera moves. */
-  preset?: "lp-intro"
-  output: {
-    width: number // e.g. 1440
-    height: number // e.g. 1080
-    fps: number // e.g. 30
-    background?: string // default "#ffffff"
-  }
-  /** Overrides of the preset values (same shape as Preset). */
-  defaults?: Partial<Preset>
-  timeline: TimelineItem[]
-}
+JSON の定義は次のファイルにある。各項目の説明もファイル内に書いてある。
 
-type TimelineItem = TitleCard | Clip | Scene | EndCard
+| ファイル                                                          | 内容                                                               |
+| ----------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [`schema/edit-spec.schema.json`](../schema/edit-spec.schema.json) | JSON Schema（draft 2020-12）。エディタでの補完・検証に使う         |
+| [`src/edit-spec/schema.ts`](../src/edit-spec/schema.ts)           | zod の定義。TypeScript から使う型（`EditSpec` など）もここから取る |
+| [`src/edit-spec/presets.ts`](../src/edit-spec/presets.ts)         | プリセットの値                                                     |
 
-type TitleCard = {
-  type: "titleCard"
-  index?: number // 1 -> "1. Search"
-  title: string
-  subtitle?: string // "\n" for a line break
-  duration?: number // seconds, without transitions
-  enter?: Transition
-}
+zod の定義が正で、JSON Schema はそこから生成する。両者の検証結果は、次の点を除いて同じ。
 
-type Clip = {
-  type: "clip"
-  src: string // relative to packages/video/public, e.g. "recordings/search.mov"
-  in: number // start, seconds in the recording
-  out: number // end, seconds in the recording
-  speed?: SpeedSegment[]
-  camera?: Shot[]
-  clicks?: Click[]
-  holdEnd?: number // freeze the last frame for N seconds
-  enter?: Transition
-}
+- `clip` の `in < out`、`speed` の `from < to` は zod でだけ検証する（JSON Schema では表せないため）
 
-type Scene = {
-  type: "scene"
-  id: string // a scene provided by the package, e.g. "google-search-demo"
-  props?: Record<string, unknown>
-  duration?: number // defaults to the scene's own length
-  enter?: Transition
-}
+JSON ファイルの先頭に `$schema` を書くと、VS Code などで補完と検証が効く。
 
-type EndCard = {
-  type: "endCard"
-  tagline?: string
-  duration?: number
-  enter?: Transition
-}
-
-type Transition =
-  | { type: "cut" }
-  | { type: "crossfade"; duration: number }
-  | { type: "fadeThrough"; color?: string; out: number; in: number }
-
-/** Play [from, to) of the recording at `rate` (2 = twice as fast). */
-type SpeedSegment = { from: number; to: number; rate: number }
-
-/** Framing that starts at `t`. Give `region`, `zoom` + `center`, or `full`. */
-type Shot = {
-  t: number
-  region?: [x: number, y: number, w: number, h: number]
-  zoom?: number // 1 = the whole recording fits the output
-  center?: [x: number, y: number]
-  full?: true
-  move?: { duration: number; easing?: Easing } | "cut"
-}
-
-type Easing = "linear" | "easeIn" | "easeOut" | "easeInOut"
-
-/** Click highlight ring at `at`, shown from `t`. */
-type Click = { t: number; at: [x: number, y: number] }
-
-type Preset = {
-  titleCard: { duration: number; enter: Transition }
-  clip: { enter: Transition; holdEnd: number }
-  endCard: { duration: number; enter: Transition }
-  camera: { move: { duration: number; easing: Easing } }
-  click: { color: string; radius: number; duration: number }
+```jsonc
+{
+  "$schema": "../schema/edit-spec.schema.json",
+  "version": 1,
+  // ...
 }
 ```
 
-### 3.2 項目の種類
+### 3.2 構造
+
+```
+EditSpec
+├─ version: 1
+├─ preset?: "lp-intro"
+├─ output: { width, height, fps, background? }
+├─ defaults?: プリセットの値の上書き（プリセットと同じ形で、すべて省略可）
+└─ timeline: 次の項目の配列（1つ以上）
+   ├─ titleCard { index?, title, subtitle?, duration?, enter? }
+   ├─ clip      { src, in, out, speed?, camera?, clicks?, holdEnd?, enter? }
+   ├─ scene     { id, props?, duration?, enter? }
+   └─ endCard   { tagline?, duration?, enter? }
+```
+
+### 3.3 項目の種類
 
 | `type`      | 表示内容                                                                  |
 | ----------- | ------------------------------------------------------------------------- |
@@ -163,7 +117,7 @@ type Preset = {
 | `scene`     | パッケージに用意されたシーンを再生する                                    |
 | `endCard`   | ロゴとタグライン                                                          |
 
-### 3.3 トランジション
+### 3.4 トランジション
 
 各項目の `enter` は「直前の項目からどうつながるか」を表す。省略するとプリセットの値になる。先頭の項目は白からフェードインする。
 
@@ -173,7 +127,7 @@ type Preset = {
 | `crossfade`   | 前後の項目が `duration` 秒かけて重なりながら入れ替わる           |
 | `fadeThrough` | 前の項目が `out` 秒で `color` へ消え、次の項目が `in` 秒で現れる |
 
-### 3.4 カメラ
+### 3.5 カメラ
 
 - ショットの範囲は次のいずれかで指定する
   - `region`: 映したい矩形（`x, y, w, h`）。出力の縦横比に合わせて、はみ出さない方向に自動で広がる
@@ -183,7 +137,7 @@ type Preset = {
 - ショットは `t` から動き始め、`move.duration` 秒かけてその範囲に移る。`move: "cut"` は即座に切り替える。`move` を省略するとプリセットの値になる
 - 最初のショットより前は録画全体（`full`）を映す
 
-### 3.5 時間
+### 3.6 時間
 
 - `camera` / `clicks` / `speed` の時刻は、すべて録画の秒数で書く（早送りしている区間の中でも同じ）
 - `clip` の出力上の長さ = `out - in` − 早送りで縮んだ分 ＋ `holdEnd`
@@ -217,36 +171,7 @@ type Preset = {
 
 ### 4.3 値
 
-```json
-{
-  "titleCard": {
-    "duration": 1.1,
-    "enter": {
-      "type": "fadeThrough",
-      "color": "#ffffff",
-      "out": 0.4,
-      "in": 0.2
-    }
-  },
-  "clip": {
-    "enter": { "type": "crossfade", "duration": 0.4 },
-    "holdEnd": 0
-  },
-  "endCard": {
-    "duration": 1.6,
-    "enter": {
-      "type": "fadeThrough",
-      "color": "#ffffff",
-      "out": 0.4,
-      "in": 0.8
-    }
-  },
-  "camera": { "move": { "duration": 0.45, "easing": "easeOut" } },
-  "click": { "color": "rgba(60, 60, 60, 0.35)", "radius": 22, "duration": 0.3 }
-}
-```
-
-`radius` は出力上のピクセル数。
+正確な値は [`src/edit-spec/presets.ts`](../src/edit-spec/presets.ts) を参照。`click.radius` は出力上のピクセル数。
 
 ---
 
