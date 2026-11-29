@@ -11,7 +11,6 @@ Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動�
 ```bash
 yarn dev                          # Remotion Studio を起動（http://localhost:3000）
 yarn render:google-search         # 16:9 (1920x1080) を out/google-search.mp4 に書き出し
-yarn render:google-search:4x3     # 4:3  (1440x1080) を out/google-search-4x3.mp4 に書き出し
 yarn render <CompositionId> <out> # 任意のコンポジションを書き出し
 yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
@@ -60,12 +59,13 @@ push（packages/video/** を変更）
 
 ## 出力サイズ
 
-`src/config.ts` で定義。各動画は両方のサイズで登録し、シーンはコンポジションのサイズに合わせてレイアウトする。
+`src/config.ts` で定義。YouTube の標準に合わせて 16:9 の 1080p で書き出す。シーンはコンポジションのサイズに合わせてレイアウトする。
 
 | 名前        | サイズ    | 用途                                      |
 | ----------- | --------- | ----------------------------------------- |
 | `landscape` | 1920x1080 | Chrome Web Store（YouTube）、Product Hunt |
-| `standard`  | 1440x1080 | LP の動画と同じ 4:3                       |
+
+録画を編集する `Edit` は、指示書の `output` で 16:9（`youtube`）と 4:3（`lp`）を選べる（[docs/edit-spec.md](docs/edit-spec.md) 5.2）。
 
 ## ディレクトリ構成
 
@@ -162,7 +162,7 @@ const cursor = trackPoint(frame, [
 
 ### 4. コンポジションを登録する
 
-`src/scenes/<name>/` にシーンを作り、`Root.tsx` に `landscape` / `standard` の 2 サイズで登録する。
+`src/scenes/<name>/` にシーンを作り、`Root.tsx` に `landscape` のサイズで登録する。
 
 ## 拡張機能の UI を再現するときの注意
 

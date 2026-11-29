@@ -1,4 +1,5 @@
 import type { z } from "zod"
+import { OUTPUT_FORMATS } from "./presets"
 import {
   EditSpecSchema,
   type EditSpec,
@@ -10,6 +11,11 @@ import {
  * Converts the Markdown form of an EditSpec (docs/edit-spec.md, 5.) to the
  * JSON form. Lines that don't follow the format are notes and are ignored.
  */
+
+/** "youtube" or "lp", for error messages. */
+const OUTPUT_NAMES = Object.keys(OUTPUT_FORMATS)
+  .map((name) => `"${name}"`)
+  .join(" or ")
 
 /** A format error, with the 1-based line number. */
 export type MarkdownError = { line: number; message: string }
@@ -64,9 +70,19 @@ function parseFrontMatter(lines: string[], draft: Draft) {
         draft.preset = value.trim() as Draft["preset"]
         break
       case "output": {
-        // 1440x1080@30
-        const o = value.trim().match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)$/)
-        if (!o) throw new Error(`output must be like 1440x1080@30`)
+        // A format name (youtube, lp) or 1920x1080@30
+        const name = value.trim()
+        if (Object.hasOwn(OUTPUT_FORMATS, name)) {
+          draft.output = {
+            ...draft.output,
+            ...OUTPUT_FORMATS[name as keyof typeof OUTPUT_FORMATS],
+          }
+          break
+        }
+        const o = name.match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)$/)
+        if (!o) {
+          throw new Error(`output must be ${OUTPUT_NAMES} or like 1920x1080@30`)
+        }
         draft.output = {
           ...draft.output,
           width: Number(o[1]),
@@ -400,7 +416,7 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
   }
 
   if (!draft.output) {
-    fail(1, new Error("output is missing (front matter: output: 1440x1080@30)"))
+    fail(1, new Error("output is missing (front matter: output: youtube)"))
   }
   if (draft.timeline.length === 0) {
     fail(1, new Error("no items (## headings or - clip: lines)"))

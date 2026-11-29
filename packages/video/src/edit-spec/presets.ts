@@ -1,4 +1,4 @@
-import { PresetSchema, type Preset } from "./schema"
+import { PresetSchema, type EditSpec, type Preset } from "./schema"
 
 /*
  * Values read from the frames of the reference video
@@ -20,6 +20,17 @@ const lpIntro: Preset = {
   camera: { move: { duration: 0.45, easing: "easeOut" } },
   click: { color: "rgba(60, 60, 60, 0.35)", radius: 22, duration: 0.3 },
 }
+
+/**
+ * Named output formats, for `output: <name>` in the Markdown form.
+ * Keep this in sync with docs/edit-spec.md (5.2).
+ */
+export const OUTPUT_FORMATS = {
+  /** 16:9 1080p, the YouTube standard. */
+  youtube: { width: 1920, height: 1080, fps: 30 },
+  /** 4:3, for the videos on the landing page. */
+  lp: { width: 1440, height: 1080, fps: 30 },
+} as const satisfies Record<string, EditSpec["output"]>
 
 export const PRESETS = {
   "lp-intro": PresetSchema.parse(lpIntro),

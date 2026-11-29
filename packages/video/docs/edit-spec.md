@@ -49,7 +49,7 @@ Markdown で書き始めて JSON に変換するのが基本の流れ。JSON を
 # Markdown → JSON（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
 yarn spec:build specs/<name>.md
 
-# 動作確認用の録画を public/recordings/sample.mp4 に作る（GoogleSearch-4x3 を書き出す）
+# 動作確認用の録画を public/recordings/sample.mp4 に作る（GoogleSearch を書き出す）
 yarn sample:recording
 
 # Studio でプレビュー（コンポジション "Edit" を選び、Props パネルで編集する）
@@ -77,7 +77,7 @@ yarn schema:build
 
 仕上がりは録画の質で決まるため、次を守る。
 
-- 4:3 で、出力の 2 倍の解像度（出力 1440x1080 なら 2880x2160）で録る。2 倍に寄っても文字がにじまない
+- 出力と同じ縦横比で、出力の 2 倍の解像度（`youtube` なら 3840x2160、`lp` なら 2880x2160）で録る。2 倍に寄っても文字がにじまない。縦横比が出力と違うと、`full` など引いたショットで左右（または上下）に背景色の帯が出る
 - ブラウザのウィンドウサイズ・ページのズーム率・ブックマークバーの表示を、全章で揃える
 - 1 章につき録画 1 本とし、操作の前後に約 1 秒の余白を入れる。`clip` にはトランジションの時間も含まれる（3.6）ため、前後の約 0.5 秒はトランジションに隠れる
 - クリックの強調は、macOS の画面収録の「マウスのクリックを表示」で録画に入れる
@@ -207,7 +207,7 @@ EditSpec
 ```markdown
 ---
 preset: lp-intro
-output: 1440x1080@30
+output: youtube
 ---
 
 # 動画のタイトル
@@ -258,6 +258,15 @@ Launch any action in a flash!⚡
 - 1 つの `##` に `- clip:` を複数書くと、その順に並ぶ
 - `## N. Title` の番号は省略できる（`## Title`）
 - `- enter: fadeThrough <out> <in> <color>` で色も指定できる
+- `output` は出力形式の名前か `<幅>x<高さ>@<fps>` で書く。名前は次の 2 つ（値は [`src/edit-spec/presets.ts`](../src/edit-spec/presets.ts) の `OUTPUT_FORMATS`）
+
+  | 名前      | 出力         | 用途                   |
+  | --------- | ------------ | ---------------------- |
+  | `youtube` | 1920x1080@30 | YouTube の標準（16:9） |
+  | `lp`      | 1440x1080@30 | LP に載せる動画（4:3） |
+
+  同じ指示書のまま `output` だけ変えれば、もう一方の形式でも書き出せる。`region` のショットは出力の縦横比に合わせて広がるが、`zoom` + `center` のショットは映る範囲が変わるので、プレビューで確認する
+
 - 先頭の `---` で囲んだ部分には `background: <色>` も書ける
 - 見出しが `t` / `カメラ`（または `camera`）の列を持たない表はメモとして扱う
 - 時刻は `m:ss.s` または秒数（`12.5`）。`clip` の中の時刻はすべて録画の時刻

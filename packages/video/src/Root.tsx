@@ -9,8 +9,8 @@ import {
 } from "./scenes/google-search/GoogleSearchVideo"
 
 /*
- * All compositions. Each video is registered in every output size; the
- * scenes adapt their layout to the composition size.
+ * All compositions, in the output size of src/config.ts. The scenes adapt
+ * their layout to the composition size.
  */
 export function RemotionRoot() {
   return (
@@ -21,17 +21,6 @@ export function RemotionRoot() {
           component={GoogleSearchVideo}
           fps={FPS}
           {...SIZES.landscape}
-          durationInFrames={googleSearchDuration(googleSearchDefaultProps)}
-          defaultProps={googleSearchDefaultProps}
-          calculateMetadata={({ props }) => ({
-            durationInFrames: googleSearchDuration(props),
-          })}
-        />
-        <Composition
-          id="GoogleSearch-4x3"
-          component={GoogleSearchVideo}
-          fps={FPS}
-          {...SIZES.standard}
           durationInFrames={googleSearchDuration(googleSearchDefaultProps)}
           defaultProps={googleSearchDefaultProps}
           calculateMetadata={({ props }) => ({
@@ -51,14 +40,14 @@ export function RemotionRoot() {
         component={EditVideo}
         schema={EditSpecSchema}
         calculateMetadata={calculateEditMetadata}
-        width={1440}
+        width={1920}
         height={1080}
         fps={30}
         durationInFrames={300}
         defaultProps={{
           version: 1,
           preset: "lp-intro",
-          output: { width: 1440, height: 1080, fps: 30 },
+          output: { width: 1920, height: 1080, fps: 30 },
           timeline: [
             {
               type: "titleCard",

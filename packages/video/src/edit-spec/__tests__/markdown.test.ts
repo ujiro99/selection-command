@@ -140,6 +140,33 @@ A note about \`- speed: 1–2 x2\`.
     ])
   })
 
+  it("reads output format names", () => {
+    const parse = (output: string) =>
+      parseEditSpecMarkdown(`---
+output: ${output}
+background: #000
+---
+
+## End
+`).output
+    expect(parse("youtube")).toEqual({
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      background: "#000",
+    })
+    expect(parse("lp")).toMatchObject({ width: 1440, height: 1080, fps: 30 })
+    expect(parse("1280x720@60")).toMatchObject({
+      width: 1280,
+      height: 720,
+      fps: 60,
+    })
+    expect(errorsOf(`---\noutput: tv\n---\n`)).toContainEqual({
+      line: 2,
+      message: 'output must be "youtube" or "lp" or like 1920x1080@30',
+    })
+  })
+
   it("reads pause in the move column", () => {
     const spec = parseEditSpecMarkdown(`${header}
 ## Clip
@@ -210,7 +237,7 @@ A note about \`- speed: 1–2 x2\`.
     expect(errorsOf("## 1. A\n")).toEqual([
       {
         line: 1,
-        message: "output is missing (front matter: output: 1440x1080@30)",
+        message: "output is missing (front matter: output: youtube)",
       },
     ])
   })
