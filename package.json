@@ -5,9 +5,14 @@
   "description": "Selection Command - Monorepo for Chrome Extension and Hub",
   "author": "ujiro99",
   "license": "MIT",
-  "workspaces": [
-    "packages/*"
-  ],
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ],
+    "nohoist": [
+      "@selection-command/extension/@hookform/resolvers"
+    ]
+  },
   "scripts": {
     "dev": "yarn workspace @selection-command/extension dev",
     "dev:pages": "yarn workspace @selection-command/pages dev",
