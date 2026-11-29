@@ -17,11 +17,30 @@ export async function getRecordingSize(src: string): Promise<Size> {
   }
 }
 
-/** Sizes of all the given recordings, keyed by `src`. */
+/**
+ * Sizes of the given recordings, keyed by `src`. A recording that can't be
+ * read is left out with a warning, so that listing the compositions (e.g.
+ * scripts/render-previews.ts in CI, where public/recordings/ is empty)
+ * doesn't fail. Rendering it still fails when the video is loaded.
+ */
 export async function getRecordingSizes(
   srcs: string[],
 ): Promise<Record<string, Size>> {
   const unique = [...new Set(srcs)]
-  const sizes = await Promise.all(unique.map(getRecordingSize))
-  return Object.fromEntries(unique.map((src, i) => [src, sizes[i]]))
+  const sizes = await Promise.all(
+    unique.map((src) =>
+      getRecordingSize(src).catch((e: unknown) => {
+        console.warn(
+          `[Edit] can't read the size of ${src}: ${(e as Error).message}`,
+        )
+        return null
+      }),
+    ),
+  )
+  return Object.fromEntries(
+    unique.flatMap((src, i) => {
+      const size = sizes[i]
+      return size ? [[src, size]] : []
+    }),
+  )
 }
