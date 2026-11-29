@@ -17,10 +17,42 @@ yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
 yarn test                         # ユニットテスト
 yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
+yarn preview:render               # 全コンポジションを out/preview/ に書き出し（動画・サムネイル・manifest.json）
+yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html）を生成
 ```
 
 ルートからは `yarn dev:video` で Studio を起動できる。
 初回の書き出し時は Remotion が Chrome Headless Shell を自動でダウンロードする。
+
+## プレビュー（GitHub Pages）
+
+`packages/video` を変更したブランチを push すると、CI が全コンポジションを書き出し、
+GitHub Pages の一覧ページに載せる。Claude Code にリモートで指示を出し、結果をブラウザで確認する用途を想定している。
+
+- **URL:** https://ujiro99.github.io/selection-command/videos/
+- **反映までの時間:** push から数分（書き出し → Pages のデプロイ）。Actions の
+  「Video preview」の Summary にも URL が出る
+- **一覧の内容:** ブランチごとに、最新の書き出しと過去 2 回分（計 3 回分）の動画・サムネイル・
+  コミット・CI の実行へのリンク。新しく書き出したブランチが上に来る
+- **保持:** ブランチを削除すると、次に書き出しが走ったときに一覧から消える
+- **手動実行:** Actions の「Video preview」から、ブランチを選んで実行できる
+
+### 仕組み
+
+```
+push（packages/video/** を変更）
+  └─ video-preview.yml
+       ├─ 全コンポジションを書き出し（yarn preview:render）
+       ├─ video-previews ブランチの <ブランチ名>/<コミット>/ に保存し、一覧ページを再生成
+       └─ pages.yml を main で実行
+            └─ Next.js のビルド結果に video-previews ブランチの中身を /videos/ として加えてデプロイ
+```
+
+- `video-previews` ブランチは書き出しの保存専用。毎回 1 コミットに作り直して force push するため、
+  動画ファイルの履歴は溜まらない。手で編集しない
+- Pages は `ai-services.json` や e2e テストページも配信している本番環境のため、作業ブランチから直接デプロイせず、
+  常に main の内容に動画を加えてデプロイする
+- 一覧ページは公開される（noindex は指定済み）。公開してよい内容だけをコミットする
 
 ## 出力サイズ
 
@@ -55,6 +87,7 @@ src/
     icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
     mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
   edit-spec/          # EditSpec（編集指示フォーマット）の zod 定義とプリセット
+  preview/            # プレビュー一覧ページ（manifest の型、HTML の生成）
   scenes/
     google-search/    # サンプル: 選択テキストを Google 検索する
       content.ts      # 文言・検索結果データ（ここだけ直せば文言変更できる）
@@ -64,6 +97,8 @@ schema/
   edit-spec.schema.json   # EditSpec の JSON Schema（yarn schema:build で生成）
 scripts/
   build-schema.ts         # JSON Schema の生成スクリプト
+  render-previews.ts      # プレビュー用に全コンポジションを書き出す
+  build-gallery.ts        # プレビュー一覧ページの生成と古い書き出しの削除
 docs/
   edit-spec.md            # EditSpec の仕様と使い方
   examples/               # EditSpec の記述例

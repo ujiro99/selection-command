@@ -1,0 +1,98 @@
+# Render the videos of packages/video and publish them to GitHub Pages
+# (https://<owner>.github.io/<repo>/videos/) for review.
+#
+# Rendered files are kept on the `video-previews` branch, one directory per
+# branch (the latest 3 renders each). That branch always has a single commit,
+# so video files do not pile up in the history. pages.yml (run on main) adds
+# its contents to the site under /videos/.
+
+name: Video preview
+
+on:
+  push:
+    branches-ignore: [video-previews]
+    paths:
+      - "packages/video/**"
+      - ".github/workflows/video-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the video-previews branch
+  actions: write # start pages.yml
+
+# Runs update the same branch, so they must not overlap.
+concurrency:
+  group: video-previews
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "lts/*"
+          cache: yarn
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Render videos
+        run: yarn workspace @selection-command/video preview:render --out out/preview
+
+      - name: Update the video-previews branch
+        env:
+          BRANCH: ${{ github.ref_name }}
+          REPO_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          set -euo pipefail
+          storage="$RUNNER_TEMP/video-previews"
+          mkdir -p "$storage"
+          if git fetch --depth=1 origin video-previews; then
+            git archive FETCH_HEAD | tar -x -C "$storage"
+          fi
+
+          # Same rule as branchSlug() in src/preview/manifest.ts.
+          slug=$(printf '%s' "$BRANCH" | sed 's/[^A-Za-z0-9._-]/-/g')
+          dest="$storage/$slug/${GITHUB_SHA::7}"
+          rm -rf "$dest"
+          mkdir -p "$dest"
+          cp -r packages/video/out/preview/. "$dest/"
+
+          # Drop old renders and branches that no longer exist, and rebuild
+          # the gallery page.
+          git ls-remote --heads origin | sed 's#.*refs/heads/##' > "$RUNNER_TEMP/branches.txt"
+          echo "$BRANCH" >> "$RUNNER_TEMP/branches.txt"
+          yarn workspace @selection-command/video preview:gallery "$storage" \
+            --keep 3 --branches-file "$RUNNER_TEMP/branches.txt"
+
+          cd "$storage"
+          git init -q -b video-previews
+          git add -A
+          git -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Video previews for $BRANCH@${GITHUB_SHA::7}"
+          git push -q -f "$REPO_URL" video-previews
+
+      - name: Deploy GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Pages may only be deployed from main, so run pages.yml there.
+        run: gh workflow run pages.yml --ref main --repo "${{ github.repository }}"
+
+      - name: Summary
+        env:
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          url="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/videos/"
+          {
+            echo "### Video preview"
+            echo ""
+            echo "Rendered \`$BRANCH\` @ \`${GITHUB_SHA::7}\`."
+            echo "It appears at $url after the Pages deployment finishes (a few minutes)."
+          } >> "$GITHUB_STEP_SUMMARY"

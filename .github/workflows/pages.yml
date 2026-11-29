@@ -91,6 +91,16 @@ jobs:
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
       - name: Build with Next.js
         run: ${{ steps.detect-package-manager.outputs.runner }} build
+      # Video previews rendered by video-preview.yml are served under /videos/.
+      - name: Add video previews
+        working-directory: .
+        run: |
+          if git fetch --depth=1 origin video-previews; then
+            mkdir -p packages/pages/out/videos
+            git archive FETCH_HEAD | tar -x -C packages/pages/out/videos
+          else
+            echo "No video-previews branch yet."
+          fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

@@ -218,6 +218,7 @@ interface PageActionOption {
 
 - Extension: `yarn zip`で配布用zipファイル作成
 - Pages: GitHub Pages（`.github/workflows/pages.yml`）で静的サイト配布
+- Video: `packages/video` を変更したブランチを push すると、`.github/workflows/video-preview.yml` が動画を書き出し、GitHub Pages の `/videos/` に一覧を公開する（詳細は `packages/video/README.md`）
 - Shared: TypeScript declarations自動生成
 
 ## Github
