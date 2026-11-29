@@ -12,6 +12,8 @@
     "render:google-search:4x3": "remotion render src/index.ts GoogleSearch-4x3 out/google-search-4x3.mp4",
     "still": "remotion still src/index.ts",
     "schema:build": "vite-node scripts/build-schema.ts && prettier --write schema",
+    "preview:render": "vite-node scripts/render-previews.ts",
+    "preview:gallery": "vite-node scripts/build-gallery.ts",
     "lint": "eslint .",
     "test": "vitest",
     "test:run": "vitest run",
@@ -19,8 +21,10 @@
     "clean": "rm -rf out"
   },
   "dependencies": {
+    "@remotion/bundler": "4.0.547",
     "@remotion/cli": "4.0.547",
     "@remotion/google-fonts": "4.0.547",
+    "@remotion/renderer": "4.0.547",
     "@remotion/transitions": "4.0.547",
     "lucide-react": "^1.16.0",
     "react": "^18.3.1",
