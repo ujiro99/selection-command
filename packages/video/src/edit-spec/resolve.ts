@@ -1,0 +1,219 @@
+import { sec } from "../lib/timeline"
+import { PRESETS } from "./presets"
+import type { EditSpec, Preset, TimelineItem, Transition } from "./schema"
+
+/*
+ * Turns an EditSpec into frame-based items for the Edit composition.
+ * Pure function, so the timing rules of docs/edit-spec.md can be tested
+ * without rendering.
+ */
+
+export type ResolvedTransition =
+  | { type: "cut"; frames: 0 }
+  | { type: "crossfade"; frames: number }
+  | {
+      type: "fadeThrough"
+      frames: number
+      color: string
+      outFrames: number
+      inFrames: number
+    }
+
+type ItemBase = {
+  /** Length of the item's sequence, including overlapping transitions. */
+  frames: number
+  /** Transition from the previous item. Always "cut" for the first item. */
+  enter: ResolvedTransition
+}
+
+export type ResolvedTitleCard = ItemBase & {
+  type: "titleCard"
+  index?: number
+  title: string
+  subtitle?: string
+}
+
+export type ResolvedClip = ItemBase & {
+  type: "clip"
+  src: string
+  /** First frame of the recording to show. */
+  trimBefore: number
+  /** Frames played from the recording. */
+  playFrames: number
+  /** Frames the last played frame is held. */
+  holdFrames: number
+}
+
+export type ResolvedEndCard = ItemBase & {
+  type: "endCard"
+  tagline?: string
+}
+
+export type ResolvedItem = ResolvedTitleCard | ResolvedClip | ResolvedEndCard
+
+export type ResolvedEdit = {
+  width: number
+  height: number
+  fps: number
+  background: string
+  durationInFrames: number
+  /** Fade-in of the first item from the background. */
+  fadeInFrames: number
+  items: ResolvedItem[]
+  /** Parts of the spec that are valid but not rendered yet. */
+  warnings: string[]
+}
+
+const DEFAULT_PRESET = "lp-intro"
+const DEFAULT_BACKGROUND = "#ffffff"
+
+/** Preset values with the spec's `defaults` applied on top. */
+export function resolvePreset(spec: EditSpec): Preset {
+  const base = PRESETS[spec.preset ?? DEFAULT_PRESET]
+  const d = spec.defaults ?? {}
+  return {
+    titleCard: { ...base.titleCard, ...d.titleCard },
+    clip: { ...base.clip, ...d.clip },
+    endCard: { ...base.endCard, ...d.endCard },
+    camera: { ...base.camera, ...d.camera },
+    click: { ...base.click, ...d.click },
+  }
+}
+
+function resolveTransition(t: Transition, fps: number): ResolvedTransition {
+  switch (t.type) {
+    case "cut":
+      return { type: "cut", frames: 0 }
+    case "crossfade": {
+      const frames = sec(t.duration, fps)
+      return frames > 0 ? { type: "crossfade", frames } : cutTransition()
+    }
+    case "fadeThrough": {
+      const outFrames = sec(t.out, fps)
+      const inFrames = sec(t.in, fps)
+      const frames = outFrames + inFrames
+      if (frames === 0) return cutTransition()
+      return {
+        type: "fadeThrough",
+        frames,
+        color: t.color ?? DEFAULT_BACKGROUND,
+        outFrames,
+        inFrames,
+      }
+    }
+  }
+}
+
+function cutTransition(): ResolvedTransition {
+  return { type: "cut", frames: 0 }
+}
+
+/** Frames of the first item's fade-in from the background. */
+function fadeInFrames(t: ResolvedTransition): number {
+  return t.type === "fadeThrough" ? t.inFrames : t.frames
+}
+
+function itemLabel(item: TimelineItem, i: number): string {
+  return `timeline[${i}] (${item.type})`
+}
+
+export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
+  const { fps, width, height } = spec.output
+  const preset = resolvePreset(spec)
+  const warnings: string[] = []
+
+  for (const [i, item] of spec.timeline.entries()) {
+    if (item.type === "scene") {
+      throw new Error(`${itemLabel(item, i)}: scene is not supported yet`)
+    }
+  }
+  const timeline = spec.timeline as Exclude<TimelineItem, { type: "scene" }>[]
+
+  // `enter` of every item, preset values filled in.
+  const enters = timeline.map((item) =>
+    resolveTransition(item.enter ?? preset[item.type].enter, fps),
+  )
+  const fadeIn = fadeInFrames(enters[0])
+  const enterFrames = (i: number) => (i === 0 ? 0 : enters[i].frames)
+  const exitFrames = (i: number) =>
+    i + 1 < timeline.length ? enters[i + 1].frames : 0
+
+  const items: ResolvedItem[] = timeline.map((item, i) => {
+    const enter = i === 0 ? cutTransition() : enters[i]
+    // Cards: `duration` is the still time, so transitions are added on top.
+    const cardFrames = (duration: number) =>
+      sec(duration, fps) +
+      enterFrames(i) +
+      exitFrames(i) +
+      (i === 0 ? fadeIn : 0)
+
+    switch (item.type) {
+      case "titleCard":
+        return {
+          type: "titleCard",
+          frames: cardFrames(item.duration ?? preset.titleCard.duration),
+          enter,
+          index: item.index,
+          title: item.title,
+          subtitle: item.subtitle,
+        }
+      case "endCard":
+        return {
+          type: "endCard",
+          frames: cardFrames(item.duration ?? preset.endCard.duration),
+          enter,
+          tagline: item.tagline,
+        }
+      case "clip": {
+        // Clips: the output length is the recording's length, and
+        // transitions overlap it (see docs/edit-spec.md, 3.6).
+        const trimBefore = sec(item.in, fps)
+        const playFrames = sec(item.out, fps) - trimBefore
+        if (playFrames <= 0) {
+          throw new Error(`${itemLabel(item, i)}: in and out are too close`)
+        }
+        const holdFrames = sec(item.holdEnd ?? preset.clip.holdEnd, fps)
+        for (const key of ["speed", "camera", "clicks"] as const) {
+          if (item[key]?.length) {
+            warnings.push(`${itemLabel(item, i)}: ${key} is not rendered yet`)
+          }
+        }
+        return {
+          type: "clip",
+          frames: playFrames + holdFrames,
+          enter,
+          src: item.src,
+          trimBefore,
+          playFrames,
+          holdFrames,
+        }
+      }
+    }
+  })
+
+  // A transition can't be longer than either of the items it joins.
+  for (let i = 1; i < items.length; i++) {
+    const t = items[i].enter.frames
+    if (t > items[i - 1].frames || t > items[i].frames) {
+      throw new Error(
+        `${itemLabel(timeline[i], i)}: the transition (${t} frames) is longer ` +
+          `than this item or the previous one`,
+      )
+    }
+  }
+
+  const durationInFrames =
+    items.reduce((sum, item) => sum + item.frames, 0) -
+    items.reduce((sum, item) => sum + item.enter.frames, 0)
+
+  return {
+    width,
+    height,
+    fps,
+    background: spec.output.background ?? DEFAULT_BACKGROUND,
+    durationInFrames,
+    fadeInFrames: fadeIn,
+    items,
+    warnings,
+  }
+}

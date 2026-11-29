@@ -3,7 +3,7 @@
 画面録画などの素材に、章タイトル・トランジション・ズームやパン・クリックの強調といった編集を指示するためのフォーマット。
 紹介動画「Selection Command - Introduction 2026」（https://youtu.be/YiaoifXxwlc ）と同じ編集を、別の素材に施すことを目的とする。
 
-> **ステータス:** 仕様の提案段階。JSON の定義（「3.1 定義ファイル」）と `yarn schema:build` 以外は、まだ実装していない。「2. 使い方」のその他のコマンドは実装後の想定。
+> **ステータス:** 一部を実装済み。コンポジション `Edit` が JSON を描画する。描画できるのは `titleCard`、`clip`（`src` / `in` / `out` / `holdEnd`）、`endCard` とトランジション。`clip` の `camera` / `speed` / `clicks` は受け付けるが、まだ描画しない（警告を出す）。`scene` と、Markdown からの変換（`yarn spec:build`）はまだ無い。
 
 ---
 
@@ -43,10 +43,13 @@ Markdown で書き始めて JSON に変換するのが基本の流れ。JSON を
 `packages/video` で実行する。
 
 ```bash
-# Markdown → JSON（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
+# Markdown → JSON（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）（未実装）
 yarn spec:build specs/<name>.md
 
-# Studio でプレビュー（コンポジション "Edit" を選び、Props に JSON を読み込む）
+# 動作確認用の録画を public/recordings/sample.mp4 に作る（GoogleSearch-4x3 を書き出す）
+yarn sample:recording
+
+# Studio でプレビュー（コンポジション "Edit" を選び、Props パネルで編集する）
 yarn dev
 
 # 書き出し
@@ -56,7 +59,17 @@ yarn render Edit out/<name>.mp4 --props=specs/<name>.json
 yarn schema:build
 ```
 
-### 2.3 録画のガイドライン
+### 2.3 Studio での編集
+
+コンポジション `Edit` の props がそのまま EditSpec になっている。
+
+- Props パネル（右上のアイコンか Cmd/Ctrl+J）で、フォームか JSON 表示で編集すると、すぐにプレビューに反映される。不正な値は赤枠で示され、反映されない
+- 💾 ボタンで、`src/Root.tsx` の `defaultProps` に書き戻せる。そのため `defaultProps` はインラインのオブジェクトのままにしておく
+- Render ボタンから、編集中の props で書き出せる
+- 編集した内容を JSON ファイルに保存する機能は Studio に無い。JSON 表示の内容を `specs/<name>.json` に貼る
+- 録画（`public/recordings/`）は大きいので git には入れない
+
+### 2.4 録画のガイドライン
 
 仕上がりは録画の質で決まるため、次を守る。
 

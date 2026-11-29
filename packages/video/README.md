@@ -17,7 +17,8 @@ yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
 yarn test                         # ユニットテスト
 yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
-yarn preview:render               # 全コンポジションを out/preview/ に書き出し（動画・サムネイル・manifest.json）
+yarn sample:recording             # Edit の動作確認用の録画を public/recordings/sample.mp4 に作る
+yarn preview:render               # 全コンポジション（Edit を除く）を out/preview/ に書き出し（動画・サムネイル・manifest.json）
 yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html）を生成
 ```
 
@@ -88,9 +89,10 @@ src/
     Tooltip.tsx / Caption.tsx / ChapterTitle.tsx / EndCard.tsx / Desktop.tsx
     icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
     mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
-  edit-spec/          # EditSpec（編集指示フォーマット）の zod 定義とプリセット
+  edit-spec/          # EditSpec（編集指示フォーマット）の zod 定義・プリセット・フレームへの変換
   preview/            # プレビュー一覧ページ（manifest の型、HTML の生成）
   scenes/
+    edit/             # EditSpec を props に取り、録画を編集するコンポジション "Edit"
     google-search/    # サンプル: 選択テキストを Google 検索する
       content.ts      # 文言・検索結果データ（ここだけ直せば文言変更できる）
       GoogleSearchDemo.tsx   # 操作シーン本体

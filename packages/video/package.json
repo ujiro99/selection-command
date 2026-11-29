@@ -11,6 +11,7 @@
     "render:google-search": "remotion render src/index.ts GoogleSearch out/google-search.mp4",
     "render:google-search:4x3": "remotion render src/index.ts GoogleSearch-4x3 out/google-search-4x3.mp4",
     "still": "remotion still src/index.ts",
+    "sample:recording": "remotion render src/index.ts GoogleSearch-4x3 public/recordings/sample.mp4 --props='{\"showChapterTitle\":false,\"showEndCard\":false,\"showCaptions\":false}'",
     "schema:build": "vite-node scripts/build-schema.ts && prettier --write schema",
     "preview:render": "vite-node scripts/render-previews.ts",
     "preview:gallery": "vite-node scripts/build-gallery.ts",

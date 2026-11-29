@@ -1,2 +1,5 @@
 # Rendered videos / stills
 /out
+
+# Screen recordings for the Edit composition (large, kept local)
+/public/recordings
