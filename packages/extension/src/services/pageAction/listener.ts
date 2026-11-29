@@ -56,7 +56,7 @@ export const getKeyLabel = (e: KeyboardEvent | PageAction.Keyboard): string => {
 const getTimeStamp = (): number => Date.now()
 
 const getLabel = (e: Element): string => {
-  let label = null
+  let label: string
   if (isInput(e) || isTextarea(e)) {
     label = !isEmpty(e.name)
       ? e.name

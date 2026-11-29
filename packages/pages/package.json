@@ -33,7 +33,6 @@
     "@vitejs/plugin-react": "^5.1.4",
     "@vitest/coverage-v8": "^3.2.4",
     "@vitest/ui": "^3.2.4",
-    "eslint-config-next": "^15.1.0",
     "jsdom": "^26.1.0",
     "pretty-quick": "^4.2.2",
     "typescript": "^5",

@@ -22,7 +22,7 @@ export function Draggable(props: Props) {
     })
   const zoomCompensation = useZoomCompensation()
 
-  let pos = {}
+  let pos: React.CSSProperties
   if (props.position) {
     pos = {
       left: props.position.x,

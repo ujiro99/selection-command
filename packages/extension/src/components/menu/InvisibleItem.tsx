@@ -40,7 +40,7 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
   }, [])
 
   const position = useMemo(() => {
-    let p = { x: 0, y: 0 }
+    let p: { x: number; y: number }
     if (props.positionElm) {
       const rect = props.positionElm.getBoundingClientRect()
       p = { x: rect.left + POPUP_OFFSET, y: rect.top }

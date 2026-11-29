@@ -218,7 +218,7 @@ export const PageRuleList = ({
 
     // Sort
     items.sort((a, b) => {
-      let cmp = 0
+      let cmp: number
       if (sortBy === "domain") {
         cmp = extractDomain(a.field.urlPattern).localeCompare(
           extractDomain(b.field.urlPattern),
