@@ -13,6 +13,8 @@ import { bundle } from "@remotion/bundler"
 import { getCompositions, renderMedia, renderStill } from "@remotion/renderer"
 import type { PreviewManifest, PreviewVideo } from "../src/preview/manifest"
 
+const SKIPPED_COMPOSITIONS = ["Edit"]
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
 function arg(name: string, fallback: string): string {
@@ -38,7 +40,10 @@ async function main() {
     entryPoint: path.join(root, "src/index.ts"),
     rootDir: root,
   })
-  const compositions = await getCompositions(serveUrl)
+  // "Edit" renders local recordings given as props, so it has no preview.
+  const compositions = (await getCompositions(serveUrl)).filter(
+    (c) => !SKIPPED_COMPOSITIONS.includes(c.id),
+  )
 
   const videos: PreviewVideo[] = []
   for (const composition of compositions) {

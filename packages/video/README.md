@@ -11,13 +11,14 @@ Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動�
 ```bash
 yarn dev                          # Remotion Studio を起動（http://localhost:3000）
 yarn render:google-search         # 16:9 (1920x1080) を out/google-search.mp4 に書き出し
-yarn render:google-search:4x3     # 4:3  (1440x1080) を out/google-search-4x3.mp4 に書き出し
 yarn render <CompositionId> <out> # 任意のコンポジションを書き出し
 yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
 yarn test                         # ユニットテスト
 yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
-yarn preview:render               # 全コンポジションを out/preview/ に書き出し（動画・サムネイル・manifest.json）
+yarn sample:recording             # Edit の動作確認用の録画を public/recordings/sample.mp4 に作る
+yarn spec:build <file.md>         # EditSpec の Markdown を JSON に変換（specs/a.md -> specs/a.json）
+yarn preview:render               # 全コンポジション（Edit を除く）を out/preview/ に書き出し（動画・サムネイル・manifest.json）
 yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html）を生成
 ```
 
@@ -58,12 +59,13 @@ push（packages/video/** を変更）
 
 ## 出力サイズ
 
-`src/config.ts` で定義。各動画は両方のサイズで登録し、シーンはコンポジションのサイズに合わせてレイアウトする。
+`src/config.ts` で定義。YouTube の標準に合わせて 16:9 の 1080p で書き出す。シーンはコンポジションのサイズに合わせてレイアウトする。
 
 | 名前        | サイズ    | 用途                                      |
 | ----------- | --------- | ----------------------------------------- |
 | `landscape` | 1920x1080 | Chrome Web Store（YouTube）、Product Hunt |
-| `standard`  | 1440x1080 | LP の動画と同じ 4:3                       |
+
+録画を編集する `Edit` は、指示書の `output` で 16:9（`youtube`）と 4:3（`lp`）を選べる（[docs/edit-spec.md](docs/edit-spec.md) 5.2）。
 
 ## ディレクトリ構成
 
@@ -88,15 +90,18 @@ src/
     Tooltip.tsx / Caption.tsx / ChapterTitle.tsx / EndCard.tsx / Desktop.tsx
     icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
     mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
-  edit-spec/          # EditSpec（編集指示フォーマット）の zod 定義とプリセット
+  edit-spec/          # EditSpec の zod 定義・プリセット・Markdown 変換・フレーム／カメラ／早送りの計算
   preview/            # プレビュー一覧ページ（manifest の型、HTML の生成）
   scenes/
+    edit/             # EditSpec を props に取り、録画を編集するコンポジション "Edit"
     google-search/    # サンプル: 選択テキストを Google 検索する
       content.ts      # 文言・検索結果データ（ここだけ直せば文言変更できる）
       GoogleSearchDemo.tsx   # 操作シーン本体
       GoogleSearchVideo.tsx  # 章タイトル → 操作 → エンドカードの構成
 schema/
   edit-spec.schema.json   # EditSpec の JSON Schema（yarn schema:build で生成）
+specs/
+  sample.md               # EditSpec の指示書の例（sample:recording の録画を編集する）
 scripts/
   build-schema.ts         # JSON Schema の生成スクリプト
   render-previews.ts      # プレビュー用に全コンポジションを書き出す
@@ -157,7 +162,7 @@ const cursor = trackPoint(frame, [
 
 ### 4. コンポジションを登録する
 
-`src/scenes/<name>/` にシーンを作り、`Root.tsx` に `landscape` / `standard` の 2 サイズで登録する。
+`src/scenes/<name>/` にシーンを作り、`Root.tsx` に `landscape` のサイズで登録する。
 
 ## 拡張機能の UI を再現するときの注意
 

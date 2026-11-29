@@ -47,6 +47,8 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
             fontSize: 52 * base,
             fontWeight: 700,
             color: colors.title,
+            // Break lines at "\n" (EditSpec subtitles use it).
+            whiteSpace: "pre-line",
             opacity: subIn,
             transform: `translateY(${(1 - subIn) * 16 * base}px)`,
           }}

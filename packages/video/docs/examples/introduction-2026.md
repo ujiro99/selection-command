@@ -1,6 +1,6 @@
 ---
 preset: lp-intro
-output: 1440x1080@30
+output: lp
 ---
 
 # Selection Command - Introduction 2026

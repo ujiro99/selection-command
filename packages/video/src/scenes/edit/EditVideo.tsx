@@ -1,0 +1,222 @@
+import { Fragment } from "react"
+import {
+  AbsoluteFill,
+  Freeze,
+  OffthreadVideo,
+  Sequence,
+  interpolate,
+  staticFile,
+  useCurrentFrame,
+  type CalculateMetadataFunction,
+} from "remotion"
+import { TransitionSeries, linearTiming } from "@remotion/transitions"
+import { fade } from "@remotion/transitions/fade"
+import { ChapterTitle } from "../../components/ChapterTitle"
+import { EndCard } from "../../components/EndCard"
+import { cameraViewAt, viewLayout, type Size } from "../../edit-spec/camera"
+import {
+  resolveEditSpec,
+  type ResolvedClip,
+  type ResolvedItem,
+  type ResolvedTransition,
+} from "../../edit-spec/resolve"
+import type { EditSpec } from "../../edit-spec/schema"
+import { fadeThrough } from "../../lib/transitions"
+import { getRecordingSizes } from "./recordingSize"
+
+/*
+ * Renders an EditSpec passed as props. Edit the props in the Studio's Props
+ * panel, or render with `yarn render Edit out/x.mp4 --props=specs/x.json`.
+ *
+ * Not rendered: `scene` items (error) and `clicks` (left to the screen
+ * recorder's own click highlight).
+ */
+
+/** EditSpec plus data that calculateMetadata() reads from the files. */
+type EditVideoProps = EditSpec & {
+  /** Size of each recording, keyed by `src`. */
+  recordingSizes?: Record<string, Size>
+}
+
+export const calculateEditMetadata: CalculateMetadataFunction<
+  EditSpec
+> = async ({ props }) => {
+  const edit = resolveEditSpec(props)
+  for (const w of edit.warnings) console.warn(`[Edit] ${w}`)
+  const withSizes: EditVideoProps = {
+    ...props,
+    recordingSizes: await getRecordingSizes(
+      edit.items.flatMap((item) => (item.type === "clip" ? [item.src] : [])),
+    ),
+  }
+  return {
+    durationInFrames: edit.durationInFrames,
+    fps: edit.fps,
+    width: edit.width,
+    height: edit.height,
+    props: withSizes,
+  }
+}
+
+export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
+  const edit = resolveEditSpec(spec)
+  const output = { width: edit.width, height: edit.height }
+  return (
+    <AbsoluteFill style={{ background: edit.background }}>
+      <TransitionSeries>
+        {edit.items.map((item, i) => (
+          <Fragment key={i}>
+            {i > 0 && transition(item.enter)}
+            <TransitionSeries.Sequence
+              name={sequenceName(item, i)}
+              durationInFrames={item.frames}
+            >
+              <Item
+                item={item}
+                output={output}
+                // Without the size (e.g. no calculateMetadata), assume the
+                // recording has the output's size.
+                recording={
+                  item.type === "clip"
+                    ? (recordingSizes?.[item.src] ?? output)
+                    : output
+                }
+              />
+            </TransitionSeries.Sequence>
+          </Fragment>
+        ))}
+      </TransitionSeries>
+      <FadeIn frames={edit.fadeInFrames} color={edit.background} />
+    </AbsoluteFill>
+  )
+}
+
+/*
+ * Called as a function, not as <Transition />: TransitionSeries only accepts
+ * its own elements as direct children.
+ */
+function transition(t: ResolvedTransition) {
+  const timing = linearTiming({ durationInFrames: t.frames })
+  switch (t.type) {
+    case "cut":
+      return null
+    case "crossfade":
+      return (
+        <TransitionSeries.Transition presentation={fade()} timing={timing} />
+      )
+    case "fadeThrough":
+      return (
+        <TransitionSeries.Transition
+          presentation={fadeThrough(t.color, t.outFrames / t.frames)}
+          timing={timing}
+        />
+      )
+  }
+}
+
+function sequenceName(item: ResolvedItem, i: number): string {
+  switch (item.type) {
+    case "titleCard":
+      return `${i}: ${item.index != null ? `${item.index}. ` : ""}${item.title}`
+    case "clip":
+      return `${i}: ${item.src}`
+    case "endCard":
+      return `${i}: End`
+  }
+}
+
+function Item({
+  item,
+  recording,
+  output,
+}: {
+  item: ResolvedItem
+  recording: Size
+  output: Size
+}) {
+  switch (item.type) {
+    case "titleCard":
+      return (
+        <ChapterTitle
+          index={item.index}
+          title={item.title}
+          subtitle={item.subtitle}
+        />
+      )
+    case "endCard":
+      return <EndCard tagline={item.tagline} />
+    case "clip":
+      return <Clip clip={item} recording={recording} output={output} />
+  }
+}
+
+function Clip({
+  clip,
+  recording,
+  output,
+}: {
+  clip: ResolvedClip
+  recording: Size
+  output: Size
+}) {
+  const frame = useCurrentFrame()
+  const view = cameraViewAt(clip.camera, frame, recording, output)
+  const layout = viewLayout(view, recording, output)
+  const src = staticFile(clip.src)
+  // Every video is muted: keep the system sounds of screen recordings out.
+  const videoStyle = { width: "100%", height: "100%" }
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {/* The recording, moved and scaled by the camera. */}
+      <div style={{ position: "absolute", ...layout }}>
+        {clip.pieces.map((piece, i) => (
+          <Sequence
+            key={i}
+            name={
+              piece.rate === 0
+                ? "Pause"
+                : piece.rate === 1
+                  ? "Play"
+                  : `Play x${piece.rate}`
+            }
+            from={piece.outStart}
+            durationInFrames={piece.outFrames}
+          >
+            {piece.rate === 0 ? (
+              <Freeze frame={piece.srcStart}>
+                <OffthreadVideo src={src} muted style={videoStyle} />
+              </Freeze>
+            ) : (
+              <OffthreadVideo
+                src={src}
+                trimBefore={piece.srcStart}
+                playbackRate={piece.rate}
+                muted
+                style={videoStyle}
+              />
+            )}
+          </Sequence>
+        ))}
+        {clip.holdFrames > 0 && (
+          <Sequence
+            name="Hold"
+            from={clip.playFrames}
+            durationInFrames={clip.holdFrames}
+          >
+            <Freeze frame={clip.holdSrcFrame}>
+              <OffthreadVideo src={src} muted style={videoStyle} />
+            </Freeze>
+          </Sequence>
+        )}
+      </div>
+    </AbsoluteFill>
+  )
+}
+
+/** Fade-in of the first item from the background color. */
+function FadeIn({ frames, color }: { frames: number; color: string }) {
+  const frame = useCurrentFrame()
+  if (frames <= 0 || frame >= frames) return null
+  const opacity = interpolate(frame, [0, frames], [1, 0])
+  return <AbsoluteFill style={{ background: color, opacity }} />
+}

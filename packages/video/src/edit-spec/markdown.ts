@@ -1,0 +1,456 @@
+import type { z } from "zod"
+import { OUTPUT_FORMATS } from "./presets"
+import {
+  EditSpecSchema,
+  type EditSpec,
+  type Shot,
+  type Transition,
+} from "./schema"
+
+/*
+ * Converts the Markdown form of an EditSpec (docs/edit-spec.md, 5.) to the
+ * JSON form. Lines that don't follow the format are notes and are ignored.
+ */
+
+/** "youtube" or "lp", for error messages. */
+const OUTPUT_NAMES = Object.keys(OUTPUT_FORMATS)
+  .map((name) => `"${name}"`)
+  .join(" or ")
+
+/** A format error, with the 1-based line number. */
+export type MarkdownError = { line: number; message: string }
+
+export class EditSpecMarkdownError extends Error {
+  constructor(readonly errors: MarkdownError[]) {
+    super(errors.map((e) => `line ${e.line}: ${e.message}`).join("\n"))
+    this.name = "EditSpecMarkdownError"
+  }
+}
+
+/** The spec as written, before validation by the schema. */
+type Draft = z.input<typeof EditSpecSchema>
+type DraftItem = Draft["timeline"][number]
+type DraftClip = Extract<DraftItem, { type: "clip" }>
+
+/** Item of the current `##` section and where it came from. */
+type Section = {
+  /** Title card, scene or end card of the heading. */
+  head: DraftItem
+  /** Clips added with `- clip:`, in order. */
+  clips: DraftClip[]
+  /** Waiting for the paragraph right after the heading. */
+  wantsParagraph: boolean
+}
+
+const TIME = String.raw`(\d+:\d+(?:\.\d+)?|\d+(?:\.\d+)?)`
+const NUM = String.raw`(\d+(?:\.\d+)?)`
+const DASH = String.raw`\s*[–-]\s*`
+const COMMA = String.raw`\s*,\s*`
+
+/** `m:ss.s` or seconds. */
+export function parseTime(text: string): number {
+  const m = text.trim().match(/^(?:(\d+):)?(\d+(?:\.\d+)?)$/)
+  if (!m) throw new Error(`invalid time "${text}"`)
+  const minutes = m[1] ? Number(m[1]) : 0
+  return round(minutes * 60 + Number(m[2]))
+}
+
+/** Avoid 0.1 + 0.2 style noise in the JSON. */
+function round(n: number): number {
+  return Math.round(n * 1000) / 1000
+}
+
+function parseFrontMatter(lines: string[], draft: Draft) {
+  for (const line of lines) {
+    const m = line.match(/^(\w+)\s*:\s*(.*)$/)
+    if (!m) continue
+    const [, key, value] = m
+    switch (key) {
+      case "preset":
+        draft.preset = value.trim() as Draft["preset"]
+        break
+      case "output": {
+        // A format name (youtube, lp) or 1920x1080@30
+        const name = value.trim()
+        if (Object.hasOwn(OUTPUT_FORMATS, name)) {
+          draft.output = {
+            ...draft.output,
+            ...OUTPUT_FORMATS[name as keyof typeof OUTPUT_FORMATS],
+          }
+          break
+        }
+        const o = name.match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)$/)
+        if (!o) {
+          throw new Error(`output must be ${OUTPUT_NAMES} or like 1920x1080@30`)
+        }
+        draft.output = {
+          ...draft.output,
+          width: Number(o[1]),
+          height: Number(o[2]),
+          fps: Number(o[3]),
+        }
+        break
+      }
+      case "background":
+        draft.output = { ...draft.output, background: value.trim() }
+        break
+      default:
+        throw new Error(`unknown setting "${key}"`)
+    }
+  }
+}
+
+function parseTransition(text: string): Transition {
+  const parts = text.trim().split(/\s+/)
+  const [type, ...args] = parts
+  const nums = args.map(Number)
+  if (type === "cut" && args.length === 0) return { type: "cut" }
+  if (type === "crossfade" && args.length === 1 && !isNaN(nums[0])) {
+    return { type: "crossfade", duration: nums[0] }
+  }
+  if (
+    type === "fadeThrough" &&
+    (args.length === 2 || args.length === 3) &&
+    !isNaN(nums[0]) &&
+    !isNaN(nums[1])
+  ) {
+    return {
+      type: "fadeThrough",
+      out: nums[0],
+      in: nums[1],
+      ...(args[2] ? { color: args[2] } : {}),
+    }
+  }
+  throw new Error(
+    `enter must be "cut", "crossfade <s>" or "fadeThrough <out> <in> [color]"`,
+  )
+}
+
+/** Camera column: `zoom 2 @ x, y`, `region x, y, w, h` or `full`. */
+function parseFraming(text: string): Omit<Shot, "t" | "move"> {
+  const t = text.trim()
+  if (t === "full") return { full: true }
+  const zoom = t.match(
+    new RegExp(String.raw`^zoom\s+${NUM}\s*@\s*${NUM}${COMMA}${NUM}$`),
+  )
+  if (zoom) {
+    return {
+      zoom: Number(zoom[1]),
+      center: [Number(zoom[2]), Number(zoom[3])],
+    }
+  }
+  const region = t.match(
+    new RegExp(
+      String.raw`^region\s+${NUM}${COMMA}${NUM}${COMMA}${NUM}${COMMA}${NUM}$`,
+    ),
+  )
+  if (region) {
+    return {
+      region: [
+        Number(region[1]),
+        Number(region[2]),
+        Number(region[3]),
+        Number(region[4]),
+      ],
+    }
+  }
+  throw new Error(
+    `camera must be "zoom <n> @ <x>, <y>", "region <x>, <y>, <w>, <h>" or "full"`,
+  )
+}
+
+/** Move column: empty, `cut`, or `<s>s [easing] [pause]`. */
+function parseMove(text: string): Shot["move"] {
+  const t = text.trim()
+  if (t === "") return undefined
+  if (t === "cut") return "cut"
+  const m = t.match(/^(\d+(?:\.\d+)?)s(?:\s+(?!pause$)(\w+))?(\s+pause)?$/)
+  if (!m) {
+    throw new Error(
+      `move must be empty, "cut" or "<seconds>s [easing] [pause]"`,
+    )
+  }
+  const easing = m[2] as "linear" | "easeIn" | "easeOut" | "easeInOut"
+  if (
+    easing &&
+    !["linear", "easeIn", "easeOut", "easeInOut"].includes(easing)
+  ) {
+    throw new Error(`unknown easing "${easing}"`)
+  }
+  return {
+    duration: Number(m[1]),
+    ...(easing ? { easing } : {}),
+    ...(m[3] ? { pause: true } : {}),
+  }
+}
+
+function splitRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim())
+}
+
+const CAMERA_HEADERS = {
+  t: ["t"],
+  camera: ["カメラ", "camera"],
+  move: ["動き", "move"],
+}
+
+/** Column index of each camera table column, or null if not a camera table. */
+function cameraColumns(cells: string[]) {
+  const find = (names: string[]) =>
+    cells.findIndex((c) => names.includes(c.toLowerCase()))
+  const t = find(CAMERA_HEADERS.t)
+  const camera = find(CAMERA_HEADERS.camera)
+  const move = find(CAMERA_HEADERS.move)
+  return t >= 0 && camera >= 0 ? { t, camera, move } : null
+}
+
+/**
+ * Parse the Markdown form. Throws EditSpecMarkdownError with line numbers
+ * for format errors and for values the schema rejects.
+ */
+export function parseEditSpecMarkdown(markdown: string): EditSpec {
+  const lines = markdown.split(/\r?\n/)
+  const errors: MarkdownError[] = []
+  const draft: Draft = {
+    version: 1,
+    output: undefined as unknown as Draft["output"],
+    timeline: [],
+  }
+  /** Line of each timeline item, to point schema errors at it. */
+  const itemLines: number[] = []
+  let section: Section | null = null
+  let i = 0
+
+  const fail = (line: number, e: unknown) =>
+    errors.push({ line, message: (e as Error).message })
+
+  // Front matter.
+  if (lines[0]?.trim() === "---") {
+    const end = lines.findIndex((l, n) => n > 0 && l.trim() === "---")
+    if (end < 0) {
+      fail(1, new Error("front matter is not closed with ---"))
+      throw new EditSpecMarkdownError(errors)
+    }
+    for (let n = 1; n < end; n++) {
+      try {
+        parseFrontMatter([lines[n]], draft)
+      } catch (e) {
+        fail(n + 1, e)
+      }
+    }
+    i = end + 1
+  }
+
+  const currentClip = (line: number): DraftClip | null => {
+    const clip = section?.clips.at(-1)
+    if (!clip) {
+      fail(line, new Error("needs a `- clip:` line before it in this section"))
+      return null
+    }
+    return clip
+  }
+
+  const addItem = (item: DraftItem, line: number) => {
+    draft.timeline.push(item)
+    itemLines.push(line)
+  }
+
+  for (; i < lines.length; i++) {
+    const lineNo = i + 1
+    const line = lines[i]
+    const trimmed = line.trim()
+
+    // Headings.
+    const h2 = trimmed.match(/^##\s+(.+)$/)
+    if (h2) {
+      const text = h2[1].trim()
+      let head: DraftItem
+      const scene = text.match(/^scene:\s*(\S+)$/)
+      const numbered = text.match(/^(\d+)\.\s+(.+)$/)
+      if (scene) {
+        head = { type: "scene", id: scene[1] }
+      } else if (text === "End") {
+        head = { type: "endCard" }
+      } else if (numbered) {
+        head = {
+          type: "titleCard",
+          index: Number(numbered[1]),
+          title: numbered[2],
+        }
+      } else {
+        head = { type: "titleCard", title: text }
+      }
+      addItem(head, lineNo)
+      section = { head, clips: [], wantsParagraph: head.type !== "scene" }
+      continue
+    }
+    if (/^#\s/.test(trimmed)) {
+      section = null
+      continue
+    }
+    if (!section) {
+      // Items before any `##` heading would be dropped silently.
+      if (/^-\s+(clip|speed|hold|click|enter):/.test(trimmed)) {
+        fail(lineNo, new Error("needs a `##` heading before it"))
+      }
+      continue
+    }
+
+    // The paragraph right after a heading: subtitle / tagline.
+    if (section.wantsParagraph) {
+      if (trimmed === "") continue
+      if (!/^[-|]/.test(trimmed)) {
+        const paragraph: string[] = []
+        // Ends at a blank line, or at a list item / table / heading that
+        // follows the paragraph without a blank line.
+        while (
+          i < lines.length &&
+          lines[i].trim() !== "" &&
+          (i === lineNo - 1 || !/^[-|#]/.test(lines[i].trim()))
+        ) {
+          paragraph.push(lines[i].trim())
+          i++
+        }
+        i-- // the loop's i++ moves to the blank line
+        const text = paragraph.join("\n")
+        if (section.head.type === "titleCard") section.head.subtitle = text
+        if (section.head.type === "endCard") section.head.tagline = text
+      }
+      section.wantsParagraph = false
+      if (!/^[-|]/.test(trimmed)) continue
+    }
+
+    // List items.
+    const item = trimmed.match(/^-\s+(clip|speed|hold|click|enter):\s*(.*)$/)
+    if (item) {
+      const [, key, value] = item
+      try {
+        switch (key) {
+          case "clip": {
+            const m = value.match(
+              new RegExp(String.raw`^(.+?)\s+${TIME}${DASH}${TIME}$`),
+            )
+            if (!m) throw new Error(`clip must be "<path> <in>–<out>"`)
+            const clip: DraftClip = {
+              type: "clip",
+              src: m[1],
+              in: parseTime(m[2]),
+              out: parseTime(m[3]),
+            }
+            section.clips.push(clip)
+            addItem(clip, lineNo)
+            break
+          }
+          case "speed": {
+            const clip = currentClip(lineNo)
+            const m = value.match(
+              new RegExp(String.raw`^${TIME}${DASH}${TIME}\s+x${NUM}$`),
+            )
+            if (!m) throw new Error(`speed must be "<from>–<to> x<rate>"`)
+            if (clip) {
+              clip.speed ??= []
+              clip.speed.push({
+                from: parseTime(m[1]),
+                to: parseTime(m[2]),
+                rate: Number(m[3]),
+              })
+            }
+            break
+          }
+          case "hold": {
+            const clip = currentClip(lineNo)
+            if (!/^\d+(\.\d+)?$/.test(value.trim())) {
+              throw new Error(`hold must be seconds`)
+            }
+            if (clip) clip.holdEnd = Number(value)
+            break
+          }
+          case "click": {
+            const clip = currentClip(lineNo)
+            const m = value.match(
+              new RegExp(String.raw`^${TIME}\s*@\s*${NUM}${COMMA}${NUM}$`),
+            )
+            if (!m) throw new Error(`click must be "<t> @ <x>, <y>"`)
+            if (clip) {
+              clip.clicks ??= []
+              clip.clicks.push({
+                t: parseTime(m[1]),
+                at: [Number(m[2]), Number(m[3])],
+              })
+            }
+            break
+          }
+          case "enter": {
+            // Before any clip: the heading's item. After one: that clip.
+            const target = section.clips.at(-1) ?? section.head
+            target.enter = parseTransition(value)
+            break
+          }
+        }
+      } catch (e) {
+        fail(lineNo, e)
+      }
+      continue
+    }
+
+    // Camera table.
+    if (trimmed.startsWith("|")) {
+      const columns = cameraColumns(splitRow(trimmed))
+      if (!columns) continue // another table: notes
+      const clip = currentClip(lineNo)
+      // Skip the separator row (|---|---|) if there is one.
+      if (
+        /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/.test(lines[i + 1]?.trim() ?? "")
+      ) {
+        i++
+      }
+      for (i++; i < lines.length && lines[i].trim().startsWith("|"); i++) {
+        const cells = splitRow(lines[i])
+        try {
+          const shot = {
+            t: parseTime(cells[columns.t] ?? ""),
+            ...parseFraming(cells[columns.camera] ?? ""),
+          } as Shot
+          const move =
+            columns.move >= 0 ? parseMove(cells[columns.move] ?? "") : undefined
+          if (move !== undefined) shot.move = move
+          if (clip) {
+            clip.camera ??= []
+            clip.camera.push(shot)
+          }
+        } catch (e) {
+          fail(i + 1, e)
+        }
+      }
+      i--
+      continue
+    }
+  }
+
+  if (!draft.output) {
+    fail(1, new Error("output is missing (front matter: output: youtube)"))
+  }
+  if (draft.timeline.length === 0) {
+    fail(1, new Error("no items (## headings or - clip: lines)"))
+  }
+  if (errors.length) throw new EditSpecMarkdownError(errors)
+
+  const parsed = EditSpecSchema.safeParse(draft)
+  if (!parsed.success) {
+    throw new EditSpecMarkdownError(
+      parsed.error.issues.map((issue) => {
+        const [key, index, ...rest] = issue.path
+        const line =
+          key === "timeline" && typeof index === "number" ? itemLines[index] : 1
+        const where = rest.length ? `${rest.join(".")}: ` : ""
+        return { line, message: `${where}${issue.message}` }
+      }),
+    )
+  }
+  return parsed.data
+}

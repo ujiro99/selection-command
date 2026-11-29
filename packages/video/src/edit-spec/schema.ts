@@ -50,6 +50,12 @@ const MoveSchema = z
     z.strictObject({
       duration: Seconds,
       easing: EasingSchema.optional(),
+      pause: z
+        .boolean()
+        .optional()
+        .describe(
+          "Pause the recording during the move. The clip gets longer by the move's duration.",
+        ),
     }),
   ])
   .describe("Move from the previous shot. Omit for the preset's move.")
