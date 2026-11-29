@@ -47,8 +47,9 @@ describe("resolveEditSpec", () => {
     // Clip: 0.5s..8s played, then held 0.5s.
     expect(edit.items[1]).toMatchObject({
       type: "clip",
-      trimBefore: 15,
+      pieces: [{ srcStart: 15, rate: 1, outStart: 0, outFrames: 225 }],
       playFrames: 225,
+      holdSrcFrame: 239,
       holdFrames: 15,
       frames: 240,
       enter: { type: "crossfade", frames: 12 },
@@ -86,13 +87,65 @@ describe("resolveEditSpec", () => {
     expect(edit.background).toBe("#000")
   })
 
-  it("warns about camera / speed / clicks, which are not rendered yet", () => {
+  it("warns about clicks, which are left to the screen recorder", () => {
     const edit = resolveEditSpec(
-      spec([{ ...clip, camera: [{ t: 1, full: true }] }]),
+      spec([{ ...clip, clicks: [{ t: 1, at: [0.5, 0.5] }] }]),
     )
     expect(edit.warnings).toEqual([
-      "timeline[0] (clip): camera is not rendered yet",
+      "timeline[0] (clip): clicks are not rendered " +
+        "(use the click highlight of the screen recorder)",
     ])
+  })
+
+  it("shortens a clip by its fast-forwarded parts", () => {
+    const edit = resolveEditSpec(
+      spec([{ ...clip, speed: [{ from: 2, to: 6, rate: 2 }] }]),
+    )
+    // 0.5-2s (1.5s) + 2-6s at x2 (2s) + 6-8s (2s) = 5.5s
+    expect(edit.durationInFrames).toBe(165)
+  })
+
+  it("places shots by the recording's time, moves by the output's", () => {
+    const edit = resolveEditSpec(
+      spec([
+        {
+          ...clip,
+          speed: [{ from: 2, to: 6, rate: 2 }],
+          camera: [
+            { t: 0.5, zoom: 2, center: [0.3, 0.3], move: "cut" },
+            { t: 4, full: true },
+            {
+              t: 7,
+              region: [0, 0, 0.5, 0.5],
+              move: { duration: 1, easing: "linear" },
+            },
+          ],
+        },
+      ]),
+    )
+    const item = edit.items[0]
+    if (item.type !== "clip") throw new Error("not a clip")
+    expect(
+      item.camera.map(({ frame, moveFrames, easing }) => ({
+        frame,
+        moveFrames,
+        easing,
+      })),
+    ).toEqual([
+      { frame: 0, moveFrames: 0, easing: "linear" },
+      // 1.5s + (4 - 2) / 2 = 2.5s. Preset move: 0.45s easeOut.
+      { frame: 75, moveFrames: 14, easing: "easeOut" },
+      // 1.5s + 2s + 1s = 4.5s
+      { frame: 135, moveFrames: 30, easing: "linear" },
+    ])
+  })
+
+  it("rejects speed segments outside the clip", () => {
+    expect(() =>
+      resolveEditSpec(
+        spec([{ ...clip, speed: [{ from: 7, to: 9, rate: 2 }] }]),
+      ),
+    ).toThrow("timeline[0] (clip): speed 7–9 is outside the clip (0.5–8)")
   })
 
   it("rejects scene items", () => {

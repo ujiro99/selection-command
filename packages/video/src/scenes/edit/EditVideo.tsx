@@ -13,6 +13,7 @@ import { TransitionSeries, linearTiming } from "@remotion/transitions"
 import { fade } from "@remotion/transitions/fade"
 import { ChapterTitle } from "../../components/ChapterTitle"
 import { EndCard } from "../../components/EndCard"
+import { cameraViewAt, viewLayout, type Size } from "../../edit-spec/camera"
 import {
   resolveEditSpec,
   type ResolvedClip,
@@ -21,30 +22,45 @@ import {
 } from "../../edit-spec/resolve"
 import type { EditSpec } from "../../edit-spec/schema"
 import { fadeThrough } from "../../lib/transitions"
+import { getRecordingSizes } from "./recordingSize"
 
 /*
  * Renders an EditSpec passed as props. Edit the props in the Studio's Props
  * panel, or render with `yarn render Edit out/x.mp4 --props=specs/x.json`.
  *
- * Supported for now: titleCard, clip (src, in, out, holdEnd), endCard and
- * transitions. camera / speed / clicks are accepted but not rendered.
+ * Not rendered: `scene` items (error) and `clicks` (left to the screen
+ * recorder's own click highlight).
  */
 
-export const calculateEditMetadata: CalculateMetadataFunction<EditSpec> = ({
-  props,
-}) => {
+/** EditSpec plus data that calculateMetadata() reads from the files. */
+type EditVideoProps = EditSpec & {
+  /** Size of each recording, keyed by `src`. */
+  recordingSizes?: Record<string, Size>
+}
+
+export const calculateEditMetadata: CalculateMetadataFunction<
+  EditSpec
+> = async ({ props }) => {
   const edit = resolveEditSpec(props)
   for (const w of edit.warnings) console.warn(`[Edit] ${w}`)
+  const withSizes: EditVideoProps = {
+    ...props,
+    recordingSizes: await getRecordingSizes(
+      edit.items.flatMap((item) => (item.type === "clip" ? [item.src] : [])),
+    ),
+  }
   return {
     durationInFrames: edit.durationInFrames,
     fps: edit.fps,
     width: edit.width,
     height: edit.height,
+    props: withSizes,
   }
 }
 
-export function EditVideo(spec: EditSpec) {
+export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
   const edit = resolveEditSpec(spec)
+  const output = { width: edit.width, height: edit.height }
   return (
     <AbsoluteFill style={{ background: edit.background }}>
       <TransitionSeries>
@@ -55,7 +71,17 @@ export function EditVideo(spec: EditSpec) {
               name={sequenceName(item, i)}
               durationInFrames={item.frames}
             >
-              <Item item={item} />
+              <Item
+                item={item}
+                output={output}
+                // Without the size (e.g. no calculateMetadata), assume the
+                // recording has the output's size.
+                recording={
+                  item.type === "clip"
+                    ? (recordingSizes?.[item.src] ?? output)
+                    : output
+                }
+              />
             </TransitionSeries.Sequence>
           </Fragment>
         ))}
@@ -99,7 +125,15 @@ function sequenceName(item: ResolvedItem, i: number): string {
   }
 }
 
-function Item({ item }: { item: ResolvedItem }) {
+function Item({
+  item,
+  recording,
+  output,
+}: {
+  item: ResolvedItem
+  recording: Size
+  output: Size
+}) {
   switch (item.type) {
     case "titleCard":
       return (
@@ -112,34 +146,57 @@ function Item({ item }: { item: ResolvedItem }) {
     case "endCard":
       return <EndCard tagline={item.tagline} />
     case "clip":
-      return <Clip clip={item} />
+      return <Clip clip={item} recording={recording} output={output} />
   }
 }
 
-function Clip({ clip }: { clip: ResolvedClip }) {
-  const video = (
-    <OffthreadVideo
-      src={staticFile(clip.src)}
-      trimBefore={clip.trimBefore}
-      // Screen recordings: keep system sounds out of the video.
-      muted
-      style={{ width: "100%", height: "100%", objectFit: "contain" }}
-    />
-  )
+function Clip({
+  clip,
+  recording,
+  output,
+}: {
+  clip: ResolvedClip
+  recording: Size
+  output: Size
+}) {
+  const frame = useCurrentFrame()
+  const view = cameraViewAt(clip.camera, frame, recording, output)
+  const layout = viewLayout(view, recording, output)
+  const src = staticFile(clip.src)
+  // Screen recordings: keep system sounds out of the video.
+  const videoStyle = { width: "100%", height: "100%" }
   return (
-    <AbsoluteFill>
-      <Sequence name="Play" durationInFrames={clip.playFrames}>
-        {video}
-      </Sequence>
-      {clip.holdFrames > 0 && (
-        <Sequence
-          name="Hold"
-          from={clip.playFrames}
-          durationInFrames={clip.holdFrames}
-        >
-          <Freeze frame={clip.playFrames - 1}>{video}</Freeze>
-        </Sequence>
-      )}
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {/* The recording, moved and scaled by the camera. */}
+      <div style={{ position: "absolute", ...layout }}>
+        {clip.pieces.map((piece, i) => (
+          <Sequence
+            key={i}
+            name={piece.rate === 1 ? "Play" : `Play x${piece.rate}`}
+            from={piece.outStart}
+            durationInFrames={piece.outFrames}
+          >
+            <OffthreadVideo
+              src={src}
+              trimBefore={piece.srcStart}
+              playbackRate={piece.rate}
+              muted
+              style={videoStyle}
+            />
+          </Sequence>
+        ))}
+        {clip.holdFrames > 0 && (
+          <Sequence
+            name="Hold"
+            from={clip.playFrames}
+            durationInFrames={clip.holdFrames}
+          >
+            <Freeze frame={clip.holdSrcFrame}>
+              <OffthreadVideo src={src} muted style={videoStyle} />
+            </Freeze>
+          </Sequence>
+        )}
+      </div>
     </AbsoluteFill>
   )
 }

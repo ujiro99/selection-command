@@ -18,6 +18,7 @@ yarn build                        # 型チェックのみ（CI の yarn build �
 yarn test                         # ユニットテスト
 yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
 yarn sample:recording             # Edit の動作確認用の録画を public/recordings/sample.mp4 に作る
+yarn spec:build <file.md>         # EditSpec の Markdown を JSON に変換（specs/a.md -> specs/a.json）
 yarn preview:render               # 全コンポジション（Edit を除く）を out/preview/ に書き出し（動画・サムネイル・manifest.json）
 yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html）を生成
 ```
@@ -89,7 +90,7 @@ src/
     Tooltip.tsx / Caption.tsx / ChapterTitle.tsx / EndCard.tsx / Desktop.tsx
     icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
     mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
-  edit-spec/          # EditSpec（編集指示フォーマット）の zod 定義・プリセット・フレームへの変換
+  edit-spec/          # EditSpec の zod 定義・プリセット・Markdown 変換・フレーム／カメラ／早送りの計算
   preview/            # プレビュー一覧ページ（manifest の型、HTML の生成）
   scenes/
     edit/             # EditSpec を props に取り、録画を編集するコンポジション "Edit"
@@ -99,6 +100,8 @@ src/
       GoogleSearchVideo.tsx  # 章タイトル → 操作 → エンドカードの構成
 schema/
   edit-spec.schema.json   # EditSpec の JSON Schema（yarn schema:build で生成）
+specs/
+  sample.md               # EditSpec の指示書の例（sample:recording の録画を編集する）
 scripts/
   build-schema.ts         # JSON Schema の生成スクリプト
   render-previews.ts      # プレビュー用に全コンポジションを書き出す

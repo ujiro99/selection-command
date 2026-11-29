@@ -1,6 +1,13 @@
 import { sec } from "../lib/timeline"
+import type { CameraKey } from "./camera"
 import { PRESETS } from "./presets"
 import type { EditSpec, Preset, TimelineItem, Transition } from "./schema"
+import {
+  outputFrameAt,
+  piecesFrames,
+  speedPieces,
+  type SpeedPiece,
+} from "./speed"
 
 /*
  * Turns an EditSpec into frame-based items for the Edit composition.
@@ -36,12 +43,15 @@ export type ResolvedTitleCard = ItemBase & {
 export type ResolvedClip = ItemBase & {
   type: "clip"
   src: string
-  /** First frame of the recording to show. */
-  trimBefore: number
-  /** Frames played from the recording. */
+  /** Parts of the recording played at one rate, in order. */
+  pieces: SpeedPiece[]
+  /** Frames played from the recording (sum of the pieces). */
   playFrames: number
-  /** Frames the last played frame is held. */
+  /** Frame of the recording held after playing (the one at `out`). */
+  holdSrcFrame: number
+  /** Frames the last frame is held. */
   holdFrames: number
+  camera: CameraKey[]
 }
 
 export type ResolvedEndCard = ItemBase & {
@@ -167,25 +177,46 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
       case "clip": {
         // Clips: the output length is the recording's length, and
         // transitions overlap it (see docs/edit-spec.md, 3.6).
-        const trimBefore = sec(item.in, fps)
-        const playFrames = sec(item.out, fps) - trimBefore
+        let pieces: SpeedPiece[]
+        try {
+          pieces = speedPieces(item.in, item.out, item.speed ?? [], fps)
+        } catch (e) {
+          throw new Error(`${itemLabel(item, i)}: ${(e as Error).message}`)
+        }
+        const playFrames = piecesFrames(pieces)
         if (playFrames <= 0) {
           throw new Error(`${itemLabel(item, i)}: in and out are too close`)
         }
         const holdFrames = sec(item.holdEnd ?? preset.clip.holdEnd, fps)
-        for (const key of ["speed", "camera", "clicks"] as const) {
-          if (item[key]?.length) {
-            warnings.push(`${itemLabel(item, i)}: ${key} is not rendered yet`)
-          }
+        if (item.clicks?.length) {
+          warnings.push(
+            `${itemLabel(item, i)}: clicks are not rendered ` +
+              `(use the click highlight of the screen recorder)`,
+          )
         }
+        // Shots are timed by the recording, moves by the output.
+        const camera = (item.camera ?? []).map((shot): CameraKey => {
+          const move = shot.move ?? preset.camera.move
+          return {
+            frame: outputFrameAt(pieces, shot.t, fps),
+            moveFrames: move === "cut" ? 0 : sec(move.duration, fps),
+            easing:
+              move === "cut"
+                ? "linear"
+                : (move.easing ?? preset.camera.move.easing),
+            shot,
+          }
+        })
         return {
           type: "clip",
           frames: playFrames + holdFrames,
           enter,
           src: item.src,
-          trimBefore,
+          pieces,
           playFrames,
+          holdSrcFrame: Math.max(0, sec(item.out, fps) - 1),
           holdFrames,
+          camera,
         }
       }
     }

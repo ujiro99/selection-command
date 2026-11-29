@@ -42,7 +42,8 @@ export function RemotionRoot() {
       {/*
        * Edits screen recordings by an EditSpec (docs/edit-spec.md).
        * defaultProps stays an inline literal so that the Studio can save
-       * edits from the Props panel back to this file.
+       * edits from the Props panel back to this file. Same as
+       * specs/sample.md.
        * width / height / fps / duration come from the props.
        */}
       <Composition
@@ -69,14 +70,27 @@ export function RemotionRoot() {
             {
               type: "clip",
               src: "recordings/sample.mp4",
-              in: 0.5,
-              out: 8,
-              holdEnd: 0.5,
+              in: 0,
+              out: 8.6,
+              speed: [{ from: 5.5, to: 7.5, rate: 2 }],
+              camera: [
+                { t: 0, move: "cut", zoom: 1.6, center: [0.4, 0.45] },
+                {
+                  t: 3.6,
+                  move: { duration: 0.3, easing: "easeOut" },
+                  zoom: 1.9,
+                  center: [0.3, 0.45],
+                },
+                { t: 4.6, full: true },
+                {
+                  t: 6,
+                  move: { duration: 0.6, easing: "easeInOut" },
+                  region: [0.4, 0.1, 0.6, 0.9],
+                },
+              ],
+              holdEnd: 1.5,
             },
-            {
-              type: "endCard",
-              tagline: "Launch any action in a flash!",
-            },
+            { type: "endCard", tagline: "Launch any action in a flash!" },
           ],
         }}
       />
