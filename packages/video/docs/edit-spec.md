@@ -1,100 +1,72 @@
-# 編集指示フォーマット（EditSpec）検討
+# EditSpec（編集指示フォーマット）
 
-画面録画などの素材に対して、紹介動画「Selection Command - Introduction 2026」
-（https://youtu.be/YiaoifXxwlc ）と同じ編集を Remotion で施すための指示フォーマットを検討する。
+画面録画などの素材に、章タイトル・トランジション・ズームやパン・クリックの強調といった編集を指示するためのフォーマット。
+紹介動画「Selection Command - Introduction 2026」（https://youtu.be/YiaoifXxwlc ）と同じ編集を、別の素材に施すことを目的とする。
 
-- 1章: 参考動画から抽出した編集手法
-- 2章: フォーマットの方針
-- 3章: JSON 形式（実行用の正式な仕様）
-- 4章: Markdown 形式（人や AI が書く指示書）
-- 5章: Remotion での実装方針
-
-参考動画を新フォーマットで記述した例は `examples/` にある。
-
-- [examples/introduction-2026.md](examples/introduction-2026.md)（Markdown 版）
-- [examples/introduction-2026.json](examples/introduction-2026.json)（JSON 版）
+> **ステータス:** 仕様の提案段階で、まだ実装していない。「2. 使い方」のコマンドは実装後の想定。
 
 ---
 
-## 1. 参考動画の編集手法
+## 1. 概要
 
-1440x1080（4:3）、30fps、51.6 秒。音声トラックはあるが無音で、キャプションも無い。
-フレームを 0.1〜0.5 秒間隔で書き出して計測した。値はフレームから読み取った推定値。
+### 1.1 2つの形式
 
-### 1.1 全体構成
+| 形式     | 役割                                                                 |
+| -------- | -------------------------------------------------------------------- |
+| JSON     | 正式な仕様。動画の書き出しに使う                                     |
+| Markdown | 人や AI が書く指示書。決まった書き方に沿っていれば JSON に変換できる |
 
-```
-[章タイトル 1] → [デモ 1] → [章タイトル 2] → [デモ 2] → … → [エンドカード]
-```
+Markdown で書き始めて JSON に変換するのが基本の流れ。JSON を直接書いてもよい。
 
-| 区間            | 時間       | 内容                                              |
-| --------------- | ---------- | ------------------------------------------------- |
-| 1. Search       | 0.0–10.4s  | 選択 → メニューの Google → ポップアップで検索結果 |
-| 2. AI           | 10.4–25.2s | 選択 → Ask AI → サイドバーに ChatGPT の回答       |
-| 3. Link Preview | 25.2–37.0s | リンクを長押し → プレビューウィンドウ             |
-| 4. Discover     | 37.0–49.6s | Hub でコマンドを検索 → 追加                       |
-| エンドカード    | 49.6–51.6s | ロゴ + "Launch any action in a flash!⚡"          |
+### 1.2 共通の約束事
 
-1章あたり 10〜15 秒。デモは 1 本の録画を切らずに使っており、デモ内にカットは無い。
-
-### 1.2 章タイトルカード
-
-- 白背景の中央に、太字の大見出し「`N. Title`」とその下の説明文（1〜2行、太字）
-- 文字色はほぼ黒の単色。装飾やアニメーションは無く、フェードのみ
-- 表示時間: フェードイン約 0.2 秒 → 静止約 1.0〜1.2 秒 → デモへクロスフェード約 0.4 秒
-
-### 1.3 トランジション
-
-| つなぎ目              | 種類                 | 長さ                                             |
-| --------------------- | -------------------- | ------------------------------------------------ |
-| 章タイトル → デモ     | クロスフェード       | 約 0.4 秒                                        |
-| デモ → 次の章タイトル | 白を経由するフェード | 約 0.4 秒で白へ、約 0.2 秒でカードが出る         |
-| デモ → エンドカード   | 白を経由するフェード | 白へ約 0.4 秒、ロゴは約 0.8 秒かけてゆっくり出る |
-
-ハードカットは 1 つも無い（シーン変化の検出でも急な切り替わりは無かった）。
-
-### 1.4 カメラ（ズーム・パン）
-
-デモ中の動きは、次の 4 種類の組み合わせになっている。
-
-1. **操作箇所へのズームイン（開始時）**: デモは最初から約 2.0 倍で、操作する箇所（選択するテキスト）を画面の上寄りに捉えた状態で始まる。テキスト選択の間はカメラを動かさない
-2. **小さな寄り（プッシュイン）**: メニューが出た直後に約 1.1 倍、0.3 秒ほどで寄る
-3. **結果へのズームアウト**: クリックの約 0.5 秒後、結果（ポップアップ）が出る直前に、0.4〜0.5 秒で約 1.25 倍まで引く。動き始めが速く、終わりがゆっくり（ease-out）
-4. **結果へのパン**: 倍率は保ったまま、結果（サイドバー）が出る位置へ約 0.8 秒かけて横に移動する（ease-in-out）。結果が出た後は、その領域を約 1.5〜2.0 倍で捉え続ける
-
-カメラは「ある範囲を映して静止 → 素早く次の範囲へ移る → 静止」を繰り返す。常に動き続けることは無い。
-
-### 1.5 クリックの強調
-
-- マウスを押した位置に、半透明グレーのリングを約 0.3 秒表示する
-- カーソル自体は録画に映っているものをそのまま使っている
-
-### 1.6 その他
-
-- デモの最後は結果を約 1 秒見せてからフェードアウトする
-- AI の回答やスクロールのように時間がかかる部分は、早送りしている可能性がある（フレームからは断定できない）
-- 録画はブラウザの一部を 4:3 で切り出している。2 倍に寄っても文字がにじまないので、元の録画は高解像度（Retina 相当）と思われる
+- **時間の単位は秒。** 録画（`clip`）の中の時刻は、出力上の時刻ではなく**録画自体の秒数**で書く。トリミングや早送りを変えても、「この操作の瞬間に寄る」という指示がずれない
+- **位置は録画に対する 0〜1 の割合**で書く（左上が `0, 0`、右下が `1, 1`）。録画の解像度に左右されない
+- **カメラは「ショット」の並び**で書く。各ショットは「この時刻からこの範囲を映す」を表し、前のショットから指定の速さで移る
+- **既定値はプリセット**から取る。個々の指示ではプリセットとの違いだけを書けばよい
+- 録画と、コードで作ったシーン（例: `google-search-demo`）を同じタイムラインに並べられる
 
 ---
 
-## 2. フォーマットの方針
+## 2. 使い方
 
-| 方針                                                               | 理由                                                                                                                         |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
-| **JSON を正式な仕様とし、Markdown はそれを書くための指示書とする** | JSON は型チェックでき、`remotion render --props` でそのまま Remotion に渡せる。Markdown は人や AI が素材を見ながら書きやすい |
-| **編集の既定値は「プリセット」にまとめる**                         | 1章の値（カードの長さ、トランジション、ズームの速さ）を `lp-intro` プリセットとして持つ。個別の指示では差分だけを書く        |
-| **時間はクリップ内では素材の秒数で書く**                           | 「この操作をした瞬間に寄る」という指示が、トリミングや早送りの変更でずれない。出力上の時間への変換は実装側で行う             |
-| **座標は素材に対する 0〜1 の割合で書く**                           | 録画の解像度に依存しない                                                                                                     |
-| **カメラは「ショット（映す範囲）」の並びで書く**                   | 参考動画のカメラは「静止 → 移動 → 静止」の繰り返しなので、キーフレームより「次はここを映す」の方が書きやすい                 |
-| **素材は録画とコード製シーンの両方を扱う**                         | 録画（`clip`）と、`GoogleSearchDemo` のような Remotion 製シーン（`scene`）を同じ流れに並べられるようにする                   |
+### 2.1 流れ
+
+1. 録画を `packages/video/public/recordings/` に置く
+2. 指示を Markdown で書く（`packages/video/specs/<name>.md`）
+3. JSON に変換する
+4. Studio でプレビューして調整する
+5. 動画を書き出す
+
+### 2.2 コマンド
+
+`packages/video` で実行する。
+
+```bash
+# Markdown → JSON（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
+yarn spec:build specs/<name>.md
+
+# Studio でプレビュー（コンポジション "Edit" を選び、Props に JSON を読み込む）
+yarn dev
+
+# 書き出し
+yarn render Edit out/<name>.mp4 --props=specs/<name>.json
+```
+
+### 2.3 録画のガイドライン
+
+仕上がりは録画の質で決まるため、次を守る。
+
+- 4:3 で、出力の 2 倍の解像度（出力 1440x1080 なら 2880x2160）で録る。2 倍に寄っても文字がにじまない
+- ブラウザのウィンドウサイズ・ページのズーム率・ブックマークバーの表示を、全章で揃える
+- 1 章につき録画 1 本とし、操作の前後に約 1 秒の余白を入れる
+- マウスはゆっくり、まっすぐ動かす（カーソルの動きは後から直せない）
 
 ---
 
 ## 3. JSON 形式
 
-### 3.1 型定義
-
-実装時は zod でスキーマを定義し、Remotion Studio の Props 編集画面とも連携させる想定。
+### 3.1 構造
 
 ```ts
 type EditSpec = {
@@ -102,10 +74,10 @@ type EditSpec = {
   /** Default values for durations, transitions and camera moves. */
   preset?: "lp-intro"
   output: {
-    width: number // 1440
-    height: number // 1080
-    fps: number // 30
-    background?: string // "#ffffff"
+    width: number // e.g. 1440
+    height: number // e.g. 1080
+    fps: number // e.g. 30
+    background?: string // default "#ffffff"
   }
   /** Overrides of the preset values (same shape as Preset). */
   defaults?: Partial<Preset>
@@ -119,15 +91,15 @@ type TitleCard = {
   index?: number // 1 -> "1. Search"
   title: string
   subtitle?: string // "\n" for a line break
-  duration?: number // seconds, visible time without transitions
-  enter?: Transition // how this item comes in (defaults from the preset)
+  duration?: number // seconds, without transitions
+  enter?: Transition
 }
 
 type Clip = {
   type: "clip"
-  src: string // path relative to packages/video/public, e.g. "recordings/search.mov"
-  in: number // trim start, seconds in the source
-  out: number // trim end, seconds in the source
+  src: string // relative to packages/video/public, e.g. "recordings/search.mov"
+  in: number // start, seconds in the recording
+  out: number // end, seconds in the recording
   speed?: SpeedSegment[]
   camera?: Shot[]
   clicks?: Click[]
@@ -137,7 +109,7 @@ type Clip = {
 
 type Scene = {
   type: "scene"
-  id: string // a scene registered in code, e.g. "google-search-demo"
+  id: string // a scene provided by the package, e.g. "google-search-demo"
   props?: Record<string, unknown>
   duration?: number // defaults to the scene's own length
   enter?: Transition
@@ -155,26 +127,22 @@ type Transition =
   | { type: "crossfade"; duration: number }
   | { type: "fadeThrough"; color?: string; out: number; in: number }
 
-/** Play [from, to) of the source at `rate` (2 = twice as fast). */
+/** Play [from, to) of the recording at `rate` (2 = twice as fast). */
 type SpeedSegment = { from: number; to: number; rate: number }
 
-/**
- * Camera framing that starts at `t` (source seconds).
- * Specify one of `region`, `zoom` + `center`, or "full".
- */
+/** Framing that starts at `t`. Give `region`, `zoom` + `center`, or `full`. */
 type Shot = {
   t: number
-  region?: [x: number, y: number, w: number, h: number] // 0..1 of the source
-  zoom?: number // 1 = whole source fits the output
-  center?: [x: number, y: number] // 0..1 of the source
+  region?: [x: number, y: number, w: number, h: number]
+  zoom?: number // 1 = the whole recording fits the output
+  center?: [x: number, y: number]
   full?: true
-  /** Move from the previous shot. Omit for the preset's default move. */
   move?: { duration: number; easing?: Easing } | "cut"
 }
 
 type Easing = "linear" | "easeIn" | "easeOut" | "easeInOut"
 
-/** Click highlight ring. `at` is 0..1 of the source. */
+/** Click highlight ring at `at`, shown from `t`. */
 type Click = { t: number; at: [x: number, y: number] }
 
 type Preset = {
@@ -186,7 +154,68 @@ type Preset = {
 }
 ```
 
-### 3.2 プリセット `lp-intro`（1章の計測値）
+### 3.2 項目の種類
+
+| `type`      | 表示内容                                                                  |
+| ----------- | ------------------------------------------------------------------------- |
+| `titleCard` | 白背景の中央に太字の「`N. Title`」と説明文。動きはフェードのみ            |
+| `clip`      | 録画の `in`〜`out` を再生する。カメラ・早送り・クリックの強調を付けられる |
+| `scene`     | パッケージに用意されたシーンを再生する                                    |
+| `endCard`   | ロゴとタグライン                                                          |
+
+### 3.3 トランジション
+
+各項目の `enter` は「直前の項目からどうつながるか」を表す。省略するとプリセットの値になる。先頭の項目は白からフェードインする。
+
+| `type`        | 動き                                                             |
+| ------------- | ---------------------------------------------------------------- |
+| `cut`         | すぐに切り替わる                                                 |
+| `crossfade`   | 前後の項目が `duration` 秒かけて重なりながら入れ替わる           |
+| `fadeThrough` | 前の項目が `out` 秒で `color` へ消え、次の項目が `in` 秒で現れる |
+
+### 3.4 カメラ
+
+- ショットの範囲は次のいずれかで指定する
+  - `region`: 映したい矩形（`x, y, w, h`）。出力の縦横比に合わせて、はみ出さない方向に自動で広がる
+  - `zoom` + `center`: 倍率と中心
+  - `full`: 録画全体
+- 録画の外側は映らない。範囲が外にはみ出る場合は内側にずらす
+- ショットは `t` から動き始め、`move.duration` 秒かけてその範囲に移る。`move: "cut"` は即座に切り替える。`move` を省略するとプリセットの値になる
+- 最初のショットより前は録画全体（`full`）を映す
+
+### 3.5 時間
+
+- `camera` / `clicks` / `speed` の時刻は、すべて録画の秒数で書く（早送りしている区間の中でも同じ）
+- `clip` の出力上の長さ = `out - in` − 早送りで縮んだ分 ＋ `holdEnd`
+- `titleCard` / `endCard` の `duration` はトランジションを含まない静止時間
+
+---
+
+## 4. プリセット `lp-intro`
+
+参考動画の編集を再現するプリセット。値は参考動画のフレームから読み取ったもの。
+
+### 4.1 振る舞い
+
+- **章タイトル:** 約 0.2 秒で現れ、約 1.1 秒静止する
+- **章タイトル → 録画:** 約 0.4 秒のクロスフェード
+- **録画 → 次の章タイトル:** 約 0.4 秒で白に消え、約 0.2 秒でカードが現れる
+- **録画 → エンドカード:** 白に消えたあと、ロゴが約 0.8 秒かけてゆっくり現れる
+- **カメラの移動:** 0.45 秒、ease-out（動き始めが速く、終わりがゆっくり）
+- **クリックの強調:** 押した位置に半透明グレーのリングを 0.3 秒表示する
+
+### 4.2 カメラの使い方の目安
+
+参考動画のカメラは「静止 → 素早く移る → 静止」を繰り返す。ショットは次の 4 種類を組み合わせて書くと同じ見え方になる。
+
+| 場面                   | ショットの書き方                                                    |
+| ---------------------- | ------------------------------------------------------------------- |
+| 録画の開始             | 操作する箇所を画面の上寄りに約 2 倍で映す（`move: "cut"`）          |
+| メニューが出たとき     | 約 1.1 倍だけ寄る（`move` 0.3 秒、`easeOut`）                       |
+| 結果が出る直前         | 結果とその元が収まる範囲まで引く（約 1.25 倍、プリセットの移動）    |
+| 結果が離れた位置に出る | 倍率を保ったまま結果の方へパンする（`move` 約 0.8 秒、`easeInOut`） |
+
+### 4.3 値
 
 ```json
 {
@@ -217,26 +246,15 @@ type Preset = {
 }
 ```
 
-### 3.3 解釈のルール
-
-- **トランジション**: `enter` は「直前の項目からどうつながるか」を表す。先頭の項目の `enter` は白からのフェードインとして扱う
-- **カメラ**
-  - `region` は出力のアスペクト比に合わせて自動で広げる（はみ出さない側に合わせる）
-  - 最初のショットが無い場合は `full`（素材全体）から始まる
-  - ショットの移動は `t` から始まり、`move.duration` かけて次の範囲に移る
-  - 素材の外を映さないよう、範囲は素材の内側に収める
-- **時間**
-  - `speed` で早送りした区間の中でも、ショットやクリックの `t` は素材の秒数で書く
-  - 出力上の長さは `(out - in)` から早送り分を引き、`holdEnd` を足したものになる
+`radius` は出力上のピクセル数。
 
 ---
 
-## 4. Markdown 形式
+## 5. Markdown 形式
 
-構造を決めた見出し・箇条書き・表で書く。決まった書き方に沿っていれば機械的に JSON へ変換できる。
-決まった書き方以外の文章はメモとして扱い、変換では無視する（AI に意図を伝えるために使える）。
+見出し・箇条書き・表を決まった書き方で並べる。決まった書き方以外の文章はメモとして扱い、JSON には含めない（AI に意図を伝えるために使える）。
 
-### 4.1 書き方
+### 5.1 例
 
 ```markdown
 ---
@@ -244,16 +262,16 @@ preset: lp-intro
 output: 1440x1080@30
 ---
 
-# 動画タイトル（メモ扱い）
+# 動画のタイトル
 
-## 1. Search ← "## N. Title" は章タイトルカード
+## 1. Search
 
-Search the selected text using ← 見出し直後の段落はカードの説明文
+Search the selected text using
 Google or other search engines.
 
-- clip: recordings/search.mov 0:02.0–0:10.5 ← 素材と使う範囲
-- speed: 0:06.0–0:08.0 x2 ← 早送り（任意）
-- hold: 1.0 ← 最後のフレームで静止（任意）
+- clip: recordings/search.mov 0:02.0–0:10.5
+- speed: 0:06.0–0:08.0 x2
+- hold: 1.0
 
 | t      | カメラ                | 動き         | メモ             |
 | ------ | --------------------- | ------------ | ---------------- |
@@ -261,56 +279,42 @@ Google or other search engines.
 | 0:04.6 | zoom 2.2 @ 0.28, 0.14 | 0.3s easeOut | メニュー表示     |
 | 0:05.6 | region 0, 0, 1, 0.75  |              | ポップアップ表示 |
 
-- click: 0:02.5 @ 0.30, 0.20 ← クリックの強調
+- click: 0:02.5 @ 0.30, 0.20
 - click: 0:05.0 @ 0.27, 0.13
 
-## scene: google-search-demo ← コード製シーン
+## scene: google-search-demo
 
-## End ← エンドカード
+## End
 
-Launch any action in a flash!⚡ ← 見出し直後の段落はタグライン
+Launch any action in a flash!⚡
 ```
 
-### 4.2 書き方のルール
+### 5.2 書き方
 
 | 要素                   | 書式                                                     | JSON での対応           |
 | ---------------------- | -------------------------------------------------------- | ----------------------- |
-| 章タイトル             | `## N. Title` ＋ 直後の段落                              | `titleCard`             |
+| 出力設定               | 先頭の `---` で囲んだ部分の `preset` / `output`          | `preset`, `output`      |
+| 章タイトル             | `## N. Title` ＋ 直後の段落（説明文）                    | `titleCard`             |
 | 録画                   | `- clip: <path> <in>–<out>`                              | `clip.src`, `in`, `out` |
 | 早送り                 | `- speed: <from>–<to> x<rate>`                           | `clip.speed[]`          |
-| 静止                   | `- hold: <秒>`                                           | `clip.holdEnd`          |
+| 最後のフレームで静止   | `- hold: <秒>`                                           | `clip.holdEnd`          |
 | カメラ                 | 表の `t` / `カメラ` / `動き` 列（`メモ` 列は無視）       | `clip.camera[]`         |
-| クリック               | `- click: <t> @ <x>, <y>`                                | `clip.clicks[]`         |
-| コード製シーン         | `## scene: <id>`                                         | `scene`                 |
-| エンドカード           | `## End` ＋ 直後の段落                                   | `endCard`               |
+| クリックの強調         | `- click: <t> @ <x>, <y>`                                | `clip.clicks[]`         |
+| コードで作ったシーン   | `## scene: <id>`                                         | `scene`                 |
+| エンドカード           | `## End` ＋ 直後の段落（タグライン）                     | `endCard`               |
 | トランジションの上書き | `- enter: crossfade 0.6` / `fadeThrough 0.4 0.2` / `cut` | `enter`                 |
 
-- 時刻は `m:ss.s` または秒数（`12.5`）。clip の中の時刻はすべて素材の時刻で書く
+- `# ` の見出しと、上の表にない文章はメモとして扱う
+- `- clip:` / `- speed:` / `- hold:` / `- click:` / `- enter:` とカメラの表は、直前の `##` 見出しの項目に属する
+- 時刻は `m:ss.s` または秒数（`12.5`）。`clip` の中の時刻はすべて録画の時刻
 - カメラ列は `zoom <倍率> @ <x>, <y>`、`region <x>, <y>, <w>, <h>`、`full` のいずれか
-- 動き列は `cut`、`<秒>s <easing>`、または空欄（プリセットの値を使う）
+- 動き列は `cut`、`<秒>s <easing>`、または空欄（プリセットの値）
 
 ---
 
-## 5. Remotion での実装方針
+## 6. 例
 
-1. **スキーマ**: `src/edit-spec/schema.ts` に zod でスキーマを定義し、型は `z.infer` で得る
-2. **汎用コンポジション `Edit`**: スキーマを `<Composition schema={...}>` に渡し、`calculateMetadata` で出力サイズと全体の長さを決める
-   ```bash
-   yarn remotion render src/index.ts Edit out/intro.mp4 --props=specs/introduction-2026.json
-   ```
-3. **描画**
-   - 項目の並び → `TransitionSeries`（`crossfade` は `fade()`、`fadeThrough` は作成済みの `fadeThrough()`）
-   - `clip` → `<OffthreadVideo>` の `trimBefore` / `trimAfter`。早送りは区間ごとに `<Sequence>` を分けて `playbackRate` を指定する
-   - カメラ → ショットの並びを、既存の `track()` / `trackPoint()` で倍率と注視点のキーフレームに変換し、既存の `Camera` で表示する
-   - クリック → 既存の `Cursor` のリング部分を切り出して使う
-4. **Markdown → JSON 変換**: `yarn spec:build <file.md>` で JSON を書き出す。変換後に zod で検証し、エラーは Markdown の行番号付きで出す
-5. **テスト**: 時間変換（早送り・静止を含む素材時刻 → 出力時刻）、ショット → キーフレーム変換、Markdown の解析をユニットテストする
+参考動画をこのフォーマットで書き直した例。録画が手元に無いため、素材のファイル名と時刻は仮の値。
 
-### 録画のガイドライン
-
-最終的な見た目は録画の質で決まるので、素材にも決まりを設ける。
-
-- 4:3 で、出力の 2 倍の解像度（2880x2160）で録る（2 倍ズームでも文字がにじまない）
-- ブラウザのウィンドウサイズ・ズーム率・ブックマークバーの表示を全章で揃える
-- 操作は 1 章につき 1 本で、操作の前後に約 1 秒の余白を入れる
-- マウスはゆっくり、まっすぐ動かす（カーソルは後から補正できない）
+- [examples/introduction-2026.md](examples/introduction-2026.md)（Markdown）
+- [examples/introduction-2026.json](examples/introduction-2026.json)（JSON）
