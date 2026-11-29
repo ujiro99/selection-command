@@ -100,7 +100,7 @@ export function renderGalleryHtml(entries: PreviewEntry[]): string {
     .map((g) => {
       const repo = g.entries[0].manifest.repository
       const branchLink = repo
-        ? `<a href="https://github.com/${escapeHtml(repo)}/tree/${escapeHtml(g.branch)}">${escapeHtml(g.branch)}</a>`
+        ? `<a href="https://github.com/${escapeHtml(repo)}/tree/${escapeHtml(g.branch.split("/").map(encodeURIComponent).join("/"))}">${escapeHtml(g.branch)}</a>`
         : escapeHtml(g.branch)
       const [latest, ...older] = g.entries
       const olderHtml = older.length

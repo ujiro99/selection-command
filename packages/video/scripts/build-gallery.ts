@@ -52,6 +52,11 @@ if (!root || root.startsWith("--")) {
   process.exit(1)
 }
 const keep = Number(arg("keep") ?? "3")
+// A typo here would otherwise delete every render (slice(NaN) === slice(0)).
+if (!Number.isInteger(keep) || keep < 1) {
+  console.error(`--keep must be a positive integer: ${arg("keep")}`)
+  process.exit(1)
+}
 const branchesFile = arg("branches-file")
 const liveBranches = branchesFile
   ? new Set(

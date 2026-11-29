@@ -95,7 +95,10 @@ jobs:
       - name: Add video previews
         working-directory: .
         run: |
-          if git fetch --depth=1 origin video-previews; then
+          # Fail on fetch errors instead of silently deploying without videos.
+          heads=$(git ls-remote --heads origin video-previews)
+          if [ -n "$heads" ]; then
+            git fetch --depth=1 origin video-previews
             mkdir -p packages/pages/out/videos
             git archive FETCH_HEAD | tar -x -C packages/pages/out/videos
           else
