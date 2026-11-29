@@ -163,7 +163,7 @@ function Clip({
   const view = cameraViewAt(clip.camera, frame, recording, output)
   const layout = viewLayout(view, recording, output)
   const src = staticFile(clip.src)
-  // Screen recordings: keep system sounds out of the video.
+  // Every video is muted: keep the system sounds of screen recordings out.
   const videoStyle = { width: "100%", height: "100%" }
   return (
     <AbsoluteFill style={{ overflow: "hidden" }}>

@@ -246,6 +246,17 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
     }
   }
 
+  // Transitions on both sides of an item must not overlap each other.
+  for (let i = 0; i < items.length; i++) {
+    const both = enterFrames(i) + exitFrames(i)
+    if (both > items[i].frames) {
+      throw new Error(
+        `${itemLabel(timeline[i], i)}: the transitions before and after ` +
+          `(${both} frames) are longer than this item (${items[i].frames} frames)`,
+      )
+    }
+  }
+
   const durationInFrames =
     items.reduce((sum, item) => sum + item.frames, 0) -
     items.reduce((sum, item) => sum + item.enter.frames, 0)

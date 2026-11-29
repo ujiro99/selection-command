@@ -293,14 +293,26 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
       section = null
       continue
     }
-    if (!section) continue
+    if (!section) {
+      // Items before any `##` heading would be dropped silently.
+      if (/^-\s+(clip|speed|hold|click|enter):/.test(trimmed)) {
+        fail(lineNo, new Error("needs a `##` heading before it"))
+      }
+      continue
+    }
 
     // The paragraph right after a heading: subtitle / tagline.
     if (section.wantsParagraph) {
       if (trimmed === "") continue
       if (!/^[-|]/.test(trimmed)) {
         const paragraph: string[] = []
-        while (i < lines.length && lines[i].trim() !== "") {
+        // Ends at a blank line, or at a list item / table / heading that
+        // follows the paragraph without a blank line.
+        while (
+          i < lines.length &&
+          lines[i].trim() !== "" &&
+          (i === lineNo - 1 || !/^[-|#]/.test(lines[i].trim()))
+        ) {
           paragraph.push(lines[i].trim())
           i++
         }
@@ -391,7 +403,12 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
       const columns = cameraColumns(splitRow(trimmed))
       if (!columns) continue // another table: notes
       const clip = currentClip(lineNo)
-      i++ // separator row
+      // Skip the separator row (|---|---|) if there is one.
+      if (
+        /^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?$/.test(lines[i + 1]?.trim() ?? "")
+      ) {
+        i++
+      }
       for (i++; i < lines.length && lines[i].trim().startsWith("|"); i++) {
         const cells = splitRow(lines[i])
         try {
