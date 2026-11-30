@@ -27,7 +27,8 @@ import {
   type Point,
 } from "../../lib/timeline"
 import { FPS } from "../../config"
-import { content } from "./content"
+import { useLocale } from "../../i18n/locale"
+import { content, copy } from "./content"
 
 /*
  * Demo: select a phrase on an article, click "Google" in the Selection
@@ -188,6 +189,7 @@ function DemoContent({ showCaptions = true }: Props) {
   ])
 
   const p = content.page
+  const captions = copy[useLocale()].captions
 
   return (
     <AbsoluteFill>
@@ -275,20 +277,16 @@ function DemoContent({ showCaptions = true }: Props) {
       {showCaptions && (
         <>
           <Caption
-            text={content.captions.select}
+            text={captions.select}
             from={t.moveToText.start}
             to={t.menuIn.end}
           />
           <Caption
-            text={content.captions.click}
+            text={captions.click}
             from={t.menuIn.end}
             to={t.popupIn.end}
           />
-          <Caption
-            text={content.captions.result}
-            from={t.load.start}
-            to={t.hold.end}
-          />
+          <Caption text={captions.result} from={t.load.start} to={t.hold.end} />
         </>
       )}
     </AbsoluteFill>

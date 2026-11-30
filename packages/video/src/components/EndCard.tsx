@@ -7,7 +7,8 @@ import {
 } from "remotion"
 import { useFitFontSize } from "../lib/fitText"
 import { easeOut, progress } from "../lib/timeline"
-import { colors, fonts } from "../theme"
+import { useLocaleStyle } from "../i18n/locale"
+import { colors } from "../theme"
 
 type EndCardProps = {
   tagline?: string
@@ -28,6 +29,7 @@ export function EndCard({
   const frame = useCurrentFrame()
   const { width } = useVideoConfig()
   const base = width / 1920
+  const { fontFamily, fontReady, tracking } = useLocaleStyle()
   const logoIn = progress(frame, 0, 20, easeOut)
   const tagIn = progress(frame, 10, 20, easeOut)
   const urlIn = progress(frame, 20, 20, easeOut)
@@ -35,6 +37,8 @@ export function EndCard({
     max: 100 * base,
     withinWidth: width * CONTENT_WIDTH,
     fontWeight: 700,
+    fontFamily,
+    fontReady,
   })
 
   return (
@@ -43,7 +47,7 @@ export function EndCard({
         background: colors.background,
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: fonts.ui,
+        fontFamily,
       }}
     >
       <Img
@@ -62,7 +66,7 @@ export function EndCard({
           fontWeight: 700,
           whiteSpace: "nowrap",
           color: colors.title,
-          letterSpacing: -0.02 * taglineSize,
+          letterSpacing: -0.02 * taglineSize * tracking,
           opacity: tagIn,
           transform: `translateY(${(1 - tagIn) * 28 * base}px)`,
         }}

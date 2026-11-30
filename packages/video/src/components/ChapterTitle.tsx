@@ -1,7 +1,8 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
 import { useFitFontSize } from "../lib/fitText"
 import { easeOut, progress } from "../lib/timeline"
-import { colors, fonts } from "../theme"
+import { useLocaleStyle } from "../i18n/locale"
+import { colors } from "../theme"
 
 type ChapterTitleProps = {
   /** Chapter number shown before the title, e.g. 1 -> "1. Search". */
@@ -23,17 +24,22 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
   const titleIn = progress(frame, 0, 18, easeOut)
   const subIn = progress(frame, 8, 18, easeOut)
   const base = width / 1920
+  const { fontFamily, fontReady, tracking } = useLocaleStyle()
   const withinWidth = width * TEXT_WIDTH
   const titleText = `${index != null ? `${index}. ` : ""}${title}`
   const titleSize = useFitFontSize(titleText, {
     max: 220 * base,
     withinWidth,
     fontWeight: 800,
+    fontFamily,
+    fontReady,
   })
   const subtitleSize = useFitFontSize(subtitle ?? "", {
     max: 100 * base,
     withinWidth,
     fontWeight: 700,
+    fontFamily,
+    fontReady,
   })
 
   return (
@@ -42,7 +48,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
         background: colors.background,
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: fonts.ui,
+        fontFamily,
         textAlign: "center",
       }}
     >
@@ -51,7 +57,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
           fontSize: titleSize,
           fontWeight: 800,
           lineHeight: 1.1,
-          letterSpacing: -0.02 * titleSize,
+          letterSpacing: -0.02 * titleSize * tracking,
           whiteSpace: "nowrap",
           color: colors.title,
           opacity: titleIn,

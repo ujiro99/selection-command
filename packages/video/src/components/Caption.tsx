@@ -1,7 +1,7 @@
 import React from "react"
 import { useCurrentFrame, useVideoConfig } from "remotion"
 import { easeOut, progress } from "../lib/timeline"
-import { fonts } from "../theme"
+import { useLocaleStyle } from "../i18n/locale"
 
 type CaptionProps = {
   text: React.ReactNode
@@ -18,6 +18,7 @@ export function Caption({ text, from, to }: CaptionProps) {
   const frame = useCurrentFrame()
   const { width } = useVideoConfig()
   const base = width / 1920
+  const { fontFamily, tracking } = useLocaleStyle()
   const visible =
     progress(frame, from, FADE, easeOut) *
     (1 - progress(frame, to - FADE, FADE))
@@ -39,7 +40,7 @@ export function Caption({ text, from, to }: CaptionProps) {
     >
       <div
         style={{
-          fontFamily: fonts.ui,
+          fontFamily,
           fontSize: 38 * base,
           fontWeight: 600,
           color: "#fff",
@@ -48,7 +49,7 @@ export function Caption({ text, from, to }: CaptionProps) {
           // About Tailwind's rounded-lg for this text size.
           borderRadius: 16 * base,
           boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
-          letterSpacing: -0.3 * base,
+          letterSpacing: -0.3 * base * tracking,
         }}
       >
         {text}

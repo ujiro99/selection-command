@@ -2,6 +2,7 @@ import { Composition, Folder } from "remotion"
 import { FPS, SIZES } from "./config"
 import { EditSpecSchema } from "./edit-spec/schema"
 import { EditVideo, calculateEditMetadata } from "./scenes/edit/EditVideo"
+import { LOCALES, localeSuffix } from "./i18n/locale"
 import {
   GoogleSearchVideo,
   googleSearchDefaultProps,
@@ -10,23 +11,31 @@ import {
 
 /*
  * All compositions, in the output size of src/config.ts. The scenes adapt
- * their layout to the composition size.
+ * their layout to the composition size. Sample videos are registered per
+ * language: "GoogleSearch" (English), "GoogleSearch-ja", "GoogleSearch-zh".
  */
 export function RemotionRoot() {
   return (
     <>
       <Folder name="Sample">
-        <Composition
-          id="GoogleSearch"
-          component={GoogleSearchVideo}
-          fps={FPS}
-          {...SIZES.landscape}
-          durationInFrames={googleSearchDuration(googleSearchDefaultProps)}
-          defaultProps={googleSearchDefaultProps}
-          calculateMetadata={({ props }) => ({
-            durationInFrames: googleSearchDuration(props),
-          })}
-        />
+        {LOCALES.map((locale) => {
+          const props = { ...googleSearchDefaultProps, locale }
+          const id = `GoogleSearch${localeSuffix(locale)}`
+          return (
+            <Composition
+              key={id}
+              id={id}
+              component={GoogleSearchVideo}
+              fps={FPS}
+              {...SIZES.landscape}
+              durationInFrames={googleSearchDuration(props)}
+              defaultProps={props}
+              calculateMetadata={({ props }) => ({
+                durationInFrames: googleSearchDuration(props),
+              })}
+            />
+          )
+        })}
       </Folder>
       {/*
        * Edits screen recordings by an EditSpec (docs/edit-spec.md).

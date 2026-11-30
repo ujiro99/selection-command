@@ -1,16 +1,68 @@
 import type { SerpResult } from "../../components/mock/GoogleSerp"
+import type { Locale } from "../../i18n/locale"
 
 /*
  * Copy and data of the "Google search" video.
  * Edit here to change wording without touching the animation.
  */
 
-export const content = {
-  chapter: {
-    index: 1,
-    title: "Search",
-    subtitle: "Search selected text instantly.",
+/** On-screen copy, translated for every locale. */
+export type GoogleSearchCopy = {
+  chapter: { index: number; title: string; subtitle: string }
+  captions: { select: string; click: string; result: string }
+  endCard: { tagline: string }
+}
+
+export const copy: Record<Locale, GoogleSearchCopy> = {
+  en: {
+    chapter: {
+      index: 1,
+      title: "Search",
+      subtitle: "Search selected text instantly.",
+    },
+    captions: {
+      select: "Select any text",
+      click: "Pick a search engine from the menu",
+      result: "Results open right here — no tab switching",
+    },
+    endCard: {
+      tagline: "Select text. Get instant answers.",
+    },
   },
+  ja: {
+    chapter: {
+      index: 1,
+      title: "検索",
+      subtitle: "選択したテキストを、すぐに検索。",
+    },
+    captions: {
+      select: "テキストを選択して",
+      click: "メニューから検索エンジンを選ぶだけ",
+      result: "結果はその場で表示。タブの切り替えは不要",
+    },
+    endCard: {
+      tagline: "テキストを選択して、すぐに答えを。",
+    },
+  },
+  zh: {
+    chapter: {
+      index: 1,
+      title: "搜索",
+      subtitle: "即时搜索选中的文本。",
+    },
+    captions: {
+      select: "选中任意文本",
+      click: "从菜单中选择搜索引擎",
+      result: "结果直接在此显示，无需切换标签页",
+    },
+    endCard: {
+      tagline: "选中文本，即刻获得答案。",
+    },
+  },
+}
+
+/** Mocked pages, the same in every locale. */
+export const content = {
   page: {
     url: "travel-notes.example/norway/northern-lights",
     tabTitle: "Chasing the Northern Lights",
@@ -27,11 +79,6 @@ export const content = {
       "Head away from the city lights, dress in warm layers, and be patient — the show can start without warning and fade just as quickly.",
   },
   popupTitle: "aurora borealis - Google Search",
-  captions: {
-    select: "Select any text",
-    click: "Pick a search engine from the menu",
-    result: "Results open right here — no tab switching",
-  },
   results: [
     {
       site: "Wikipedia",

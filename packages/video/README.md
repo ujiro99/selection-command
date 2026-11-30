@@ -12,7 +12,7 @@ Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動�
 yarn dev                          # Remotion Studio を起動（http://localhost:3000）
 yarn dev --spec=<file.md>         # EditSpec を props にして起動（Markdown を保存するたびに反映）
 yarn render:google-search         # 16:9 (1920x1080) を out/google-search.mp4 に書き出し
-yarn render <CompositionId> <out> # 任意のコンポジションを書き出し
+yarn render <CompositionId> <out> # 任意のコンポジションを書き出し（例: yarn render GoogleSearch-ja out/google-search-ja.mp4）
 yarn render Edit <out> --spec=<file.md>          # EditSpec の Markdown を JSON に変換して書き出し
 yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
@@ -69,6 +69,26 @@ push（packages/video/** を変更）
 
 録画を編集する `Edit` は、指示書の `output` で 16:9（`youtube`）と 4:3（`lp`）を選べる（[docs/edit-spec.md](docs/edit-spec.md) 5.2）。
 
+## 多言語版
+
+章タイトル・キャプション・エンドカードの文言は英語（`en`）・日本語（`ja`）・中国語簡体字（`zh`）で用意し、
+言語ごとにコンポジションを登録している。モックの Web ページ（記事・検索結果）はどの言語でも英語のまま。
+
+| コンポジション ID | 言語             |
+| ----------------- | ---------------- |
+| `GoogleSearch`    | 英語             |
+| `GoogleSearch-ja` | 日本語           |
+| `GoogleSearch-zh` | 中国語（簡体字） |
+
+- **文言の修正:** 各シーンの `content.ts` の `copy`（`Record<Locale, ...>` なので、訳が欠けると型エラーになる）
+- **EditSpec:** `Edit` コンポジションの章タイトル・エンドカードは英語のフォント設定のまま（多言語化の対象外）
+- **言語の追加:** `src/i18n/locale.tsx` の `LOCALES` に追加し、CJK の場合は `CJK_FONT` と `src/i18n/fonts.ts` の `LOADERS` にフォントを追加する。
+  コンポジションは `Root.tsx` で全言語分が自動で登録される
+- **フォント:** ラテン文字は Inter、CJK は Noto Sans JP / Noto Sans SC で描画する。CJK フォントは Google Fonts 上で
+  100 個以上のチャンクに分かれているため、`loadLocaleFonts()` で文言に含まれる文字のチャンクだけを読み込む
+- **文字サイズ:** 章タイトル・エンドカードは `useFitFontSize()` で幅に収まるよう縮めるが、CJK の文言は言語のフォントで計測する
+- **字間:** 英語の見出しは字間を詰めているが、CJK では文字が詰まりすぎるため詰めない（`useLocaleStyle().tracking`）
+
 ## ディレクトリ構成
 
 ```
@@ -92,12 +112,16 @@ src/
     Tooltip.tsx / Caption.tsx / ChapterTitle.tsx / EndCard.tsx / Desktop.tsx
     icons.tsx         # Google などのアイコン（ネットワークに依存しないようインライン SVG）
     mock/             # 架空の Web ページ（記事ページ、Google 検索結果）
+  i18n/
+    locale.tsx        # 言語の一覧、LocaleProvider / useLocaleStyle()（言語ごとのフォント・字間）
+    fonts.ts          # CJK フォントの読み込み（使う文字のチャンクだけ）
+    unicodeRange.ts   # unicode-range の解析とチャンクの選択
   edit-spec/          # EditSpec の zod 定義・プリセット・Markdown 変換・フレーム／カメラ／早送りの計算
   preview/            # プレビュー一覧ページ（manifest の型、HTML の生成）
   scenes/
     edit/             # EditSpec を props に取り、録画を編集するコンポジション "Edit"
     google-search/    # サンプル: 選択テキストを Google 検索する
-      content.ts      # 文言・検索結果データ（ここだけ直せば文言変更できる）
+      content.ts      # 文言（言語別）・検索結果データ（ここだけ直せば文言変更できる）
       GoogleSearchDemo.tsx   # 操作シーン本体
       GoogleSearchVideo.tsx  # 章タイトル → 操作 → エンドカードの構成
 schema/

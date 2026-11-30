@@ -4,23 +4,22 @@ import { useDelayRender } from "remotion"
 import { uiFontFamily, uiFontReady } from "../theme"
 
 /*
- * Font size that keeps one line of UI-font text within a width.
+ * Font size that keeps one line of text within a width.
  */
 
-let uiFontLoaded = false
-void uiFontReady.then(() => {
-  uiFontLoaded = true
-})
+/** Font readiness promises that have resolved. */
+const loaded = new WeakSet<Promise<void>>()
 
-/** True once the UI font is loaded. Holds the render until then. */
-function useUiFontReady(): boolean {
-  const [ready, setReady] = useState(uiFontLoaded)
+/** True once `fontReady` resolves. Holds the render until then. */
+function useFontReady(fontReady: Promise<void>): boolean {
+  const [ready, setReady] = useState(() => loaded.has(fontReady))
   const { delayRender, continueRender } = useDelayRender()
   useEffect(() => {
     if (ready) return
-    const handle = delayRender("Loading the UI font")
+    const handle = delayRender("Loading the font to measure text")
     let alive = true
-    void uiFontReady.then(() => {
+    void fontReady.then(() => {
+      loaded.add(fontReady)
       if (alive) setReady(true)
     })
     // Runs after the re-render with the font, or on unmount.
@@ -28,13 +27,15 @@ function useUiFontReady(): boolean {
       alive = false
       continueRender(handle)
     }
-  }, [ready, delayRender, continueRender])
+  }, [ready, fontReady, delayRender, continueRender])
   return ready
 }
 
 /**
  * `max`, or smaller so that each line of `text` fits in `withinWidth`.
- * Lines are split at "\n".
+ * Lines are split at "\n". Measures with the UI font unless `fontFamily`
+ * (a font stack) and `fontReady` (resolves when its fonts are loaded) are
+ * given, e.g. from useLocaleStyle() for CJK text.
  */
 export function useFitFontSize(
   text: string,
@@ -42,9 +43,17 @@ export function useFitFontSize(
     max,
     withinWidth,
     fontWeight,
-  }: { max: number; withinWidth: number; fontWeight: number },
+    fontFamily = uiFontFamily,
+    fontReady = uiFontReady,
+  }: {
+    max: number
+    withinWidth: number
+    fontWeight: number
+    fontFamily?: string
+    fontReady?: Promise<void>
+  },
 ): number {
-  const ready = useUiFontReady()
+  const ready = useFontReady(fontReady)
   if (!ready) return max
   const sizes = text
     .split("\n")
@@ -54,7 +63,7 @@ export function useFitFontSize(
         fitText({
           text: line,
           withinWidth,
-          fontFamily: uiFontFamily,
+          fontFamily,
           fontWeight,
         }).fontSize,
     )

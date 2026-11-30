@@ -5,10 +5,17 @@ import { EndCard } from "../../components/EndCard"
 import { sec } from "../../lib/timeline"
 import { fadeThrough } from "../../lib/transitions"
 import { FPS } from "../../config"
+import { collectText, loadLocaleFonts } from "../../i18n/fonts"
+import { LocaleProvider, type Locale } from "../../i18n/locale"
 import { GoogleSearchDemo, demoTimeline } from "./GoogleSearchDemo"
-import { content } from "./content"
+import { copy } from "./content"
+
+// Fetch only the CJK font chunks that the translated copy uses.
+loadLocaleFonts({ ja: collectText(copy.ja), zh: collectText(copy.zh) })
 
 export type GoogleSearchVideoProps = {
+  /** Language of the titles and captions. */
+  locale: Locale
   /** Show the chapter card at the start (as in the LP videos). */
   showChapterTitle: boolean
   /** Show the end card with the logo and CTA. */
@@ -18,6 +25,7 @@ export type GoogleSearchVideoProps = {
 }
 
 export const googleSearchDefaultProps: GoogleSearchVideoProps = {
+  locale: "en",
   showChapterTitle: true,
   showEndCard: true,
   showCaptions: true,
@@ -42,25 +50,28 @@ export function GoogleSearchVideo(props: GoogleSearchVideoProps) {
       timing={linearTiming({ durationInFrames: TRANSITION })}
     />
   )
+  const text = copy[props.locale]
   return (
-    <AbsoluteFill style={{ background: "#fff" }}>
-      <TransitionSeries>
-        {props.showChapterTitle && (
-          <TransitionSeries.Sequence durationInFrames={CHAPTER}>
-            <ChapterTitle {...content.chapter} />
+    <LocaleProvider locale={props.locale}>
+      <AbsoluteFill style={{ background: "#fff" }}>
+        <TransitionSeries>
+          {props.showChapterTitle && (
+            <TransitionSeries.Sequence durationInFrames={CHAPTER}>
+              <ChapterTitle {...text.chapter} />
+            </TransitionSeries.Sequence>
+          )}
+          {props.showChapterTitle && transition}
+          <TransitionSeries.Sequence durationInFrames={demoTimeline.total}>
+            <GoogleSearchDemo showCaptions={props.showCaptions} />
           </TransitionSeries.Sequence>
-        )}
-        {props.showChapterTitle && transition}
-        <TransitionSeries.Sequence durationInFrames={demoTimeline.total}>
-          <GoogleSearchDemo showCaptions={props.showCaptions} />
-        </TransitionSeries.Sequence>
-        {props.showEndCard && transition}
-        {props.showEndCard && (
-          <TransitionSeries.Sequence durationInFrames={END_CARD}>
-            <EndCard />
-          </TransitionSeries.Sequence>
-        )}
-      </TransitionSeries>
-    </AbsoluteFill>
+          {props.showEndCard && transition}
+          {props.showEndCard && (
+            <TransitionSeries.Sequence durationInFrames={END_CARD}>
+              <EndCard {...text.endCard} />
+            </TransitionSeries.Sequence>
+          )}
+        </TransitionSeries>
+      </AbsoluteFill>
+    </LocaleProvider>
   )
 }
