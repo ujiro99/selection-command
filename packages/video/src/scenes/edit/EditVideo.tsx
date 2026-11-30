@@ -182,11 +182,6 @@ function Clip({
             }
             from={piece.outStart}
             durationInFrames={piece.outFrames}
-            style={{
-              scale: 0.834,
-              translate: "4.5px 0px",
-              transformOrigin: "47.21% 50%",
-            }}
           >
             {piece.rate === 0 ? (
               <StillFrame src={src} frame={piece.srcStart} style={videoStyle} />
