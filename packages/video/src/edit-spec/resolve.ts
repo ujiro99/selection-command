@@ -190,7 +190,9 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
         try {
           pieces = speedPieces(item.in, item.out, item.speed ?? [], fps, pauses)
         } catch (e) {
-          throw new Error(`${itemLabel(item, i)}: ${(e as Error).message}`)
+          throw new Error(`${itemLabel(item, i)}: ${(e as Error).message}`, {
+            cause: e,
+          })
         }
         const playFrames = piecesFrames(pieces)
         if (playFrames <= 0) {
