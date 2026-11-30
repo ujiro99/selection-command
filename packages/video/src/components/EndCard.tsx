@@ -49,7 +49,7 @@ export function EndCard({
       <Img
         src={staticFile("SelectionCommandLogo.png")}
         style={{
-          marginTop: 100,
+          marginTop: 133 * base,
           width: Math.min(1600 * base, width * CONTENT_WIDTH),
           opacity: logoIn,
           transform: `scale(${0.96 + logoIn * 0.04})`,
