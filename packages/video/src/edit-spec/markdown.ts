@@ -1,4 +1,9 @@
 import type { z } from "zod"
+import {
+  DEFAULT_LOCALE,
+  TRANSLATED_LOCALES,
+  type TranslatedLocale,
+} from "../i18n/locales"
 import { OUTPUT_FORMATS } from "./presets"
 import {
   EditSpecSchema,
@@ -31,6 +36,7 @@ export class EditSpecMarkdownError extends Error {
 type Draft = z.input<typeof EditSpecSchema>
 type DraftItem = Draft["timeline"][number]
 type DraftClip = Extract<DraftItem, { type: "clip" }>
+type DraftCaption = NonNullable<DraftClip["captions"]>[number]
 
 /** Item of the current `##` section and where it came from. */
 type Section = {
@@ -46,6 +52,24 @@ const TIME = String.raw`(\d+:\d+(?:\.\d+)?|\d+(?:\.\d+)?)`
 const NUM = String.raw`(\d+(?:\.\d+)?)`
 const DASH = String.raw`\s*[–-]\s*`
 const COMMA = String.raw`\s*,\s*`
+
+/** `- ja: ...`: a translation (see docs/edit-spec.md, 5.3). */
+const TRANSLATION = /^-\s+([a-z]{2}):\s*(.*)$/
+
+/** The language of a `- xx:` line, or an error for unknown ones. */
+function translatedLocale(code: string): TranslatedLocale {
+  if (code === DEFAULT_LOCALE) {
+    throw new Error(
+      `the text without a language is "${DEFAULT_LOCALE}"; give only the other languages (${TRANSLATED_LOCALES.join(", ")})`,
+    )
+  }
+  if (!(TRANSLATED_LOCALES as readonly string[]).includes(code)) {
+    throw new Error(
+      `unknown language "${code}" (use ${TRANSLATED_LOCALES.join(", ")})`,
+    )
+  }
+  return code as TranslatedLocale
+}
 
 /** `m:ss.s` or seconds. */
 export function parseTime(text: string): number {
@@ -184,6 +208,11 @@ function parseMove(text: string): Shot["move"] {
   }
 }
 
+/** Quotes around a caption's text are optional. */
+function unquote(text: string): string {
+  return text.trim().replace(/^"(.*)"$/, "$1")
+}
+
 function splitRow(line: string): string[] {
   return line
     .trim()
@@ -224,6 +253,8 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
   /** Line of each timeline item, to point schema errors at it. */
   const itemLines: number[] = []
   let section: Section | null = null
+  /** The caption that an indented `- xx:` line translates. */
+  let lastCaption: DraftCaption | null = null
   let i = 0
 
   const fail = (line: number, e: unknown) =>
@@ -268,6 +299,7 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     // Headings.
     const h2 = trimmed.match(/^##\s+(.+)$/)
     if (h2) {
+      lastCaption = null
       const text = h2[1].trim()
       let head: DraftItem
       const scene = text.match(/^scene:\s*(\S+)$/)
@@ -295,7 +327,10 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     }
     if (!section) {
       // Items before any `##` heading would be dropped silently.
-      if (/^-\s+(clip|speed|hold|click|caption|enter):/.test(trimmed)) {
+      if (
+        /^-\s+(clip|speed|hold|click|caption|enter):/.test(trimmed) ||
+        TRANSLATION.test(trimmed)
+      ) {
         fail(lineNo, new Error("needs a `##` heading before it"))
       }
       continue
@@ -323,6 +358,63 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
       }
       section.wantsParagraph = false
       if (!/^[-|]/.test(trimmed)) continue
+    }
+
+    // Translations. Indented under `- caption:`: of that caption.
+    const translation = trimmed.match(TRANSLATION)
+    if (translation && /^\s/.test(line)) {
+      try {
+        const locale = translatedLocale(translation[1])
+        if (!lastCaption) {
+          throw new Error("an indented translation needs a `- caption:` above")
+        }
+        if (!translation[2].trim()) throw new Error("the translation is empty")
+        lastCaption.translations ??= {}
+        lastCaption.translations[locale] = unquote(translation[2])
+      } catch (e) {
+        fail(lineNo, e)
+      }
+      continue
+    }
+    lastCaption = null
+    // Not indented: of the heading. The first line is the title (title
+    // card) or the tagline's first line; indented lines below continue it.
+    if (translation) {
+      const rest: string[] = []
+      while (
+        i + 1 < lines.length &&
+        /^\s+\S/.test(lines[i + 1]) &&
+        !/^-/.test(lines[i + 1].trim())
+      ) {
+        rest.push(lines[++i].trim())
+      }
+      try {
+        const locale = translatedLocale(translation[1])
+        const first = translation[2].trim()
+        const head = section.head
+        switch (head.type) {
+          case "titleCard":
+            if (!first) throw new Error("the translated title is empty")
+            head.translations ??= {}
+            head.translations[locale] = {
+              title: first,
+              ...(rest.length ? { subtitle: rest.join("\n") } : {}),
+            }
+            break
+          case "endCard": {
+            const tagline = [first, ...rest].filter(Boolean).join("\n")
+            if (!tagline) throw new Error("the translated tagline is empty")
+            head.translations ??= {}
+            head.translations[locale] = { tagline }
+            break
+          }
+          default:
+            throw new Error("a scene has no text to translate")
+        }
+      } catch (e) {
+        fail(lineNo, e)
+      }
+      continue
     }
 
     // List items.
@@ -394,13 +486,14 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
             )
             if (!m) throw new Error(`caption must be "<from>–<to> <text>"`)
             if (clip) {
-              clip.captions ??= []
-              clip.captions.push({
+              const caption: DraftCaption = {
                 from: parseTime(m[1]),
                 to: parseTime(m[2]),
-                // Quotes around the text are optional.
-                text: m[3].trim().replace(/^"(.*)"$/, "$1"),
-              })
+                text: unquote(m[3]),
+              }
+              clip.captions ??= []
+              clip.captions.push(caption)
+              lastCaption = caption
             }
             break
           }

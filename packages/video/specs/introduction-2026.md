@@ -9,16 +9,30 @@ output: lp
 時刻・位置は public/recordings/ の録画のフレームから読み取った値（5fps で確認しているため ±0.2 秒程度の誤差がある）。
 各録画の後半にある2回目の操作（Supercharge の検索など）と録画停止の操作は使っていない。
 
+章タイトル・キャプション・タグラインは英語が基準で、`- ja:` / `- zh:` に日本語・中国語（簡体字）の訳を書いている。
+`yarn render Edit out/introduction-2026-ja.mp4 --spec=specs/introduction-2026.md --locale=ja` で日本語版を書き出す。
+
 ## 1. Search
 
 Search the selected text using
 Google or other search engines.
 
+- ja: 検索
+  選択したテキストを、
+  Google などの検索エンジンで検索。
+- zh: 搜索
+  使用 Google 等搜索引擎
+  搜索选中的文本。
+
 - clip: recordings/01-search.mov 0:03.6–0:11.6
 - speed: 0:09.0–0:11.6 x2
 - hold: 0.4
-- caption: 0:04.5–0:07.0 テキストを選択し、「Google」を選択
+- caption: 0:04.5–0:07.0 Select text and choose "Google"
+  - ja: テキストを選択し、「Google」を選択
+  - zh: 选中文本，然后选择“Google”
 - caption: 0:07.8–0:11.6 Results open in a popup — no tab switching
+  - ja: 結果はポップアップに表示。タブの切り替えは不要
+  - zh: 结果在弹出窗口中显示，无需切换标签页
 
 | t      | カメラ                        | 動き                 | メモ                                                       |
 | ------ | ----------------------------- | -------------------- | ---------------------------------------------------------- |
@@ -34,13 +48,26 @@ Google or other search engines.
 Send selected text to AI tools like ChatGPT
 and display the results in the sidebar.
 
+- ja: AI
+  選択したテキストを ChatGPT などの AI に送り、
+  結果をサイドパネルに表示。
+- zh: AI
+  将选中文本发送到 ChatGPT 等 AI 工具，
+  并在侧边栏中显示结果。
+
 - clip: recordings/02-ai.mov 0:01.6–0:15.0
 - speed: 0:08.5–0:12.5 x2.5
 - speed: 0:12.5–0:15.0 x1.2
 - hold: 0.5
-- caption: 0:02.2–0:05.5 テキストを選択し、「Ask AI」を選択
-- caption: 0:06.4–0:09.5 選択テキストとともにプロンプトが送信され、サイドバーに回答を表示
-- caption: 0:11.0–0:15.0 送信するプロンプトは自由にカスタマイズできます
+- caption: 0:02.2–0:05.5 Select text and choose "Ask AI"
+  - ja: テキストを選択し、「Ask AI」を選択
+  - zh: 选中文本，然后选择“Ask AI”
+- caption: 0:06.4–0:09.5 The prompt is sent with the selected text, and the answer appears in the sidebar
+  - ja: 選択テキストとともにプロンプトが送信され、サイドバーに回答を表示
+  - zh: 提示词会连同选中文本一起发送，回答显示在侧边栏中
+- caption: 0:11.0–0:15.0 Customize the prompt however you like
+  - ja: 送信するプロンプトは自由にカスタマイズできます
+  - zh: 可以自由自定义发送的提示词
 
 | t      | カメラ                       | 動き                 | メモ                               |
 | ------ | ---------------------------- | -------------------- | ---------------------------------- |
@@ -57,13 +84,22 @@ and display the results in the sidebar.
 
 Instantly preview linked pages.
 
+- ja: リンクプレビュー
+  リンク先のページをすぐにプレビュー。
+- zh: 链接预览
+  即时预览链接页面。
+
 - clip: recordings/03-link-preview.mov 0:00.5–0:16.0
 - speed: 0:03.5–0:05.5 x3.0
 - speed: 0:06.5–0:09.0 x2.0
 - speed: 0:12.5–0:15.5 x2.0
 - hold: 0.3
-- caption: 0:02.0–0:08.0 リンクを長押しして、リンク先のプレビューをポップアップ表示します
-- caption: 0:09.0–0:11.0 すぐに元のページに戻れます
+- caption: 0:02.0–0:08.0 Long-press a link to preview the page in a popup
+  - ja: リンクを長押しして、リンク先のプレビューをポップアップ表示します
+  - zh: 长按链接，即可在弹出窗口中预览链接页面
+- caption: 0:09.0–0:11.0 Jump right back to the original page
+  - ja: すぐに元のページに戻れます
+  - zh: 可以立即返回原来的页面
 
 | t      | カメラ                      | 動き           | メモ                                          |
 | ------ | --------------------------- | -------------- | --------------------------------------------- |
@@ -80,15 +116,28 @@ Instantly preview linked pages.
 Find and add new tools
 from Selection Command Hub.
 
+- ja: コマンドを探す
+  Selection Command Hub から
+  新しいツールを見つけて追加。
+- zh: 发现
+  从 Selection Command Hub
+  发现并添加新工具。
+
 - clip: recordings/04-discover.mov 0:01.8–0:17.0
 - speed: 0:03.2–0:04.6 x2
 - speed: 0:07.0–0:08.2 x2
 - speed: 0:11.5–0:12.5 x2
 - speed: 0:13.0–0:15.0 x2
 - hold: 0.2
-- caption: 0:02.3–0:05.5 Selection Command Hubでは、使用したいコマンドを探すことができます
-- caption: 0:06.5–0:12.0 気になったコマンドを簡単に追加できます
-- caption: 0:13.0–0:16.0 ログイン不要で使用できます
+- caption: 0:02.3–0:05.5 Find the commands you need on Selection Command Hub
+  - ja: Selection Command Hubでは、使用したいコマンドを探すことができます
+  - zh: 在 Selection Command Hub 中查找想要使用的命令
+- caption: 0:06.5–0:12.0 Add any command you like in a click
+  - ja: 気になったコマンドを簡単に追加できます
+  - zh: 轻松添加感兴趣的命令
+- caption: 0:13.0–0:16.0 No login required
+  - ja: ログイン不要で使用できます
+  - zh: 无需登录即可使用
 
 | t      | カメラ                | 動き           | メモ                                     |
 | ------ | --------------------- | -------------- | ---------------------------------------- |
@@ -104,3 +153,6 @@ from Selection Command Hub.
 ## End
 
 Launch any action in a flash!⚡
+
+- ja: あらゆるアクションを、一瞬で起動！⚡
+- zh: 瞬间启动任何操作！⚡

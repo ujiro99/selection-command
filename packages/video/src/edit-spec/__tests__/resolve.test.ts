@@ -235,3 +235,47 @@ describe("resolveEditSpec", () => {
     ).toThrow("timeline[1] (clip): the transition (30 frames) is longer")
   })
 })
+
+describe("resolveEditSpec: locale", () => {
+  const timeline: EditSpec["timeline"] = [
+    {
+      type: "titleCard",
+      title: "Search",
+      subtitle: "Search it.",
+      translations: { ja: { title: "検索", subtitle: "検索する。" } },
+    },
+    {
+      ...clip,
+      captions: [
+        { from: 1, to: 2, text: "Select", translations: { ja: "選択" } },
+        { from: 3, to: 4, text: "Pick" },
+      ],
+    },
+    { type: "endCard", tagline: "Go!" },
+  ]
+
+  it("shows English without a locale", () => {
+    const edit = resolveEditSpec(spec(timeline))
+    expect(edit.locale).toBe("en")
+    expect(edit.items[0]).toMatchObject({ title: "Search" })
+    expect(edit.warnings).toEqual([])
+  })
+
+  it("shows the translations and warns about missing ones", () => {
+    const edit = resolveEditSpec(spec(timeline, { locale: "ja" }))
+    expect(edit.items[0]).toMatchObject({
+      title: "検索",
+      subtitle: "検索する。",
+    })
+    const c = edit.items[1]
+    expect(c.type === "clip" && c.captions.map((x) => x.text)).toEqual([
+      "選択",
+      "Pick",
+    ])
+    expect(edit.items[2]).toMatchObject({ tagline: "Go!" })
+    expect(edit.warnings).toEqual([
+      'timeline[1] (clip) captions[1]: no "ja" translation, English is shown',
+      'timeline[2] (endCard): no "ja" translation, English is shown',
+    ])
+  })
+})

@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { LOCALES, TRANSLATED_LOCALES } from "../i18n/locales"
 
 /*
  * EditSpec: instructions for editing screen recordings (title cards,
@@ -94,6 +95,23 @@ export const ClickSchema = z
   })
   .describe("Click highlight ring.")
 
+/**
+ * Translations of an item's text, keyed by language. The text outside
+ * `translations` is English; the spec's `locale` chooses what is shown.
+ */
+function translations<T extends z.ZodType>(value: T) {
+  return z
+    .strictObject(
+      Object.fromEntries(
+        TRANSLATED_LOCALES.map((locale) => [locale, value.optional()]),
+      ) as Record<(typeof TRANSLATED_LOCALES)[number], z.ZodOptional<T>>,
+    )
+    .optional()
+    .describe(
+      "Text in other languages, shown when `locale` is that language. Missing ones fall back to English with a warning.",
+    )
+}
+
 export const CaptionSchema = z
   .strictObject({
     from: Seconds.describe("Start, seconds in the recording."),
@@ -101,6 +119,7 @@ export const CaptionSchema = z
       "End, seconds in the recording. At `out` or later: until the clip ends.",
     ),
     text: z.string().min(1),
+    translations: translations(z.string().min(1)),
   })
   .refine((c) => c.from < c.to, { message: "from must be before to" })
   .describe("Caption at the bottom of the screen, not moved by the camera.")
@@ -111,6 +130,9 @@ export const TitleCardSchema = z
     index: z.number().int().positive().optional().describe('1 -> "1. Title"'),
     title: z.string(),
     subtitle: z.string().optional().describe('Use "\\n" for a line break.'),
+    translations: translations(
+      z.strictObject({ title: z.string(), subtitle: z.string().optional() }),
+    ),
     duration: Seconds.optional().describe("Still time without transitions."),
     enter: TransitionSchema.optional(),
   })
@@ -152,6 +174,7 @@ export const EndCardSchema = z
   .strictObject({
     type: z.literal("endCard"),
     tagline: z.string().optional(),
+    translations: translations(z.strictObject({ tagline: z.string() })),
     duration: Seconds.optional().describe("Still time without transitions."),
     enter: TransitionSchema.optional(),
   })
@@ -196,6 +219,12 @@ export const EditSpecSchema = z
     $schema: z.string().optional().describe("Path to this JSON Schema."),
     version: z.literal(1),
     preset: z.enum(PRESET_NAMES).optional(),
+    locale: z
+      .enum(LOCALES)
+      .optional()
+      .describe(
+        'Language of the titles, captions and tagline. Default "en". Others come from `translations`.',
+      ),
     output: z.strictObject({
       width: z.number().int().positive(),
       height: z.number().int().positive(),

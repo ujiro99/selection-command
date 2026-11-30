@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE, type Locale } from "../i18n/locales"
 import { sec } from "../lib/timeline"
 import type { CameraKey } from "./camera"
 import { PRESETS } from "./presets"
@@ -69,6 +70,8 @@ export type ResolvedEndCard = ItemBase & {
 export type ResolvedItem = ResolvedTitleCard | ResolvedClip | ResolvedEndCard
 
 export type ResolvedEdit = {
+  /** Language of the texts in `items`. */
+  locale: Locale
   width: number
   height: number
   fps: number
@@ -77,7 +80,7 @@ export type ResolvedEdit = {
   /** Fade-in of the first item from the background. */
   fadeInFrames: number
   items: ResolvedItem[]
-  /** Parts of the spec that are valid but not rendered yet. */
+  /** Parts of the spec that are valid but not rendered as written. */
   warnings: string[]
 }
 
@@ -134,9 +137,28 @@ function itemLabel(item: TimelineItem, i: number): string {
   return `timeline[${i}] (${item.type})`
 }
 
+/**
+ * The translation of `locale`, or `english` (with a warning) when it is
+ * missing. English is the text outside `translations`.
+ */
+function localize<T>(
+  english: T,
+  translations: Partial<Record<Locale, T>> | undefined,
+  locale: Locale,
+  label: string,
+  warnings: string[],
+): T {
+  if (locale === DEFAULT_LOCALE) return english
+  const text = translations?.[locale]
+  if (text !== undefined) return text
+  warnings.push(`${label}: no "${locale}" translation, English is shown`)
+  return english
+}
+
 export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
   const { fps, width, height } = spec.output
   const preset = resolvePreset(spec)
+  const locale = spec.locale ?? DEFAULT_LOCALE
   const warnings: string[] = []
 
   for (const [i, item] of spec.timeline.entries()) {
@@ -165,22 +187,41 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
       (i === 0 ? fadeIn : 0)
 
     switch (item.type) {
-      case "titleCard":
+      case "titleCard": {
+        const text = localize(
+          { title: item.title, subtitle: item.subtitle },
+          item.translations,
+          locale,
+          itemLabel(item, i),
+          warnings,
+        )
         return {
           type: "titleCard",
           frames: cardFrames(item.duration ?? preset.titleCard.duration),
           enter,
           index: item.index,
-          title: item.title,
-          subtitle: item.subtitle,
+          title: text.title,
+          subtitle: text.subtitle,
         }
-      case "endCard":
+      }
+      case "endCard": {
+        const tagline =
+          item.tagline === undefined
+            ? undefined
+            : localize(
+                { tagline: item.tagline },
+                item.translations,
+                locale,
+                itemLabel(item, i),
+                warnings,
+              ).tagline
         return {
           type: "endCard",
           frames: cardFrames(item.duration ?? preset.endCard.duration),
           enter,
-          tagline: item.tagline,
+          tagline,
         }
+      }
       case "clip": {
         // Clips: the output length is the recording's length, and
         // transitions overlap it, except a hold (see docs/edit-spec.md, 3.7).
@@ -229,10 +270,16 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
         const frames = playFrames + holdFrames
         // Captions are timed by the recording, like shots. One that lasts
         // to `out` stays through the hold.
-        const captions = (item.captions ?? []).map((c): ResolvedCaption => ({
+        const captions = (item.captions ?? []).map((c, n): ResolvedCaption => ({
           from: outputFrameAt(pieces, c.from, fps),
           to: c.to >= item.out ? frames : outputFrameAt(pieces, c.to, fps),
-          text: c.text,
+          text: localize(
+            c.text,
+            c.translations,
+            locale,
+            `${itemLabel(item, i)} captions[${n}]`,
+            warnings,
+          ),
         }))
         return {
           type: "clip",
@@ -277,6 +324,7 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
     items.reduce((sum, item) => sum + item.enter.frames, 0)
 
   return {
+    locale,
     width,
     height,
     fps,

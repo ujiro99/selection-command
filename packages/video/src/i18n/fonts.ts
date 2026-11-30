@@ -7,7 +7,7 @@ import {
   loadVariableFont as loadNotoSansSc,
 } from "@remotion/google-fonts/NotoSansSC"
 import { uiFontReady } from "../theme"
-import type { Locale } from "./locale"
+import type { Locale } from "./locales"
 import { subsetsForText } from "./unicodeRange"
 
 type Loader = {
@@ -40,6 +40,8 @@ const LOADERS: Partial<Record<Locale, Loader>> = {
 
 /** Per locale: resolves when the UI font and its CJK chunks are loaded. */
 const readyByLocale: Partial<Record<Locale, Promise<void>>> = {}
+/** Per locale: chunk subsets requested so far. */
+const loadedSubsets: Partial<Record<Locale, Set<string>>> = {}
 
 /**
  * Resolves when the fonts used for `locale` are loaded. The promise is the
@@ -52,7 +54,9 @@ export function localeFontReady(locale: Locale): Promise<void> {
 /**
  * Load the CJK font chunks needed to draw the given copy. Call at module
  * level with every localized string of a video (all locales at once is
- * fine: only chunks containing the characters are fetched).
+ * fine: only chunks containing the characters are fetched), or while
+ * rendering for text that comes from props (calling again only fetches
+ * chunks that are new).
  */
 export function loadLocaleFonts(
   textByLocale: Partial<Record<Locale, string>>,
@@ -60,9 +64,15 @@ export function loadLocaleFonts(
   for (const [locale, text] of Object.entries(textByLocale)) {
     const loader = LOADERS[locale as Locale]
     if (!loader || !text) continue
-    const subsets = subsetsForText(loader.unicodeRanges, text)
-    if (subsets.length === 0) continue
-    const done = loader.load(subsets).waitUntilDone()
+    // Only chunks not loaded yet, so that calling this again (e.g. on every
+    // render) keeps the same readiness promise.
+    const loaded = (loadedSubsets[locale as Locale] ??= new Set())
+    const fresh = subsetsForText(loader.unicodeRanges, text).filter(
+      (s) => !loaded.has(s),
+    )
+    if (fresh.length === 0) continue
+    for (const s of fresh) loaded.add(s)
+    const done = loader.load(fresh).waitUntilDone()
     readyByLocale[locale as Locale] = Promise.all([
       localeFontReady(locale as Locale),
       done,

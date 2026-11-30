@@ -12,5 +12,5 @@ if (files.length === 0) {
   process.exit(1)
 }
 
-const results = files.map(buildSpecFile)
+const results = files.map((file) => buildSpecFile(file))
 process.exit(results.includes(null) ? 1 : 0)

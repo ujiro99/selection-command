@@ -260,3 +260,79 @@ background: #000
     ])
   })
 })
+
+describe("parseEditSpecMarkdown: translations", () => {
+  const md = `${header}
+## 1. Search
+
+Search the selected text
+with Google.
+
+- ja: 検索
+  選択したテキストを
+  Google で検索。
+- zh: 搜索
+- clip: recordings/a.mov 0:01–0:05
+- caption: 0:01–0:03 "Select any text"
+  - ja: テキストを選択
+  - zh: 选中任意文本
+- caption: 0:03–0:05 Pick Google
+
+## End
+
+Launch any action in a flash!
+
+- ja: どんな操作も、
+  一瞬で。
+`
+
+  it("reads translations of the heading and the captions", () => {
+    const [title, clip, end] = parseEditSpecMarkdown(md).timeline
+    expect(title).toMatchObject({
+      title: "Search",
+      subtitle: "Search the selected text\nwith Google.",
+      translations: {
+        ja: { title: "検索", subtitle: "選択したテキストを\nGoogle で検索。" },
+        zh: { title: "搜索" },
+      },
+    })
+    expect(clip).toMatchObject({
+      captions: [
+        {
+          text: "Select any text",
+          translations: { ja: "テキストを選択", zh: "选中任意文本" },
+        },
+        { text: "Pick Google" },
+      ],
+    })
+    expect((clip as { captions: object[] }).captions[1]).not.toHaveProperty(
+      "translations",
+    )
+    expect(end).toMatchObject({
+      tagline: "Launch any action in a flash!",
+      translations: { ja: { tagline: "どんな操作も、\n一瞬で。" } },
+    })
+  })
+
+  it("reports unknown languages, en and stray caption translations", () => {
+    const errors = errorsOf(`${header}
+## 1. Search
+
+- fr: Recherche
+- en: Search
+- clip: recordings/a.mov 0:01–0:05
+  - ja: 宙に浮いた訳
+`)
+    expect(errors).toEqual([
+      { line: 8, message: expect.stringContaining('unknown language "fr"') },
+      {
+        line: 9,
+        message: expect.stringContaining('without a language is "en"'),
+      },
+      {
+        line: 11,
+        message: "an indented translation needs a `- caption:` above",
+      },
+    ])
+  })
+})

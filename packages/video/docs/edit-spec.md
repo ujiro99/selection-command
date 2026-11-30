@@ -53,6 +53,9 @@ yarn dev --spec=specs/<name>.md
 # 書き出し（静止画は yarn still Edit out/<name>.png --spec=... --frame=120）
 yarn render Edit out/<name>.mp4 --spec=specs/<name>.md
 
+# 日本語版・中国語版の書き出し（5.3 の訳文を使う。yarn dev / yarn still でも使える）
+yarn render Edit out/<name>-ja.mp4 --spec=specs/<name>.md --locale=ja
+
 # Markdown → JSON だけ行う（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
 yarn spec:build specs/<name>.md
 
@@ -71,6 +74,7 @@ yarn schema:build
 - JSON（`.json`）は、そのまま `--props` として渡す
 - `yarn dev` では Markdown を監視し、保存するたびに JSON を作り直す。Studio は JSON の変更を読み込み直し、プレビューに反映する。誤りがある間は、表示して直前の JSON のままにする
 - `--props` と同時には使えない
+- `--locale=<ja|zh>` を付けると、JSON の `locale` をその言語にして `specs/a.<locale>.json` に書き出す（Markdown のみ）。英語版の `specs/a.json` とは別のファイルになる
 - Studio の props はすべてのコンポジションに渡る。`GoogleSearch` などは EditSpec の値を使わないので影響しない
 
 ### 2.4 Studio での編集
@@ -129,14 +133,18 @@ JSON ファイルの先頭に `$schema` を書くと、VS Code などで補完�
 EditSpec
 ├─ version: 1
 ├─ preset?: "lp-intro"
+├─ locale?: "en" | "ja" | "zh"（表示する言語。省略時は "en"）
 ├─ output: { width, height, fps, background? }
 ├─ defaults?: プリセットの値の上書き（プリセットと同じ形で、すべて省略可）
 └─ timeline: 次の項目の配列（1つ以上）
-   ├─ titleCard { index?, title, subtitle?, duration?, enter? }
+   ├─ titleCard { index?, title, subtitle?, translations?, duration?, enter? }
    ├─ clip      { src, in, out, speed?, camera?, clicks?, captions?, holdEnd?, enter? }
+   │              captions[]: { from, to, text, translations? }
    ├─ scene     { id, props?, duration?, enter? }
-   └─ endCard   { tagline?, duration?, enter? }
+   └─ endCard   { tagline?, translations?, duration?, enter? }
 ```
+
+`translations` は英語以外の言語の文言（3.8）。
 
 ### 3.3 項目の種類
 
@@ -228,6 +236,22 @@ Markdown では、カメラ列に `region <x>, <y>, <w>, <h>` / `zoom <zoom> @ <
 - 前後のトランジションは `clip` の録画部分に重なる。ただし `holdEnd` はカードの `duration` と同じく、トランジションを含まない静止時間とする。`holdEnd` がある場合は、最後のフレームを次の項目へのトランジションの分だけ長く止め、トランジションはその延長部分に重ねる。`holdEnd` の間は最後のフレームがそのまま見えている
 - `titleCard` / `endCard` の `duration` はトランジションを含まない静止時間
 
+### 3.8 多言語
+
+章タイトル・キャプション・タグラインは英語で書き、日本語（`ja`）・中国語簡体字（`zh`）の訳を `translations` に書く。
+`locale` で表示する言語を選ぶ。録画・タイミング・カメラは全言語で共通。
+
+```jsonc
+{ "type": "titleCard", "index": 1, "title": "Search", "subtitle": "Search selected text.",
+  "translations": { "ja": { "title": "検索", "subtitle": "選択したテキストを検索。" } } }
+{ "from": 1.0, "to": 3.0, "text": "Select any text", "translations": { "ja": "テキストを選択", "zh": "选中任意文本" } }
+{ "type": "endCard", "tagline": "Launch any action in a flash!", "translations": { "ja": { "tagline": "…" } } }
+```
+
+- `locale` の訳が無い項目は英語のまま表示し、警告を出す（`yarn render` のログと Studio のコンソール）
+- 日本語・中国語は Noto Sans JP / Noto Sans SC で描画する。使っている文字を含む部分だけを読み込む
+- 録画の中の文字（拡張機能や Web ページの UI）は録画のまま。言語ごとに録画し直す場合は、`clip` の `src` を変えた別の指示書にする
+
 ---
 
 ## 4. プリセット `lp-intro`
@@ -314,6 +338,7 @@ Launch any action in a flash!⚡
 | コードで作ったシーン   | `## scene: <id>`                                         | `scene`                 |
 | エンドカード           | `## End` ＋ 直後の段落（タグライン）                     | `endCard`               |
 | トランジションの上書き | `- enter: crossfade 0.6` / `fadeThrough 0.4 0.2` / `cut` | `enter`                 |
+| 訳文                   | `- ja: ...` / `- zh: ...`（5.3）                         | `translations`          |
 
 - `# ` の見出しと、上の表にない文章はメモとして扱う
 - `- speed:` / `- hold:` / `- click:` / `- caption:` とカメラの表は、同じ `##` の中で直前の `- clip:` に属する。`- clip:` より前に書くとエラー
@@ -336,6 +361,39 @@ Launch any action in a flash!⚡
 - 時刻は `m:ss.s` または秒数（`12.5`）。`clip` の中の時刻はすべて録画の時刻
 - カメラ列は `zoom <倍率> @ <x>, <y>`、`region <x>, <y>, <w>, <h>`、`full` のいずれか
 - 動き列は `cut`、`<秒>s <easing>`、または空欄（プリセットの値）。末尾に `pause` を付けると移動中は録画を止める（`0.6s easeInOut pause`）
+
+### 5.3 訳文
+
+見出しの段落とキャプションは英語で書き、`- ja:` / `- zh:` で訳を付ける。
+
+```markdown
+## 1. Search
+
+Search the selected text using
+Google or other search engines.
+
+- ja: 検索
+  選択したテキストを、
+  Google などの検索エンジンで検索。
+- zh: 搜索
+  使用 Google 等搜索引擎
+  搜索选中的文本。
+- clip: recordings/search.mov 0:02.0–0:10.5
+- caption: 0:02.5–0:05.0 Select text and choose "Google"
+  - ja: テキストを選択し、「Google」を選択
+  - zh: 选中文本，然后选择“Google”
+
+## End
+
+Launch any action in a flash!⚡
+
+- ja: あらゆるアクションを、一瞬で起動！⚡
+```
+
+- 行頭の `- ja:` は見出しの項目の訳。章タイトルでは 1 行目がタイトル、その下に字下げして続く行が説明文（1 行ずつ改行）。エンドカードでは全体がタグライン
+- `- caption:` のすぐ下に字下げして書いた `- ja:` は、そのキャプションの訳
+- 言語は `ja` と `zh`。英語は言語を付けない文章なので `- en:` はエラー
+- どの言語で書き出すかは `--locale`（2.3）で選ぶ
 
 ---
 

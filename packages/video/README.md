@@ -81,7 +81,7 @@ push（packages/video/** を変更）
 | `GoogleSearch-zh` | 中国語（簡体字） |
 
 - **文言の修正:** 各シーンの `content.ts` の `copy`（`Record<Locale, ...>` なので、訳が欠けると型エラーになる）
-- **EditSpec:** `Edit` コンポジションの章タイトル・エンドカードは英語のフォント設定のまま（多言語化の対象外）
+- **EditSpec:** 録画を編集する `Edit` も、指示書に訳文を書き `--locale=ja` などで書き出せる（[docs/edit-spec.md](docs/edit-spec.md) の 3.8 / 5.3）
 - **言語の追加:** `src/i18n/locale.tsx` の `LOCALES` に追加し、CJK の場合は `CJK_FONT` と `src/i18n/fonts.ts` の `LOADERS` にフォントを追加する。
   コンポジションは `Root.tsx` で全言語分が自動で登録される
 - **フォント:** ラテン文字は Inter、CJK は Noto Sans JP / Noto Sans SC で描画する。CJK フォントは Google Fonts 上で

@@ -5,6 +5,7 @@ import {
   EditSpecMarkdownError,
   parseEditSpecMarkdown,
 } from "../src/edit-spec/markdown"
+import { DEFAULT_LOCALE, type Locale } from "../src/i18n/locales"
 
 /*
  * Converts an EditSpec Markdown file to JSON next to it
@@ -15,19 +16,25 @@ const schemaPath = fileURLToPath(
   new URL("../schema/edit-spec.schema.json", import.meta.url),
 )
 
-/** Path of the JSON written for a Markdown file. */
-export function specJsonPath(file: string): string {
-  return file.replace(/\.md$/, "") + ".json"
+/**
+ * Path of the JSON written for a Markdown file: specs/a.json, or
+ * specs/a.ja.json for another language.
+ */
+export function specJsonPath(file: string, locale?: Locale): string {
+  const suffix = locale && locale !== DEFAULT_LOCALE ? `.${locale}` : ""
+  return file.replace(/\.md$/, "") + suffix + ".json"
 }
 
 /**
- * Convert `file` and write the JSON. Returns the JSON's path, or null after
- * printing the errors (with line numbers) to stderr.
+ * Convert `file` and write the JSON, with `locale` set when given. Returns
+ * the JSON's path, or null after printing the errors (with line numbers)
+ * to stderr.
  */
-export function buildSpecFile(file: string): string | null {
+export function buildSpecFile(file: string, locale?: Locale): string | null {
   try {
-    const spec = parseEditSpecMarkdown(readFileSync(file, "utf8"))
-    const out = specJsonPath(file)
+    const parsed = parseEditSpecMarkdown(readFileSync(file, "utf8"))
+    const spec = locale ? { ...parsed, locale } : parsed
+    const out = specJsonPath(file, locale)
     const $schema = path
       .relative(path.dirname(path.resolve(out)), schemaPath)
       .split(path.sep)

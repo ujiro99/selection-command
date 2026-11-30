@@ -1,16 +1,14 @@
 import React, { createContext, useContext } from "react"
 import { uiFontFamily } from "../theme"
 import { localeFontReady } from "./fonts"
+import { DEFAULT_LOCALE, type Locale } from "./locales"
 
 /*
- * Languages of the on-screen copy (titles, captions, end card).
+ * Locale of the on-screen copy (titles, captions, end card) for React.
  * The mocked web pages stay in English in every language.
  */
 
-export const LOCALES = ["en", "ja", "zh"] as const
-export type Locale = (typeof LOCALES)[number]
-
-export const DEFAULT_LOCALE: Locale = "en"
+export { DEFAULT_LOCALE, LOCALES, type Locale } from "./locales"
 
 /** CJK font used after Inter for each locale (Inter has no CJK glyphs). */
 export const CJK_FONT: Partial<Record<Locale, string>> = {

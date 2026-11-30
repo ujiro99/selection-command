@@ -22,6 +22,8 @@ import {
   type ResolvedTransition,
 } from "../../edit-spec/resolve"
 import type { EditSpec } from "../../edit-spec/schema"
+import { loadLocaleFonts } from "../../i18n/fonts"
+import { LocaleProvider } from "../../i18n/locale"
 import { fadeThrough } from "../../lib/transitions"
 import { getRecordingSizes } from "./recordingSize"
 
@@ -62,34 +64,54 @@ export const calculateEditMetadata: CalculateMetadataFunction<
 export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
   const edit = resolveEditSpec(spec)
   const output = { width: edit.width, height: edit.height }
+  // The texts come from props, so the CJK font chunks are chosen here.
+  loadLocaleFonts({ [edit.locale]: textsOf(edit.items) })
   return (
-    <AbsoluteFill style={{ background: edit.background }}>
-      <TransitionSeries>
-        {edit.items.map((item, i) => (
-          <Fragment key={i}>
-            {i > 0 && transition(item.enter)}
-            <TransitionSeries.Sequence
-              name={sequenceName(item, i)}
-              durationInFrames={item.frames}
-            >
-              <Item
-                item={item}
-                output={output}
-                // Without the size (e.g. no calculateMetadata), assume the
-                // recording has the output's size.
-                recording={
-                  item.type === "clip"
-                    ? (recordingSizes?.[item.src] ?? output)
-                    : output
-                }
-              />
-            </TransitionSeries.Sequence>
-          </Fragment>
-        ))}
-      </TransitionSeries>
-      <FadeIn frames={edit.fadeInFrames} color={edit.background} />
-    </AbsoluteFill>
+    <LocaleProvider locale={edit.locale}>
+      <AbsoluteFill style={{ background: edit.background }}>
+        <TransitionSeries>
+          {edit.items.map((item, i) => (
+            <Fragment key={i}>
+              {i > 0 && transition(item.enter)}
+              <TransitionSeries.Sequence
+                name={sequenceName(item, i)}
+                durationInFrames={item.frames}
+              >
+                <Item
+                  item={item}
+                  output={output}
+                  // Without the size (e.g. no calculateMetadata), assume the
+                  // recording has the output's size.
+                  recording={
+                    item.type === "clip"
+                      ? (recordingSizes?.[item.src] ?? output)
+                      : output
+                  }
+                />
+              </TransitionSeries.Sequence>
+            </Fragment>
+          ))}
+        </TransitionSeries>
+        <FadeIn frames={edit.fadeInFrames} color={edit.background} />
+      </AbsoluteFill>
+    </LocaleProvider>
   )
+}
+
+/** Every text shown by the items, joined (for choosing font chunks). */
+function textsOf(items: ResolvedItem[]): string {
+  return items
+    .flatMap((item) => {
+      switch (item.type) {
+        case "titleCard":
+          return [item.title, item.subtitle ?? ""]
+        case "endCard":
+          return [item.tagline ?? ""]
+        case "clip":
+          return item.captions.map((c) => c.text)
+      }
+    })
+    .join("")
 }
 
 /*
