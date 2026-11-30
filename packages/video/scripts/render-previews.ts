@@ -39,6 +39,8 @@ import {
 
 /** Rendered per spec instead (see editTargets()). */
 const EDIT_COMPOSITION = "Edit"
+// Same as remotion.config.ts, which the renderer API doesn't read.
+const LICENSE_KEY = "free-license"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -131,6 +133,7 @@ async function main() {
       imageFormat: "jpeg",
       jpegQuality: 95,
       outputLocation: path.join(outDir, file),
+      licenseKey: LICENSE_KEY,
     })
     await renderStill({
       composition,
@@ -141,6 +144,7 @@ async function main() {
       imageFormat: "jpeg",
       jpegQuality: 85,
       output: path.join(outDir, poster),
+      licenseKey: LICENSE_KEY,
     })
     videos.push({
       id,

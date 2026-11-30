@@ -17,6 +17,8 @@ type EndCardProps = {
 
 /** Part of the width the logo and the tagline may use. */
 const CONTENT_WIDTH = 0.9
+/** Letter spacing of the large text, in em (scaled by the locale tracking). */
+const TIGHT = -0.02
 
 /**
  * Closing card with the logo, tagline and URL. No button: the video can't
@@ -39,6 +41,7 @@ export function EndCard({
     fontWeight: 700,
     fontFamily,
     fontReady,
+    letterSpacing: TIGHT * tracking,
   })
 
   return (
@@ -67,7 +70,7 @@ export function EndCard({
           // Break lines at "\n" (EditSpec taglines use it), never wrap.
           whiteSpace: "pre",
           color: colors.title,
-          letterSpacing: -0.02 * taglineSize * tracking,
+          letterSpacing: TIGHT * taglineSize * tracking,
           opacity: tagIn,
           transform: `translateY(${(1 - tagIn) * 28 * base}px)`,
         }}

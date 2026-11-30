@@ -39,7 +39,8 @@ function useFontReady(fontReady: Promise<void>): boolean {
  * `max`, or smaller so that each line of `text` fits in `withinWidth`.
  * Lines are split at "\n". Measures with the UI font unless `fontFamily`
  * (a font stack) and `fontReady` (resolves when its fonts are loaded) are
- * given, e.g. from useLocaleStyle() for CJK text.
+ * given, e.g. from useLocaleStyle() for CJK text. `letterSpacing` (in em)
+ * must match the rendered text.
  */
 export function useFitFontSize(
   text: string,
@@ -49,12 +50,14 @@ export function useFitFontSize(
     fontWeight,
     fontFamily = uiFontFamily,
     fontReady = uiFontReady,
+    letterSpacing = 0,
   }: {
     max: number
     withinWidth: number
     fontWeight: number
     fontFamily?: string
     fontReady?: Promise<void>
+    letterSpacing?: number
   },
 ): number {
   const ready = useFontReady(fontReady)
@@ -69,6 +72,7 @@ export function useFitFontSize(
           withinWidth,
           fontFamily,
           fontWeight,
+          letterSpacing: `${letterSpacing}em`,
         }).fontSize,
     )
   return Math.min(max, ...sizes)

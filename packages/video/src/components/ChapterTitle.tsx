@@ -13,6 +13,8 @@ type ChapterTitleProps = {
 
 /** Part of the width the text may use. */
 const TEXT_WIDTH = 0.9
+/** Letter spacing of the large text, in em (scaled by the locale tracking). */
+const TIGHT = -0.02
 
 /**
  * Full-screen chapter card in the style of the LP videos. The text is large
@@ -33,6 +35,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
     fontWeight: 800,
     fontFamily,
     fontReady,
+    letterSpacing: TIGHT * tracking,
   })
   const subtitleSize = useFitFontSize(subtitle ?? "", {
     max: 100 * base,
@@ -57,7 +60,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
           fontSize: titleSize,
           fontWeight: 800,
           lineHeight: 1.1,
-          letterSpacing: -0.02 * titleSize * tracking,
+          letterSpacing: TIGHT * titleSize * tracking,
           whiteSpace: "nowrap",
           color: colors.title,
           opacity: titleIn,

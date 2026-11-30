@@ -44,12 +44,20 @@ export function Caption({ text, from, to }: CaptionProps) {
           fontSize: 38 * base,
           fontWeight: 600,
           color: "#fff",
-          background: "rgba(17, 24, 39, 0.86)",
+          // Text-heavy pages behind it must not compete with the caption.
+          background: "rgba(17, 24, 39, 0.95)",
+          backdropFilter: `blur(${8 * base}px)`,
           padding: `${16 * base}px ${32 * base}px`,
           // About Tailwind's rounded-lg for this text size.
           borderRadius: 16 * base,
           boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
           letterSpacing: -0.3 * base * tracking,
+          // Long captions wrap into lines of similar length, and CJK
+          // punctuation doesn't start a line.
+          maxWidth: "80%",
+          textAlign: "center",
+          textWrap: "balance",
+          lineBreak: "strict",
         }}
       >
         {text}

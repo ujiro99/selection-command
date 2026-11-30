@@ -9,3 +9,6 @@ Config.setCodec("h264")
 Config.setCrf(16)
 Config.setPixelFormat("yuv420p")
 Config.setOverwriteOutput(true)
+// Eligible for the free Remotion license (individuals and companies of up to
+// 3 people). See https://www.remotion.dev/license
+Config.setPublicLicenseKey("free-license")

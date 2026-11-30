@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react"
 import { flushSync } from "react-dom"
-import { continueRender, delayRender } from "remotion"
+import { useDelayRender } from "remotion"
 import { EMPTY_RECT, isSameRect, type Rect } from "./geometry"
 
 /*
@@ -44,6 +44,7 @@ type MeasureRootProps = {
 export function MeasureRoot({ style, children }: MeasureRootProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const [version, setVersion] = useState(0)
+  const { delayRender, continueRender } = useDelayRender()
 
   useEffect(() => {
     // Text metrics change once web fonts load; hold the render until then.
@@ -61,7 +62,7 @@ export function MeasureRoot({ style, children }: MeasureRootProps) {
       finish()
     })
     return finish
-  }, [])
+  }, [delayRender, continueRender])
 
   return (
     <MeasureContext.Provider value={{ rootRef, version }}>
