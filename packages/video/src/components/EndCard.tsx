@@ -49,7 +49,7 @@ export function EndCard({
       <Img
         src={staticFile("SelectionCommandLogo.png")}
         style={{
-          marginTop: 133 * base,
+          marginTop: 134 * base,
           width: Math.min(1600 * base, width * CONTENT_WIDTH),
           opacity: logoIn,
           transform: `scale(${0.96 + logoIn * 0.04})`,
@@ -71,8 +71,8 @@ export function EndCard({
       </div>
       <div
         style={{
-          marginTop: 64 * base,
-          fontSize: 48 * base,
+          marginTop: 80 * base,
+          fontSize: 60 * base,
           fontWeight: 500,
           color: colors.textMuted,
           opacity: urlIn,
