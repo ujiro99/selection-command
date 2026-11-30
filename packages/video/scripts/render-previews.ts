@@ -2,18 +2,43 @@
  * Render every composition to <out>/<id>.mp4 with a poster image and write
  * <out>/manifest.json (see src/preview/manifest.ts).
  *
+ * "Edit" is rendered once per specs/*.md and language (see
+ * src/preview/specs.ts), listed first. A spec whose recordings are not in
+ * public/recordings/ (`yarn recordings:download`) is skipped.
+ *
  * Usage: vite-node scripts/render-previews.ts [--out out/preview]
  * Commit info comes from GITHUB_* variables on CI, or from git locally.
  */
 import { execFileSync } from "node:child_process"
-import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs"
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
 import { bundle } from "@remotion/bundler"
-import { getCompositions, renderMedia, renderStill } from "@remotion/renderer"
+import {
+  getCompositions,
+  renderMedia,
+  renderStill,
+  selectComposition,
+} from "@remotion/renderer"
+import { parseEditSpecMarkdown } from "../src/edit-spec/markdown"
+import type { EditSpec } from "../src/edit-spec/schema"
 import type { PreviewManifest, PreviewVideo } from "../src/preview/manifest"
+import {
+  specLocales,
+  specPreviewId,
+  specRecordings,
+} from "../src/preview/specs"
 
-const SKIPPED_COMPOSITIONS = ["Edit"]
+/** Rendered per spec instead (see editTargets()). */
+const EDIT_COMPOSITION = "Edit"
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 
@@ -30,6 +55,39 @@ function git(...args: string[]): string {
   }
 }
 
+type Target = {
+  /** File name and id in the manifest. */
+  id: string
+  composition: Awaited<ReturnType<typeof selectComposition>>
+  inputProps?: Record<string, unknown>
+}
+
+/** Each specs/*.md in each of its languages, as props of "Edit". */
+function editSpecs(): { id: string; spec: EditSpec }[] {
+  const dir = path.join(root, "specs")
+  return readdirSync(dir)
+    .filter((f) => f.endsWith(".md"))
+    .sort()
+    .flatMap((file) => {
+      const name = file.replace(/\.md$/, "")
+      // A format error fails the run: these videos are the main output.
+      const spec = parseEditSpecMarkdown(
+        readFileSync(path.join(dir, file), "utf8"),
+      )
+      const missing = specRecordings(spec).filter(
+        (src) => !existsSync(path.join(root, "public", src)),
+      )
+      if (missing.length > 0) {
+        console.warn(`Skipping specs/${file}: missing ${missing.join(", ")}`)
+        return []
+      }
+      return specLocales(spec).map((locale) => ({
+        id: specPreviewId(name, locale),
+        spec: { ...spec, locale },
+      }))
+    })
+}
+
 async function main() {
   const outDir = path.resolve(root, arg("out", "out/preview"))
   rmSync(outDir, { recursive: true, force: true })
@@ -40,19 +98,34 @@ async function main() {
     entryPoint: path.join(root, "src/index.ts"),
     rootDir: root,
   })
-  // "Edit" renders local recordings given as props, so it has no preview.
-  const compositions = (await getCompositions(serveUrl)).filter(
-    (c) => !SKIPPED_COMPOSITIONS.includes(c.id),
-  )
+  const targets: Target[] = []
+  for (const { id, spec } of editSpecs()) {
+    const inputProps = spec as unknown as Record<string, unknown>
+    targets.push({
+      id,
+      inputProps,
+      // Runs calculateMetadata with the spec: duration, size and fps.
+      composition: await selectComposition({
+        serveUrl,
+        id: EDIT_COMPOSITION,
+        inputProps,
+      }),
+    })
+  }
+  for (const composition of await getCompositions(serveUrl)) {
+    if (composition.id === EDIT_COMPOSITION) continue
+    targets.push({ id: composition.id, composition })
+  }
 
   const videos: PreviewVideo[] = []
-  for (const composition of compositions) {
-    const file = `${composition.id}.mp4`
-    const poster = `${composition.id}.jpg`
-    console.log(`Rendering ${composition.id}...`)
+  for (const { id, composition, inputProps } of targets) {
+    const file = `${id}.mp4`
+    const poster = `${id}.jpg`
+    console.log(`Rendering ${id}...`)
     await renderMedia({
       composition,
       serveUrl,
+      inputProps,
       codec: "h264",
       crf: 18,
       imageFormat: "jpeg",
@@ -62,6 +135,7 @@ async function main() {
     await renderStill({
       composition,
       serveUrl,
+      inputProps,
       // Late enough to show the result of the demo, before the end card.
       frame: Math.floor(composition.durationInFrames * 0.7),
       imageFormat: "jpeg",
@@ -69,7 +143,7 @@ async function main() {
       output: path.join(outDir, poster),
     })
     videos.push({
-      id: composition.id,
+      id,
       file,
       poster,
       width: composition.width,

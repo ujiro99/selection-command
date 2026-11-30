@@ -1,6 +1,10 @@
 # Render the videos of packages/video and publish them to GitHub Pages
 # (https://<owner>.github.io/<repo>/videos/) for review.
 #
+# The EditSpec videos (specs/*.md) use screen recordings that are not in git:
+# they are downloaded from the `video-recordings` release first
+# (yarn recordings:upload / recordings:download in packages/video).
+#
 # Rendered files are kept on the `video-previews` branch, one directory per
 # branch (the latest 3 renders each). That branch always has a single commit,
 # so video files do not pile up in the history. pages.yml (run on main) adds
@@ -30,7 +34,8 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The EditSpec videos are long and rendered once per language.
+    timeout-minutes: 90
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -43,6 +48,11 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
+
+      - name: Download recordings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: yarn workspace @selection-command/video recordings:download
 
       - name: Render videos
         run: yarn workspace @selection-command/video preview:render --out out/preview

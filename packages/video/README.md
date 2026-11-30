@@ -20,7 +20,9 @@ yarn test                         # ユニットテスト
 yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
 yarn sample:recording             # Edit の動作確認用の録画を public/recordings/sample.mp4 に作る
 yarn spec:build <file.md>         # EditSpec の Markdown を JSON に変換（specs/a.md -> specs/a.json）
-yarn preview:render               # 全コンポジション（Edit を除く）を out/preview/ に書き出し（動画・サムネイル・manifest.json）
+yarn preview:render               # specs/*.md（言語ごと）と全コンポジションを out/preview/ に書き出し（動画・サムネイル・manifest.json）
+yarn recordings:upload <file>...  # 録画を GitHub Release（video-recordings）に置く（CI のプレビュー用）
+yarn recordings:download          # specs/*.md が使う録画を Release から public/recordings/ に取得
 yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html）を生成
 ```
 
@@ -29,7 +31,7 @@ yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html�
 
 ## プレビュー（GitHub Pages）
 
-`packages/video` を変更したブランチを push すると、CI が全コンポジションを書き出し、
+`packages/video` を変更したブランチを push すると、CI が `specs/*.md` の動画（言語ごと）と全コンポジションを書き出し、
 GitHub Pages の一覧ページに載せる。Claude Code にリモートで指示を出し、結果をブラウザで確認する用途を想定している。
 
 - **URL:** https://ujiro99.github.io/selection-command/videos/
@@ -40,14 +42,31 @@ GitHub Pages の一覧ページに載せる。Claude Code にリモートで指�
 - **保持:** ブランチを削除すると、次に書き出しが走ったときに一覧から消える
 - **手動実行:** Actions の「Video preview」から、ブランチを選んで実行できる
 - **前提:** 公開には main の `pages.yml` に「Add video previews」の手順が入っている必要がある。それより前に書き出しても `/videos/` は表示されない
+- **指示書（EditSpec）の動画:** `specs/*.md` を英語と訳文のある言語（`-ja` / `-zh`）で書き出し、一覧の先頭に並べる。
+  録画は git に入れないため、GitHub Release `video-recordings` に置いたものを CI が取得する（下記）。録画が Release に無い指示書は飛ばす
 - **同時実行:** 別ブランチの書き出しは並行して動く。同じブランチに続けて push すると、古い書き出しは中断され新しいコミットだけが残る
+
+### 録画の置き場所
+
+指示書の録画（`public/recordings/*.mov` など）は、GitHub Release `video-recordings` に置く。
+
+```bash
+yarn recordings:upload public/recordings/01-search.mov public/recordings/02-ai.mov
+```
+
+- 指示書では `recordings/<ファイル名>` で参照する（Release にはディレクトリが無いため、`recordings/` 直下のファイルのみ）
+- 同じ名前のファイルは上書きされる。録画だけを差し替えた場合は push では書き出しが走らないので、Actions の「Video preview」を手動で実行する
+- Release はプレリリース扱いで「Latest」にならない。タグが `v*` ではないため、拡張機能のリリース（`release.yml`）は動かない
+- **リポジトリが公開なので、録画も公開される。** 個人情報やログイン中のアカウント名などが映っていないか確認してから置く
+- 手元で `yarn recordings:download` を実行すると、指示書が使う録画のうち手元に無い（またはサイズが違う）ものを取得する
 
 ### 仕組み
 
 ```
 push（packages/video/** を変更）
   └─ video-preview.yml
-       ├─ 全コンポジションを書き出し（yarn preview:render）
+       ├─ 指示書の録画を Release から取得（yarn recordings:download）
+       ├─ 指示書の動画と全コンポジションを書き出し（yarn preview:render）
        ├─ video-previews ブランチの <ブランチ名>/<コミット>/ に保存し、一覧ページを再生成
        └─ pages.yml を main で実行
             └─ Next.js のビルド結果に video-previews ブランチの中身を /videos/ として加えてデプロイ

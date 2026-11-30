@@ -14,6 +14,8 @@
     "schema:build": "vite-node scripts/build-schema.ts && prettier --write schema",
     "spec:build": "vite-node scripts/build-spec.ts",
     "preview:render": "vite-node scripts/render-previews.ts",
+    "recordings:upload": "vite-node scripts/recordings.ts upload",
+    "recordings:download": "vite-node scripts/recordings.ts download",
     "preview:gallery": "vite-node scripts/build-gallery.ts",
     "lint": "eslint .",
     "test": "vitest",

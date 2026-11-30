@@ -85,7 +85,7 @@ yarn schema:build
 - 💾 ボタンで、`src/Root.tsx` の `defaultProps` に書き戻せる。そのため `defaultProps` はインラインのオブジェクトのままにしておく
 - Render ボタンから、編集中の props で書き出せる
 - 編集した内容を JSON ファイルや Markdown に保存する機能は Studio に無い。指示書を直すときは、Props パネルではなく Markdown を編集する（`--spec` で起動していれば、保存するとすぐに反映される）
-- 録画（`public/recordings/`）は大きいので git には入れない
+- 録画（`public/recordings/`）は大きいので git には入れない。CI のプレビューで書き出すには GitHub Release に置く（`yarn recordings:upload`、[README](../README.md) の「録画の置き場所」）。`specs/*.md` は push のたびに英語と訳文のある言語で書き出され、プレビューの一覧に載る
 - 例: `yarn sample:recording` のあと Studio で `Edit` を開くと、[`specs/sample.md`](../specs/sample.md) と同じ内容（カメラ・早送りを含む）がプレビューされる
 
 ### 2.5 録画のガイドライン
