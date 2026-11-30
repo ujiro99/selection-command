@@ -20,6 +20,12 @@ const mono = loadMono("normal", {
   subsets: ["latin"],
 })
 
+/** Resolves when the UI font (Inter) is loaded, e.g. for measuring text. */
+export const uiFontReady = inter.waitUntilDone()
+
+/** Family name of the UI font, without fallbacks (for measuring text). */
+export const uiFontFamily = inter.fontFamily
+
 export const fonts = {
   /** Titles, captions and the extension UI. */
   ui: `${inter.fontFamily}, system-ui, sans-serif`,

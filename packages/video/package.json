@@ -25,6 +25,7 @@
     "@remotion/bundler": "4.0.547",
     "@remotion/cli": "4.0.547",
     "@remotion/google-fonts": "4.0.547",
+    "@remotion/layout-utils": "4.0.547",
     "@remotion/renderer": "4.0.547",
     "@remotion/transitions": "4.0.547",
     "lucide-react": "^1.16.0",

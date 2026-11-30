@@ -2117,6 +2117,13 @@
   dependencies:
     remotion "4.0.547"
 
+"@remotion/layout-utils@4.0.547":
+  version "4.0.547"
+  resolved "https://registry.yarnpkg.com/@remotion/layout-utils/-/layout-utils-4.0.547.tgz#261b5aa6f95472224aa2e2b42e1732597b3cde84"
+  integrity sha512-uu2yeBnjxoF9hf6/Ul4Td/d6YId39V0PmYQ5O9O4CwfSfABkMCHlDfWfGx2Jy+RwSLLCx3f8nQZjA4YtIkmoyQ==
+  dependencies:
+    remotion "4.0.547"
+
 "@remotion/licensing@4.0.547":
   version "4.0.547"
   resolved "https://registry.yarnpkg.com/@remotion/licensing/-/licensing-4.0.547.tgz#9a3f8bbf0923e35a29252ad99617a48a5459e47d"

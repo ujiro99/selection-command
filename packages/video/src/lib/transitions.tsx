@@ -13,6 +13,9 @@ type FadeThroughProps = {
 /**
  * The outgoing scene fades out to `color` until `split`, then the incoming
  * scene fades in. Unlike a crossfade, two scenes never overlap.
+ *
+ * Only the outgoing scene is drawn on `color`: the incoming one is drawn on
+ * top of it, so a background there would hide the fade-out.
  */
 function FadeThroughPresentation({
   children,
@@ -33,6 +36,9 @@ function FadeThroughPresentation({
           ? 1
           : 0
         : interpolate(p, [split, 1], [0, 1], { extrapolateLeft: "clamp" })
+  if (presentationDirection === "entering") {
+    return <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>
+  }
   return (
     <AbsoluteFill style={{ background: passedProps.color }}>
       <AbsoluteFill style={{ opacity }}>{children}</AbsoluteFill>

@@ -1,4 +1,5 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
+import { useFitFontSize } from "../lib/fitText"
 import { easeOut, progress } from "../lib/timeline"
 import { colors, fonts } from "../theme"
 
@@ -9,13 +10,31 @@ type ChapterTitleProps = {
   subtitle?: string
 }
 
-/** Full-screen chapter card in the style of the LP videos. */
+/** Part of the width the text may use. */
+const TEXT_WIDTH = 0.9
+
+/**
+ * Full-screen chapter card in the style of the LP videos. The text is large
+ * enough to read at half the output size, and shrinks to fit the width.
+ */
 export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
   const frame = useCurrentFrame()
   const { width } = useVideoConfig()
   const titleIn = progress(frame, 0, 18, easeOut)
   const subIn = progress(frame, 8, 18, easeOut)
   const base = width / 1920
+  const withinWidth = width * TEXT_WIDTH
+  const titleText = `${index != null ? `${index}. ` : ""}${title}`
+  const titleSize = useFitFontSize(titleText, {
+    max: 220 * base,
+    withinWidth,
+    fontWeight: 800,
+  })
+  const subtitleSize = useFitFontSize(subtitle ?? "", {
+    max: 120 * base,
+    withinWidth,
+    fontWeight: 700,
+  })
 
   return (
     <AbsoluteFill
@@ -29,28 +48,30 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
     >
       <div
         style={{
-          fontSize: 132 * base,
+          fontSize: titleSize,
           fontWeight: 800,
-          letterSpacing: -3 * base,
+          lineHeight: 1.1,
+          letterSpacing: -0.02 * titleSize,
+          whiteSpace: "nowrap",
           color: colors.title,
           opacity: titleIn,
-          transform: `translateY(${(1 - titleIn) * 24 * base}px)`,
+          transform: `translateY(${(1 - titleIn) * 48 * base}px)`,
         }}
       >
-        {index != null && <span>{index}. </span>}
-        {title}
+        {titleText}
       </div>
       {subtitle && (
         <div
           style={{
-            marginTop: 28 * base,
-            fontSize: 52 * base,
+            marginTop: 0.8 * subtitleSize,
+            fontSize: subtitleSize,
             fontWeight: 700,
+            lineHeight: 1.25,
             color: colors.title,
             // Break lines at "\n" (EditSpec subtitles use it).
-            whiteSpace: "pre-line",
+            whiteSpace: "pre",
             opacity: subIn,
-            transform: `translateY(${(1 - subIn) * 16 * base}px)`,
+            transform: `translateY(${(1 - subIn) * 32 * base}px)`,
           }}
         >
           {subtitle}
@@ -58,10 +79,10 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
       )}
       <div
         style={{
-          marginTop: 48 * base,
-          height: 6 * base,
-          width: 120 * base * subIn,
-          borderRadius: 3 * base,
+          marginTop: 96 * base,
+          height: 12 * base,
+          width: 240 * base * subIn,
+          borderRadius: 6 * base,
           background: colors.brandGradient,
         }}
       />

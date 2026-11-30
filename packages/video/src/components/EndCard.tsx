@@ -5,19 +5,24 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion"
+import { useFitFontSize } from "../lib/fitText"
 import { easeOut, progress } from "../lib/timeline"
 import { colors, fonts } from "../theme"
 
 type EndCardProps = {
   tagline?: string
-  cta?: string
   url?: string
 }
 
-/** Closing card with the logo, tagline and call to action. */
+/** Part of the width the logo and the tagline may use. */
+const CONTENT_WIDTH = 0.9
+
+/**
+ * Closing card with the logo, tagline and URL. No button: the video can't
+ * be clicked, so nothing should look like it can.
+ */
 export function EndCard({
   tagline = "Select text. Get instant answers.",
-  cta = "Add to Chrome — it's free",
   url = "selection-command.com",
 }: EndCardProps) {
   const frame = useCurrentFrame()
@@ -25,7 +30,12 @@ export function EndCard({
   const base = width / 1920
   const logoIn = progress(frame, 0, 20, easeOut)
   const tagIn = progress(frame, 10, 20, easeOut)
-  const ctaIn = progress(frame, 20, 20, easeOut)
+  const urlIn = progress(frame, 20, 20, easeOut)
+  const taglineSize = useFitFontSize(tagline, {
+    max: 100 * base,
+    withinWidth: width * CONTENT_WIDTH,
+    fontWeight: 700,
+  })
 
   return (
     <AbsoluteFill
@@ -39,56 +49,37 @@ export function EndCard({
       <Img
         src={staticFile("SelectionCommandLogo.png")}
         style={{
-          width: 1000 * base,
+          marginTop: 100,
+          width: Math.min(1600 * base, width * CONTENT_WIDTH),
           opacity: logoIn,
           transform: `scale(${0.96 + logoIn * 0.04})`,
         }}
       />
       <div
         style={{
-          marginTop: 56 * base,
-          fontSize: 56 * base,
+          marginTop: 0.4 * taglineSize,
+          fontSize: taglineSize,
           fontWeight: 700,
+          whiteSpace: "nowrap",
           color: colors.title,
-          letterSpacing: -1 * base,
+          letterSpacing: -0.02 * taglineSize,
           opacity: tagIn,
-          transform: `translateY(${(1 - tagIn) * 14 * base}px)`,
+          transform: `translateY(${(1 - tagIn) * 28 * base}px)`,
         }}
       >
         {tagline}
       </div>
       <div
         style={{
-          marginTop: 48 * base,
-          display: "flex",
-          alignItems: "center",
-          gap: 28 * base,
-          opacity: ctaIn,
-          transform: `translateY(${(1 - ctaIn) * 14 * base}px)`,
+          marginTop: 64 * base,
+          fontSize: 48 * base,
+          fontWeight: 500,
+          color: colors.textMuted,
+          opacity: urlIn,
+          transform: `translateY(${(1 - urlIn) * 14 * base}px)`,
         }}
       >
-        <div
-          style={{
-            padding: `${18 * base}px ${40 * base}px`,
-            borderRadius: 999,
-            background: colors.brandGradient,
-            color: "#fff",
-            fontSize: 34 * base,
-            fontWeight: 700,
-            boxShadow: "0 12px 30px rgba(63, 81, 181, 0.3)",
-          }}
-        >
-          {cta}
-        </div>
-        <div
-          style={{
-            fontSize: 30 * base,
-            fontWeight: 500,
-            color: colors.textMuted,
-          }}
-        >
-          {url}
-        </div>
+        {url}
       </div>
     </AbsoluteFill>
   )
