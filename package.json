@@ -5,18 +5,24 @@
   "description": "Selection Command - Monorepo for Chrome Extension and Hub",
   "author": "ujiro99",
   "license": "MIT",
-  "workspaces": [
-    "packages/*"
-  ],
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ],
+    "nohoist": [
+      "@selection-command/extension/@hookform/resolvers"
+    ]
+  },
   "scripts": {
     "dev": "yarn workspace @selection-command/extension dev",
     "dev:pages": "yarn workspace @selection-command/pages dev",
+    "dev:video": "yarn workspace @selection-command/video dev",
     "build": "yarn workspaces run build",
     "build:extension": "yarn workspace @selection-command/extension build",
     "build:e2e": "yarn workspace @selection-command/extension build:e2e",
     "build:pages": "yarn workspace @selection-command/pages build",
     "lint": "yarn workspaces run lint",
-    "test": "yarn workspace @selection-command/extension test:run; yarn workspace @selection-command/pages test:run",
+    "test": "yarn workspace @selection-command/extension test:run; yarn workspace @selection-command/pages test:run; yarn workspace @selection-command/video test:run",
     "test:coverage": "yarn workspaces run test:coverage",
     "test:e2e": "yarn workspace @selection-command/extension test:e2e",
     "tsc": "yarn workspaces run tsc -b",
@@ -28,7 +34,7 @@
   "devDependencies": {
     "@commitlint/cli": "^19.8.1",
     "@commitlint/config-conventional": "^19.8.1",
-    "@eslint/js": "^9.17.0",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.58.2",
     "@testing-library/jest-dom": "^6.7.0",
     "@types/node": "^20.10.6",
@@ -36,7 +42,8 @@
     "@types/react-dom": "^18.3.5",
     "@vitest/coverage-v8": "^3.2.4",
     "@vitest/ui": "^3.2.4",
-    "eslint": "^9.17.0",
+    "eslint": "^10.16.0",
+    "globals": "^17.14.0",
     "husky": "^9.1.7",
     "jsdom": "^26.1.0",
     "prettier": "^3.6.2",

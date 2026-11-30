@@ -12,7 +12,7 @@
 
 ## モノレポ構造
 
-このリポジトリは**Selection Command**プロジェクトのモノレポで、以下の3つのパッケージで構成されています：
+このリポジトリは**Selection Command**プロジェクトのモノレポで、以下の4つのパッケージで構成されています：
 
 ### パッケージ構成
 
@@ -30,12 +30,18 @@
    - 共通ユーティリティと型定義
    - extension と pages で共有される基本型
 
+4. **packages/video** (`@selection-command/video`)
+   - Remotion によるプロモーション動画（Chrome Web Store / Product Hunt / LP 用）をコードで作成
+   - 拡張機能の UI はコードで再現しており、extension のコードには依存しない
+   - 詳細は `packages/video/README.md` を参照
+
 ## 開発コマンド（ルートレベル）
 
 ```bash
 # 拡張機能の開発
 yarn dev                   # extensionの開発モード開始
 yarn dev:pages             # pages（テストページ/ai-services.json配信用）の開発モード開始
+yarn dev:video             # video（Remotion Studio）の起動
 
 # ビルド
 yarn build                 # 全パッケージのビルド
@@ -80,6 +86,16 @@ yarn build                 # プロダクションビルド
 ```bash
 yarn build                 # TypeScriptコンパイル
 yarn dev                   # watch モード
+```
+
+**Video (packages/video):**
+
+```bash
+yarn dev                   # Remotion Studio（プレビュー・編集）
+yarn build                 # 型チェックのみ（動画は書き出さない）
+yarn render <id> <out>     # 任意のコンポジションを書き出し
+yarn render:google-search  # サンプル動画を out/ に書き出し
+yarn test                  # テスト実行
 ```
 
 ## アーキテクチャ概要
@@ -202,6 +218,7 @@ interface PageActionOption {
 
 - Extension: `yarn zip`で配布用zipファイル作成
 - Pages: GitHub Pages（`.github/workflows/pages.yml`）で静的サイト配布
+- Video: `packages/video` を変更したブランチを push すると、`.github/workflows/video-preview.yml` が動画を書き出し、GitHub Pages の `/videos/` に一覧を公開する（詳細は `packages/video/README.md`）
 - Shared: TypeScript declarations自動生成
 
 ## Github

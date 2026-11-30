@@ -202,7 +202,7 @@ export const SelectAnchor = forwardRef<HTMLDivElement>((_props, ref) => {
         }
         const text = getSelectionText()
         if (text) {
-          let selectionEndPoint: Point | null = null
+          let selectionEndPoint: Point | null
           if (inFormControl) {
             // Use mirror div technique since Range.getBoundingClientRect() is not available for form controls.
             selectionEndPoint = getInputSelectionEndPoint(active)

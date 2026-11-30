@@ -1,0 +1,54 @@
+{
+  "name": "@selection-command/video",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Promotional videos for Selection Command, built with Remotion",
+  "scripts": {
+    "dev": "vite-node scripts/remotion.ts studio src/index.ts",
+    "build": "tsc --noEmit",
+    "tsc": "tsc",
+    "render": "vite-node scripts/remotion.ts render src/index.ts",
+    "render:google-search": "remotion render src/index.ts GoogleSearch out/google-search.mp4",
+    "still": "vite-node scripts/remotion.ts still src/index.ts",
+    "sample:recording": "remotion render src/index.ts GoogleSearch public/recordings/sample.mp4 --props='{\"showChapterTitle\":false,\"showEndCard\":false,\"showCaptions\":false}'",
+    "schema:build": "vite-node scripts/build-schema.ts && prettier --write schema",
+    "spec:build": "vite-node scripts/build-spec.ts",
+    "preview:render": "vite-node scripts/render-previews.ts",
+    "recordings:upload": "vite-node scripts/recordings.ts upload",
+    "recordings:download": "vite-node scripts/recordings.ts download",
+    "preview:gallery": "vite-node scripts/build-gallery.ts",
+    "lint": "eslint .",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "clean": "rm -rf out"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.547",
+    "@remotion/cli": "4.0.547",
+    "@remotion/google-fonts": "4.0.547",
+    "@remotion/layout-utils": "4.0.547",
+    "@remotion/renderer": "4.0.547",
+    "@remotion/transitions": "4.0.547",
+    "lucide-react": "^1.16.0",
+    "mediabunny": "1.66.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.547",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "typescript": "~5.6.2",
+    "typescript-eslint": "^8.18.2",
+    "vitest": "^3.2.4"
+  },
+  "prettier": {
+    "semi": false,
+    "singleQuote": false,
+    "tabWidth": 2,
+    "trailingComma": "all"
+  }
+}

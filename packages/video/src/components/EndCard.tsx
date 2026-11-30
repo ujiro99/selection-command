@@ -1,0 +1,94 @@
+import {
+  AbsoluteFill,
+  Img,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion"
+import { useFitFontSize } from "../lib/fitText"
+import { easeOut, progress } from "../lib/timeline"
+import { useLocaleStyle } from "../i18n/locale"
+import { colors } from "../theme"
+
+type EndCardProps = {
+  tagline?: string
+  url?: string
+}
+
+/** Part of the width the logo and the tagline may use. */
+const CONTENT_WIDTH = 0.9
+/** Letter spacing of the large text, in em (scaled by the locale tracking). */
+const TIGHT = -0.02
+
+/**
+ * Closing card with the logo, tagline and URL. No button: the video can't
+ * be clicked, so nothing should look like it can.
+ */
+export function EndCard({
+  tagline = "Select text. Get instant answers.",
+  url = "selection-command.com",
+}: EndCardProps) {
+  const frame = useCurrentFrame()
+  const { width } = useVideoConfig()
+  const base = width / 1920
+  const { fontFamily, fontReady, tracking } = useLocaleStyle()
+  const logoIn = progress(frame, 0, 20, easeOut)
+  const tagIn = progress(frame, 10, 20, easeOut)
+  const urlIn = progress(frame, 20, 20, easeOut)
+  const taglineSize = useFitFontSize(tagline, {
+    max: 100 * base,
+    withinWidth: width * CONTENT_WIDTH,
+    fontWeight: 700,
+    fontFamily,
+    fontReady,
+    letterSpacing: TIGHT * tracking,
+  })
+
+  return (
+    <AbsoluteFill
+      style={{
+        background: colors.background,
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily,
+      }}
+    >
+      <Img
+        src={staticFile("SelectionCommandLogo.png")}
+        style={{
+          marginTop: 134 * base,
+          width: Math.min(1600 * base, width * CONTENT_WIDTH),
+          opacity: logoIn,
+          transform: `scale(${0.96 + logoIn * 0.04})`,
+        }}
+      />
+      <div
+        style={{
+          marginTop: 0.4 * taglineSize,
+          fontSize: taglineSize,
+          fontWeight: 700,
+          // Break lines at "\n" (EditSpec taglines use it), never wrap.
+          whiteSpace: "pre",
+          color: colors.title,
+          letterSpacing: TIGHT * taglineSize * tracking,
+          opacity: tagIn,
+          transform: `translateY(${(1 - tagIn) * 28 * base}px)`,
+        }}
+      >
+        {tagline}
+      </div>
+      <div
+        style={{
+          marginTop: 80 * base,
+          fontSize: 60 * base,
+          fontWeight: 500,
+          color: colors.textMuted,
+          opacity: urlIn,
+          transform: `translateY(${(1 - urlIn) * 14 * base}px)`,
+        }}
+      >
+        {url}
+      </div>
+    </AbsoluteFill>
+  )
+}

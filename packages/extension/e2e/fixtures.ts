@@ -70,9 +70,9 @@ export const test = base.extend<Fixtures>({
     await routeHubToLocal(context)
 
     // Wait for the service worker to be ready before proceeding, so tests can interact with it immediately.
-    let [sw] = context.serviceWorkers()
+    const [sw] = context.serviceWorkers()
     if (!sw) {
-      sw = await context.waitForEvent("serviceworker")
+      await context.waitForEvent("serviceworker")
       // attachSWConsole already called by the context.on listener above
     } else {
       // SW was already running when the listener was registered; attach manually

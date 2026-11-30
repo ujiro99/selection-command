@@ -46,7 +46,7 @@ export class TestPage {
     const isXPath = selector.startsWith("/") || selector.startsWith("./")
     await this.page.waitForFunction(
       ({ selector, isXPath, appId, menuBarTestId, waitForMenu }) => {
-        let element: Element | null = null
+        let element: Element | null
         if (isXPath) {
           const result = document.evaluate(
             selector,

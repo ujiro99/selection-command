@@ -1,0 +1,100 @@
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
+import { useFitFontSize } from "../lib/fitText"
+import { easeOut, progress } from "../lib/timeline"
+import { useLocaleStyle } from "../i18n/locale"
+import { colors } from "../theme"
+
+type ChapterTitleProps = {
+  /** Chapter number shown before the title, e.g. 1 -> "1. Search". */
+  index?: number
+  title: string
+  subtitle?: string
+}
+
+/** Part of the width the text may use. */
+const TEXT_WIDTH = 0.9
+/** Letter spacing of the large text, in em (scaled by the locale tracking). */
+const TIGHT = -0.02
+
+/**
+ * Full-screen chapter card in the style of the LP videos. The text is large
+ * enough to read at half the output size, and shrinks to fit the width.
+ */
+export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
+  const frame = useCurrentFrame()
+  const { width } = useVideoConfig()
+  const titleIn = progress(frame, 0, 18, easeOut)
+  const subIn = progress(frame, 8, 18, easeOut)
+  const base = width / 1920
+  const { fontFamily, fontReady, tracking } = useLocaleStyle()
+  const withinWidth = width * TEXT_WIDTH
+  const titleText = `${index != null ? `${index}. ` : ""}${title}`
+  const titleSize = useFitFontSize(titleText, {
+    max: 220 * base,
+    withinWidth,
+    fontWeight: 800,
+    fontFamily,
+    fontReady,
+    letterSpacing: TIGHT * tracking,
+  })
+  const subtitleSize = useFitFontSize(subtitle ?? "", {
+    max: 100 * base,
+    withinWidth,
+    fontWeight: 700,
+    fontFamily,
+    fontReady,
+  })
+
+  return (
+    <AbsoluteFill
+      style={{
+        background: colors.background,
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily,
+        textAlign: "center",
+      }}
+    >
+      <div
+        style={{
+          fontSize: titleSize,
+          fontWeight: 800,
+          lineHeight: 1.1,
+          letterSpacing: TIGHT * titleSize * tracking,
+          whiteSpace: "nowrap",
+          color: colors.title,
+          opacity: titleIn,
+          transform: `translateY(${(1 - titleIn) * 48 * base}px)`,
+        }}
+      >
+        {titleText}
+      </div>
+      {subtitle && (
+        <div
+          style={{
+            marginTop: 0.8 * subtitleSize,
+            fontSize: subtitleSize,
+            fontWeight: 700,
+            lineHeight: 1.25,
+            color: colors.title,
+            // Break lines at "\n" (EditSpec subtitles use it).
+            whiteSpace: "pre",
+            opacity: subIn,
+            transform: `translateY(${(1 - subIn) * 32 * base}px)`,
+          }}
+        >
+          {subtitle}
+        </div>
+      )}
+      <div
+        style={{
+          marginTop: 96 * base,
+          height: 12 * base,
+          width: 240 * base * subIn,
+          borderRadius: 6 * base,
+          background: colors.brandGradient,
+        }}
+      />
+    </AbsoluteFill>
+  )
+}

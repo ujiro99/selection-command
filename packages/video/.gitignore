@@ -1,0 +1,8 @@
+# Rendered videos / stills
+/out
+
+# Screen recordings for the Edit composition (large, kept local)
+/public/recordings
+
+# JSON generated from specs/*.md by yarn spec:build
+/specs/*.json
