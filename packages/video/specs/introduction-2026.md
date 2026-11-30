@@ -32,15 +32,17 @@ Google or other search engines.
 Send selected text to AI tools like ChatGPT
 and display the results in the sidebar.
 
-- clip: recordings/02-ai.mov 0:01.6–0:15.6
-- speed: 0:08.5–0:14.5 x2
+- clip: recordings/02-ai.mov 0:01.6–0:15.0
+- speed: 0:08.5–0:12.5 x2.5
+- speed: 0:12.5–0:15.0 x1.2
+- hold: 0.5
 
-| t      | カメラ                       | 動き           | メモ                               |
-| ------ | ---------------------------- | -------------- | ---------------------------------- |
-| 0:01.6 | zoom 2.0 @ 0.24, 0.30        | cut            | "AI extensions" を上寄りに捉える   |
-| 0:03.9 | zoom 2.3 @ 0.26, 0.26        | 0.3s easeOut   | メニューと "Ask AI" のツールチップ |
-| 0:05.6 | region 0.55, 0, 0.45, 0.6    | 0.8s easeInOut | サイドバーが開く位置へパン         |
-| 0:09.0 | region 0.55, 0.15, 0.45, 0.8 | 0.8s easeInOut | 回答の続きを追う                   |
+| t      | カメラ                       | 動き                 | メモ                               |
+| ------ | ---------------------------- | -------------------- | ---------------------------------- |
+| 0:01.6 | zoom 2.0 @ 0.24, 0.30        | cut                  | "AI extensions" を上寄りに捉える   |
+| 0:03.9 | zoom 2.3 @ 0.26, 0.26        | 0.3s easeOut         | メニューと "Ask AI" のツールチップ |
+| 0:05.0 | region 0.55, 0.01, 0.6, 0.9  | 0.8s easeInOut pause | サイドバーが開く位置へパン         |
+| 0:09.0 | region 0.55, 0.15, 0.45, 0.8 | 0.8s easeInOut       | 回答の続きを追う                   |
 
 - click: 0:02.5 @ 0.19, 0.25
 - click: 0:05.5 @ 0.27, 0.22
@@ -49,7 +51,8 @@ and display the results in the sidebar.
 
 Instantly preview linked pages.
 
-- clip: recordings/03-link-preview.mov 0:04.2–0:13.4
+- clip: recordings/03-link-preview.mov 0:04.2–0:13.6
+- hold: 0.2
 
 | t      | カメラ                        | 動き           | メモ                                          |
 | ------ | ----------------------------- | -------------- | --------------------------------------------- |
@@ -68,6 +71,8 @@ from Selection Command Hub.
 
 - clip: recordings/04-discover.mov 0:01.8–0:17.0
 - speed: 0:03.2–0:04.6 x2
+- speed: 0:07.0–0:08.2 x2
+- speed: 0:11.5–0:12.5 x2
 
 | t      | カメラ                | 動き           | メモ                                     |
 | ------ | --------------------- | -------------- | ---------------------------------------- |
