@@ -15,7 +15,7 @@ import {
 export function RemotionRoot() {
   return (
     <>
-      <Folder name="GoogleSearch">
+      <Folder name="Sample">
         <Composition
           id="GoogleSearch"
           component={GoogleSearchVideo}
