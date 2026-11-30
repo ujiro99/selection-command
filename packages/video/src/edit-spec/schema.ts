@@ -94,6 +94,17 @@ export const ClickSchema = z
   })
   .describe("Click highlight ring.")
 
+export const CaptionSchema = z
+  .strictObject({
+    from: Seconds.describe("Start, seconds in the recording."),
+    to: Seconds.describe(
+      "End, seconds in the recording. At `out` or later: until the clip ends.",
+    ),
+    text: z.string().min(1),
+  })
+  .refine((c) => c.from < c.to, { message: "from must be before to" })
+  .describe("Caption at the bottom of the screen, not moved by the camera.")
+
 export const TitleCardSchema = z
   .strictObject({
     type: z.literal("titleCard"),
@@ -116,6 +127,7 @@ export const ClipSchema = z
     speed: z.array(SpeedSegmentSchema).optional(),
     camera: z.array(ShotSchema).optional(),
     clicks: z.array(ClickSchema).optional(),
+    captions: z.array(CaptionSchema).optional(),
     holdEnd: Seconds.optional().describe(
       "Freeze the last frame for N seconds.",
     ),
@@ -200,6 +212,7 @@ export type TimelineItem = z.infer<typeof TimelineItemSchema>
 export type Transition = z.infer<typeof TransitionSchema>
 export type Shot = z.infer<typeof ShotSchema>
 export type Click = z.infer<typeof ClickSchema>
+export type Caption = z.infer<typeof CaptionSchema>
 export type SpeedSegment = z.infer<typeof SpeedSegmentSchema>
 export type Easing = z.infer<typeof EasingSchema>
 export type Preset = z.infer<typeof PresetSchema>

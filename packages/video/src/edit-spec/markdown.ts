@@ -295,7 +295,7 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     }
     if (!section) {
       // Items before any `##` heading would be dropped silently.
-      if (/^-\s+(clip|speed|hold|click|enter):/.test(trimmed)) {
+      if (/^-\s+(clip|speed|hold|click|caption|enter):/.test(trimmed)) {
         fail(lineNo, new Error("needs a `##` heading before it"))
       }
       continue
@@ -326,7 +326,9 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     }
 
     // List items.
-    const item = trimmed.match(/^-\s+(clip|speed|hold|click|enter):\s*(.*)$/)
+    const item = trimmed.match(
+      /^-\s+(clip|speed|hold|click|caption|enter):\s*(.*)$/,
+    )
     if (item) {
       const [, key, value] = item
       try {
@@ -381,6 +383,23 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
               clip.clicks.push({
                 t: parseTime(m[1]),
                 at: [Number(m[2]), Number(m[3])],
+              })
+            }
+            break
+          }
+          case "caption": {
+            const clip = currentClip(lineNo)
+            const m = value.match(
+              new RegExp(String.raw`^${TIME}${DASH}${TIME}\s+(.+)$`),
+            )
+            if (!m) throw new Error(`caption must be "<from>–<to> <text>"`)
+            if (clip) {
+              clip.captions ??= []
+              clip.captions.push({
+                from: parseTime(m[1]),
+                to: parseTime(m[2]),
+                // Quotes around the text are optional.
+                text: m[3].trim().replace(/^"(.*)"$/, "$1"),
               })
             }
             break

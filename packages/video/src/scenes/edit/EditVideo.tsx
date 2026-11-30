@@ -11,6 +11,7 @@ import {
 } from "remotion"
 import { TransitionSeries, linearTiming } from "@remotion/transitions"
 import { fade } from "@remotion/transitions/fade"
+import { Caption } from "../../components/Caption"
 import { ChapterTitle } from "../../components/ChapterTitle"
 import { EndCard } from "../../components/EndCard"
 import { cameraViewAt, viewLayout, type Size } from "../../edit-spec/camera"
@@ -181,6 +182,11 @@ function Clip({
             }
             from={piece.outStart}
             durationInFrames={piece.outFrames}
+            style={{
+              scale: 0.834,
+              translate: "4.5px 0px",
+              transformOrigin: "47.21% 50%",
+            }}
           >
             {piece.rate === 0 ? (
               <Freeze frame={piece.srcStart}>
@@ -209,6 +215,15 @@ function Clip({
           </Sequence>
         )}
       </div>
+      {/* Captions stay in place while the camera moves. */}
+      {clip.captions.map((caption, i) => (
+        <Caption
+          key={i}
+          text={caption.text}
+          from={caption.from}
+          to={caption.to}
+        />
+      ))}
     </AbsoluteFill>
   )
 }

@@ -180,6 +180,30 @@ describe("resolveEditSpec", () => {
     expect(item.camera.map((k) => k.frame)).toEqual([45, 105])
   })
 
+  it("places captions by the recording's time", () => {
+    const edit = resolveEditSpec(
+      spec([
+        {
+          ...clip,
+          speed: [{ from: 2, to: 6, rate: 2 }],
+          holdEnd: 1,
+          captions: [
+            { from: 1, to: 4, text: "a" },
+            { from: 7, to: 8, text: "b" },
+          ],
+        },
+      ]),
+    )
+    const item = edit.items[0]
+    if (item.type !== "clip") throw new Error("not a clip")
+    expect(item.captions).toEqual([
+      // 0.5s, and 1.5s + (4 - 2) / 2 = 2.5s
+      { from: 15, to: 75, text: "a" },
+      // 1.5s + 2s + 1s = 4.5s, to the end of the hold (5.5s + 1s)
+      { from: 135, to: 195, text: "b" },
+    ])
+  })
+
   it("rejects speed segments outside the clip", () => {
     expect(() =>
       resolveEditSpec(

@@ -55,7 +55,11 @@ export type ResolvedClip = ItemBase & {
    */
   holdFrames: number
   camera: CameraKey[]
+  captions: ResolvedCaption[]
 }
+
+/** A caption on the clip's output frames, from the clip's start. */
+export type ResolvedCaption = { from: number; to: number; text: string }
 
 export type ResolvedEndCard = ItemBase & {
   type: "endCard"
@@ -179,7 +183,7 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
         }
       case "clip": {
         // Clips: the output length is the recording's length, and
-        // transitions overlap it, except a hold (see docs/edit-spec.md, 3.6).
+        // transitions overlap it, except a hold (see docs/edit-spec.md, 3.7).
         // Shots with `move.pause` hold the recording during the move.
         const pauses = (item.camera ?? []).flatMap((shot) =>
           typeof shot.move === "object" && shot.move.pause
@@ -222,9 +226,17 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
             shot,
           }
         })
+        const frames = playFrames + holdFrames
+        // Captions are timed by the recording, like shots. One that lasts
+        // to `out` stays through the hold.
+        const captions = (item.captions ?? []).map((c): ResolvedCaption => ({
+          from: outputFrameAt(pieces, c.from, fps),
+          to: c.to >= item.out ? frames : outputFrameAt(pieces, c.to, fps),
+          text: c.text,
+        }))
         return {
           type: "clip",
-          frames: playFrames + holdFrames,
+          frames,
           enter,
           src: item.src,
           pieces,
@@ -232,6 +244,7 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
           holdSrcFrame: Math.max(0, sec(item.out, fps) - 1),
           holdFrames,
           camera,
+          captions,
         }
       }
     }

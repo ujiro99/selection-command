@@ -296,11 +296,14 @@
             "clicks": {
               "$ref": "#/$defs/__schema47"
             },
-            "holdEnd": {
+            "captions": {
               "$ref": "#/$defs/__schema50"
             },
+            "holdEnd": {
+              "$ref": "#/$defs/__schema54"
+            },
             "enter": {
-              "$ref": "#/$defs/__schema51"
+              "$ref": "#/$defs/__schema55"
             }
           },
           "required": ["type", "src", "in", "out"],
@@ -311,19 +314,19 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema52"
+              "$ref": "#/$defs/__schema56"
             },
             "id": {
-              "$ref": "#/$defs/__schema53"
+              "$ref": "#/$defs/__schema57"
             },
             "props": {
-              "$ref": "#/$defs/__schema54"
+              "$ref": "#/$defs/__schema58"
             },
             "duration": {
-              "$ref": "#/$defs/__schema55"
+              "$ref": "#/$defs/__schema59"
             },
             "enter": {
-              "$ref": "#/$defs/__schema56"
+              "$ref": "#/$defs/__schema60"
             }
           },
           "required": ["type", "id"],
@@ -334,16 +337,16 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema57"
+              "$ref": "#/$defs/__schema61"
             },
             "tagline": {
-              "$ref": "#/$defs/__schema58"
+              "$ref": "#/$defs/__schema62"
             },
             "duration": {
-              "$ref": "#/$defs/__schema59"
+              "$ref": "#/$defs/__schema63"
             },
             "enter": {
-              "$ref": "#/$defs/__schema60"
+              "$ref": "#/$defs/__schema64"
             }
           },
           "required": ["type"],
@@ -614,46 +617,78 @@
       "description": "Clicked position: [x, y]."
     },
     "__schema50": {
-      "description": "Freeze the last frame for N seconds.",
-      "$ref": "#/$defs/__schema8"
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "$ref": "#/$defs/__schema51"
+          },
+          "to": {
+            "$ref": "#/$defs/__schema52"
+          },
+          "text": {
+            "$ref": "#/$defs/__schema53"
+          }
+        },
+        "required": ["from", "to", "text"],
+        "additionalProperties": false,
+        "description": "Caption at the bottom of the screen, not moved by the camera."
+      }
     },
     "__schema51": {
-      "$ref": "#/$defs/__schema9"
+      "description": "Start, seconds in the recording.",
+      "$ref": "#/$defs/__schema8"
     },
     "__schema52": {
-      "type": "string",
-      "const": "scene"
+      "description": "End, seconds in the recording. At `out` or later: until the clip ends.",
+      "$ref": "#/$defs/__schema8"
     },
     "__schema53": {
       "type": "string",
-      "description": "A scene of the package, e.g. \"google-search-demo\"."
+      "minLength": 1
     },
     "__schema54": {
+      "description": "Freeze the last frame for N seconds.",
+      "$ref": "#/$defs/__schema8"
+    },
+    "__schema55": {
+      "$ref": "#/$defs/__schema9"
+    },
+    "__schema56": {
+      "type": "string",
+      "const": "scene"
+    },
+    "__schema57": {
+      "type": "string",
+      "description": "A scene of the package, e.g. \"google-search-demo\"."
+    },
+    "__schema58": {
       "type": "object",
       "propertyNames": {
         "type": "string"
       },
       "additionalProperties": {}
     },
-    "__schema55": {
+    "__schema59": {
       "description": "Defaults to the scene's length.",
       "$ref": "#/$defs/__schema8"
     },
-    "__schema56": {
+    "__schema60": {
       "$ref": "#/$defs/__schema9"
     },
-    "__schema57": {
+    "__schema61": {
       "type": "string",
       "const": "endCard"
     },
-    "__schema58": {
+    "__schema62": {
       "type": "string"
     },
-    "__schema59": {
+    "__schema63": {
       "description": "Still time without transitions.",
       "$ref": "#/$defs/__schema8"
     },
-    "__schema60": {
+    "__schema64": {
       "$ref": "#/$defs/__schema9"
     }
   },

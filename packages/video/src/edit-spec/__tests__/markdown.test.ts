@@ -167,6 +167,24 @@ background: #000
     })
   })
 
+  it("reads captions", () => {
+    const spec = parseEditSpecMarkdown(`${header}
+## Clip
+
+- clip: a.mov 0–5
+- caption: 0:01.0–0:02.5 Select any text
+- caption: 3–5 "Results open right here — no tab switching"
+`)
+    const clip = spec.timeline.find((item) => item.type === "clip")
+    expect(clip?.captions).toEqual([
+      { from: 1, to: 2.5, text: "Select any text" },
+      { from: 3, to: 5, text: "Results open right here — no tab switching" },
+    ])
+    expect(
+      errorsOf(`${header}\n## A\n\n- clip: a.mov 0–5\n- caption: 1 text\n`),
+    ).toEqual([{ line: 9, message: 'caption must be "<from>–<to> <text>"' }])
+  })
+
   it("reads pause in the move column", () => {
     const spec = parseEditSpecMarkdown(`${header}
 ## Clip

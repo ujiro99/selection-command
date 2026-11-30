@@ -13,7 +13,7 @@ type CaptionProps = {
 
 const FADE = 10
 
-/** Lower-third caption pill drawn above the camera (not zoomed). */
+/** Lower-third caption box drawn above the camera (not zoomed). */
 export function Caption({ text, from, to }: CaptionProps) {
   const frame = useCurrentFrame()
   const { width } = useVideoConfig()
@@ -45,7 +45,8 @@ export function Caption({ text, from, to }: CaptionProps) {
           color: "#fff",
           background: "rgba(17, 24, 39, 0.86)",
           padding: `${16 * base}px ${32 * base}px`,
-          borderRadius: 999,
+          // About Tailwind's rounded-lg for this text size.
+          borderRadius: 16 * base,
           boxShadow: "0 10px 30px rgba(0,0,0,0.2)",
           letterSpacing: -0.3 * base,
         }}
