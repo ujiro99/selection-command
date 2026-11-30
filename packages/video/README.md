@@ -10,8 +10,10 @@ Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動�
 
 ```bash
 yarn dev                          # Remotion Studio を起動（http://localhost:3000）
+yarn dev --spec=<file.md>         # EditSpec を props にして起動（Markdown を保存するたびに反映）
 yarn render:google-search         # 16:9 (1920x1080) を out/google-search.mp4 に書き出し
 yarn render <CompositionId> <out> # 任意のコンポジションを書き出し
+yarn render Edit <out> --spec=<file.md>          # EditSpec の Markdown を JSON に変換して書き出し
 yarn still <CompositionId> <out.png> --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
 yarn test                         # ユニットテスト
@@ -104,6 +106,9 @@ specs/
   sample.md               # EditSpec の指示書の例（sample:recording の録画を編集する）
 scripts/
   build-schema.ts         # JSON Schema の生成スクリプト
+  build-spec.ts           # EditSpec の Markdown を JSON に変換（yarn spec:build）
+  spec-file.ts            # Markdown → JSON の変換処理（build-spec.ts と remotion.ts で共用）
+  remotion.ts             # Remotion CLI のラッパー。--spec を受け取る（yarn dev / render / still）
   render-previews.ts      # プレビュー用に全コンポジションを書き出す
   build-gallery.ts        # プレビュー一覧ページの生成と古い書き出しの削除
 docs/

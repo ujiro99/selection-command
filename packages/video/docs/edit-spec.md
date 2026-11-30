@@ -37,43 +37,54 @@ Markdown で書き始めて JSON に変換するのが基本の流れ。JSON を
 
 1. 録画を `packages/video/public/recordings/` に置く
 2. 指示を Markdown で書く（`packages/video/specs/<name>.md`）
-3. JSON に変換する
-4. Studio でプレビューして調整する
-5. 動画を書き出す
+3. `yarn dev --spec=specs/<name>.md` で Studio を開き、Markdown を直しながらプレビューする
+4. `yarn render Edit out/<name>.mp4 --spec=specs/<name>.md` で動画を書き出す
+
+`--spec` に Markdown を渡すと、JSON への変換（`yarn spec:build` と同じ）を自動で行う。
 
 ### 2.2 コマンド
 
 `packages/video` で実行する。
 
 ```bash
-# Markdown → JSON（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
+# Studio でプレビュー（コンポジション "Edit" を選ぶ）。Markdown を保存するたびに反映される
+yarn dev --spec=specs/<name>.md
+
+# 書き出し（静止画は yarn still Edit out/<name>.png --spec=... --frame=120）
+yarn render Edit out/<name>.mp4 --spec=specs/<name>.md
+
+# Markdown → JSON だけ行う（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
 yarn spec:build specs/<name>.md
 
 # 動作確認用の録画を public/recordings/sample.mp4 に作る（GoogleSearch を書き出す）
 yarn sample:recording
 
-# Studio でプレビュー（コンポジション "Edit" を選び、Props パネルで編集する）
-yarn dev
-
-# 書き出し
-yarn render Edit out/<name>.mp4 --props=specs/<name>.json
-
 # zod の定義を変えたら JSON Schema を作り直す（実装済み）
 yarn schema:build
 ```
 
-### 2.3 Studio での編集
+### 2.3 `--spec`
+
+`yarn dev` / `yarn render` / `yarn still` は `--spec=<file>` を受け取る（`scripts/remotion.ts`）。
+
+- Markdown（`.md`）は、隣に JSON（`specs/a.md` → `specs/a.json`）を書き出してから、`--props` として Remotion に渡す。書式の誤りがあると、行番号付きで表示して終了する
+- JSON（`.json`）は、そのまま `--props` として渡す
+- `yarn dev` では Markdown を監視し、保存するたびに JSON を作り直す。Studio は JSON の変更を読み込み直し、プレビューに反映する。誤りがある間は、表示して直前の JSON のままにする
+- `--props` と同時には使えない
+- Studio の props はすべてのコンポジションに渡る。`GoogleSearch` などは EditSpec の値を使わないので影響しない
+
+### 2.4 Studio での編集
 
 コンポジション `Edit` の props がそのまま EditSpec になっている。
 
 - Props パネル（右上のアイコンか Cmd/Ctrl+J）で、フォームか JSON 表示で編集すると、すぐにプレビューに反映される。不正な値は赤枠で示され、反映されない
 - 💾 ボタンで、`src/Root.tsx` の `defaultProps` に書き戻せる。そのため `defaultProps` はインラインのオブジェクトのままにしておく
 - Render ボタンから、編集中の props で書き出せる
-- 編集した内容を JSON ファイルに保存する機能は Studio に無い。JSON 表示の内容を `specs/<name>.json` に貼る
+- 編集した内容を JSON ファイルや Markdown に保存する機能は Studio に無い。指示書を直すときは、Props パネルではなく Markdown を編集する（`--spec` で起動していれば、保存するとすぐに反映される）
 - 録画（`public/recordings/`）は大きいので git には入れない
 - 例: `yarn sample:recording` のあと Studio で `Edit` を開くと、[`specs/sample.md`](../specs/sample.md) と同じ内容（カメラ・早送りを含む）がプレビューされる
 
-### 2.4 録画のガイドライン
+### 2.5 録画のガイドライン
 
 仕上がりは録画の質で決まるため、次を守る。
 
