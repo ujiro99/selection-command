@@ -31,7 +31,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
     fontWeight: 800,
   })
   const subtitleSize = useFitFontSize(subtitle ?? "", {
-    max: 120 * base,
+    max: 100 * base,
     withinWidth,
     fontWeight: 700,
   })
