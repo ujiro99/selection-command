@@ -1,4 +1,4 @@
-import { Fragment } from "react"
+import { Fragment, type CSSProperties } from "react"
 import {
   AbsoluteFill,
   Freeze,
@@ -189,9 +189,7 @@ function Clip({
             }}
           >
             {piece.rate === 0 ? (
-              <Freeze frame={piece.srcStart}>
-                <OffthreadVideo src={src} muted style={videoStyle} />
-              </Freeze>
+              <StillFrame src={src} frame={piece.srcStart} style={videoStyle} />
             ) : (
               <OffthreadVideo
                 src={src}
@@ -209,9 +207,11 @@ function Clip({
             from={clip.playFrames}
             durationInFrames={clip.holdFrames}
           >
-            <Freeze frame={clip.holdSrcFrame}>
-              <OffthreadVideo src={src} muted style={videoStyle} />
-            </Freeze>
+            <StillFrame
+              src={src}
+              frame={clip.holdSrcFrame}
+              style={videoStyle}
+            />
           </Sequence>
         )}
       </div>
@@ -225,6 +225,30 @@ function Clip({
         />
       ))}
     </AbsoluteFill>
+  )
+}
+
+/**
+ * One frame of a recording (frames at the output fps), held while the
+ * parent sequence lasts.
+ *
+ * The frame is chosen with `trimBefore` and frozen at the video's first
+ * frame: <Freeze frame={n}> alone counts `n` from an outer sequence, so it
+ * showed another moment of the recording inside the nested sequences here.
+ */
+function StillFrame({
+  src,
+  frame,
+  style,
+}: {
+  src: string
+  frame: number
+  style: CSSProperties
+}) {
+  return (
+    <Freeze frame={0}>
+      <OffthreadVideo src={src} trimBefore={frame} muted style={style} />
+    </Freeze>
   )
 }
 
