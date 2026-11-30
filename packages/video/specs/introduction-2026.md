@@ -16,6 +16,7 @@ Google or other search engines.
 
 - clip: recordings/01-search.mov 0:03.6–0:11.6
 - hold: 0.4
+- caption: 0:07.1–0:11.6 Results open in a popup — no tab switching
 
 | t      | カメラ                        | 動き                 | メモ                                                       |
 | ------ | ----------------------------- | -------------------- | ---------------------------------------------------------- |
