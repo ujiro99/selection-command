@@ -64,7 +64,8 @@ export function EndCard({
           marginTop: 0.4 * taglineSize,
           fontSize: taglineSize,
           fontWeight: 700,
-          whiteSpace: "nowrap",
+          // Break lines at "\n" (EditSpec taglines use it), never wrap.
+          whiteSpace: "pre",
           color: colors.title,
           letterSpacing: -0.02 * taglineSize * tracking,
           opacity: tagIn,

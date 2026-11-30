@@ -206,7 +206,13 @@ function Clip({
             durationInFrames={piece.outFrames}
           >
             {piece.rate === 0 ? (
-              <StillFrame src={src} frame={piece.srcStart} style={videoStyle} />
+              // A pause at `out` would start one frame past the clip (and
+              // maybe past the recording's end): hold the last frame instead.
+              <StillFrame
+                src={src}
+                frame={Math.min(piece.srcStart, clip.holdSrcFrame)}
+                style={videoStyle}
+              />
             ) : (
               <OffthreadVideo
                 src={src}

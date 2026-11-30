@@ -90,12 +90,13 @@ jobs:
             mkdir -p "$dest"
             cp -r packages/video/out/preview/. "$dest/"
 
-            # Drop old renders and branches that no longer exist, and rebuild
-            # the gallery page.
+            # Drop old renders, branches that no longer exist and the least
+            # recently rendered branches beyond 3 (the site must stay under
+            # the 1 GB limit of GitHub Pages), and rebuild the gallery page.
             git ls-remote --heads origin | sed 's#.*refs/heads/##' > "$RUNNER_TEMP/branches.txt"
             echo "$BRANCH" >> "$RUNNER_TEMP/branches.txt"
             yarn workspace @selection-command/video preview:gallery "$storage" \
-              --keep 3 --branches-file "$RUNNER_TEMP/branches.txt"
+              --keep 3 --max-branches 3 --branches-file "$RUNNER_TEMP/branches.txt"
 
             # A single-commit branch: video files do not pile up in history.
             git -C "$storage" init -q -b video-previews
@@ -107,6 +108,13 @@ jobs:
             if git -C "$storage" push -q --force-with-lease="video-previews:$lease" \
               "$REPO_URL" video-previews; then
               exit 0
+            fi
+            # Retry only when another run moved the branch. Other rejections
+            # (e.g. a file over 100 MB, a read-only token) won't go away.
+            current=$(git ls-remote --heads origin video-previews | cut -f1)
+            if [ "$current" = "$lease" ]; then
+              echo "::error::Pushing video-previews failed (not a concurrent update)."
+              exit 1
             fi
             echo "video-previews was updated by another run; retrying ($attempt)."
             sleep $((attempt * 5))

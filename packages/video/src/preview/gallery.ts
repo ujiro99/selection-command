@@ -26,20 +26,32 @@ export function groupByBranch(entries: PreviewEntry[]): BranchPreviews[] {
 }
 
 /**
- * Previews to delete: renders beyond `keep` per branch, and every render of
- * a branch that no longer exists (when `liveBranches` is given).
+ * Previews to delete:
+ * - every render of a branch that no longer exists (when `liveBranches` is
+ *   given)
+ * - every render of the branches beyond `maxBranches`, counted from the
+ *   branch rendered most recently (when given). Keeps the total size of the
+ *   site under the GitHub Pages limit.
+ * - renders beyond `keep` per remaining branch
  */
 export function selectStale(
   entries: PreviewEntry[],
   keep: number,
-  liveBranches?: ReadonlySet<string>,
+  {
+    liveBranches,
+    maxBranches,
+  }: { liveBranches?: ReadonlySet<string>; maxBranches?: number } = {},
 ): PreviewEntry[] {
   const stale: PreviewEntry[] = []
+  let kept = 0
+  // Newest branch first, so the oldest ones go over maxBranches.
   for (const group of groupByBranch(entries)) {
-    if (liveBranches && !liveBranches.has(group.branch)) {
+    const live = !liveBranches || liveBranches.has(group.branch)
+    if (!live || (maxBranches !== undefined && kept >= maxBranches)) {
       stale.push(...group.entries)
       continue
     }
+    kept++
     stale.push(...group.entries.slice(keep))
   }
   return stale

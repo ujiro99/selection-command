@@ -66,6 +66,14 @@ function upload(files: string[]) {
       console.error(`${file} does not exist`)
       process.exit(1)
     }
+    // GitHub renames assets with other characters (e.g. spaces), so the
+    // asset would not be found by its file name on download.
+    if (!/^[A-Za-z0-9._-]+$/.test(path.basename(file))) {
+      console.error(
+        `${path.basename(file)}: use only letters, digits, ".", "_" and "-" in the file name`,
+      )
+      process.exit(1)
+    }
   }
   if (releaseAssets() === null) {
     gh([

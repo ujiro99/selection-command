@@ -1,10 +1,13 @@
 /*
  * Build index.html of the preview gallery, and prune old previews.
  *
- * Usage: vite-node scripts/build-gallery.ts <root> [--keep 3] [--branches-file f]
+ * Usage: vite-node scripts/build-gallery.ts <root> [--keep 3]
+ *          [--max-branches 3] [--branches-file f]
  *
  * <root> contains <branch-slug>/<short-sha>/manifest.json directories.
  * --keep:          renders kept per branch (older ones are deleted)
+ * --max-branches:  branches kept, the most recently rendered ones (the
+ *                  others are deleted). Default: no limit
  * --branches-file: newline-separated live branch names; previews of other
  *                  branches are deleted
  */
@@ -48,15 +51,28 @@ function readEntries(root: string): PreviewEntry[] {
 
 const root = process.argv[2]
 if (!root || root.startsWith("--")) {
-  console.error("Usage: build-gallery.ts <root> [--keep N] [--branches-file f]")
+  console.error(
+    "Usage: build-gallery.ts <root> [--keep N] [--max-branches N] [--branches-file f]",
+  )
   process.exit(1)
 }
-const keep = Number(arg("keep") ?? "3")
-// A typo here would otherwise delete every render (slice(NaN) === slice(0)).
-if (!Number.isInteger(keep) || keep < 1) {
-  console.error(`--keep must be a positive integer: ${arg("keep")}`)
-  process.exit(1)
+
+/**
+ * A positive integer option. A typo would otherwise delete every render
+ * (slice(NaN) === slice(0), `kept >= NaN` is false).
+ */
+function positiveInt(name: string, fallback?: number): number | undefined {
+  const value = arg(name)
+  if (value === undefined) return fallback
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < 1) {
+    console.error(`--${name} must be a positive integer: ${value}`)
+    process.exit(1)
+  }
+  return n
 }
+const keep = positiveInt("keep", 3) as number
+const maxBranches = positiveInt("max-branches")
 const branchesFile = arg("branches-file")
 const liveBranches = branchesFile
   ? new Set(
@@ -68,7 +84,7 @@ const liveBranches = branchesFile
   : undefined
 
 let entries = readEntries(root)
-const stale = selectStale(entries, keep, liveBranches)
+const stale = selectStale(entries, keep, { liveBranches, maxBranches })
 for (const entry of stale) {
   rmSync(path.join(root, entry.dir), { recursive: true, force: true })
   console.log(`Removed ${entry.dir}`)

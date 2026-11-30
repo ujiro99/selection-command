@@ -278,4 +278,27 @@ describe("resolveEditSpec: locale", () => {
       'timeline[2] (endCard): no "ja" translation, English is shown',
     ])
   })
+
+  it("keeps the English subtitle when a translation has the title only", () => {
+    const edit = resolveEditSpec(
+      spec(
+        [
+          {
+            type: "titleCard",
+            title: "Search",
+            subtitle: "Search it.",
+            translations: { ja: { title: "検索" } },
+          },
+        ],
+        { locale: "ja" },
+      ),
+    )
+    expect(edit.items[0]).toMatchObject({
+      title: "検索",
+      subtitle: "Search it.",
+    })
+    expect(edit.warnings).toEqual([
+      'timeline[0] (titleCard): no "ja" subtitle, English is shown',
+    ])
+  })
 })

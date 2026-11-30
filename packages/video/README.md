@@ -39,7 +39,8 @@ GitHub Pages の一覧ページに載せる。Claude Code にリモートで指�
   「Video preview」の Summary にも URL が出る
 - **一覧の内容:** ブランチごとに、最新の書き出しと過去 2 回分（計 3 回分）の動画・サムネイル・
   コミット・CI の実行へのリンク。新しく書き出したブランチが上に来る
-- **保持:** ブランチを削除すると、次に書き出しが走ったときに一覧から消える
+- **保持:** 一覧に載るのは最大 3 ブランチまで。4 つ目のブランチを書き出すと、最後に書き出してから最も時間が経ったブランチを消す
+  （GitHub Pages の公開サイズの上限 1GB を超えないため）。ブランチを削除した場合も、次に書き出しが走ったときに一覧から消える
 - **手動実行:** Actions の「Video preview」から、ブランチを選んで実行できる
 - **前提:** 公開には main の `pages.yml` に「Add video previews」の手順が入っている必要がある。それより前に書き出しても `/videos/` は表示されない
 - **指示書（EditSpec）の動画:** `specs/*.md` を英語と訳文のある言語（`-ja` / `-zh`）で書き出し、一覧の先頭に並べる。
@@ -101,7 +102,7 @@ push（packages/video/** を変更）
 
 - **文言の修正:** 各シーンの `content.ts` の `copy`（`Record<Locale, ...>` なので、訳が欠けると型エラーになる）
 - **EditSpec:** 録画を編集する `Edit` も、指示書に訳文を書き `--locale=ja` などで書き出せる（[docs/edit-spec.md](docs/edit-spec.md) の 3.8 / 5.3）
-- **言語の追加:** `src/i18n/locale.tsx` の `LOCALES` に追加し、CJK の場合は `CJK_FONT` と `src/i18n/fonts.ts` の `LOADERS` にフォントを追加する。
+- **言語の追加:** `src/i18n/locales.ts` の `LOCALES` に追加し、CJK の場合は `CJK_FONT` と `src/i18n/fonts.ts` の `LOADERS` にフォントを追加する。
   コンポジションは `Root.tsx` で全言語分が自動で登録される
 - **フォント:** ラテン文字は Inter、CJK は Noto Sans JP / Noto Sans SC で描画する。CJK フォントは Google Fonts 上で
   100 個以上のチャンクに分かれているため、`loadLocaleFonts()` で文言に含まれる文字のチャンクだけを読み込む

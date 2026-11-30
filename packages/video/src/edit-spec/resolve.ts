@@ -195,13 +195,23 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
           itemLabel(item, i),
           warnings,
         )
+        // A translation may give the title only: keep the English subtitle
+        // then, like any other missing translation. (Without a translation,
+        // `text` is the English one and has the subtitle.)
+        let subtitle = text.subtitle
+        if (subtitle === undefined && item.subtitle !== undefined) {
+          warnings.push(
+            `${itemLabel(item, i)}: no "${locale}" subtitle, English is shown`,
+          )
+          subtitle = item.subtitle
+        }
         return {
           type: "titleCard",
           frames: cardFrames(item.duration ?? preset.titleCard.duration),
           enter,
           index: item.index,
           title: text.title,
-          subtitle: text.subtitle,
+          subtitle,
         }
       }
       case "endCard": {

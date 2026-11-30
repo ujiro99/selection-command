@@ -12,7 +12,10 @@ const loaded = new WeakSet<Promise<void>>()
 
 /** True once `fontReady` resolves. Holds the render until then. */
 function useFontReady(fontReady: Promise<void>): boolean {
-  const [ready, setReady] = useState(() => loaded.has(fontReady))
+  // Derived from the promise itself, so that a new promise (e.g. more CJK
+  // chunks requested after the props changed) is waited for again.
+  const ready = loaded.has(fontReady)
+  const [, setLoadCount] = useState(0)
   const { delayRender, continueRender } = useDelayRender()
   useEffect(() => {
     if (ready) return
@@ -20,7 +23,8 @@ function useFontReady(fontReady: Promise<void>): boolean {
     let alive = true
     void fontReady.then(() => {
       loaded.add(fontReady)
-      if (alive) setReady(true)
+      // Re-render to measure with the loaded font.
+      if (alive) setLoadCount((n) => n + 1)
     })
     // Runs after the re-render with the font, or on unmount.
     return () => {

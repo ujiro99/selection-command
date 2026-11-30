@@ -71,8 +71,34 @@ describe("selectStale", () => {
   })
 
   it("drops branches that no longer exist", () => {
-    const stale = selectStale(entries, 2, new Set(["a"]))
+    const stale = selectStale(entries, 2, { liveBranches: new Set(["a"]) })
     expect(stale.map((e) => e.manifest.commit).sort()).toEqual(["a1", "g1"])
+  })
+
+  it("keeps only the branches rendered most recently", () => {
+    const many = [
+      entry("old", "2026-01-01T00:00:00Z", "o1"),
+      entry("mid", "2026-01-02T00:00:00Z", "m1"),
+      entry("new", "2026-01-04T00:00:00Z", "n1"),
+      // An old branch with a new render counts as recent.
+      entry("revived", "2026-01-01T12:00:00Z", "r1"),
+      entry("revived", "2026-01-03T00:00:00Z", "r2"),
+    ]
+    const stale = selectStale(many, 3, { maxBranches: 2 })
+    expect(stale.map((e) => e.manifest.commit).sort()).toEqual(["m1", "o1"])
+  })
+
+  it("counts only live branches toward maxBranches", () => {
+    const many = [
+      entry("a", "2026-01-01T00:00:00Z", "a1"),
+      entry("b", "2026-01-02T00:00:00Z", "b1"),
+      entry("gone", "2026-01-03T00:00:00Z", "g1"),
+    ]
+    const stale = selectStale(many, 3, {
+      liveBranches: new Set(["a", "b"]),
+      maxBranches: 2,
+    })
+    expect(stale.map((e) => e.manifest.commit)).toEqual(["g1"])
   })
 })
 
