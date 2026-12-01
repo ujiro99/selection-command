@@ -57,6 +57,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
     >
       <div
         style={{
+          marginTop: 0.8 * subtitleSize,
           fontSize: titleSize,
           fontWeight: 800,
           lineHeight: 1.1,

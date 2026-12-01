@@ -19,8 +19,8 @@ export const uiFontFamily = inter.fontFamily
 export const colors = {
   /** Brand gradient of the extension icon. */
   brandGradient: "linear-gradient(135deg, #3f51b5 0%, #00bcd4 100%)",
+  brandGradientUrl: "linear-gradient(160deg, #3f51b5 35%, #00bcd4 100%)",
 
-  textMuted: "#6b7280",
   /** Big title text, as in the LP videos. */
   title: "#3a3a3a",
 

@@ -1,6 +1,6 @@
 import React, { createContext, useContext } from "react"
 import { uiFontFamily } from "../theme"
-import { localeFontReady } from "./fonts"
+import { emojiFontFamily, localeFontReady } from "./fonts"
 import { DEFAULT_LOCALE, type Locale } from "./locales"
 
 /*
@@ -34,9 +34,17 @@ export function localeStyle(locale: Locale): LocaleStyle {
   const cjk = CJK_FONT[locale]
   return {
     locale,
-    fontFamily: cjk
-      ? `${uiFontFamily}, "${cjk}", system-ui, sans-serif`
-      : `${uiFontFamily}, system-ui, sans-serif`,
+    // The emoji font comes before the CJK fonts, which have monochrome
+    // glyphs for some emoji (e.g. "⚡").
+    fontFamily: [
+      uiFontFamily,
+      `"${emojiFontFamily}"`,
+      cjk && `"${cjk}"`,
+      "system-ui",
+      "sans-serif",
+    ]
+      .filter(Boolean)
+      .join(", "),
     fontReady: localeFontReady(locale),
     tracking: cjk ? 0 : 1,
   }
