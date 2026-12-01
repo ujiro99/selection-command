@@ -128,6 +128,13 @@ async function main() {
     const file = `${id}.mp4`
     const poster = `${id}.jpg`
     console.log(`Rendering ${id}...`)
+    const lengthInSeconds = composition.durationInFrames / composition.fps
+    if (posterTime !== undefined && posterTime >= lengthInSeconds) {
+      // posterFrame() clamps it to the last frame (the end card).
+      console.warn(
+        `${id}: poster ${posterTime}s is past the end of the video (${lengthInSeconds.toFixed(1)}s); using the last frame`,
+      )
+    }
     await renderMedia({
       composition,
       serveUrl,

@@ -93,7 +93,7 @@ See what’s behind a link without opening a new tab.
   - ja: リンクを長押しすると、プレビューポップアップが開きます
   - zh: 长按链接，即可打开预览弹窗
 - caption: 0:09.0–0:11.0 Return to the page to close the preview and keep your train of thought
-  - ja: 元のページに戻ると、プレビューは閉じます。思考の流れを止めずに読めます。
+  - ja: 元のページに戻ると、プレビューは閉じます。思考の流れを止めずに読めます
   - zh: 回到原页面，预览就会关闭，阅读思路也不会中断
 
 | t      | カメラ                      | 動き           | メモ                                          |
