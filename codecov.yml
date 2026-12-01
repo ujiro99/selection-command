@@ -1,0 +1,3 @@
+ignore:
+  - "packages/pages/**/*"
+  - "packages/video/**/*"
