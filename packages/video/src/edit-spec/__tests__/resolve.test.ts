@@ -17,7 +17,7 @@ const clip = {
 
 describe("resolvePreset", () => {
   it("uses lp-intro when no preset is given", () => {
-    expect(resolvePreset(spec([clip])).titleCard.duration).toBe(1.1)
+    expect(resolvePreset(spec([clip])).titleCard.duration).toBe(1.8)
   })
 
   it("applies defaults on top of the preset, per group", () => {
@@ -41,8 +41,8 @@ describe("resolveEditSpec", () => {
     )
     // First item fades in from white with the title card's `in` (0.2s).
     expect(edit.fadeInFrames).toBe(6)
-    // Title: still 1.1s + fade-in 0.2s + crossfade to the clip 0.4s.
-    expect(edit.items[0].frames).toBe(33 + 6 + 12)
+    // Title: still 1.8s + fade-in 0.2s + crossfade to the clip 0.4s.
+    expect(edit.items[0].frames).toBe(54 + 6 + 12)
     expect(edit.items[0].enter.type).toBe("cut")
     // Clip: 0.5s..8s played, then held 0.5s + the fade-through to the
     // end card (1.2s), so the 0.5s hold isn't hidden by it.
@@ -61,7 +61,7 @@ describe("resolveEditSpec", () => {
       enter: { type: "fadeThrough", outFrames: 12, inFrames: 24 },
     })
     // Transitions overlap the items around them.
-    expect(edit.durationInFrames).toBe(51 + 276 + 84 - 12 - 36)
+    expect(edit.durationInFrames).toBe(72 + 276 + 84 - 12 - 36)
   })
 
   it("starts with a crossfade-length fade-in when the first item is a clip", () => {

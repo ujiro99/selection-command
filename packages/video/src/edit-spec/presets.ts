@@ -6,7 +6,9 @@ import { PresetSchema, type EditSpec, type Preset } from "./schema"
  */
 const lpIntro: Preset = {
   titleCard: {
-    duration: 1.1,
+    // The reference video holds titles for ~1.1 s, which felt too short to
+    // read, so they are held longer.
+    duration: 1.8,
     enter: { type: "fadeThrough", color: "#ffffff", out: 0.4, in: 0.2 },
   },
   clip: {
