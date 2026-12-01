@@ -30,7 +30,7 @@ export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
   const withinWidth = width * TEXT_WIDTH
   const titleText = `${index != null ? `${index}. ` : ""}${title}`
   const titleSize = useFitFontSize(titleText, {
-    max: 220 * base,
+    max: 200 * base,
     withinWidth,
     fontWeight: 800,
     fontFamily,

@@ -36,7 +36,7 @@ Look up words you come across while browsing.
 | ------ | ----------------------------- | -------------------- | ---------------------------------------------------------- |
 | 0:03.6 | zoom 2.0 @ 0.24, 0.30         | cut                  | "AI extensions" を上寄りに捉える                           |
 | 0:06.0 | zoom 2.3 @ 0.25, 0.26         | 0.3s easeOut         | メニュー表示に合わせて少し寄る                             |
-| 0:07.1 | region 0.10, 0.08, 0.68, 0.74 | 0.6s easeInOut pause | 選択箇所とポップアップの両方を映す（移動中は録画を止める） |
+| 0:07.1 | region 0.10, 0.08, 0.68, 0.78 | 0.6s easeInOut pause | 選択箇所とポップアップの両方を映す（移動中は録画を止める） |
 
 - click: 0:04.8 @ 0.20, 0.26
 - click: 0:07.1 @ 0.245, 0.22
@@ -60,16 +60,16 @@ Pair selected text with a preset prompt and ask AI to explain it.
 - caption: 0:06.4–0:09.5 Send the selected text and preset prompt to ChatGPT
   - ja: 選んだテキストと定型プロンプトをChatGPTに送信
   - zh: 将选中的文本和预设提示词一起发送给 ChatGPT
-- caption: 0:11.0–0:15.0 Customize the prompt you send
+- caption: 0:11.0–0:15.0 You can freely customize the prompt you send
   - ja: 送信するプロンプトは自由にカスタマイズできます
-  - zh: 发送的提示词可以自由修改
+  - zh: 您可以自由自定义发送的提示词
 
 | t      | カメラ                       | 動き                 | メモ                               |
 | ------ | ---------------------------- | -------------------- | ---------------------------------- |
 | 0:01.6 | zoom 2.0 @ 0.24, 0.30        | cut                  | "AI extensions" を上寄りに捉える   |
 | 0:03.9 | zoom 2.3 @ 0.26, 0.26        | 0.3s easeOut         | メニューと "Ask AI" のツールチップ |
-| 0:05.0 | region 0.55, 0.01, 0.6, 0.9  | 0.8s easeInOut pause | サイドバーが開く位置へパン         |
-| 0:07.0 | region 0.55, 0.01, 0.6, 0.9  | 0.6s linear pause    | プロンプトが入力されたら一時停止   |
+| 0:05.0 | region 0.55, 0.03, 0.6, 0.9  | 0.8s easeInOut pause | サイドバーが開く位置へパン         |
+| 0:07.0 | region 0.55, 0.03, 0.6, 0.9  | 0.6s linear pause    | プロンプトが入力されたら一時停止   |
 | 0:09.0 | region 0.55, 0.15, 0.45, 0.8 | 0.8s easeInOut       | 回答の続きを追う                   |
 
 - click: 0:02.5 @ 0.19, 0.25
@@ -84,27 +84,25 @@ See what’s behind a link without opening a new tab.
 - zh: 链接预览
   无需打开新标签页，即可查看链接指向的页面。
 
-- clip: recordings/03-link-preview.mov 0:00.5–0:16.0
-- speed: 0:03.5–0:05.5 x3.0
-- speed: 0:06.5–0:09.0 x2.0
-- speed: 0:12.5–0:15.5 x2.0
+- clip: recordings/03-link-preview.mov 0:00.0–0:11.0
+- speed: 0:07.0–0:07.9 x3
 - hold: 0.3
-- caption: 0:02.0–0:08.0 Press and hold a link to open a preview popup
+- caption: 0:01.5–0:04.5 Press and hold a link to open a preview popup
   - ja: リンクを長押しすると、プレビューポップアップが開きます
   - zh: 长按链接，即可打开预览弹窗
-- caption: 0:09.0–0:11.0 Return to the page to close the preview and keep your train of thought
+- caption: 0:05.2–0:09.0 Return to the page to close the preview and keep your train of thought
   - ja: 元のページに戻ると、プレビューは閉じます。思考の流れを止めずに読めます
   - zh: 回到原页面，预览就会关闭，阅读思路也不会中断
 
-| t      | カメラ                      | 動き           | メモ                                          |
-| ------ | --------------------------- | -------------- | --------------------------------------------- |
-| 0:00.0 | zoom 1.14 @ 0.35, 0.52      | cut            | 1つ目のリンク（Install and manage ...）       |
-| 0:02.0 | region 0.08, 0.12, 0.8, 0.8 | 0.6s easeInOut | リンクとプレビュー（右寄り）の両方を映す      |
-| 0:08.8 | zoom 1.6 @ 0.38, 0.55       | 0.6s easeInOut | プレビューを閉じて2つ目のリンクへ             |
-| 0:11.5 | region 0.08, 0.12, 0.8, 0.8 | 0.6s easeInOut | 2つ目のプレビュー（Extensions / Get started） |
+| t      | カメラ                       | 動き                 | メモ                                          |
+| ------ | ---------------------------- | -------------------- | --------------------------------------------- |
+| 0:00.0 | zoom 1.6 @ 0.41, 0.40        | cut                  |                                               |
+| 0:00.0 | zoom 1.6 @ 0.41, 0.40        | 0.8s linear pause    | フェード終了を待ち                            |
+| 0:02.0 | region 0.24, 0.17, 0.67, 0.6 | 0.6s easeInOut pause | リンクとプレビュー（右寄り）の両方を映す      |
+| 0:05.8 | zoom 2.0 @ 0.44, 0.40        | 0.4s easeInOut       | プレビューを閉じて2つ目のリンクへ             |
+| 0:08.2 | region 0.24, 0.17, 0.67, 0.6 | 0.4s easeInOut       | 2つ目のプレビュー（Extensions / Get started） |
 
 録画ではリンクをクリックせずにプレビューを開いているため、click は書いていない。
-プレビューを閉じるクリック（0:08.6 @ 0.43, 0.55 付近）を強調したい場合は追加する。
 
 ## 4. Discover Commands
 
