@@ -5,13 +5,13 @@
  *   yarn render Edit out/a.mp4 --spec=specs/a.md
  *   yarn render Edit out/a-ja.mp4 --spec=specs/a.md --locale=ja
  *
- * A Markdown spec is converted to JSON next to it (as `yarn spec:build`)
+ * The Markdown spec is converted to JSON next to it (as `yarn spec:build`)
  * and passed as `--props`. With `studio`, the Markdown is watched and
  * converted again on every save; the Studio reloads the props from the
- * JSON by itself. A JSON spec is passed as it is.
+ * JSON by itself.
  *
- * `--locale=<ja|zh>` (Markdown only) sets the language of the titles and
- * captions; the JSON is then written as specs/a.<locale>.json.
+ * `--locale=<ja|zh>` sets the language of the titles and captions; the
+ * JSON is then written as specs/a.<locale>.json.
  *
  * Usage: vite-node scripts/remotion.ts <remotion command> [args...]
  */
@@ -53,31 +53,27 @@ if (localeArg !== undefined && !isLocale(localeArg)) {
   process.exit(1)
 }
 const locale = localeArg as (typeof LOCALES)[number] | undefined
-if (locale && !spec?.endsWith(".md")) {
-  console.error("--locale needs a Markdown spec: --spec=specs/<name>.md")
+if (locale && spec === undefined) {
+  console.error("--locale needs a spec: --spec=specs/<name>.md")
   process.exit(1)
 }
 
 if (spec !== undefined) {
-  if (!spec) {
-    console.error("--spec needs a file: --spec=specs/<name>.md")
+  if (!spec.endsWith(".md")) {
+    console.error("--spec needs a Markdown file: --spec=specs/<name>.md")
     process.exit(1)
   }
   if (rest.some((a) => a === "--props" || a.startsWith("--props="))) {
     console.error("Give either --spec or --props, not both.")
     process.exit(1)
   }
-  let props = spec
-  if (spec.endsWith(".md")) {
-    const json = buildSpecFile(spec, locale)
-    if (!json) process.exit(1)
-    props = json
-    if (command === "studio") {
-      // Keep the last valid JSON while the Markdown has errors.
-      watchFile(spec, { interval: 200 }, () => buildSpecFile(spec, locale))
-    }
+  const json = buildSpecFile(spec, locale)
+  if (!json) process.exit(1)
+  if (command === "studio") {
+    // Keep the last valid JSON while the Markdown has errors.
+    watchFile(spec, { interval: 200 }, () => buildSpecFile(spec, locale))
   }
-  args.push(`--props=${props}`)
+  args.push(`--props=${json}`)
 }
 
 const child = spawn("remotion", args, { stdio: "inherit" })

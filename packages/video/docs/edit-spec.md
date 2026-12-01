@@ -70,7 +70,7 @@ yarn schema:build
 
 ### 2.3 `--spec` オプションでのMarkdownの読み込み
 
-`yarn dev` / `yarn render` / `yarn still` は `--spec=<file>` を受け取る（`scripts/remotion.ts`）。
+`yarn dev` / `yarn render` / `yarn still` は `--spec=<file.md>` で指示書（Markdown）を受け取る（`scripts/remotion.ts`）。Markdown 以外のファイルはエラーになる。
 
 - Markdown を JSON に変換し（`specs/a.md` → `specs/a.json`）、`--props` として Remotion に渡す。書式の誤りがあると、行番号付きで表示して終了する
 - `yarn dev` では Markdown を監視し、保存するたびに JSON を作り直す。Studio は JSON の変更を読み込み直し、プレビューに反映する。誤りがある間は、表示して直前の JSON のままにする
