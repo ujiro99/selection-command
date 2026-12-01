@@ -32,6 +32,7 @@ import { parseEditSpecMarkdown } from "../src/edit-spec/markdown"
 import type { EditSpec } from "../src/edit-spec/schema"
 import type { PreviewManifest, PreviewVideo } from "../src/preview/manifest"
 import {
+  posterFrame,
   specLocales,
   specPreviewId,
   specRecordings,
@@ -62,6 +63,8 @@ type Target = {
   id: string
   composition: Awaited<ReturnType<typeof selectComposition>>
   inputProps?: Record<string, unknown>
+  /** `poster` of the EditSpec, if any. */
+  poster?: number
 }
 
 /** Each specs/*.md in each of its languages, as props of "Edit". */
@@ -106,6 +109,7 @@ async function main() {
     targets.push({
       id,
       inputProps,
+      poster: spec.poster,
       // Runs calculateMetadata with the spec: duration, size and fps.
       composition: await selectComposition({
         serveUrl,
@@ -120,7 +124,7 @@ async function main() {
   }
 
   const videos: PreviewVideo[] = []
-  for (const { id, composition, inputProps } of targets) {
+  for (const { id, composition, inputProps, poster: posterTime } of targets) {
     const file = `${id}.mp4`
     const poster = `${id}.jpg`
     console.log(`Rendering ${id}...`)
@@ -139,8 +143,11 @@ async function main() {
       composition,
       serveUrl,
       inputProps,
-      // Late enough to show the result of the demo, before the end card.
-      frame: Math.floor(composition.durationInFrames * 0.7),
+      frame: posterFrame(
+        composition.durationInFrames,
+        composition.fps,
+        posterTime,
+      ),
       imageFormat: "jpeg",
       jpegQuality: 85,
       output: path.join(outDir, poster),

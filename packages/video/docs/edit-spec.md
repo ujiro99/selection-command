@@ -129,6 +129,7 @@ EditSpec
 ├─ locale?: "en" | "ja" | "zh"（表示する言語。省略時は "en"）
 ├─ output: { width, height, fps, background? }
 ├─ defaults?: プリセットの値の上書き（プリセットと同じ形で、すべて省略可）
+├─ poster?: プレビューのサムネイルにするフレームの時刻（出力上の秒数。省略時は動画の 70% の位置）
 └─ timeline: 次の項目の配列（1つ以上）
    ├─ titleCard { index?, title, subtitle?, translations?, duration?, enter? }
    ├─ clip      { src, in, out, speed?, camera?, clicks?, captions?, holdEnd?, enter? }
@@ -343,6 +344,7 @@ Launch any action in a flash!⚡
   同じ指示書のまま `output` だけ変えれば、もう一方の形式でも書き出せる。`region` のショットは出力の縦横比に合わせて広がるが、`zoom` + `center` のショットは映る範囲が変わるので、プレビューで確認する
 
 - 先頭の `---` で囲んだ部分には `background: <色>` も書ける
+- 先頭の `---` で囲んだ部分に `poster: <時刻>` を書くと、プレビュー一覧（`yarn preview:render`）のサムネイルにするフレームを指定できる。時刻は録画ではなく**出力上の時刻**（書き出した動画の先頭からの秒数）。省略すると動画の 70% の位置になる。訳文のある言語の動画も同じ時刻を使う
 - 見出しが `t` / `カメラ`（または `camera`）の列を持たない表はメモとして扱う
 - 時刻は `m:ss.s` または秒数（`12.5`）。`clip` の中の時刻はすべて録画の時刻
 - カメラ列は `zoom <倍率> @ <x>, <y>`、`region <x>, <y>, <w>, <h>`、`full` のいずれか

@@ -118,6 +118,9 @@ function parseFrontMatter(lines: string[], draft: Draft) {
       case "background":
         draft.output = { ...draft.output, background: value.trim() }
         break
+      case "poster":
+        draft.poster = parseTime(value)
+        break
       default:
         throw new Error(`unknown setting "${key}"`)
     }

@@ -232,6 +232,13 @@ export const EditSpecSchema = z
       background: z.string().optional().describe('Default "#ffffff".'),
     }),
     defaults: PresetOverridesSchema.optional(),
+    poster: z
+      .number()
+      .nonnegative()
+      .optional()
+      .describe(
+        "Time (s) in the output video of the frame used as the poster image of the preview. Default: 70% of the video.",
+      ),
     timeline: z.array(TimelineItemSchema).min(1),
   })
   .describe("EditSpec: editing instructions for screen recordings.")

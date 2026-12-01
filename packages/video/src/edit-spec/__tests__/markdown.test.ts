@@ -167,6 +167,19 @@ background: #000
     })
   })
 
+  it("reads the poster time", () => {
+    const poster = (value: string) =>
+      parseEditSpecMarkdown(
+        `---\noutput: lp\nposter: ${value}\n---\n\n## End\n`,
+      ).poster
+    expect(poster("12.5")).toBe(12.5)
+    expect(poster("1:02.5")).toBe(62.5)
+    expect(errorsOf(`---\noutput: lp\nposter: soon\n---\n`)).toContainEqual({
+      line: 3,
+      message: 'invalid time "soon"',
+    })
+  })
+
   it("reads captions", () => {
     const spec = parseEditSpecMarkdown(`${header}
 ## Clip

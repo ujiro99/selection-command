@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { EditSpec } from "../../edit-spec/schema"
 import {
+  posterFrame,
   recordingAssetName,
   specLocales,
   specPreviewId,
@@ -67,5 +68,19 @@ describe("recordingAssetName", () => {
     expect(recordingAssetName("recordings/01-search.mov")).toBe("01-search.mov")
     expect(recordingAssetName("recordings/sub/a.mov")).toBeNull()
     expect(recordingAssetName("other/a.mov")).toBeNull()
+  })
+})
+
+describe("posterFrame", () => {
+  it("takes 70% of the video by default", () => {
+    expect(posterFrame(300, 30)).toBe(210)
+  })
+
+  it("takes the given time in the output video", () => {
+    expect(posterFrame(300, 30, 2.5)).toBe(75)
+  })
+
+  it("stays within the video", () => {
+    expect(posterFrame(300, 30, 60)).toBe(299)
   })
 })

@@ -44,6 +44,26 @@ export function specLocales(spec: EditSpec): Locale[] {
   return [DEFAULT_LOCALE, ...TRANSLATED_LOCALES.filter((l) => found.has(l))]
 }
 
+/** Where the poster is taken when the spec doesn't set `poster`. */
+const DEFAULT_POSTER_POSITION = 0.7
+
+/**
+ * Frame of the poster image. `poster` is a time in the output video (s);
+ * without it, 70% of the video: late enough to show the result of a demo,
+ * before the end card. Clamped to the last frame.
+ */
+export function posterFrame(
+  durationInFrames: number,
+  fps: number,
+  poster?: number,
+): number {
+  const frame =
+    poster === undefined
+      ? Math.floor(durationInFrames * DEFAULT_POSTER_POSITION)
+      : Math.round(poster * fps)
+  return Math.min(frame, durationInFrames - 1)
+}
+
 /** Id of a preview video: "introduction-2026", "introduction-2026-ja". */
 export function specPreviewId(name: string, locale: Locale): string {
   return locale === DEFAULT_LOCALE ? name : `${name}-${locale}`

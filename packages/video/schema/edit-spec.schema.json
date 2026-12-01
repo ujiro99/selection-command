@@ -20,8 +20,11 @@
     "defaults": {
       "$ref": "#/$defs/__schema8"
     },
-    "timeline": {
+    "poster": {
       "$ref": "#/$defs/__schema21"
+    },
+    "timeline": {
+      "$ref": "#/$defs/__schema23"
     }
   },
   "required": ["version", "output", "timeline"],
@@ -249,37 +252,45 @@
       "additionalProperties": false
     },
     "__schema21": {
+      "description": "Time (s) in the output video of the frame used as the poster image of the preview. Default: 70% of the video.",
+      "$ref": "#/$defs/__schema22"
+    },
+    "__schema22": {
+      "type": "number",
+      "minimum": 0
+    },
+    "__schema23": {
       "minItems": 1,
       "type": "array",
       "items": {
-        "$ref": "#/$defs/__schema22"
+        "$ref": "#/$defs/__schema24"
       }
     },
-    "__schema22": {
+    "__schema24": {
       "oneOf": [
         {
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema23"
+              "$ref": "#/$defs/__schema25"
             },
             "index": {
-              "$ref": "#/$defs/__schema24"
-            },
-            "title": {
               "$ref": "#/$defs/__schema26"
             },
-            "subtitle": {
-              "$ref": "#/$defs/__schema27"
+            "title": {
+              "$ref": "#/$defs/__schema28"
             },
-            "translations": {
+            "subtitle": {
               "$ref": "#/$defs/__schema29"
             },
+            "translations": {
+              "$ref": "#/$defs/__schema31"
+            },
             "duration": {
-              "$ref": "#/$defs/__schema32"
+              "$ref": "#/$defs/__schema34"
             },
             "enter": {
-              "$ref": "#/$defs/__schema33"
+              "$ref": "#/$defs/__schema35"
             }
           },
           "required": ["type", "title"],
@@ -290,34 +301,34 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema34"
-            },
-            "src": {
-              "$ref": "#/$defs/__schema35"
-            },
-            "in": {
               "$ref": "#/$defs/__schema36"
             },
-            "out": {
+            "src": {
               "$ref": "#/$defs/__schema37"
             },
-            "speed": {
+            "in": {
               "$ref": "#/$defs/__schema38"
             },
+            "out": {
+              "$ref": "#/$defs/__schema39"
+            },
+            "speed": {
+              "$ref": "#/$defs/__schema40"
+            },
             "camera": {
-              "$ref": "#/$defs/__schema42"
+              "$ref": "#/$defs/__schema44"
             },
             "clicks": {
-              "$ref": "#/$defs/__schema52"
+              "$ref": "#/$defs/__schema54"
             },
             "captions": {
-              "$ref": "#/$defs/__schema55"
+              "$ref": "#/$defs/__schema57"
             },
             "holdEnd": {
-              "$ref": "#/$defs/__schema62"
+              "$ref": "#/$defs/__schema64"
             },
             "enter": {
-              "$ref": "#/$defs/__schema63"
+              "$ref": "#/$defs/__schema65"
             }
           },
           "required": ["type", "src", "in", "out"],
@@ -328,19 +339,19 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema64"
-            },
-            "id": {
-              "$ref": "#/$defs/__schema65"
-            },
-            "props": {
               "$ref": "#/$defs/__schema66"
             },
-            "duration": {
+            "id": {
               "$ref": "#/$defs/__schema67"
             },
-            "enter": {
+            "props": {
               "$ref": "#/$defs/__schema68"
+            },
+            "duration": {
+              "$ref": "#/$defs/__schema69"
+            },
+            "enter": {
+              "$ref": "#/$defs/__schema70"
             }
           },
           "required": ["type", "id"],
@@ -351,19 +362,19 @@
           "type": "object",
           "properties": {
             "type": {
-              "$ref": "#/$defs/__schema69"
-            },
-            "tagline": {
-              "$ref": "#/$defs/__schema70"
-            },
-            "translations": {
               "$ref": "#/$defs/__schema71"
             },
+            "tagline": {
+              "$ref": "#/$defs/__schema72"
+            },
+            "translations": {
+              "$ref": "#/$defs/__schema73"
+            },
             "duration": {
-              "$ref": "#/$defs/__schema74"
+              "$ref": "#/$defs/__schema76"
             },
             "enter": {
-              "$ref": "#/$defs/__schema75"
+              "$ref": "#/$defs/__schema77"
             }
           },
           "required": ["type"],
@@ -372,46 +383,46 @@
         }
       ]
     },
-    "__schema23": {
+    "__schema25": {
       "type": "string",
       "const": "titleCard"
     },
-    "__schema24": {
+    "__schema26": {
       "description": "1 -> \"1. Title\"",
-      "$ref": "#/$defs/__schema25"
+      "$ref": "#/$defs/__schema27"
     },
-    "__schema25": {
+    "__schema27": {
       "type": "integer",
       "exclusiveMinimum": 0,
       "maximum": 9007199254740991
-    },
-    "__schema26": {
-      "type": "string"
-    },
-    "__schema27": {
-      "description": "Use \"\\n\" for a line break.",
-      "$ref": "#/$defs/__schema28"
     },
     "__schema28": {
       "type": "string"
     },
     "__schema29": {
-      "description": "Text in other languages, shown when `locale` is that language. Missing ones fall back to English with a warning.",
+      "description": "Use \"\\n\" for a line break.",
       "$ref": "#/$defs/__schema30"
     },
     "__schema30": {
+      "type": "string"
+    },
+    "__schema31": {
+      "description": "Text in other languages, shown when `locale` is that language. Missing ones fall back to English with a warning.",
+      "$ref": "#/$defs/__schema32"
+    },
+    "__schema32": {
       "type": "object",
       "properties": {
         "ja": {
-          "$ref": "#/$defs/__schema31"
+          "$ref": "#/$defs/__schema33"
         },
         "zh": {
-          "$ref": "#/$defs/__schema31"
+          "$ref": "#/$defs/__schema33"
         }
       },
       "additionalProperties": false
     },
-    "__schema31": {
+    "__schema33": {
       "type": "object",
       "properties": {
         "title": {
@@ -424,42 +435,42 @@
       "required": ["title"],
       "additionalProperties": false
     },
-    "__schema32": {
+    "__schema34": {
       "description": "Still time without transitions.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema33": {
+    "__schema35": {
       "$ref": "#/$defs/__schema11"
     },
-    "__schema34": {
+    "__schema36": {
       "type": "string",
       "const": "clip"
     },
-    "__schema35": {
+    "__schema37": {
       "type": "string",
       "description": "Relative to packages/video/public, e.g. \"recordings/a.mov\"."
     },
-    "__schema36": {
+    "__schema38": {
       "description": "Start, seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema37": {
+    "__schema39": {
       "description": "End, seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema38": {
+    "__schema40": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "from": {
-            "$ref": "#/$defs/__schema39"
+            "$ref": "#/$defs/__schema41"
           },
           "to": {
-            "$ref": "#/$defs/__schema40"
+            "$ref": "#/$defs/__schema42"
           },
           "rate": {
-            "$ref": "#/$defs/__schema41"
+            "$ref": "#/$defs/__schema43"
           }
         },
         "required": ["from", "to", "rate"],
@@ -467,59 +478,59 @@
         "description": "Playback speed of a part of the recording."
       }
     },
-    "__schema39": {
+    "__schema41": {
       "description": "Start, seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema40": {
+    "__schema42": {
       "description": "End, seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema41": {
+    "__schema43": {
       "type": "number",
       "exclusiveMinimum": 0,
       "description": "2 = twice as fast."
     },
-    "__schema42": {
+    "__schema44": {
       "type": "array",
       "items": {
         "anyOf": [
           {
-            "$ref": "#/$defs/__schema43"
+            "$ref": "#/$defs/__schema45"
           },
           {
-            "$ref": "#/$defs/__schema50"
+            "$ref": "#/$defs/__schema52"
           },
           {
-            "$ref": "#/$defs/__schema51"
+            "$ref": "#/$defs/__schema53"
           }
         ],
         "description": "Camera framing from `t`. Give one of region, zoom + center, or full."
       }
     },
-    "__schema43": {
+    "__schema45": {
       "type": "object",
       "properties": {
         "t": {
-          "$ref": "#/$defs/__schema44"
+          "$ref": "#/$defs/__schema46"
         },
         "move": {
-          "$ref": "#/$defs/__schema45"
+          "$ref": "#/$defs/__schema47"
         },
         "region": {
           "type": "array",
           "prefixItems": [
             {
-              "$ref": "#/$defs/__schema49"
+              "$ref": "#/$defs/__schema51"
             },
             {
-              "$ref": "#/$defs/__schema49"
+              "$ref": "#/$defs/__schema51"
             },
             {
-              "$ref": "#/$defs/__schema49"
+              "$ref": "#/$defs/__schema51"
             },
             {
-              "$ref": "#/$defs/__schema49"
+              "$ref": "#/$defs/__schema51"
             }
           ],
           "items": false,
@@ -531,26 +542,26 @@
       "required": ["t", "region"],
       "additionalProperties": false
     },
-    "__schema44": {
+    "__schema46": {
       "description": "Start of the move, seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema45": {
+    "__schema47": {
       "anyOf": [
         {
-          "$ref": "#/$defs/__schema46"
+          "$ref": "#/$defs/__schema48"
         },
         {
-          "$ref": "#/$defs/__schema47"
+          "$ref": "#/$defs/__schema49"
         }
       ],
       "description": "Move from the previous shot. Omit for the preset's move."
     },
-    "__schema46": {
+    "__schema48": {
       "type": "string",
       "const": "cut"
     },
-    "__schema47": {
+    "__schema49": {
       "type": "object",
       "properties": {
         "duration": {
@@ -561,28 +572,28 @@
         },
         "pause": {
           "description": "Pause the recording during the move. The clip gets longer by the move's duration.",
-          "$ref": "#/$defs/__schema48"
+          "$ref": "#/$defs/__schema50"
         }
       },
       "required": ["duration"],
       "additionalProperties": false
     },
-    "__schema48": {
+    "__schema50": {
       "type": "boolean"
     },
-    "__schema49": {
+    "__schema51": {
       "type": "number",
       "minimum": 0,
       "maximum": 1
     },
-    "__schema50": {
+    "__schema52": {
       "type": "object",
       "properties": {
         "t": {
-          "$ref": "#/$defs/__schema44"
+          "$ref": "#/$defs/__schema46"
         },
         "move": {
-          "$ref": "#/$defs/__schema45"
+          "$ref": "#/$defs/__schema47"
         },
         "zoom": {
           "type": "number",
@@ -593,10 +604,10 @@
           "type": "array",
           "prefixItems": [
             {
-              "$ref": "#/$defs/__schema49"
+              "$ref": "#/$defs/__schema51"
             },
             {
-              "$ref": "#/$defs/__schema49"
+              "$ref": "#/$defs/__schema51"
             }
           ],
           "items": false,
@@ -608,14 +619,14 @@
       "required": ["t", "zoom", "center"],
       "additionalProperties": false
     },
-    "__schema51": {
+    "__schema53": {
       "type": "object",
       "properties": {
         "t": {
-          "$ref": "#/$defs/__schema44"
+          "$ref": "#/$defs/__schema46"
         },
         "move": {
-          "$ref": "#/$defs/__schema45"
+          "$ref": "#/$defs/__schema47"
         },
         "full": {
           "type": "boolean",
@@ -626,16 +637,16 @@
       "required": ["t", "full"],
       "additionalProperties": false
     },
-    "__schema52": {
+    "__schema54": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "t": {
-            "$ref": "#/$defs/__schema53"
+            "$ref": "#/$defs/__schema55"
           },
           "at": {
-            "$ref": "#/$defs/__schema54"
+            "$ref": "#/$defs/__schema56"
           }
         },
         "required": ["t", "at"],
@@ -643,18 +654,18 @@
         "description": "Click highlight ring."
       }
     },
-    "__schema53": {
+    "__schema55": {
       "description": "Seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema54": {
+    "__schema56": {
       "type": "array",
       "prefixItems": [
         {
-          "$ref": "#/$defs/__schema49"
+          "$ref": "#/$defs/__schema51"
         },
         {
-          "$ref": "#/$defs/__schema49"
+          "$ref": "#/$defs/__schema51"
         }
       ],
       "items": false,
@@ -662,22 +673,22 @@
       "maxItems": 2,
       "description": "Clicked position: [x, y]."
     },
-    "__schema55": {
+    "__schema57": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
           "from": {
-            "$ref": "#/$defs/__schema56"
-          },
-          "to": {
-            "$ref": "#/$defs/__schema57"
-          },
-          "text": {
             "$ref": "#/$defs/__schema58"
           },
-          "translations": {
+          "to": {
             "$ref": "#/$defs/__schema59"
+          },
+          "text": {
+            "$ref": "#/$defs/__schema60"
+          },
+          "translations": {
+            "$ref": "#/$defs/__schema61"
           }
         },
         "required": ["from", "to", "text"],
@@ -685,91 +696,91 @@
         "description": "Caption at the bottom of the screen, not moved by the camera."
       }
     },
-    "__schema56": {
+    "__schema58": {
       "description": "Start, seconds in the recording.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema57": {
+    "__schema59": {
       "description": "End, seconds in the recording. At `out` or later: until the clip ends.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema58": {
+    "__schema60": {
       "type": "string",
       "minLength": 1
     },
-    "__schema59": {
+    "__schema61": {
       "description": "Text in other languages, shown when `locale` is that language. Missing ones fall back to English with a warning.",
-      "$ref": "#/$defs/__schema60"
+      "$ref": "#/$defs/__schema62"
     },
-    "__schema60": {
+    "__schema62": {
       "type": "object",
       "properties": {
         "ja": {
-          "$ref": "#/$defs/__schema61"
+          "$ref": "#/$defs/__schema63"
         },
         "zh": {
-          "$ref": "#/$defs/__schema61"
+          "$ref": "#/$defs/__schema63"
         }
       },
       "additionalProperties": false
     },
-    "__schema61": {
+    "__schema63": {
       "type": "string",
       "minLength": 1
     },
-    "__schema62": {
+    "__schema64": {
       "description": "Freeze the last frame for N seconds.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema63": {
+    "__schema65": {
       "$ref": "#/$defs/__schema11"
     },
-    "__schema64": {
+    "__schema66": {
       "type": "string",
       "const": "scene"
     },
-    "__schema65": {
+    "__schema67": {
       "type": "string",
       "description": "A scene of the package, e.g. \"google-search-demo\"."
     },
-    "__schema66": {
+    "__schema68": {
       "type": "object",
       "propertyNames": {
         "type": "string"
       },
       "additionalProperties": {}
     },
-    "__schema67": {
+    "__schema69": {
       "description": "Defaults to the scene's length.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema68": {
+    "__schema70": {
       "$ref": "#/$defs/__schema11"
     },
-    "__schema69": {
+    "__schema71": {
       "type": "string",
       "const": "endCard"
     },
-    "__schema70": {
+    "__schema72": {
       "type": "string"
     },
-    "__schema71": {
+    "__schema73": {
       "description": "Text in other languages, shown when `locale` is that language. Missing ones fall back to English with a warning.",
-      "$ref": "#/$defs/__schema72"
+      "$ref": "#/$defs/__schema74"
     },
-    "__schema72": {
+    "__schema74": {
       "type": "object",
       "properties": {
         "ja": {
-          "$ref": "#/$defs/__schema73"
+          "$ref": "#/$defs/__schema75"
         },
         "zh": {
-          "$ref": "#/$defs/__schema73"
+          "$ref": "#/$defs/__schema75"
         }
       },
       "additionalProperties": false
     },
-    "__schema73": {
+    "__schema75": {
       "type": "object",
       "properties": {
         "tagline": {
@@ -779,11 +790,11 @@
       "required": ["tagline"],
       "additionalProperties": false
     },
-    "__schema74": {
+    "__schema76": {
       "description": "Still time without transitions.",
       "$ref": "#/$defs/__schema10"
     },
-    "__schema75": {
+    "__schema77": {
       "$ref": "#/$defs/__schema11"
     }
   },
