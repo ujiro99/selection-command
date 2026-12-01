@@ -106,12 +106,12 @@ See what’s behind a link without opening a new tab.
 
 ## 4. Discover Commands
 
-Find and add new tools from Selection Command Hub.
+Find and add new tools.
 
 - ja: コマンドを見つける
-  Selection Command Hub から新しいツールを見つけて追加。
+  新しいツールを見つけて追加。
 - zh: 发现命令
-  在 Selection Command Hub 发现并添加新工具。
+  发现并添加新工具。
 
 - clip: recordings/04-discover.mov 0:01.8–0:17.0
 - speed: 0:03.2–0:04.6 x2
@@ -125,7 +125,7 @@ Find and add new tools from Selection Command Hub.
 - caption: 0:06.5–0:12.0 Click the download icon to add a command
   - ja: ダウンロードアイコンをクリックして追加します
   - zh: 点击下载图标，添加命令
-- caption: 0:13.0–0:16.0 No sign-in required
+- caption: 0:13.0–0:16.5 No sign-in required
   - ja: ログイン不要で使用できます
   - zh: 无需登录即可使用
 

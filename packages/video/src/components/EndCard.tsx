@@ -79,10 +79,14 @@ export function EndCard({
       </div>
       <div
         style={{
-          marginTop: 80 * base,
+          marginTop: 120 * base,
           fontSize: 60 * base,
           fontWeight: 500,
-          color: colors.textMuted,
+          // Brand colors as in the bar of the chapter title, on the text.
+          background: colors.brandGradientUrl,
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
           opacity: urlIn,
           transform: `translateY(${(1 - urlIn) * 14 * base}px)`,
         }}
