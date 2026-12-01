@@ -741,7 +741,7 @@
     },
     "__schema67": {
       "type": "string",
-      "description": "A scene of the package, e.g. \"google-search-demo\"."
+      "description": "A scene of the package, by its id."
     },
     "__schema68": {
       "type": "object",

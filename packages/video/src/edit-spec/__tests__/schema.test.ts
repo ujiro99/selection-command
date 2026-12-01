@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
 import { buildJsonSchema } from "../jsonSchema"
+import { parseEditSpecMarkdown } from "../markdown"
 import { PRESETS } from "../presets"
 import { EditSpecSchema, ShotSchema } from "../schema"
 
@@ -15,11 +16,11 @@ const minimal = {
 }
 
 describe("EditSpecSchema", () => {
-  it("accepts the example spec", () => {
-    const example = JSON.parse(
-      read("../../../docs/examples/introduction-2026.json"),
+  it("accepts the spec converted from specs/introduction-2026.md", () => {
+    const spec = parseEditSpecMarkdown(
+      read("../../../specs/introduction-2026.md"),
     )
-    expect(EditSpecSchema.safeParse(example).success).toBe(true)
+    expect(EditSpecSchema.safeParse(spec).success).toBe(true)
   })
 
   it("accepts a minimal spec", () => {

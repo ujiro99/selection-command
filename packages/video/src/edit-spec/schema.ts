@@ -161,9 +161,7 @@ export const ClipSchema = z
 export const SceneSchema = z
   .strictObject({
     type: z.literal("scene"),
-    id: z
-      .string()
-      .describe('A scene of the package, e.g. "google-search-demo".'),
+    id: z.string().describe("A scene of the package, by its id."),
     props: z.record(z.string(), z.unknown()).optional(),
     duration: Seconds.optional().describe("Defaults to the scene's length."),
     enter: TransitionSchema.optional(),

@@ -31,8 +31,8 @@
    - extension と pages で共有される基本型
 
 4. **packages/video** (`@selection-command/video`)
-   - Remotion によるプロモーション動画（Chrome Web Store / Product Hunt / LP 用）をコードで作成
-   - 拡張機能の UI はコードで再現しており、extension のコードには依存しない
+   - Remotion によるプロモーション動画（Chrome Web Store / Product Hunt / LP 用）を作成
+   - 拡張機能の画面録画を、Markdown の編集指示（EditSpec）で編集して書き出す。extension のコードには依存しない
    - 詳細は `packages/video/README.md` を参照
 
 ## 開発コマンド（ルートレベル）
@@ -93,8 +93,7 @@ yarn dev                   # watch モード
 ```bash
 yarn dev                   # Remotion Studio（プレビュー・編集）
 yarn build                 # 型チェックのみ（動画は書き出さない）
-yarn render <id> <out>     # 任意のコンポジションを書き出し
-yarn render:google-search  # サンプル動画を out/ に書き出し
+yarn render Edit <out> --spec=specs/<name>.md  # 指示書の動画を書き出し
 yarn test                  # テスト実行
 ```
 

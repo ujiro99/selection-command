@@ -99,9 +99,9 @@ Launch any action in a flash!⚡
     })
   })
 
-  it("converts docs/examples/introduction-2026.md", () => {
+  it("converts specs/introduction-2026.md", () => {
     const markdown = readFileSync(
-      new URL("../../../docs/examples/introduction-2026.md", import.meta.url),
+      new URL("../../../specs/introduction-2026.md", import.meta.url),
       "utf8",
     )
     const spec = parseEditSpecMarkdown(markdown)

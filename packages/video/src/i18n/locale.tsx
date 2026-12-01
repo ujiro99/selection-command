@@ -17,14 +17,6 @@ export const CJK_FONT: Partial<Record<Locale, string>> = {
   zh: "Noto Sans SC",
 }
 
-/**
- * Suffix of the composition id, e.g. "GoogleSearch-ja".
- * English has none so the original ids keep working.
- */
-export function localeSuffix(locale: Locale): string {
-  return locale === DEFAULT_LOCALE ? "" : `-${locale}`
-}
-
 export type LocaleStyle = {
   locale: Locale
   /** Font stack of titles and captions. */

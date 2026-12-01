@@ -26,7 +26,7 @@ JSON は自動で作られる中間データなので、手で書いたり直し
 - **位置は録画に対する 0〜1 の割合**で書く（左上が `0, 0`、右下が `1, 1`）。録画の解像度に左右されない
 - **カメラは「ショット」の並び**で書く。各ショットは「この時刻からこの範囲を映す」を表し、前のショットから指定の速さで移る
 - **既定値はプリセット**から取る。個々の指示ではプリセットとの違いだけを書けばよい
-- 録画と、コードで作ったシーン（例: `google-search-demo`）を同じタイムラインに並べられる
+- 録画と、コードで作ったシーン（`scene`）を同じタイムラインに並べられる（`scene` は未実装）
 
 ---
 
@@ -52,9 +52,6 @@ yarn render Edit out/<name>.mp4 --spec=specs/<name>.md
 
 # 日本語版・中国語版の書き出し（5.3 の訳文を使う。yarn dev / yarn still でも使える）
 yarn render Edit out/<name>-ja.mp4 --spec=specs/<name>.md --locale=ja
-
-# 動作確認用の録画を public/recordings/sample.mp4 に作る（GoogleSearch を書き出す）
-yarn sample:recording
 ```
 
 次は主に AI や開発者が使う。
@@ -76,7 +73,6 @@ yarn schema:build
 - `yarn dev` では Markdown を監視し、保存するたびに JSON を作り直す。Studio は JSON の変更を読み込み直し、プレビューに反映する。誤りがある間は、表示して直前の JSON のままにする
 - `--props` と同時には使えない
 - `--locale=<ja|zh>` を付けると、その言語で表示する（JSON の `locale` をその言語にして `specs/a.<locale>.json` に書き出す）
-- Studio の props はすべてのコンポジションに渡る。`GoogleSearch` などは EditSpec の値を使わないので影響しない
 
 ### 2.4 Studio での編集
 
@@ -87,7 +83,7 @@ yarn schema:build
 - Render ボタンから、編集中の props で書き出せる
 - Props パネルで編集した内容を Markdown に保存する機能は無い。Props パネルは値を試すためだけに使い、指示書は Markdown を編集して直す（`--spec` で起動していれば、保存するとすぐに反映される）
 - 録画（`public/recordings/`）は大きいので git には入れない。CI のプレビューで書き出すには GitHub Release に置く（`yarn recordings:upload`、[README](../README.md) の「録画の置き場所」）。`specs/*.md` は push のたびに英語と訳文のある言語で書き出され、プレビューの一覧に載る
-- 例: `yarn sample:recording` のあと Studio で `Edit` を開くと、[`specs/sample.md`](../specs/sample.md) と同じ内容（カメラ・早送りを含む）がプレビューされる
+- `--spec` を付けずに起動すると、`defaultProps` の最小構成（章タイトルとエンドカードのみ）が表示される
 
 ### 2.5 録画のガイドライン
 
@@ -221,7 +217,7 @@ Markdown では、カメラ列に `region <x>, <y>, <w>, <h>` / `zoom <zoom> @ <
 - `clip.captions` の各項目は、`from`〜`to` の間、画面下部の中央に `text` を表示する。前後 10 フレームでフェードする
 - カメラで寄ったりパンしたりしても、キャプションは動かず、大きさも変わらない
 - `to` を `out` 以降にすると、`holdEnd` を含む `clip` の最後まで表示する
-- 見た目は `GoogleSearch` のキャプションと同じ（[`src/components/Caption.tsx`](../src/components/Caption.tsx)）
+- 見た目は [`src/components/Caption.tsx`](../src/components/Caption.tsx) で定義している
 
 ### 3.7 時間
 
@@ -302,8 +298,6 @@ Google or other search engines.
 
 - click: 0:02.5 @ 0.30, 0.20
 - click: 0:05.0 @ 0.27, 0.13
-
-## scene: google-search-demo
 
 ## End
 
@@ -387,7 +381,56 @@ Launch any action in a flash!⚡
 
 ## 6. 例
 
-参考動画をこのフォーマットで書き直した例。録画が手元に無いため、素材のファイル名と時刻は仮の値。
+5.1 に無い書き方の例。実際の指示書は [`specs/introduction-2026.md`](../specs/introduction-2026.md) を参照。
 
-- [examples/introduction-2026.md](examples/introduction-2026.md)（指示書）
-- [examples/introduction-2026.json](examples/introduction-2026.json)（変換後の JSON。スキーマのテストに使う）
+### 6.1 参考動画のカメラ
+
+4.2 の 4 種類のショットを順に使う例。ショットの `t` は録画の秒数で、操作の直前に置く。
+
+```markdown
+## 2. AI
+
+Send selected text to AI tools like ChatGPT
+and display the results in the sidebar.
+
+- clip: recordings/02-ai.mov 0:00.0–0:13.4
+
+| t   | カメラ                    | 動き           | メモ                                |
+| --- | ------------------------- | -------------- | ----------------------------------- |
+| 0.0 | zoom 2.0 @ 0.25, 0.25     | cut            | 選択するテキストを上寄りに捉える    |
+| 3.1 | zoom 2.2 @ 0.24, 0.20     | 0.3s easeOut   | メニュー表示に合わせて約 1.1 倍寄る |
+| 4.7 | zoom 2.0 @ 0.62, 0.25     | 0.8s easeInOut | 倍率を保ってサイドバーの方へパン    |
+| 6.0 | region 0.45, 0, 0.55, 0.8 |                | 結果（サイドバー全体）まで引く      |
+
+回答の表示が長ければ `- speed: 7.0–11.0 x2` のように早送りする。
+```
+
+- 最後の段落のように、決まった書き方以外の文章はメモになる（5 章の冒頭）。文中の `- speed:` はリストの項目ではないため、指示として読まれない
+
+### 6.2 全体に引いてから、結果を矩形で追う
+
+`full` で一度録画全体を見せてから、`region` で結果の部分に寄る。結果の表示を待つ区間は早送りする。
+
+```markdown
+- clip: recordings/search.mov 0:00.0–0:08.6
+- speed: 0:05.5–0:07.5 x2
+- hold: 1.5
+
+| t   | カメラ                    | 動き           | メモ                       |
+| --- | ------------------------- | -------------- | -------------------------- |
+| 0.0 | zoom 1.6 @ 0.40, 0.45     | cut            | 本文を捉える               |
+| 3.6 | zoom 1.9 @ 0.30, 0.45     | 0.3s easeOut   | メニュー表示に合わせて寄る |
+| 4.6 | full                      |                | ポップアップが出る前に引く |
+| 6.0 | region 0.4, 0.1, 0.6, 0.9 | 0.6s easeInOut | 検索結果を捉える           |
+```
+
+### 6.3 移動中は録画を止める
+
+ポップアップが一瞬で消えるなど、カメラの移動中に映したいものが終わってしまう場面では `pause` を付ける（3.5）。
+
+```markdown
+| t      | カメラ                        | 動き                 | メモ                               |
+| ------ | ----------------------------- | -------------------- | ---------------------------------- |
+| 0:03.6 | zoom 2.0 @ 0.24, 0.30         | cut                  | 選択するテキストを上寄りに捉える   |
+| 0:07.1 | region 0.10, 0.08, 0.68, 0.74 | 0.6s easeInOut pause | 選択箇所とポップアップの両方を映す |
+```
