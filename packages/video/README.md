@@ -19,7 +19,7 @@ yarn build                        # 型チェックのみ（CI の yarn build �
 yarn test                         # ユニットテスト
 yarn schema:build                 # EditSpec の JSON Schema を zod の定義から生成
 yarn sample:recording             # Edit の動作確認用の録画を public/recordings/sample.mp4 に作る
-yarn spec:build <file.md>         # EditSpec の Markdown を JSON に変換（specs/a.md -> specs/a.json）
+yarn spec:build <file.md>         # EditSpec の Markdown の書式を確認（JSON への変換だけ行う。--spec では自動で行う）
 yarn preview:render               # specs/*.md（言語ごと）と全コンポジションを out/preview/ に書き出し（動画・サムネイル・manifest.json）
 yarn recordings:upload <file>...  # 録画を GitHub Release（video-recordings）に置く（CI のプレビュー用）
 yarn recordings:download          # specs/*.md が使う録画を Release から public/recordings/ に取得

@@ -3,7 +3,7 @@
 画面録画などの素材に、章タイトル・トランジション・ズームやパン・クリックの強調といった編集を指示するためのフォーマット。
 紹介動画「Selection Command - Introduction 2026」（https://youtu.be/YiaoifXxwlc ）と同じ編集を、別の素材に施すことを目的とする。
 
-> **ステータス:** 実装済み。コンポジション `Edit` が JSON を描画し、`yarn spec:build` が Markdown を JSON に変換する。ただし次は描画しない。
+> **ステータス:** 実装済み。指示書を Markdown で書き、`--spec` で渡すとコンポジション `Edit` が描画する。ただし次は描画しない。
 >
 > - `clip.clicks`（クリックの強調）: スコープ外。macOS の画面収録の「マウスのクリックを表示」を使う。受け付けるが、警告を出して無視する
 > - `scene`: 未実装。エラーになる
@@ -12,14 +12,13 @@
 
 ## 1. 概要
 
-### 1.1 2つの形式
+### 1.1 指示書と JSON
 
-| 形式     | 役割                                                                 |
-| -------- | -------------------------------------------------------------------- |
-| JSON     | 正式な仕様。動画の書き出しに使う                                     |
-| Markdown | 人や AI が書く指示書。決まった書き方に沿っていれば JSON に変換できる |
+指示書は Markdown で書く（5 章）。人も AI も Markdown だけを編集する。
 
-Markdown で書き始めて JSON に変換するのが基本の流れ。JSON を直接書いてもよい。
+`--spec` に Markdown を渡すと、内部で JSON に変換してからコンポジション `Edit` に渡す。  
+JSON は自動で作られる中間データなので、手で書いたり直したりしない（`specs/*.json` は git にも入れない）。
+3 章は、この JSON の構造に沿って各指示の意味を説明する。
 
 ### 1.2 共通の約束事
 
@@ -40,8 +39,6 @@ Markdown で書き始めて JSON に変換するのが基本の流れ。JSON を
 3. `yarn dev --spec=specs/<name>.md` で Studio を開き、Markdown を直しながらプレビューする
 4. `yarn render Edit out/<name>.mp4 --spec=specs/<name>.md` で動画を書き出す
 
-`--spec` に Markdown を渡すと、JSON への変換（`yarn spec:build` と同じ）を自動で行う。
-
 ### 2.2 コマンド
 
 `packages/video` で実行する。
@@ -56,25 +53,29 @@ yarn render Edit out/<name>.mp4 --spec=specs/<name>.md
 # 日本語版・中国語版の書き出し（5.3 の訳文を使う。yarn dev / yarn still でも使える）
 yarn render Edit out/<name>-ja.mp4 --spec=specs/<name>.md --locale=ja
 
-# Markdown → JSON だけ行う（specs/<name>.json を書き出す。書式の誤りは行番号付きで表示）
-yarn spec:build specs/<name>.md
-
 # 動作確認用の録画を public/recordings/sample.mp4 に作る（GoogleSearch を書き出す）
 yarn sample:recording
+```
 
-# zod の定義を変えたら JSON Schema を作り直す（実装済み）
+次は主に AI や開発者が使う。
+
+```bash
+# 書式の確認。Studio を開かずに変換だけ行い、誤りを行番号付きで表示する（誤りがあれば終了コード 1）
+# AI が指示書を編集したあとの確認に使う。specs/<name>.json が書き出されるが、使う必要はない
+yarn spec:build specs/<name>.md
+
+# zod の定義（src/edit-spec/schema.ts）を変えたら JSON Schema を作り直す
 yarn schema:build
 ```
 
-### 2.3 `--spec`
+### 2.3 `--spec` オプションでのMarkdownの読み込み
 
 `yarn dev` / `yarn render` / `yarn still` は `--spec=<file>` を受け取る（`scripts/remotion.ts`）。
 
-- Markdown（`.md`）は、隣に JSON（`specs/a.md` → `specs/a.json`）を書き出してから、`--props` として Remotion に渡す。書式の誤りがあると、行番号付きで表示して終了する
-- JSON（`.json`）は、そのまま `--props` として渡す
+- Markdown を JSON に変換し（`specs/a.md` → `specs/a.json`）、`--props` として Remotion に渡す。書式の誤りがあると、行番号付きで表示して終了する
 - `yarn dev` では Markdown を監視し、保存するたびに JSON を作り直す。Studio は JSON の変更を読み込み直し、プレビューに反映する。誤りがある間は、表示して直前の JSON のままにする
 - `--props` と同時には使えない
-- `--locale=<ja|zh>` を付けると、JSON の `locale` をその言語にして `specs/a.<locale>.json` に書き出す（Markdown のみ）。英語版の `specs/a.json` とは別のファイルになる
+- `--locale=<ja|zh>` を付けると、その言語で表示する（JSON の `locale` をその言語にして `specs/a.<locale>.json` に書き出す）
 - Studio の props はすべてのコンポジションに渡る。`GoogleSearch` などは EditSpec の値を使わないので影響しない
 
 ### 2.4 Studio での編集
@@ -84,7 +85,7 @@ yarn schema:build
 - Props パネル（右上のアイコンか Cmd/Ctrl+J）で、フォームか JSON 表示で編集すると、すぐにプレビューに反映される。不正な値は赤枠で示され、反映されない
 - 💾 ボタンで、`src/Root.tsx` の `defaultProps` に書き戻せる。そのため `defaultProps` はインラインのオブジェクトのままにしておく
 - Render ボタンから、編集中の props で書き出せる
-- 編集した内容を JSON ファイルや Markdown に保存する機能は Studio に無い。指示書を直すときは、Props パネルではなく Markdown を編集する（`--spec` で起動していれば、保存するとすぐに反映される）
+- Props パネルで編集した内容を Markdown に保存する機能は無い。Props パネルは値を試すためだけに使い、指示書は Markdown を編集して直す（`--spec` で起動していれば、保存するとすぐに反映される）
 - 録画（`public/recordings/`）は大きいので git には入れない。CI のプレビューで書き出すには GitHub Release に置く（`yarn recordings:upload`、[README](../README.md) の「録画の置き場所」）。`specs/*.md` は push のたびに英語と訳文のある言語で書き出され、プレビューの一覧に載る
 - 例: `yarn sample:recording` のあと Studio で `Edit` を開くと、[`specs/sample.md`](../specs/sample.md) と同じ内容（カメラ・早送りを含む）がプレビューされる
 
@@ -101,31 +102,23 @@ yarn schema:build
 
 ---
 
-## 3. JSON 形式
+## 3. 指示の内容
+
+各指示の意味を、変換後の JSON の項目名で説明する。Markdown での書き方は 5 章を参照。
 
 ### 3.1 定義ファイル
 
-JSON の定義は次のファイルにある。各項目の説明もファイル内に書いてある。
+JSON の定義は次のファイルにある。各項目の説明もファイル内に書いてある。実装を変えるときや、変換結果を確かめるときに参照する。
 
 | ファイル                                                          | 内容                                                               |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [`schema/edit-spec.schema.json`](../schema/edit-spec.schema.json) | JSON Schema（draft 2020-12）。エディタでの補完・検証に使う         |
+| [`schema/edit-spec.schema.json`](../schema/edit-spec.schema.json) | JSON Schema（draft 2020-12）。zod の定義から生成する               |
 | [`src/edit-spec/schema.ts`](../src/edit-spec/schema.ts)           | zod の定義。TypeScript から使う型（`EditSpec` など）もここから取る |
 | [`src/edit-spec/presets.ts`](../src/edit-spec/presets.ts)         | プリセットの値                                                     |
 
 zod の定義が正で、JSON Schema はそこから生成する。両者の検証結果は、次の点を除いて同じ。
 
 - `clip` の `in < out`、`speed` の `from < to` は zod でだけ検証する（JSON Schema では表せないため）
-
-JSON ファイルの先頭に `$schema` を書くと、VS Code などで補完と検証が効く。
-
-```jsonc
-{
-  "$schema": "../schema/edit-spec.schema.json",
-  "version": 1,
-  // ...
-}
-```
 
 ### 3.2 構造
 
@@ -239,14 +232,7 @@ Markdown では、カメラ列に `region <x>, <y>, <w>, <h>` / `zoom <zoom> @ <
 ### 3.8 多言語
 
 章タイトル・キャプション・タグラインは英語で書き、日本語（`ja`）・中国語簡体字（`zh`）の訳を `translations` に書く。
-`locale` で表示する言語を選ぶ。録画・タイミング・カメラは全言語で共通。
-
-```jsonc
-{ "type": "titleCard", "index": 1, "title": "Search", "subtitle": "Search selected text.",
-  "translations": { "ja": { "title": "検索", "subtitle": "選択したテキストを検索。" } } }
-{ "from": 1.0, "to": 3.0, "text": "Select any text", "translations": { "ja": "テキストを選択", "zh": "选中任意文本" } }
-{ "type": "endCard", "tagline": "Launch any action in a flash!", "translations": { "ja": { "tagline": "…" } } }
-```
+`locale`（`--locale` で指定する）で表示する言語を選ぶ。録画・タイミング・カメラは全言語で共通。Markdown での書き方は 5.3 を参照。
 
 - `locale` の訳が無い項目は英語のまま表示し、警告を出す（`yarn render` のログと Studio のコンソール）
 - 日本語・中国語は Noto Sans JP / Noto Sans SC で描画する。使っている文字を含む部分だけを読み込む
@@ -401,5 +387,5 @@ Launch any action in a flash!⚡
 
 参考動画をこのフォーマットで書き直した例。録画が手元に無いため、素材のファイル名と時刻は仮の値。
 
-- [examples/introduction-2026.md](examples/introduction-2026.md)（Markdown）
-- [examples/introduction-2026.json](examples/introduction-2026.json)（JSON）
+- [examples/introduction-2026.md](examples/introduction-2026.md)（指示書）
+- [examples/introduction-2026.json](examples/introduction-2026.json)（変換後の JSON。スキーマのテストに使う）
