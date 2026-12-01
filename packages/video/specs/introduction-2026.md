@@ -1,6 +1,7 @@
 ---
 preset: lp-intro
 output: lp
+poster: 1:00.0
 ---
 
 # Selection Command - Introduction 2026
@@ -9,30 +10,27 @@ output: lp
 時刻・位置は public/recordings/ の録画のフレームから読み取った値（5fps で確認しているため ±0.2 秒程度の誤差がある）。
 各録画の後半にある2回目の操作（Supercharge の検索など）と録画停止の操作は使っていない。
 
-章タイトル・キャプション・タグラインは英語が基準で、`- ja:` / `- zh:` に日本語・中国語（簡体字）の訳を書いている。
+章タイトル・キャプション・タグラインは `- ja:` の日本語を原文とし、英語は本文に、中国語（簡体字）は `- zh:` に記載している。
 `yarn render Edit out/introduction-2026-ja.mp4 --spec=specs/introduction-2026.md --locale=ja` で日本語版を書き出す。
 
-## 1. Search
+## 1. Text Search
 
-Search the selected text using
-Google or other search engines.
+Look up words you come across while browsing.
 
-- ja: 検索
-  選択したテキストを、
-  Google などの検索エンジンで検索。
-- zh: 搜索
-  使用 Google 等搜索引擎
-  搜索选中的文本。
+- ja: テキスト検索
+  ページの閲覧中に、気になった言葉を調べる。
+- zh: 文本搜索
+  浏览网页时，随手查查感兴趣的词。
 
 - clip: recordings/01-search.mov 0:03.6–0:11.6
 - speed: 0:09.0–0:11.6 x2
 - hold: 0.4
-- caption: 0:04.5–0:07.0 Select text and choose "Google"
-  - ja: テキストを選択し、「Google」を選択
-  - zh: 选中文本，然后选择“Google”
-- caption: 0:07.8–0:11.6 Results open in a popup — no tab switching
-  - ja: 結果はポップアップに表示。タブの切り替えは不要
-  - zh: 结果在弹出窗口中显示，无需切换标签页
+- caption: 0:04.5–0:07.0 Highlight text and click “Google” in the menu
+  - ja: テキストを選び、メニューの「Google」をクリック
+  - zh: 选中文本，点击菜单中的“Google”
+- caption: 0:07.8–0:11.6 See search results without touching your tabs
+  - ja: タブ操作を全くせずに、検索結果を確認できます
+  - zh: 无需操作标签页，即可查看搜索结果
 
 | t      | カメラ                        | 動き                 | メモ                                                       |
 | ------ | ----------------------------- | -------------------- | ---------------------------------------------------------- |
@@ -43,31 +41,28 @@ Google or other search engines.
 - click: 0:04.8 @ 0.20, 0.26
 - click: 0:07.1 @ 0.245, 0.22
 
-## 2. AI
+## 2. Ask AI
 
-Send selected text to AI tools like ChatGPT
-and display the results in the sidebar.
+Pair selected text with a preset prompt and ask AI to explain it.
 
-- ja: AI
-  選択したテキストを ChatGPT などの AI に送り、
-  結果をサイドパネルに表示。
-- zh: AI
-  将选中文本发送到 ChatGPT 等 AI 工具，
-  并在侧边栏中显示结果。
+- ja: AIに質問
+  選択テキスト＋定型プロンプトで、AIに解説してもらう。
+- zh: 问 AI
+  用选中的文本和预设提示词，请 AI 帮你解读。
 
 - clip: recordings/02-ai.mov 0:01.6–0:15.0
 - speed: 0:08.5–0:12.5 x2.5
 - speed: 0:12.5–0:15.0 x1.2
 - hold: 0.5
-- caption: 0:02.2–0:05.5 Select text and choose "Ask AI"
-  - ja: テキストを選択し、「Ask AI」を選択
-  - zh: 选中文本，然后选择“Ask AI”
-- caption: 0:06.4–0:09.5 The prompt is sent with the selected text, and the answer appears in the sidebar
-  - ja: 選択テキストとともにプロンプトが送信され、サイドバーに回答を表示
-  - zh: 提示词会连同选中文本一起发送，回答显示在侧边栏中
-- caption: 0:11.0–0:15.0 Customize the prompt however you like
+- caption: 0:02.2–0:05.5 Highlight text and click “Ask AI” in the menu
+  - ja: テキストを選び、メニューの「Ask AI」をクリック
+  - zh: 选中文本，点击菜单中的“Ask AI”
+- caption: 0:06.4–0:09.5 Send the selected text and preset prompt to ChatGPT
+  - ja: 選んだテキストと定型プロンプトをChatGPTに送信
+  - zh: 将选中的文本和预设提示词一起发送给 ChatGPT
+- caption: 0:11.0–0:15.0 Customize the prompt you send
   - ja: 送信するプロンプトは自由にカスタマイズできます
-  - zh: 可以自由自定义发送的提示词
+  - zh: 发送的提示词可以自由修改
 
 | t      | カメラ                       | 動き                 | メモ                               |
 | ------ | ---------------------------- | -------------------- | ---------------------------------- |
@@ -82,24 +77,24 @@ and display the results in the sidebar.
 
 ## 3. Link Preview
 
-Instantly preview linked pages.
+See what’s behind a link without opening a new tab.
 
-- ja: リンクプレビュー
-  リンク先のページをすぐにプレビュー。
+- ja: リンク先のプレビュー
+  新しいタブを開かずに、リンク先を確認。
 - zh: 链接预览
-  即时预览链接页面。
+  无需打开新标签页，即可查看链接指向的页面。
 
 - clip: recordings/03-link-preview.mov 0:00.5–0:16.0
 - speed: 0:03.5–0:05.5 x3.0
 - speed: 0:06.5–0:09.0 x2.0
 - speed: 0:12.5–0:15.5 x2.0
 - hold: 0.3
-- caption: 0:02.0–0:08.0 Long-press a link to preview the page in a popup
-  - ja: リンクを長押しして、リンク先のプレビューをポップアップ表示します
-  - zh: 长按链接，即可在弹出窗口中预览链接页面
-- caption: 0:09.0–0:11.0 Jump right back to the original page
-  - ja: すぐに元のページに戻れます
-  - zh: 可以立即返回原来的页面
+- caption: 0:02.0–0:08.0 Press and hold a link to open a preview popup
+  - ja: リンクを長押しすると、プレビューポップアップが開きます
+  - zh: 长按链接，即可打开预览弹窗
+- caption: 0:09.0–0:11.0 Return to the page to close the preview and keep your train of thought
+  - ja: 元のページに戻ると、プレビューは閉じます。思考の流れを止めずに読めます。
+  - zh: 回到原页面，预览就会关闭，阅读思路也不会中断
 
 | t      | カメラ                      | 動き           | メモ                                          |
 | ------ | --------------------------- | -------------- | --------------------------------------------- |
@@ -111,17 +106,14 @@ Instantly preview linked pages.
 録画ではリンクをクリックせずにプレビューを開いているため、click は書いていない。
 プレビューを閉じるクリック（0:08.6 @ 0.43, 0.55 付近）を強調したい場合は追加する。
 
-## 4. Discover
+## 4. Discover Commands
 
-Find and add new tools
-from Selection Command Hub.
+Find and add new tools from Selection Command Hub.
 
-- ja: コマンドを探す
-  Selection Command Hub から
-  新しいツールを見つけて追加。
-- zh: 发现
-  从 Selection Command Hub
-  发现并添加新工具。
+- ja: コマンドを見つける
+  Selection Command Hub から新しいツールを見つけて追加。
+- zh: 发现命令
+  在 Selection Command Hub 发现并添加新工具。
 
 - clip: recordings/04-discover.mov 0:01.8–0:17.0
 - speed: 0:03.2–0:04.6 x2
@@ -131,11 +123,11 @@ from Selection Command Hub.
 - hold: 0.2
 - caption: 0:02.3–0:05.5 Find the commands you need on Selection Command Hub
   - ja: Selection Command Hubでは、使用したいコマンドを探すことができます
-  - zh: 在 Selection Command Hub 中查找想要使用的命令
-- caption: 0:06.5–0:12.0 Add any command you like in a click
-  - ja: 気になったコマンドを簡単に追加できます
-  - zh: 轻松添加感兴趣的命令
-- caption: 0:13.0–0:16.0 No login required
+  - zh: 在 Selection Command Hub 查找你想用的命令
+- caption: 0:06.5–0:12.0 Click the download icon to add a command
+  - ja: ダウンロードアイコンをクリックして追加します
+  - zh: 点击下载图标，添加命令
+- caption: 0:13.0–0:16.0 No sign-in required
   - ja: ログイン不要で使用できます
   - zh: 无需登录即可使用
 
@@ -152,7 +144,7 @@ from Selection Command Hub.
 
 ## End
 
-Launch any action in a flash!⚡
+Select text to instantly search, translate, or ask AI ⚡
 
-- ja: あらゆるアクションを、一瞬で起動！⚡
-- zh: 瞬间启动任何操作！⚡
+- ja: 選択テキストから検索・翻訳・AIを瞬時に実行⚡
+- zh: 选中文本，即刻搜索、翻译或问 AI ⚡
