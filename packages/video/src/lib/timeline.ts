@@ -81,7 +81,8 @@ export type Beat = { start: number; end: number; duration: number }
  * Build a sequential timeline from named beats.
  *
  * Each entry is `[name, durationInFrames]`. Entries whose name starts with
- * `_` are pauses: they advance the time but are not returned.
+ * `_` are pauses: they advance the time but are not returned. Changing the
+ * length of a beat shifts every later beat, so timing is tuned in one place.
  *
  * @example
  * const t = timeline([["intro", 30], ["_", 10], ["select", 20]])

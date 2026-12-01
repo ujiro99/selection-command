@@ -6,7 +6,10 @@ import type { Locale } from "../../i18n/locale"
  * Edit here to change wording without touching the animation.
  */
 
-/** On-screen copy, translated for every locale. */
+/**
+ * On-screen copy, translated for every locale. `copy` is a
+ * Record<Locale, ...>, so a missing translation is a type error.
+ */
 export type GoogleSearchCopy = {
   chapter: { index: number; title: string; subtitle: string }
   captions: { select: string; click: string; result: string }

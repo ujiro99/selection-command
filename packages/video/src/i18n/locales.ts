@@ -1,6 +1,10 @@
 /*
  * Languages of the on-screen copy. Kept free of React and fonts so that
  * the EditSpec schema and the Node scripts can import it.
+ *
+ * To add a language, add it to LOCALES. For a CJK language, also add its
+ * font to CJK_FONT (locale.tsx) and a loader to LOADERS (fonts.ts).
+ * Root.tsx registers the compositions of every locale by itself.
  */
 
 export const LOCALES = ["en", "ja", "zh"] as const
