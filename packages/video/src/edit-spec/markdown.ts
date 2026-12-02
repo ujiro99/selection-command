@@ -86,7 +86,26 @@ function round(n: number): number {
   return Math.round(n * 1000) / 1000
 }
 
-function parseFrontMatter(lines: string[], draft: Draft) {
+type Output = Draft["output"]
+
+/** A format name (youtube, lp) or 1920x1080@30. */
+function parseOutput(key: string, value: string): Output {
+  const name = value.trim()
+  if (Object.hasOwn(OUTPUT_FORMATS, name)) {
+    return { ...OUTPUT_FORMATS[name as keyof typeof OUTPUT_FORMATS] }
+  }
+  const o = name.match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)$/)
+  if (!o) {
+    throw new Error(`${key} must be ${OUTPUT_NAMES} or like 1920x1080@30`)
+  }
+  return { width: Number(o[1]), height: Number(o[2]), fps: Number(o[3]) }
+}
+
+function parseFrontMatter(
+  lines: string[],
+  draft: Draft,
+  youtubeOutput: { value?: Output },
+) {
   for (const line of lines) {
     const m = line.match(/^(\w+)\s*:\s*(.*)$/)
     if (!m) continue
@@ -95,28 +114,12 @@ function parseFrontMatter(lines: string[], draft: Draft) {
       case "preset":
         draft.preset = value.trim() as Draft["preset"]
         break
-      case "output": {
-        // A format name (youtube, lp) or 1920x1080@30
-        const name = value.trim()
-        if (Object.hasOwn(OUTPUT_FORMATS, name)) {
-          draft.output = {
-            ...draft.output,
-            ...OUTPUT_FORMATS[name as keyof typeof OUTPUT_FORMATS],
-          }
-          break
-        }
-        const o = name.match(/^(\d+)x(\d+)@(\d+(?:\.\d+)?)$/)
-        if (!o) {
-          throw new Error(`output must be ${OUTPUT_NAMES} or like 1920x1080@30`)
-        }
-        draft.output = {
-          ...draft.output,
-          width: Number(o[1]),
-          height: Number(o[2]),
-          fps: Number(o[3]),
-        }
+      case "output":
+        draft.output = { ...draft.output, ...parseOutput(key, value) }
         break
-      }
+      case "youtubeOutput":
+        youtubeOutput.value = parseOutput(key, value)
+        break
       case "background":
         draft.output = { ...draft.output, background: value.trim() }
         break
@@ -129,21 +132,6 @@ function parseFrontMatter(lines: string[], draft: Draft) {
           throw new Error(`captions must be "show" or "hide"`)
         }
         draft.captions = v
-        break
-      }
-      case "videoLocales": {
-        // en, ja
-        const locales = value
-          .split(",")
-          .map((l) => l.trim())
-          .filter(Boolean)
-        const unknown = locales.filter((l) => !isLocale(l))
-        if (locales.length === 0 || unknown.length > 0) {
-          throw new Error(
-            `videoLocales must be a comma-separated list of ${LOCALES.join(", ")}`,
-          )
-        }
-        draft.videoLocales = locales as Draft["videoLocales"]
         break
       }
       default:
@@ -379,6 +367,8 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
   const itemLines: number[] = []
   /** Line of the `## YouTube` heading, to point schema errors at it. */
   let youtubeLine = 0
+  /** `youtubeOutput` of the front matter, for the `## YouTube` section. */
+  const youtubeOutput: { value?: Output; line?: number } = {}
   let section: Section | null = null
   /** The caption that an indented `- xx:` line translates. */
   let lastCaption: DraftCaption | null = null
@@ -396,7 +386,9 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     }
     for (let n = 1; n < end; n++) {
       try {
-        parseFrontMatter([lines[n]], draft)
+        const before = youtubeOutput.value
+        parseFrontMatter([lines[n]], draft, youtubeOutput)
+        if (youtubeOutput.value !== before) youtubeOutput.line = n + 1
       } catch (e) {
         fail(n + 1, e)
       }
@@ -691,6 +683,22 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     }
   }
 
+  if (youtubeOutput.value) {
+    if (draft.youtube) {
+      // The background is the video's, unless set otherwise.
+      draft.youtube.output = {
+        ...youtubeOutput.value,
+        ...(draft.output?.background
+          ? { background: draft.output.background }
+          : {}),
+      }
+    } else if (!youtubeLine) {
+      fail(
+        youtubeOutput.line ?? 1,
+        new Error(`youtubeOutput needs a ## ${YOUTUBE_HEADING} section`),
+      )
+    }
+  }
   if (!draft.output) {
     fail(1, new Error("output is missing (front matter: output: youtube)"))
   }

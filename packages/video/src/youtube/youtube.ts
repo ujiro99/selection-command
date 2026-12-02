@@ -11,12 +11,13 @@ import {
   type Locale,
   type TranslatedLocale,
 } from "../i18n/locales"
-import { specLocales } from "../preview/specs"
+import { specLocales, youtubeVideoSpec } from "../preview/specs"
 
 /*
- * Files for uploading an EditSpec video to YouTube: the title and
- * description (`youtube` of the spec) and subtitles (the captions), in each
- * language. See docs/edit-spec.md, 3.9.
+ * Files for uploading the YouTube edition of an EditSpec video (an English
+ * video without captions, youtubeVideoSpec()): the title and description
+ * (`youtube` of the spec) and subtitles (the captions), in each language.
+ * See docs/edit-spec.md, 3.9.
  *
  * Times come from resolveEditSpec(), so they match the rendered video.
  */
@@ -252,7 +253,7 @@ export function formatVtt(cues: Cue[]): string {
   return `WEBVTT\n\n${body}`
 }
 
-/** Everything written for one language. */
+/** Everything written for one language of the YouTube edition. */
 export type YouTubeLocaleFiles = {
   locale: Locale
   /** Undefined when the spec has no `youtube`. */
@@ -262,16 +263,14 @@ export type YouTubeLocaleFiles = {
 }
 
 /**
- * Title, description and subtitles in every language of the spec
- * (youtubeLocales()), for the video rendered in `videoLocale`.
+ * Title, description and subtitles of the YouTube edition, in every
+ * language of the spec (youtubeLocales()).
  */
-export function youtubeFiles(
-  spec: EditSpec,
-  videoLocale: Locale = DEFAULT_LOCALE,
-): YouTubeLocaleFiles[] {
+export function youtubeFiles(spec: EditSpec): YouTubeLocaleFiles[] {
+  const video = youtubeVideoSpec(spec)
   return youtubeLocales(spec).map((locale) => {
-    const metadata = spec.youtube ? youtubeMetadata(spec, locale) : undefined
-    const subtitles = subtitleCues(spec, locale, videoLocale)
+    const metadata = spec.youtube ? youtubeMetadata(video, locale) : undefined
+    const subtitles = subtitleCues(video, locale, video.locale)
     return {
       locale,
       metadata,

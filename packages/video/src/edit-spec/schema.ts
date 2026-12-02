@@ -212,6 +212,13 @@ export const PresetOverridesSchema = z
 
 export const PRESET_NAMES = ["lp-intro"] as const
 
+export const OutputSchema = z.strictObject({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  fps: z.number().positive(),
+  background: z.string().optional().describe('Default "#ffffff".'),
+})
+
 /** YouTube rejects `<` and `>` in titles and descriptions. */
 const YouTubeText = (max: number) =>
   z
@@ -224,6 +231,9 @@ const YouTubeDescription = YouTubeText(5000)
 
 export const YouTubeSchema = z
   .strictObject({
+    output: OutputSchema.optional().describe(
+      "Size and fps of the YouTube video. Default: the spec's `output`.",
+    ),
     title: YouTubeTitle.describe("Video title, at most 100 characters."),
     description: YouTubeDescription.describe(
       "Video description, at most 5000 characters. `{{chapters}}` is replaced with the chapter list made from the title cards.",
@@ -236,7 +246,7 @@ export const YouTubeSchema = z
     ),
   })
   .describe(
-    "Title and description for uploading to YouTube (`yarn youtube`), by language.",
+    "The YouTube edition (`yarn export`): an English video without captions, with subtitles, and the title and description by language.",
   )
 
 export const EditSpecSchema = z
@@ -250,25 +260,13 @@ export const EditSpecSchema = z
       .describe(
         'Language of the titles, captions and tagline. Default "en". Others come from `translations`.',
       ),
-    output: z.strictObject({
-      width: z.number().int().positive(),
-      height: z.number().int().positive(),
-      fps: z.number().positive(),
-      background: z.string().optional().describe('Default "#ffffff".'),
-    }),
+    output: OutputSchema,
     defaults: PresetOverridesSchema.optional(),
     captions: z
       .enum(["show", "hide"])
       .optional()
       .describe(
-        'Draw the captions on the video ("show", default) or not ("hide"). Hidden captions still go to the subtitle files of `yarn youtube`.',
-      ),
-    videoLocales: z
-      .array(z.enum(LOCALES))
-      .min(1)
-      .optional()
-      .describe(
-        "Languages the preview renders the video in. Default: English and every language with translations.",
+        'Draw the captions on the video ("show", default) or not ("hide"). The YouTube edition hides them and makes subtitles of them.',
       ),
     youtube: YouTubeSchema.optional(),
     poster: z

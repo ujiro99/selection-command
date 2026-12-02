@@ -37,25 +37,41 @@ JSON は自動で作られる中間データなので、手で書いたり直し
 1. 録画を `packages/video/public/recordings/` に置く
 2. 指示を Markdown で書く（`packages/video/specs/<name>.md`）
 3. `yarn dev --spec=specs/<name>.md` で Studio を開き、Markdown を直しながらプレビューする
-4. `yarn render Edit out/<name>.mp4 --spec=specs/<name>.md` で動画を書き出す
+4. `yarn export specs/<name>.md` で、指示書から作るものを一括で書き出す（2.2）
 
 ### 2.2 コマンド
 
 `packages/video` で実行する。
 
 ```bash
+# 一括書き出し。指示書から作るものをすべて out/export/ に書き出す（下の表）
+yarn export specs/<name>.md
+# 字幕・タイトル・説明文だけ（動画を書き出さないので速い。録画も不要）
+yarn export specs/<name>.md --texts-only
+# 指示書を省くと specs/*.md すべて（CI のプレビューと同じ）。出力先は --out で変えられる
+yarn export --out out/preview
+
 # Studio でプレビュー（コンポジション "Edit" を選ぶ）。Markdown を保存するたびに反映される
 yarn dev --spec=specs/<name>.md
+# 日本語版・中国語版（5.3 の訳文を使う）、YouTube 版（3.9）をプレビュー
+yarn dev --spec=specs/<name>.md --locale=ja
+yarn dev --spec=specs/<name>.md --youtube
 
-# 書き出し（静止画は yarn still Edit out/<name>.png --spec=... --frame=120）
+# 1 本だけ書き出す（--locale / --youtube も使える）。静止画は yarn still Edit out/<name>.png --spec=... --frame=120
 yarn render Edit out/<name>.mp4 --spec=specs/<name>.md
-
-# 日本語版・中国語版の書き出し（5.3 の訳文を使う。yarn dev / yarn still でも使える）
-yarn render Edit out/<name>-ja.mp4 --spec=specs/<name>.md --locale=ja
-
-# YouTube に登録するタイトル・説明文・字幕を言語ごとに書き出す（3.9）
-yarn youtube specs/<name>.md
 ```
+
+`yarn export` が書き出すもの（`<name>` は指示書のファイル名）。
+
+| ファイル                                               | 内容                                                                      |
+| ------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `<name>.mp4` / `<name>-ja.mp4` / `<name>-zh.mp4`       | キャプション付きの動画。英語と、訳文のある言語ごと                        |
+| `<name>-youtube.mp4`                                   | YouTube 版の動画。英語・キャプションなし（`## YouTube` がある場合。3.9）  |
+| `<name>-youtube.<言語>.srt` / `.vtt`                   | YouTube 版の字幕。`.srt` を YouTube Studio の「字幕」からアップロードする |
+| `<name>-youtube.<言語>.title.txt` / `.description.txt` | YouTube のタイトルと説明文                                                |
+| `<id>.jpg` / `manifest.json`                           | サムネイルと、プレビュー一覧（`yarn preview:gallery`）用の一覧            |
+
+録画が `public/recordings/` に無い指示書は、動画を飛ばして字幕・タイトル・説明文だけを書き出す。
 
 次は主に AI や開発者が使う。
 
@@ -129,8 +145,7 @@ EditSpec
 ├─ output: { width, height, fps, background? }
 ├─ defaults?: プリセットの値の上書き（プリセットと同じ形で、すべて省略可）
 ├─ captions?: "show" | "hide"（キャプションを動画に描くか。省略時は "show"）
-├─ videoLocales?: プレビューで書き出す言語の配列（省略時は英語と訳文のある言語）
-├─ youtube?: { title, description, translations? }（YouTube のタイトルと説明文。3.9）
+├─ youtube?: { output?, title, description, translations? }（YouTube 版。3.9）
 ├─ poster?: プレビューのサムネイルにするフレームの時刻（出力上の秒数。省略時は動画の 70% の位置）
 └─ timeline: 次の項目の配列（1つ以上）
    ├─ titleCard { index?, title, subtitle?, translations?, duration?, enter? }
@@ -241,29 +256,21 @@ Markdown では、カメラ列に `region <x>, <y>, <w>, <h>` / `zoom <zoom> @ <
 - 日本語・中国語は Noto Sans JP / Noto Sans SC で描画する。使っている文字を含む部分だけを読み込む
 - 録画の中の文字（拡張機能や Web ページの UI）は録画のまま。言語ごとに録画し直す場合は、`clip` の `src` を変えた別の指示書にする
 
-### 3.9 YouTube 用のファイル（グローバル版）
+### 3.9 YouTube 版
 
-YouTube には英語の動画を 1 本だけ載せ、ほかの言語はタイトル・説明文・字幕で届ける。そのための設定と書き出し。
+YouTube には英語の動画を 1 本だけ載せ、ほかの言語はタイトル・説明文・字幕で届ける。
+`youtube`（Markdown では `## YouTube`、5.4）がある指示書からは、キャプション付きの動画に加えて、YouTube 版を書き出す（`yarn export`、2.2）。
+同じ指示書から作るので、章・キャプション・カメラを直せば両方に反映される。
 
-- `captions: "hide"` にすると、キャプションを動画に描かない。キャプションは字幕ファイルにだけ出る
-- `videoLocales` で、プレビュー（`yarn preview:render`）で書き出す動画の言語を絞る。英語の動画だけなら `["en"]`
-- `youtube` に、YouTube のタイトル（100 文字まで）と説明文（5000 文字まで）を言語ごとに書く。YouTube が受け付けない `<` と `>` はエラー
-- 説明文の `{{chapters}}` は、章タイトル（`titleCard`）から作るチャプター一覧（`0:00 Text Search` の形）に置き換わる。最初のチャプターは常に `0:00`。YouTube はチャプターが 3 つ未満、または 10 秒未満のチャプターがあると無視するため、その場合は警告を出す
+- **動画:** 英語で、キャプションを描かない。出力は `youtube.output`（Markdown では先頭の `youtubeOutput`）、省略時は `output` と同じ。サムネイルの時刻（`poster`）も同じ
+- **字幕:** キャプションを言語ごとの字幕にする。英語以外の字幕には、章タイトル（`1. Title` と説明文）とエンドカードのタグラインの訳も、画面に出ている間だけ入れる（英語の字幕では画面と重複するため入れない）。訳が無い文言は英語のまま入り、警告を出す
+- **字幕の時刻:** 書き出した動画と同じ計算で決まる（トランジション・早送り・`pause` を含む）
+- **言語:** 英語と、指示書に訳文（`translations` または `### ja` など）のある言語
+- **タイトル・説明文:** タイトルは 100 文字まで、説明文は 5000 文字まで。YouTube が受け付けない `<` と `>` はエラー。訳が無い言語は英語を使い、警告を出す
+- **チャプター:** 説明文の `{{chapters}}` は、章タイトル（`titleCard`）から作るチャプター一覧（`0:00 Text Search` の形）に置き換わる。最初のチャプターは常に `0:00`。YouTube はチャプターが 3 つ未満、または 10 秒未満のチャプターがあると無視するため、その場合は警告を出す
+- **プレビュー:** 一覧ページでは、YouTube 版の動画の字幕メニューで字幕を切り替えて確認でき、「YouTube」欄から `.srt` とタイトル・説明文を確認できる
 
-`yarn youtube specs/<name>.md` で、次のファイルを言語ごとに書き出す。言語は英語と、指示書に訳文（`translations` または `### ja` など）のある言語。
-
-| ファイル                                    | 内容                                                          |
-| ------------------------------------------- | ------------------------------------------------------------- |
-| `out/youtube/<name>/<言語>/title.txt`       | タイトル（`youtube` が無い指示書では書き出さない）            |
-| `out/youtube/<name>/<言語>/description.txt` | 説明文（`{{chapters}}` を置き換えたもの）                     |
-| `out/youtube/<name>/<言語>/subtitles.srt`   | 字幕（SubRip）。YouTube Studio の「字幕」からアップロードする |
-
-- 字幕の時刻は書き出した動画と同じ計算で決まる（トランジション・早送り・`pause` を含む）
-- 字幕には、キャプション（動画に描くかどうかにかかわらず）を入れる。動画の言語以外の字幕には、章タイトル（`1. Title` と説明文）とエンドカードのタグラインも、画面に出ている間だけ入れる（動画の言語の字幕では画面と重複するため入れない）
-- 動画の言語は `--locale`（省略時は `videoLocales` の先頭、それも無ければ `en`）
-- 訳が無い文言は英語のまま入り、警告を出す
-- 出力先は `--out <dir>` で変えられる（既定は `out/youtube`）
-- プレビュー（`yarn preview:render`）でも、各動画の字幕（`.vtt` / `.srt`）とタイトル・説明文を書き出す。一覧ページでは、動画の字幕メニューで字幕を切り替えて確認でき、「YouTube」欄から `.srt` とタイトル・説明文を確認できる
+キャプション付きの動画でもキャプションを描かない場合は、先頭に `captions: hide` を書く（YouTube 版は常に描かない）。
 
 YouTube Studio で言語を追加するときは、`en` を「英語」、`ja` を「日本語」、`zh` を「中国語（簡体）」として登録する。
 
@@ -372,8 +379,8 @@ Launch any action in a flash!⚡
 
 - 先頭の `---` で囲んだ部分には `background: <色>` も書ける
 - 先頭の `---` で囲んだ部分に `captions: hide` を書くと、キャプションを動画に描かない（3.9）。既定は `show`
-- 先頭の `---` で囲んだ部分に `videoLocales: en` を書くと、プレビューで書き出す動画をその言語だけにする（3.9）。`en, ja` のようにカンマで区切って複数書ける
-- 先頭の `---` で囲んだ部分に `poster: <時刻>` を書くと、プレビュー一覧（`yarn preview:render`）のサムネイルにするフレームを指定できる。時刻は録画ではなく**出力上の時刻**（書き出した動画の先頭からの秒数）。省略すると動画の 70% の位置になる。訳文のある言語の動画も同じ時刻を使う
+- 先頭の `---` で囲んだ部分に `youtubeOutput: <形式>` を書くと、YouTube 版をその出力で書き出す（3.9）。書き方は `output` と同じ。`## YouTube` が必要
+- 先頭の `---` で囲んだ部分に `poster: <時刻>` を書くと、プレビュー一覧（`yarn export`）のサムネイルにするフレームを指定できる。時刻は録画ではなく**出力上の時刻**（書き出した動画の先頭からの秒数）。省略すると動画の 70% の位置になる。訳文のある言語の動画も同じ時刻を使う
 - 見出しが `t` / `カメラ`（または `camera`）の列を持たない表はメモとして扱う
 - 時刻は `m:ss.s` または秒数（`12.5`）。`clip` の中の時刻はすべて録画の時刻
 - カメラ列は `zoom <倍率> @ <x>, <y>`、`region <x>, <y>, <w>, <h>`、`full` のいずれか
@@ -412,7 +419,7 @@ Launch any action in a flash!⚡
 - 言語は `ja` と `zh`。英語は言語を付けない文章なので `- en:` はエラー
 - どの言語で書き出すかは `--locale`（2.3）で選ぶ
 
-### 5.4 YouTube のタイトルと説明文
+### 5.4 YouTube 版のタイトルと説明文
 
 `## YouTube` の中に、言語ごとに `### en` / `### ja` / `### zh` を書く。`### en` は必須。
 
@@ -442,6 +449,7 @@ Selection Command は、...
 - `- title:` の行がタイトル。それ以外の文章は、書いたまま（空行・箇条書き・`#` で始まるハッシュタグも含めて）説明文になる。前後の空行は除く
 - `## YouTube` は次の `#` / `##` の見出しまで。タイムラインの項目にはならないので、`## End` の前後どちらに書いてもよい
 - 説明文の中ではメモを書けない（すべて説明文になる）。メモは最初の `###` より前に書く
+- `## YouTube` があると、YouTube 版の動画と字幕も書き出す（3.9）
 
 ---
 

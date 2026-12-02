@@ -14,9 +14,9 @@ export type PreviewVideo = {
   fps: number
   durationInSeconds: number
   sizeInBytes: number
-  /** Subtitles of the video (`yarn youtube`), one per language. */
+  /** Subtitles of the YouTube edition, one per language. */
   subtitles?: PreviewSubtitles[]
-  /** YouTube title and description (`## YouTube`), one per language. */
+  /** YouTube title and description of the YouTube edition, one per language. */
   youtube?: PreviewYouTube[]
 }
 

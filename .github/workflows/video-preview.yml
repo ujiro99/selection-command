@@ -55,7 +55,7 @@ jobs:
         run: yarn workspace @selection-command/video recordings:download
 
       - name: Render videos
-        run: yarn workspace @selection-command/video preview:render --out out/preview
+        run: yarn workspace @selection-command/video export --out out/preview
 
       - name: Update the video-previews branch
         env:

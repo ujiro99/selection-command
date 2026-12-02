@@ -99,17 +99,6 @@ Launch any action in a flash!⚡
     })
   })
 
-  it("converts specs/introduction-2026-global.md", () => {
-    const markdown = readFileSync(
-      new URL("../../../specs/introduction-2026-global.md", import.meta.url),
-      "utf8",
-    )
-    const spec = parseEditSpecMarkdown(markdown)
-    expect(spec.captions).toBe("hide")
-    expect(spec.videoLocales).toEqual(["en"])
-    expect(Object.keys(spec.youtube?.translations ?? {})).toEqual(["ja", "zh"])
-  })
-
   it("converts specs/introduction-2026.md", () => {
     const markdown = readFileSync(
       new URL("../../../specs/introduction-2026.md", import.meta.url),
@@ -127,6 +116,8 @@ Launch any action in a flash!⚡
       "clip",
       "endCard",
     ])
+    expect(spec.youtube?.output).toEqual({ width: 1920, height: 1080, fps: 30 })
+    expect(Object.keys(spec.youtube?.translations ?? {})).toEqual(["ja", "zh"])
   })
 
   it("ignores notes: other paragraphs, tables and list items", () => {
@@ -361,38 +352,60 @@ Launch any action in a flash!
   })
 })
 
-describe("parseEditSpecMarkdown: global video settings", () => {
+describe("parseEditSpecMarkdown: captions and youtubeOutput", () => {
   const body = `
 ## 1. Search
 
 - clip: recordings/a.mov 0:00–0:05
 `
+  const youtube = `
+## YouTube
 
-  it("reads captions and videoLocales", () => {
+### en
+
+- title: Title
+`
+
+  it("reads captions, and youtubeOutput into the YouTube section", () => {
     const spec = parseEditSpecMarkdown(`---
-output: youtube
+output: lp
+background: #000000
 captions: hide
-videoLocales: en, ja
+youtubeOutput: youtube
 ---
-${body}`)
+${body}${youtube}`)
     expect(spec.captions).toBe("hide")
-    expect(spec.videoLocales).toEqual(["en", "ja"])
+    expect(spec.youtube?.output).toEqual({
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      background: "#000000",
+    })
   })
 
-  it("rejects unknown values", () => {
+  it("rejects unknown values, and youtubeOutput without ## YouTube", () => {
     expect(
       errorsOf(`---
 output: youtube
 captions: off
-videoLocales: en, fr
+youtubeOutput: 4k
 ---
 ${body}`),
     ).toEqual([
       { line: 3, message: 'captions must be "show" or "hide"' },
       {
         line: 4,
-        message: "videoLocales must be a comma-separated list of en, ja, zh",
+        message: 'youtubeOutput must be "youtube" or "lp" or like 1920x1080@30',
       },
+    ])
+    expect(
+      errorsOf(`---
+output: lp
+youtubeOutput: youtube
+---
+${body}`),
+    ).toEqual([
+      { line: 3, message: "youtubeOutput needs a ## YouTube section" },
     ])
   })
 })

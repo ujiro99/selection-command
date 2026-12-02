@@ -1,6 +1,7 @@
 ---
 preset: lp-intro
 output: lp
+youtubeOutput: youtube
 poster: 1:00.0
 ---
 
@@ -11,7 +12,8 @@ poster: 1:00.0
 各録画の後半にある2回目の操作（Supercharge の検索など）と録画停止の操作は使っていない。
 
 章タイトル・キャプション・タグラインは `- ja:` の日本語を原文とし、英語は本文に、中国語（簡体字）は `- zh:` に記載している。
-`yarn render Edit out/introduction-2026-ja.mp4 --spec=specs/introduction-2026.md --locale=ja` で日本語版を書き出す。
+`yarn export specs/introduction-2026.md` で、キャプション付きの動画（英語・日本語・中国語）、YouTube 版の動画（英語・キャプションなし・16:9）と、
+言語ごとの字幕・タイトル・説明文（末尾の ## YouTube）を out/export/ に書き出す。
 
 ## 1. Text Search
 
@@ -146,3 +148,59 @@ Select text to instantly search, translate, or ask AI ⚡
 
 - ja: 選択テキストから検索・翻訳・AIを瞬時に実行⚡
 - zh: 选中文本，即刻搜索、翻译或问 AI ⚡
+
+## YouTube
+
+YouTube 版（英語・キャプションなし・16:9）の動画と、言語ごとの字幕・タイトル・説明文の元になる（`yarn export`）。
+説明文の {{chapters}} は、章タイトルから作るチャプター一覧に置き換わる。
+
+### en
+
+- title: Selection Command – Search, Ask AI & Preview Links from Selected Text
+
+Selection Command is a Chrome extension that runs actions on the text you select: search it, ask AI about it, preview links, and more, without leaving the page.
+
+Chapters
+{{chapters}}
+
+▼ Install from the Chrome Web Store
+https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026
+
+▼ Find more commands on Selection Command Hub
+https://selection-command.com
+
+#ChromeExtension #Productivity #AI
+
+### ja
+
+- title: Selection Command – 選択したテキストから検索・AIへの質問・リンクのプレビュー
+
+Selection Command は、Webページで選択したテキストに対して、検索・AIへの質問・リンク先のプレビューなどをすばやく実行できるChrome拡張機能です。ページを離れずに使えます。
+
+チャプター
+{{chapters}}
+
+▼ Chrome ウェブストアからインストール
+https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026
+
+▼ Selection Command Hub でコマンドを探す
+https://selection-command.com
+
+#Chrome拡張機能 #効率化 #AI
+
+### zh
+
+- title: Selection Command – 选中文本即可搜索、问 AI、预览链接
+
+Selection Command 是一款 Chrome 扩展。对网页上选中的文本，即可快速搜索、问 AI、预览链接等，无需离开当前页面。
+
+章节
+{{chapters}}
+
+▼ 从 Chrome 网上应用店安装
+https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026
+
+▼ 在 Selection Command Hub 查找更多命令
+https://selection-command.com
+
+#Chrome扩展 #效率工具 #AI

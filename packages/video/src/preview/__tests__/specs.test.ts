@@ -6,7 +6,8 @@ import {
   specLocales,
   specPreviewId,
   specRecordings,
-  specVideoLocales,
+  specVideos,
+  youtubeVideoSpec,
 } from "../specs"
 
 const output = { width: 1440, height: 1080, fps: 30 }
@@ -57,7 +58,7 @@ describe("specLocales", () => {
   })
 })
 
-describe("specVideoLocales", () => {
+describe("specVideos", () => {
   const translated = spec([
     {
       type: "endCard",
@@ -66,14 +67,50 @@ describe("specVideoLocales", () => {
     },
   ])
 
-  it("is specLocales() without videoLocales", () => {
-    expect(specVideoLocales(translated)).toEqual(["en", "ja"])
+  it("has a video with captions per language", () => {
+    expect(
+      specVideos("a", translated).map((v) => [v.id, v.spec.locale, v.youtube]),
+    ).toEqual([
+      ["a", "en", false],
+      ["a-ja", "ja", false],
+    ])
   })
 
-  it("takes videoLocales when given", () => {
-    expect(specVideoLocales({ ...translated, videoLocales: ["en"] })).toEqual([
-      "en",
-    ])
+  it("adds the YouTube edition with ## YouTube", () => {
+    const withYouTube = {
+      ...translated,
+      youtube: {
+        title: "T",
+        description: "",
+        output: { width: 1920, height: 1080, fps: 30 },
+      },
+    }
+    const videos = specVideos("a", withYouTube)
+    expect(videos.map((v) => v.id)).toEqual(["a", "a-ja", "a-youtube"])
+    expect(videos[2]).toEqual({
+      id: "a-youtube",
+      youtube: true,
+      spec: youtubeVideoSpec(withYouTube),
+    })
+  })
+})
+
+describe("youtubeVideoSpec", () => {
+  it("is English without captions, in the YouTube output if given", () => {
+    const base = { ...spec([clip]), locale: "ja" as const }
+    expect(
+      youtubeVideoSpec({ ...base, youtube: { title: "T", description: "" } }),
+    ).toMatchObject({ locale: "en", captions: "hide", output })
+    expect(
+      youtubeVideoSpec({
+        ...base,
+        youtube: {
+          title: "T",
+          description: "",
+          output: { width: 1920, height: 1080, fps: 60 },
+        },
+      }).output,
+    ).toEqual({ width: 1920, height: 1080, fps: 60 })
   })
 })
 
