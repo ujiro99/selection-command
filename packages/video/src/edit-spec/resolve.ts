@@ -79,6 +79,8 @@ export type ResolvedEdit = {
   durationInFrames: number
   /** Fade-in of the first item from the background. */
   fadeInFrames: number
+  /** Draw the captions (`captions: "show"`). */
+  showCaptions: boolean
   items: ResolvedItem[]
   /** Parts of the spec that are valid but not rendered as written. */
   warnings: string[]
@@ -341,7 +343,23 @@ export function resolveEditSpec(spec: EditSpec): ResolvedEdit {
     background: spec.output.background ?? DEFAULT_BACKGROUND,
     durationInFrames,
     fadeInFrames: fadeIn,
+    showCaptions: spec.captions !== "hide",
     items,
     warnings,
   }
+}
+
+/**
+ * Frame of the output video at which each item's sequence starts. With a
+ * transition, it starts while the previous item is still ending.
+ */
+export function itemStartFrames(items: ResolvedItem[]): number[] {
+  const starts: number[] = []
+  let end = 0
+  for (const item of items) {
+    const start = end - item.enter.frames
+    starts.push(start)
+    end = start + item.frames
+  }
+  return starts
 }

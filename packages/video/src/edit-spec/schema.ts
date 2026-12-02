@@ -212,6 +212,33 @@ export const PresetOverridesSchema = z
 
 export const PRESET_NAMES = ["lp-intro"] as const
 
+/** YouTube rejects `<` and `>` in titles and descriptions. */
+const YouTubeText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((s) => !/[<>]/.test(s), { message: "< and > are not allowed" })
+
+const YouTubeTitle = YouTubeText(100).min(1)
+const YouTubeDescription = YouTubeText(5000)
+
+export const YouTubeSchema = z
+  .strictObject({
+    title: YouTubeTitle.describe("Video title, at most 100 characters."),
+    description: YouTubeDescription.describe(
+      "Video description, at most 5000 characters. `{{chapters}}` is replaced with the chapter list made from the title cards.",
+    ),
+    translations: translations(
+      z.strictObject({
+        title: YouTubeTitle,
+        description: YouTubeDescription,
+      }),
+    ),
+  })
+  .describe(
+    "Title and description for uploading to YouTube (`yarn youtube`), by language.",
+  )
+
 export const EditSpecSchema = z
   .strictObject({
     $schema: z.string().optional().describe("Path to this JSON Schema."),
@@ -230,6 +257,20 @@ export const EditSpecSchema = z
       background: z.string().optional().describe('Default "#ffffff".'),
     }),
     defaults: PresetOverridesSchema.optional(),
+    captions: z
+      .enum(["show", "hide"])
+      .optional()
+      .describe(
+        'Draw the captions on the video ("show", default) or not ("hide"). Hidden captions still go to the subtitle files of `yarn youtube`.',
+      ),
+    videoLocales: z
+      .array(z.enum(LOCALES))
+      .min(1)
+      .optional()
+      .describe(
+        "Languages the preview renders the video in. Default: English and every language with translations.",
+      ),
+    youtube: YouTubeSchema.optional(),
     poster: z
       .number()
       .nonnegative()
@@ -250,3 +291,4 @@ export type Caption = z.infer<typeof CaptionSchema>
 export type SpeedSegment = z.infer<typeof SpeedSegmentSchema>
 export type Easing = z.infer<typeof EasingSchema>
 export type Preset = z.infer<typeof PresetSchema>
+export type YouTube = z.infer<typeof YouTubeSchema>

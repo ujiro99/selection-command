@@ -99,6 +99,17 @@ Launch any action in a flash!⚡
     })
   })
 
+  it("converts specs/introduction-2026-global.md", () => {
+    const markdown = readFileSync(
+      new URL("../../../specs/introduction-2026-global.md", import.meta.url),
+      "utf8",
+    )
+    const spec = parseEditSpecMarkdown(markdown)
+    expect(spec.captions).toBe("hide")
+    expect(spec.videoLocales).toEqual(["en"])
+    expect(Object.keys(spec.youtube?.translations ?? {})).toEqual(["ja", "zh"])
+  })
+
   it("converts specs/introduction-2026.md", () => {
     const markdown = readFileSync(
       new URL("../../../specs/introduction-2026.md", import.meta.url),
@@ -347,5 +358,133 @@ Launch any action in a flash!
         message: "an indented translation needs a `- caption:` above",
       },
     ])
+  })
+})
+
+describe("parseEditSpecMarkdown: global video settings", () => {
+  const body = `
+## 1. Search
+
+- clip: recordings/a.mov 0:00–0:05
+`
+
+  it("reads captions and videoLocales", () => {
+    const spec = parseEditSpecMarkdown(`---
+output: youtube
+captions: hide
+videoLocales: en, ja
+---
+${body}`)
+    expect(spec.captions).toBe("hide")
+    expect(spec.videoLocales).toEqual(["en", "ja"])
+  })
+
+  it("rejects unknown values", () => {
+    expect(
+      errorsOf(`---
+output: youtube
+captions: off
+videoLocales: en, fr
+---
+${body}`),
+    ).toEqual([
+      { line: 3, message: 'captions must be "show" or "hide"' },
+      {
+        line: 4,
+        message: "videoLocales must be a comma-separated list of en, ja, zh",
+      },
+    ])
+  })
+})
+
+describe("parseEditSpecMarkdown: YouTube", () => {
+  it("reads the title and description of each language", () => {
+    const spec = parseEditSpecMarkdown(`${header}
+## 1. Search
+
+- clip: recordings/a.mov 0:00–0:05
+
+## YouTube
+
+A note before the first language.
+
+### en
+
+- title: Selection Command
+
+First line.
+
+- A list item of the description
+{{chapters}}
+
+#Hashtag
+
+### ja
+
+- title: セレクションコマンド
+
+説明文。
+
+## End
+
+Go
+`)
+    expect(spec.youtube).toEqual({
+      title: "Selection Command",
+      description:
+        "First line.\n\n- A list item of the description\n{{chapters}}\n\n#Hashtag",
+      translations: {
+        ja: { title: "セレクションコマンド", description: "説明文。" },
+      },
+    })
+    // The YouTube section is not a timeline item; ## End after it is.
+    expect(spec.timeline.map((item) => item.type)).toEqual([
+      "titleCard",
+      "clip",
+      "endCard",
+    ])
+  })
+
+  it("reports missing titles, unknown languages and English", () => {
+    expect(
+      errorsOf(`${header}
+## 1. Search
+
+- clip: recordings/a.mov 0:00–0:05
+
+## YouTube
+
+### fr
+
+- title: Commande
+
+### ja
+
+Without a title.
+`),
+    ).toEqual([
+      {
+        line: 12,
+        message: 'unknown language "fr" (use ### en, ### ja, ### zh)',
+      },
+      { line: 16, message: '### ja needs a "- title: ..." line' },
+      { line: 10, message: "## YouTube needs a ### en section" },
+    ])
+  })
+
+  it("reports schema errors at the YouTube heading", () => {
+    expect(
+      errorsOf(`${header}
+## 1. Search
+
+- clip: recordings/a.mov 0:00–0:05
+
+## YouTube
+
+### en
+
+- title: A <b>bold</b> title
+`),
+    ).toEqual([{ line: 10, message: "title: < and > are not allowed" }])
   })
 })

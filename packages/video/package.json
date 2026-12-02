@@ -11,6 +11,7 @@
     "still": "vite-node scripts/remotion.ts still src/index.ts",
     "schema:build": "vite-node scripts/build-schema.ts && prettier --write schema",
     "spec:build": "vite-node scripts/build-spec.ts",
+    "youtube": "vite-node scripts/youtube.ts",
     "preview:render": "vite-node scripts/render-previews.ts",
     "recordings:upload": "vite-node scripts/recordings.ts upload",
     "recordings:download": "vite-node scripts/recordings.ts download",

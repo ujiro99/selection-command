@@ -12,6 +12,7 @@ Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動�
 yarn dev                          # Remotion Studio を起動（http://localhost:3000）
 yarn render Edit <out> --spec=specs/<name>.md      # 指示書の動画を書き出し
 yarn still Edit <out.png> --spec=specs/<name>.md --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
+yarn youtube specs/<name>.md      # YouTube に登録するタイトル・説明文・字幕を言語ごとに書き出し
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
 yarn test                         # ユニットテスト
 yarn preview:render               # specs/*.md（言語ごと）を out/preview/ に書き出し（動画・サムネイル・manifest.json）
@@ -38,7 +39,8 @@ GitHub Pages の一覧ページに載せる。Claude Code にリモートで指�
   （GitHub Pages の公開サイズの上限 1GB を超えないため）。ブランチを削除した場合も、次に書き出しが走ったときに一覧から消える
 - **手動実行:** Actions の「Video preview」から、ブランチを選んで実行できる
 - **前提:** 公開には main の `pages.yml` に「Add video previews」の手順が入っている必要がある。それより前に書き出しても `/videos/` は表示されない
-- **指示書（EditSpec）の動画:** `specs/*.md` を英語と訳文のある言語（`-ja` / `-zh`）で書き出す。
+- **指示書（EditSpec）の動画:** `specs/*.md` を英語と訳文のある言語（`-ja` / `-zh`）で書き出す（`videoLocales` を書いた指示書はその言語だけ）。
+  字幕（`yarn youtube` と同じもの）とタイトル・説明文も書き出し、一覧ページで確認できる。
   録画は git に入れないため、GitHub Release `video-recordings` に置いたものを CI が取得する（下記）。録画が Release に無い指示書は飛ばす
 - **同時実行:** 別ブランチの書き出しは並行して動く。同じブランチに続けて push すると、古い書き出しは中断され新しいコミットだけが残る
 
@@ -87,6 +89,20 @@ push（packages/video/** を変更）
 - **文字サイズ:** 章タイトル・エンドカードの文言が画面の幅に収まらない場合は、収まるまで文字を小さくする
 - **字間:** 英語の見出しは字間を詰める。日本語・中国語は文字が詰まりすぎるため詰めない
 
+## グローバル版（YouTube）
+
+YouTube には英語の動画を 1 本だけ載せ、ほかの言語はタイトル・説明文・字幕で届ける（[docs/edit-spec.md](docs/edit-spec.md) の 3.9 / 5.4）。
+指示書は [`specs/introduction-2026-global.md`](specs/introduction-2026-global.md)。
+
+```bash
+yarn render Edit out/introduction-2026-global.mp4 --spec=specs/introduction-2026-global.md
+yarn youtube specs/introduction-2026-global.md   # out/youtube/introduction-2026-global/<言語>/
+```
+
+- **動画:** 文言は英語のみ（`videoLocales: en`）。キャプションは動画に描かない（`captions: hide`）
+- **字幕:** キャプションを言語ごとの字幕（`.srt`）にする。英語以外の字幕には、章タイトルとタグラインの訳も入る
+- **タイトル・説明文:** 指示書の `## YouTube` に言語ごとに書く。説明文の `{{chapters}}` はチャプター一覧に置き換わる
+
 ## ディレクトリ構成
 
 ```
@@ -96,6 +112,7 @@ src/
   i18n/               # 多言語化（言語の一覧、フォントの読み込み）
   edit-spec/          # EditSpec（録画の編集指示）の定義と処理
   preview/            # プレビュー一覧ページの生成
+  youtube/            # YouTube に登録するタイトル・説明文・字幕の生成
   scenes/             # コンポジション。1 つの動画につき 1 ディレクトリ
     edit/             # EditSpec で録画を編集するコンポジション "Edit"
 public/

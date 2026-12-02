@@ -1,7 +1,9 @@
 import type { z } from "zod"
 import {
   DEFAULT_LOCALE,
+  LOCALES,
   TRANSLATED_LOCALES,
+  isLocale,
   type TranslatedLocale,
 } from "../i18n/locales"
 import { OUTPUT_FORMATS } from "./presets"
@@ -121,6 +123,29 @@ function parseFrontMatter(lines: string[], draft: Draft) {
       case "poster":
         draft.poster = parseTime(value)
         break
+      case "captions": {
+        const v = value.trim()
+        if (v !== "show" && v !== "hide") {
+          throw new Error(`captions must be "show" or "hide"`)
+        }
+        draft.captions = v
+        break
+      }
+      case "videoLocales": {
+        // en, ja
+        const locales = value
+          .split(",")
+          .map((l) => l.trim())
+          .filter(Boolean)
+        const unknown = locales.filter((l) => !isLocale(l))
+        if (locales.length === 0 || unknown.length > 0) {
+          throw new Error(
+            `videoLocales must be a comma-separated list of ${LOCALES.join(", ")}`,
+          )
+        }
+        draft.videoLocales = locales as Draft["videoLocales"]
+        break
+      }
       default:
         throw new Error(`unknown setting "${key}"`)
     }
@@ -241,6 +266,103 @@ function cameraColumns(cells: string[]) {
   return t >= 0 && camera >= 0 ? { t, camera, move } : null
 }
 
+/** `## YouTube`: the section of the YouTube title and description. */
+const YOUTUBE_HEADING = "YouTube"
+
+/** `- title: ...` in the YouTube section. */
+const YOUTUBE_TITLE = /^-\s+title:\s*(.*)$/
+
+/**
+ * Parse the lines of the `## YouTube` section (without the heading). Each
+ * `### <locale>` has a `- title:` line; the rest of its text, as written,
+ * is the description. Text before the first `###` is a note.
+ * `firstLine` is the 1-based line number of lines[0].
+ */
+function parseYouTubeSection(
+  lines: string[],
+  firstLine: number,
+  fail: (line: number, e: unknown) => void,
+): Draft["youtube"] {
+  type Entry = { line: number; title?: string; body: string[] }
+  const entries = new Map<string, Entry>()
+  let current: Entry | null = null
+  for (const [n, line] of lines.entries()) {
+    const lineNo = firstLine + n
+    const h3 = line.trim().match(/^###\s+(.+)$/)
+    if (h3) {
+      const locale = h3[1].trim()
+      current = null
+      if (!isLocale(locale)) {
+        fail(
+          lineNo,
+          new Error(
+            `unknown language "${locale}" (use ### ${LOCALES.join(", ### ")})`,
+          ),
+        )
+        continue
+      }
+      if (entries.has(locale)) {
+        fail(lineNo, new Error(`### ${locale} is written twice`))
+        continue
+      }
+      current = { line: lineNo, body: [] }
+      entries.set(locale, current)
+      continue
+    }
+    if (!current) continue // a note
+    const title = line.trim().match(YOUTUBE_TITLE)
+    if (title && current.title === undefined) {
+      current.title = title[1].trim()
+      continue
+    }
+    current.body.push(line)
+  }
+
+  const texts = new Map<string, { title: string; description: string }>()
+  for (const [locale, entry] of entries) {
+    if (!entry.title) {
+      fail(entry.line, new Error(`### ${locale} needs a "- title: ..." line`))
+      continue
+    }
+    // Keep the description as written, without blank lines around it.
+    const body = [...entry.body]
+    while (body.length && body[0].trim() === "") body.shift()
+    while (body.length && body.at(-1)!.trim() === "") body.pop()
+    texts.set(locale, {
+      title: entry.title,
+      description: body.map((l) => l.trimEnd()).join("\n"),
+    })
+  }
+  if (entries.size === 0) {
+    fail(
+      firstLine - 1,
+      new Error(`## ${YOUTUBE_HEADING} needs a ### en section`),
+    )
+    return undefined
+  }
+  const english = texts.get(DEFAULT_LOCALE)
+  if (!english) {
+    if (!entries.has(DEFAULT_LOCALE)) {
+      fail(
+        firstLine - 1,
+        new Error(
+          `## ${YOUTUBE_HEADING} needs a ### ${DEFAULT_LOCALE} section`,
+        ),
+      )
+    }
+    return undefined
+  }
+  const translations: NonNullable<Draft["youtube"]>["translations"] = {}
+  for (const locale of TRANSLATED_LOCALES) {
+    const text = texts.get(locale)
+    if (text) translations[locale] = text
+  }
+  return {
+    ...english,
+    ...(Object.keys(translations).length ? { translations } : {}),
+  }
+}
+
 /**
  * Parse the Markdown form. Throws EditSpecMarkdownError with line numbers
  * for format errors and for values the schema rejects.
@@ -255,6 +377,8 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
   }
   /** Line of each timeline item, to point schema errors at it. */
   const itemLines: number[] = []
+  /** Line of the `## YouTube` heading, to point schema errors at it. */
+  let youtubeLine = 0
   let section: Section | null = null
   /** The caption that an indented `- xx:` line translates. */
   let lastCaption: DraftCaption | null = null
@@ -304,6 +428,26 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
     if (h2) {
       lastCaption = null
       const text = h2[1].trim()
+      if (text === YOUTUBE_HEADING) {
+        // The section ends at the next `#` / `##` heading.
+        let end = i + 1
+        while (end < lines.length && !/^#{1,2}\s/.test(lines[end].trim())) {
+          end++
+        }
+        if (youtubeLine) {
+          fail(lineNo, new Error(`## ${YOUTUBE_HEADING} is written twice`))
+        } else {
+          youtubeLine = lineNo
+          draft.youtube = parseYouTubeSection(
+            lines.slice(i + 1, end),
+            lineNo + 1,
+            fail,
+          )
+        }
+        section = null
+        i = end - 1
+        continue
+      }
       let head: DraftItem
       const scene = text.match(/^scene:\s*(\S+)$/)
       const numbered = text.match(/^(\d+)\.\s+(.+)$/)
@@ -561,8 +705,13 @@ export function parseEditSpecMarkdown(markdown: string): EditSpec {
       parsed.error.issues.map((issue) => {
         const [key, index, ...rest] = issue.path
         const line =
-          key === "timeline" && typeof index === "number" ? itemLines[index] : 1
-        const where = rest.length ? `${rest.join(".")}: ` : ""
+          key === "timeline" && typeof index === "number"
+            ? itemLines[index]
+            : key === "youtube"
+              ? youtubeLine
+              : 1
+        const sub = key === "youtube" ? issue.path.slice(1) : rest
+        const where = sub.length ? `${sub.join(".")}: ` : ""
         return { line, message: `${where}${issue.message}` }
       }),
     )

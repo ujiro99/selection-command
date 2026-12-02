@@ -6,6 +6,7 @@ import {
   specLocales,
   specPreviewId,
   specRecordings,
+  specVideoLocales,
 } from "../specs"
 
 const output = { width: 1440, height: 1080, fps: 30 }
@@ -53,6 +54,26 @@ describe("specLocales", () => {
         ]),
       ),
     ).toEqual(["en", "ja", "zh"])
+  })
+})
+
+describe("specVideoLocales", () => {
+  const translated = spec([
+    {
+      type: "endCard",
+      tagline: "Go",
+      translations: { ja: { tagline: "行こう" } },
+    },
+  ])
+
+  it("is specLocales() without videoLocales", () => {
+    expect(specVideoLocales(translated)).toEqual(["en", "ja"])
+  })
+
+  it("takes videoLocales when given", () => {
+    expect(specVideoLocales({ ...translated, videoLocales: ["en"] })).toEqual([
+      "en",
+    ])
   })
 })
 

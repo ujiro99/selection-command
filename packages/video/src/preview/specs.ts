@@ -44,6 +44,14 @@ export function specLocales(spec: EditSpec): Locale[] {
   return [DEFAULT_LOCALE, ...TRANSLATED_LOCALES.filter((l) => found.has(l))]
 }
 
+/**
+ * Languages the preview renders the video in: `videoLocales` of the spec,
+ * or specLocales().
+ */
+export function specVideoLocales(spec: EditSpec): Locale[] {
+  return spec.videoLocales ? [...new Set(spec.videoLocales)] : specLocales(spec)
+}
+
 /** Where the poster is taken when the spec doesn't set `poster`. */
 const DEFAULT_POSTER_POSITION = 0.7
 

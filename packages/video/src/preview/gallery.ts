@@ -1,4 +1,4 @@
-import type { PreviewManifest } from "./manifest"
+import type { PreviewManifest, PreviewVideo } from "./manifest"
 
 /** A rendered preview and its directory relative to the gallery root. */
 export type PreviewEntry = { dir: string; manifest: PreviewManifest }
@@ -71,6 +71,39 @@ const formatSize = (bytes: number) =>
     ? `${(bytes / 1024 / 1024).toFixed(1)} MB`
     : `${Math.round(bytes / 1024)} KB`
 
+/** <track> of each subtitle file, the video's own language first. */
+function renderTracks(dir: string, v: PreviewVideo): string {
+  return (v.subtitles ?? [])
+    .map(
+      (s) =>
+        `\n          <track kind="subtitles" srclang="${escapeHtml(s.locale)}" label="${escapeHtml(s.locale)}" src="${escapeHtml(`${dir}/${s.vtt}`)}">`,
+    )
+    .join("")
+}
+
+/** Links to the .srt files and the YouTube title / description. */
+function renderYouTube(dir: string, v: PreviewVideo): string {
+  const srt = (v.subtitles ?? [])
+    .map(
+      (s) =>
+        `<a href="${escapeHtml(`${dir}/${s.srt}`)}" download>${escapeHtml(s.locale)}.srt</a>`,
+    )
+    .join(" ")
+  const texts = (v.youtube ?? [])
+    .map(
+      (y) => `
+          <h4>${escapeHtml(y.locale)}</h4>
+          <p class="yt-title">${escapeHtml(y.title)}</p>
+          <pre>${escapeHtml(y.description)}</pre>`,
+    )
+    .join("")
+  if (!srt && !texts) return ""
+  return `
+        <details class="youtube">
+          <summary>YouTube${srt ? ` · Subtitles: ${srt}` : ""}</summary>${texts}
+        </details>`
+}
+
 function renderEntry(entry: PreviewEntry, isLatest: boolean): string {
   const m = entry.manifest
   const short = m.commit.slice(0, 7)
@@ -86,13 +119,13 @@ function renderEntry(entry: PreviewEntry, isLatest: boolean): string {
       return `
       <figure class="video">
         <video controls playsinline preload="none" poster="${escapeHtml(`${entry.dir}/${v.poster}`)}" width="${v.width}" height="${v.height}">
-          <source src="${escapeHtml(src)}" type="video/mp4">
+          <source src="${escapeHtml(src)}" type="video/mp4">${renderTracks(entry.dir, v)}
         </video>
         <figcaption>
           <strong>${escapeHtml(v.id)}</strong>
           <span>${v.width}×${v.height} · ${v.durationInSeconds.toFixed(1)}s · ${formatSize(v.sizeInBytes)}</span>
           <a href="${escapeHtml(src)}" download>Download</a>
-        </figcaption>
+        </figcaption>${renderYouTube(entry.dir, v)}
       </figure>`
     })
     .join("")
@@ -155,6 +188,10 @@ export function renderGalleryHtml(entries: PreviewEntry[]): string {
   details { border-top: 1px solid var(--border); padding: 8px 0; }
   summary { cursor: pointer; color: var(--muted); font-size: 14px; }
   .empty { color: var(--muted); }
+  .youtube { font-size: 13px; }
+  .youtube h4 { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .yt-title { margin: 0; font-weight: 600; }
+  .youtube pre { margin: 4px 0 0; white-space: pre-wrap; font: inherit; color: var(--muted); }
 </style>
 </head>
 <body>

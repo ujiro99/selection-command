@@ -30,13 +30,19 @@ import {
 } from "@remotion/renderer"
 import { parseEditSpecMarkdown } from "../src/edit-spec/markdown"
 import type { EditSpec } from "../src/edit-spec/schema"
-import type { PreviewManifest, PreviewVideo } from "../src/preview/manifest"
+import type {
+  PreviewManifest,
+  PreviewSubtitles,
+  PreviewVideo,
+  PreviewYouTube,
+} from "../src/preview/manifest"
 import {
   posterFrame,
-  specLocales,
   specPreviewId,
   specRecordings,
+  specVideoLocales,
 } from "../src/preview/specs"
+import { formatSrt, formatVtt, youtubeFiles } from "../src/youtube/youtube"
 
 /** Rendered per spec instead (see editTargets()). */
 const EDIT_COMPOSITION = "Edit"
@@ -65,9 +71,14 @@ type Target = {
   inputProps?: Record<string, unknown>
   /** `poster` of the EditSpec, if any. */
   poster?: number
+  /** The EditSpec, for the subtitles and YouTube texts. */
+  spec?: EditSpec
 }
 
-/** Each specs/*.md in each of its languages, as props of "Edit". */
+/**
+ * Each specs/*.md in each language of `videoLocales` (or of its
+ * translations), as props of "Edit".
+ */
 function editSpecs(): { id: string; spec: EditSpec }[] {
   const dir = path.join(root, "specs")
   return readdirSync(dir)
@@ -86,11 +97,40 @@ function editSpecs(): { id: string; spec: EditSpec }[] {
         console.warn(`Skipping specs/${file}: missing ${missing.join(", ")}`)
         return []
       }
-      return specLocales(spec).map((locale) => ({
+      return specVideoLocales(spec).map((locale) => ({
         id: specPreviewId(name, locale),
         spec: { ...spec, locale },
       }))
     })
+}
+
+/**
+ * Subtitles of the video rendered from `spec` (in `spec.locale`), written as
+ * <id>.<locale>.vtt / .srt, and the YouTube texts of the spec.
+ */
+function writeYouTubeFiles(
+  outDir: string,
+  id: string,
+  spec: EditSpec,
+): Pick<PreviewVideo, "subtitles" | "youtube"> {
+  const subtitles: PreviewSubtitles[] = []
+  const youtube: PreviewYouTube[] = []
+  for (const { locale, metadata, cues } of youtubeFiles(spec, spec.locale)) {
+    if (metadata) {
+      const { title, description } = metadata
+      youtube.push({ locale, title, description })
+    }
+    if (cues.length === 0) continue
+    const vtt = `${id}.${locale}.vtt`
+    const srt = `${id}.${locale}.srt`
+    writeFileSync(path.join(outDir, vtt), formatVtt(cues))
+    writeFileSync(path.join(outDir, srt), formatSrt(cues))
+    subtitles.push({ locale, vtt, srt })
+  }
+  return {
+    ...(subtitles.length ? { subtitles } : {}),
+    ...(youtube.length ? { youtube } : {}),
+  }
 }
 
 async function main() {
@@ -110,6 +150,7 @@ async function main() {
       id,
       inputProps,
       poster: spec.poster,
+      spec,
       // Runs calculateMetadata with the spec: duration, size and fps.
       composition: await selectComposition({
         serveUrl,
@@ -124,7 +165,13 @@ async function main() {
   }
 
   const videos: PreviewVideo[] = []
-  for (const { id, composition, inputProps, poster: posterTime } of targets) {
+  for (const {
+    id,
+    composition,
+    inputProps,
+    poster: posterTime,
+    spec,
+  } of targets) {
     const file = `${id}.mp4`
     const poster = `${id}.jpg`
     console.log(`Rendering ${id}...`)
@@ -162,6 +209,7 @@ async function main() {
     })
     videos.push({
       id,
+      ...(spec ? writeYouTubeFiles(outDir, id, spec) : {}),
       file,
       poster,
       width: composition.width,
