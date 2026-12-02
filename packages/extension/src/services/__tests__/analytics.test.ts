@@ -6,6 +6,7 @@ import {
   getCommandCreateEvent,
   getHubAddEvent,
   getOrCreateClientId,
+  getClientIdAndHubLoggedIn,
   getBrowserEnvironmentParams,
   toErrorMessageParam,
   sendHubLinkClick,
@@ -109,6 +110,36 @@ describe("getOrCreateClientId", () => {
 
     await expect(getOrCreateClientId()).rejects.toThrow("storage error")
     await expect(getOrCreateClientId()).resolves.toBe("stored-id")
+  })
+})
+
+describe("getClientIdAndHubLoggedIn", () => {
+  afterEach(() => {
+    vi.mocked(chrome.storage.local.get).mockReset()
+  })
+
+  it("reports a logged-in Hub user only as a flag, without the user's id", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: { id: "user-1", name: "User" },
+    } as never)
+
+    const result = await getClientIdAndHubLoggedIn()
+
+    expect(result).toEqual({ clientId: "client-1", hubLoggedIn: true })
+    expect(JSON.stringify(result)).not.toContain("user-1")
+  })
+
+  it("reports logged out when no Hub user is stored", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+
+    await expect(getClientIdAndHubLoggedIn()).resolves.toEqual({
+      clientId: "client-1",
+      hubLoggedIn: false,
+    })
   })
 })
 

@@ -157,8 +157,8 @@ export async function sendEvent(
 
   const endpoint = isDebug ? GA_DEBUG_ENDPOINT : GA_ENDPOINT
   try {
-    const [{ clientId, userId }, sessionId] = await Promise.all([
-      getClientIdAndUserId(),
+    const [{ clientId, hubLoggedIn }, sessionId] = await Promise.all([
+      getClientIdAndHubLoggedIn(),
       getOrCreateSessionId(),
     ])
     const res = await fetch(
@@ -166,8 +166,9 @@ export async function sendEvent(
       {
         method: "POST",
         body: JSON.stringify({
+          // No `user_id`: usage data isn't linked to Hub accounts. Only
+          // whether the user is logged in is sent, as `hub_logged_in`.
           client_id: clientId,
-          ...(userId ? { user_id: userId } : {}),
           events: [
             {
               name: name,
@@ -177,6 +178,7 @@ export async function sendEvent(
                 screen: screen,
                 session_id: sessionId,
                 engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
+                hub_logged_in: String(hubLoggedIn),
                 ...params,
               },
             },
@@ -205,9 +207,10 @@ export function sendHubLinkClick(route: HubLinkRoute) {
 
 // Reads CLIENT_ID and HUB_USER in a single chrome.storage.local.get call
 // instead of two separate round trips, generating a client_id on first use.
-async function getClientIdAndUserId(): Promise<{
+// Only whether a Hub user is stored is returned, never the user's id.
+export async function getClientIdAndHubLoggedIn(): Promise<{
   clientId: string
-  userId?: string
+  hubLoggedIn: boolean
 }> {
   const result = await chrome.storage.local.get([
     LOCAL_STORAGE_KEY.CLIENT_ID,
@@ -217,7 +220,7 @@ async function getClientIdAndUserId(): Promise<{
     (result[LOCAL_STORAGE_KEY.CLIENT_ID] as string | undefined) ||
     (await getOrCreateClientId())
   const hubUser = result[LOCAL_STORAGE_KEY.HUB_USER] as HubUser | null
-  return { clientId, userId: hubUser?.id || undefined }
+  return { clientId, hubLoggedIn: Boolean(hubUser?.id) }
 }
 
 // In-flight creation shared by concurrent callers in this context.
