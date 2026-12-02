@@ -1331,11 +1331,7 @@ describe("onMessageExternal - ClearSession routing", () => {
     async (action) => {
       const listener = getRegisteredListener()
       const sendResponse = vi.fn()
-      const result = listener(
-        { action },
-        { origin: HUB_ORIGIN },
-        sendResponse,
-      )
+      const result = listener({ action }, { origin: HUB_ORIGIN }, sendResponse)
       expect(result).toBe(true)
       await vi.waitFor(() => {
         expect(Storage.set).toHaveBeenCalledWith(
