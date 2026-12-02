@@ -454,7 +454,6 @@ for (const key in ServiceWorkerCommand) {
 }
 
 HubServiceWorker.initHubExternalListener()
-void HubServiceWorker.removeLegacyAuthSession()
 
 const updateWindowSize = async (
   commandId: string,

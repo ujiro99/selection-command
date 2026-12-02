@@ -1383,10 +1383,19 @@ describe("removeLegacyAuthSession", () => {
     expect(chrome.storage.local.remove).not.toHaveBeenCalled()
   })
 
-  it("RL-03: does nothing when getKeys is not available", async () => {
+  it("RL-03: reads all items to list the keys when getKeys is not available", async () => {
     local.getKeys = undefined
-    await expect(removeLegacyAuthSession()).resolves.toBeUndefined()
-    expect(chrome.storage.local.remove).not.toHaveBeenCalled()
+    const getSpy = vi.spyOn(chrome.storage.local, "get").mockResolvedValue({
+      "sb-abcdefg-auth-token": "{}",
+      hubUser: null,
+    } as any)
+    await removeLegacyAuthSession()
+
+    expect(getSpy).toHaveBeenCalledWith(null)
+    expect(chrome.storage.local.remove).toHaveBeenCalledWith([
+      "sb-abcdefg-auth-token",
+    ])
+    getSpy.mockRestore()
   })
 })
 

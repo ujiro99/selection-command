@@ -12,6 +12,7 @@ import {
 import { getInstallEnvironmentParams } from "@/services/installEnvironment"
 import { ensureOnboardingAssignment } from "@/services/experiments"
 import { openWhatsNewTab } from "@/services/whatsNew"
+import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
 import {
   checkAndPerformDailyBackup,
   checkAndPerformWeeklyBackup,
@@ -132,6 +133,9 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
       // tab creation (e.g. no window yet) never delays the context menu
       // setup below. Never rejects.
       void openWhatsNewTab(details.previousVersion)
+      // Drop the Hub session older versions stored (#593). Nothing writes it
+      // any more, so once per update is enough. Never rejects.
+      void removeLegacyAuthSession()
     }
 
     stage = "context_menu"

@@ -656,13 +656,18 @@ const LEGACY_AUTH_SESSION_KEY = /^sb-.+-auth-token$/
  *
  * The extension no longer holds Hub tokens: refreshing a copy of the Hub's
  * session here rotated the refresh token and signed the user out of the Hub.
- * chrome.storage.local.getKeys() is available from Chrome 130; on older
- * versions the unused entry is simply left in place.
+ * The stored entry may hold the only valid refresh token, so it is removed on
+ * every Chrome version: chrome.storage.local.getKeys() is used where available
+ * (Chrome 130+), and all items are read to list the keys on older versions.
+ * Reading all items is costly, so this runs once per update (onInstalled),
+ * not on every service worker start.
  */
 export async function removeLegacyAuthSession(): Promise<void> {
   try {
-    if (typeof chrome.storage.local.getKeys !== "function") return
-    const keys = await chrome.storage.local.getKeys()
+    const keys =
+      typeof chrome.storage.local.getKeys === "function"
+        ? await chrome.storage.local.getKeys()
+        : Object.keys(await chrome.storage.local.get(null))
     const legacyKeys = keys.filter((key) => LEGACY_AUTH_SESSION_KEY.test(key))
     if (legacyKeys.length > 0) await chrome.storage.local.remove(legacyKeys)
   } catch (err) {
