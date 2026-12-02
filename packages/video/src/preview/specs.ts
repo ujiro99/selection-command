@@ -101,14 +101,19 @@ export function specVideos(name: string, spec: EditSpec): SpecVideo[] {
 
 /**
  * The spec of the YouTube edition: in English, without captions (they
- * become subtitles), in `youtube.output` if given.
+ * become subtitles), in `youtube.output` if given (with the spec's
+ * background unless it sets its own).
  */
 export function youtubeVideoSpec(spec: EditSpec): EditSpec {
+  const youtubeOutput = spec.youtube?.output
+  const background = youtubeOutput?.background ?? spec.output.background
   return {
     ...spec,
     locale: DEFAULT_LOCALE,
     captions: "hide",
-    output: spec.youtube?.output ?? spec.output,
+    output: youtubeOutput
+      ? { ...youtubeOutput, ...(background ? { background } : {}) }
+      : spec.output,
   }
 }
 

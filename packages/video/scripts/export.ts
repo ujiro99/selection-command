@@ -192,13 +192,17 @@ async function main() {
       )
     }
     for (const video of specVideos(name, spec)) {
-      videos.push({
-        ...video,
-        name,
-        extra: video.youtube
+      let extra: Target["extra"]
+      try {
+        extra = video.youtube
           ? writeYouTubeFiles(outDir, video.id, spec)
-          : undefined,
-      })
+          : undefined
+      } catch (e) {
+        // e.g. a description longer than YouTube accepts: name the spec.
+        console.error(`${file}: ${(e as Error).message}`)
+        process.exit(1)
+      }
+      videos.push({ ...video, name, extra })
     }
   }
   if (textsOnly) {

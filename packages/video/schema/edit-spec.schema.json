@@ -299,7 +299,7 @@
       "maxLength": 100
     },
     "__schema27": {
-      "description": "Video description, at most 5000 characters. `{{chapters}}` is replaced with the chapter list made from the title cards.",
+      "description": "Video description. `{{chapters}}` is replaced with the chapter list made from the title cards; the result must be at most 5000 bytes (UTF-8).",
       "$ref": "#/$defs/__schema28"
     },
     "__schema28": {

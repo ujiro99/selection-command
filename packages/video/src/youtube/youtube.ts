@@ -29,8 +29,11 @@ export const CHAPTERS_PLACEHOLDER = "{{chapters}}"
 const MIN_CHAPTERS = 3
 const MIN_CHAPTER_SECONDS = 10
 
-/** YouTube's limit on the description, after the chapters are filled in. */
-const MAX_DESCRIPTION_LENGTH = 5000
+/**
+ * YouTube's limit on the description, after the chapters are filled in. It
+ * counts UTF-8 bytes, so a Japanese or Chinese character takes 3.
+ */
+const MAX_DESCRIPTION_BYTES = 5000
 
 /** A subtitle, in seconds of the output video. */
 export type Cue = { start: number; end: number; text: string }
@@ -207,16 +210,28 @@ export function youtubeMetadata(
     const list = chapters(spec, locale)
     warnings.push(
       ...chapterWarnings(list, Math.floor(edit.durationInFrames / edit.fps)),
-      ...edit.warnings.filter((w) => w.includes("(titleCard)")),
+      // Missing translations of the chapter titles only, not how the
+      // cards are drawn.
+      ...edit.warnings.filter(
+        (w) => w.includes("(titleCard)") && w.includes(`"${locale}"`),
+      ),
     )
     const lines = list
       .map((c) => `${formatChapterTime(c.start)} ${c.title}`)
       .join("\n")
     description = description.split(CHAPTERS_PLACEHOLDER).join(lines)
   }
-  if (description.length > MAX_DESCRIPTION_LENGTH) {
+  // The schema checks the description as written; the chapter titles are
+  // added after it.
+  if (/[<>]/.test(description)) {
     throw new Error(
-      `youtube: the "${locale}" description is ${description.length} characters; YouTube accepts ${MAX_DESCRIPTION_LENGTH}`,
+      `youtube: the "${locale}" description has < or > (from the chapter titles?); YouTube does not accept them`,
+    )
+  }
+  const bytes = new TextEncoder().encode(description).length
+  if (bytes > MAX_DESCRIPTION_BYTES) {
+    throw new Error(
+      `youtube: the "${locale}" description is ${bytes} bytes; YouTube accepts ${MAX_DESCRIPTION_BYTES} bytes (UTF-8)`,
     )
   }
   return { title: text.title, description, warnings }
@@ -242,12 +257,17 @@ export function formatSrt(cues: Cue[]): string {
     .join("\n")
 }
 
+/** `&`, `<` and `>` start escapes and tags in a WebVTT cue: escape them. */
+function escapeVtt(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+}
+
 /** WebVTT (.vtt), for <track> in the preview gallery. */
 export function formatVtt(cues: Cue[]): string {
   const body = cues
     .map(
       (c) =>
-        `${formatCueTime(c.start, ".")} --> ${formatCueTime(c.end, ".")}\n${c.text}\n`,
+        `${formatCueTime(c.start, ".")} --> ${formatCueTime(c.end, ".")}\n${escapeVtt(c.text)}\n`,
     )
     .join("\n")
   return `WEBVTT\n\n${body}`

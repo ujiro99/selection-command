@@ -146,6 +146,23 @@ describe("youtubeMetadata", () => {
     ])
   })
 
+  it("counts the description in UTF-8 bytes", () => {
+    // 1700 characters, 5100 bytes.
+    const ja = {
+      ...spec,
+      youtube: { title: "T", description: "あ".repeat(1700) },
+    }
+    expect(() => youtubeMetadata(ja, "en")).toThrow("5100 bytes")
+  })
+
+  it("fails on < or > from the chapter titles", () => {
+    const tagged = {
+      ...spec,
+      timeline: [...chapter(1, "Use <Tab>", "タブ"), ...spec.timeline.slice(2)],
+    }
+    expect(() => youtubeMetadata(tagged, "en")).toThrow("< or >")
+  })
+
   it("fails when the description gets too long", () => {
     const long = {
       ...spec,
@@ -185,6 +202,12 @@ describe("formats", () => {
       "WEBVTT\n\n00:00:01.500 --> 00:00:03.000\nA\n\n" +
         "01:01:01.250 --> 01:01:02.000\nB\nC\n",
     )
+  })
+
+  it("escapes &, < and > in WebVTT only", () => {
+    const tag = [{ start: 0, end: 1, text: "Press <Enter> & go" }]
+    expect(formatVtt(tag)).toContain("Press &lt;Enter&gt; &amp; go")
+    expect(formatSrt(tag)).toContain("Press <Enter> & go")
   })
 
   it("writes chapter times as YouTube does", () => {

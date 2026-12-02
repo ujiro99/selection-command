@@ -112,6 +112,21 @@ describe("youtubeVideoSpec", () => {
       }).output,
     ).toEqual({ width: 1920, height: 1080, fps: 60 })
   })
+
+  it("keeps the spec's background unless the YouTube output sets one", () => {
+    const dark = { ...spec([clip]), output: { ...output, background: "#000" } }
+    const youtube = (bg?: string) => ({
+      title: "T",
+      description: "",
+      output: { width: 1920, height: 1080, fps: 30, background: bg },
+    })
+    expect(
+      youtubeVideoSpec({ ...dark, youtube: youtube() }).output.background,
+    ).toBe("#000")
+    expect(
+      youtubeVideoSpec({ ...dark, youtube: youtube("#fff") }).output.background,
+    ).toBe("#fff")
+  })
 })
 
 describe("specPreviewId", () => {

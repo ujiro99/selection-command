@@ -236,7 +236,7 @@ export const YouTubeSchema = z
     ),
     title: YouTubeTitle.describe("Video title, at most 100 characters."),
     description: YouTubeDescription.describe(
-      "Video description, at most 5000 characters. `{{chapters}}` is replaced with the chapter list made from the title cards.",
+      "Video description. `{{chapters}}` is replaced with the chapter list made from the title cards; the result must be at most 5000 bytes (UTF-8).",
     ),
     translations: translations(
       z.strictObject({
