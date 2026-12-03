@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest"
 import { POPUP_DISABLED_ATTR } from "@/const"
 import { __test } from "../useDetectLinkCommand"
 
-const { isTargetEvent } = __test
+const { isTargetEvent, calcIndicatorThreshold } = __test
 
 const createEvent = (target: Element): MouseEvent => {
   const e = new MouseEvent("mousedown", { button: 0, bubbles: true })
@@ -42,5 +42,26 @@ describe("useDetectLinkCommand isTargetEvent", () => {
     `
     const e = createEvent(document.getElementById("btn")!)
     expect(isTargetEvent(e)).toBe(false)
+  })
+})
+
+describe("useDetectLinkCommand calcIndicatorThreshold", () => {
+  // Elapsed time (ms) at which the indicator appears.
+  const showAt = (duration: number) =>
+    (calcIndicatorThreshold(duration) / 100) * duration
+
+  it("DLC-04: shows the indicator 100ms later than 40% of the hold", () => {
+    expect(showAt(300)).toBeCloseTo(220)
+    expect(showAt(500)).toBeCloseTo(300)
+  })
+
+  it("DLC-05: keeps the indicator hidden for an ordinary click", () => {
+    // A click lasting up to 150ms must not reach the threshold.
+    expect(showAt(300)).toBeGreaterThan(150)
+  })
+
+  it("DLC-06: exceeds 100% for a short hold, so no indicator is shown", () => {
+    expect(calcIndicatorThreshold(150)).toBeGreaterThan(100)
+    expect(calcIndicatorThreshold(50)).toBeGreaterThan(100)
   })
 })

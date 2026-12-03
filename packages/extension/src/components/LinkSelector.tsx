@@ -13,7 +13,9 @@ export function LinkSelector(): JSX.Element {
     preventLinkClick,
   } = useDetectLinkCommand()
 
-  if (!mousePosition || !inProgress) return <></>
+  // Keep rendering while the link click must be prevented, even if the
+  // indicator was never shown (e.g. a hold duration too short for it).
+  if (!mousePosition || !(inProgress || preventLinkClick)) return <></>
 
   const styles = {
     position: "absolute",
@@ -35,7 +37,7 @@ export function LinkSelector(): JSX.Element {
   const circleStyles = {
     top: -30,
     left: -15,
-    opacity: showIndicator ? 1 : 0,
+    opacity: showIndicator && inProgress ? 1 : 0,
   }
 
   return (

@@ -296,6 +296,20 @@ function useDetectKeyboard(
     : {}
 }
 
+// Percentage of the hold duration after which the indicator may appear.
+const INDICATOR_START_PROGRESS = 40
+// Extra wait before showing the indicator, so that an ordinary click
+// (which often lasts 100-150ms) does not flash it (#597).
+const INDICATOR_DELAY_MS = 100
+
+/**
+ * Progress (percentage) above which the long press indicator is shown.
+ * May exceed 100 for short hold durations; the indicator is then not shown.
+ */
+const calcIndicatorThreshold = (holdDuration: number): number => {
+  return INDICATOR_START_PROGRESS + (INDICATOR_DELAY_MS / holdDuration) * 100
+}
+
 function useDetectClickHold(
   enabled: boolean,
   settings: UserSettings,
@@ -310,7 +324,7 @@ function useDetectClickHold(
     settings.linkCommand?.startupMethod?.leftClickHoldParam ?? 300
   const detectLinkRef = useRef(false)
   const [forceClear, setForceClear] = useState(false)
-  const playProgress = 40 // percentage to start progress.
+  const indicatorThreshold = calcIndicatorThreshold(duration)
 
   const { detectHoldLink, position, progress, linkElement } = useLeftClickHold({
     enable: clickHoldEnabled && !forceClear,
@@ -367,7 +381,7 @@ function useDetectClickHold(
   return clickHoldEnabled && detectLinkRef.current
     ? {
         mousePosition: position,
-        inProgress: progress > playProgress,
+        inProgress: progress > indicatorThreshold,
         progress: progress,
         preventLinkClick: detectHoldLink,
       }
@@ -377,4 +391,5 @@ function useDetectClickHold(
 /** Test-only exports. Do not use in production code. */
 export const __test = {
   isTargetEvent,
+  calcIndicatorThreshold,
 }
