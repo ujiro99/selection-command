@@ -1,0 +1,157 @@
+.gallery {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+  color: #292929;
+  background: #fff;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  color: #666;
+}
+
+.gallery h1 {
+  font-size: 32px;
+  font-weight: 700;
+}
+
+.gallery h2 {
+  margin: 32px 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.gallery h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.gallery button {
+  padding: 7px 12px;
+  border: 1px solid #bbb;
+  border-radius: 6px;
+  color: #292929;
+  background: #fff;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+.gallery button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+
+.note {
+  margin: 12px 0;
+  font-size: 13px;
+  color: #666;
+}
+
+.error {
+  color: #a12424;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 16px;
+}
+
+.card {
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 16px;
+  min-width: 0;
+}
+
+.preview {
+  display: grid;
+  place-items: center;
+  height: 176px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.swatch {
+  height: 64px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-around;
+  gap: 24px;
+  padding: 20px;
+  border-radius: 10px;
+}
+
+.sample {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 150px;
+  font-size: 12px;
+}
+
+.wordmarks {
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+
+.wordmark {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-size: clamp(16px, 3vw, 26px);
+  font-weight: 600;
+  letter-spacing: -.035em;
+}
+
+.wordmark + .wordmark {
+  margin-top: 16px;
+}
+
+.wordmark svg {
+  flex-shrink: 0;
+}
+
+.code {
+  overflow: auto;
+  padding: 16px;
+  border-radius: 8px;
+  background: #f4f4f4;
+  margin-top: 12px;
+}
