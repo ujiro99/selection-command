@@ -13,22 +13,78 @@ function mark(foreground: string, accent: string) {
   </g>`
 }
 
-const toolbar = `<rect x=".25" y=".25" width="15.5" height="15.5" rx="3.5" fill="#292929" stroke="#737373" stroke-width=".5"/>
+// The toolbar border is a separate contrast aid, not a brand color.
+const toolbar = `<rect x=".25" y=".25" width="15.5" height="15.5" rx="3.5" fill="${COLORS.graphite}" stroke="#737373" stroke-width=".5"/>
   <g fill="none" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M3.75 3.2H3.5Q1.7 3.2 1.7 5V11Q1.7 12.8 3.5 12.8H3.75M12.25 3.2H12.5Q14.3 3.2 14.3 5V11Q14.3 12.8 12.5 12.8H12.25" stroke="#FFFFFF"/>
-    <path d="M4.7 5.7L6.9 8L4.7 10.3" stroke="#80B5EB"/>
-    <path d="M8.6 5.7L10.8 8L8.6 10.3" stroke="#FFFFFF"/>
+    <path d="M3.75 3.2H3.5Q1.7 3.2 1.7 5V11Q1.7 12.8 3.5 12.8H3.75M12.25 3.2H12.5Q14.3 3.2 14.3 5V11Q14.3 12.8 12.5 12.8H12.25" stroke="${COLORS.white}"/>
+    <path d="M4.7 5.7L6.9 8L4.7 10.3" stroke="${COLORS.softBlue}"/>
+    <path d="M8.6 5.7L10.8 8L8.6 10.3" stroke="${COLORS.white}"/>
   </g>`
 
-export const ASSETS = [
-  { id: "mark-light", title: "Primary mark", viewBox: 128, sizes: [128, 256], background: "#FFFFFF", body: mark(COLORS.graphite, COLORS.deepBlue) },
-  { id: "mark-dark", title: "Reverse mark", viewBox: 128, sizes: [128, 256], background: COLORS.graphite, body: mark(COLORS.white, COLORS.softBlue) },
-  { id: "mark-mono", title: "Monochrome", viewBox: 128, sizes: [128, 256], background: "#FFFFFF", body: mark(COLORS.graphite, COLORS.graphite) },
-  { id: "app-icon", title: "Store / app icon", viewBox: 128, sizes: [48, 128], background: "#E8E8E8", body: `<rect x="16" y="16" width="96" height="96" rx="22" fill="#292929"/><g transform="translate(22 22) scale(.65625)">${mark(COLORS.white, COLORS.softBlue)}</g>` },
-  { id: "toolbar-icon", title: "Micro icon", viewBox: 16, sizes: [16, 32], background: "#E8E8E8", body: toolbar },
-] as const
+export type AssetId =
+  | "mark-light"
+  | "mark-dark"
+  | "mark-mono"
+  | "app-icon"
+  | "toolbar-icon"
 
-export type Asset = (typeof ASSETS)[number]
+export interface Asset {
+  id: AssetId
+  title: string
+  viewBox: number
+  sizes: readonly number[]
+  background: string
+  body: string
+}
+
+export const ASSETS: readonly Asset[] = [
+  {
+    id: "mark-light",
+    title: "Primary mark",
+    viewBox: 128,
+    sizes: [128, 256],
+    background: COLORS.white,
+    body: mark(COLORS.graphite, COLORS.deepBlue),
+  },
+  {
+    id: "mark-dark",
+    title: "Reverse mark",
+    viewBox: 128,
+    sizes: [128, 256],
+    background: COLORS.graphite,
+    body: mark(COLORS.white, COLORS.softBlue),
+  },
+  {
+    id: "mark-mono",
+    title: "Monochrome",
+    viewBox: 128,
+    sizes: [128, 256],
+    background: COLORS.white,
+    body: mark(COLORS.graphite, COLORS.graphite),
+  },
+  {
+    id: "app-icon",
+    title: "Store / app icon",
+    viewBox: 128,
+    sizes: [48, 128],
+    background: "#E8E8E8",
+    body: `<rect x="16" y="16" width="96" height="96" rx="22" fill="${COLORS.graphite}"/><g transform="translate(22 22) scale(.65625)">${mark(COLORS.white, COLORS.softBlue)}</g>`,
+  },
+  {
+    id: "toolbar-icon",
+    title: "Micro icon",
+    viewBox: 16,
+    sizes: [16, 32],
+    background: "#E8E8E8",
+    body: toolbar,
+  },
+]
+
+export function getAsset(id: AssetId): Asset {
+  const asset = ASSETS.find((item) => item.id === id)
+  if (!asset) throw new Error(`Unknown branding asset: ${id}`)
+  return asset
+}
 
 /** Keep the export independent from the surrounding preview background. */
 export function svgOf(asset: Asset, size: number = asset.viewBox) {
