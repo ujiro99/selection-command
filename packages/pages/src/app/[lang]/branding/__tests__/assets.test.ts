@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ASSETS, MANIFEST_EXAMPLE, svgOf } from "../assets"
+import { ASSETS, MANIFEST_EXAMPLE, getAsset, svgOf } from "../assets"
 
 describe("branding assets", () => {
   it("uses unique asset names and exports valid SVG at every requested size", () => {
@@ -17,10 +17,27 @@ describe("branding assets", () => {
   })
 
   it("preserves transparent marks and store icon padding", () => {
-    for (const asset of ASSETS.slice(0, 3)) {
-      expect(svgOf(asset)).not.toContain("<rect")
+    for (const id of ["mark-light", "mark-dark", "mark-mono"] as const) {
+      const doc = new DOMParser().parseFromString(
+        svgOf(getAsset(id)),
+        "image/svg+xml",
+      )
+      expect(doc.documentElement.children.length).toBe(1)
+      expect(doc.documentElement.firstElementChild?.getAttribute("fill")).toBe("none")
     }
-    expect(svgOf(ASSETS[3])).toContain('x="16" y="16" width="96" height="96"')
+    const doc = new DOMParser().parseFromString(
+      svgOf(getAsset("app-icon")),
+      "image/svg+xml",
+    )
+    const tile = doc.querySelector("rect")
+    for (const [name, value] of Object.entries({
+      x: "16",
+      y: "16",
+      width: "96",
+      height: "96",
+    })) {
+      expect(tile?.getAttribute(name)).toBe(value)
+    }
   })
 
   it("references only available PNG exports in the manifest example", () => {
