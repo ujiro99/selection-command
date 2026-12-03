@@ -60,8 +60,15 @@ describe("useDetectLinkCommand calcIndicatorThreshold", () => {
     expect(showAt(300)).toBeGreaterThan(150)
   })
 
-  it("DLC-06: exceeds 100% for a short hold, so no indicator is shown", () => {
-    expect(calcIndicatorThreshold(150)).toBeGreaterThan(100)
-    expect(calcIndicatorThreshold(50)).toBeGreaterThan(100)
+  it("DLC-06: caps the threshold at 90% for a short hold", () => {
+    expect(calcIndicatorThreshold(200)).toBeCloseTo(90)
+    expect(calcIndicatorThreshold(150)).toBeCloseTo(90)
+    expect(calcIndicatorThreshold(50)).toBeCloseTo(90)
+  })
+
+  it("DLC-07: keeps the threshold below 100% for any hold duration", () => {
+    for (const duration of [50, 100, 160, 170, 250, 300, 1000]) {
+      expect(calcIndicatorThreshold(duration)).toBeLessThan(100)
+    }
   })
 })

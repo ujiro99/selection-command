@@ -37,13 +37,17 @@ export function LinkSelector(): JSX.Element {
   const circleStyles = {
     top: -30,
     left: -15,
-    opacity: showIndicator && inProgress ? 1 : 0,
+    opacity: showIndicator ? 1 : 0,
   }
 
   return (
     <>
       <div style={styles}>
-        <CircularProgress style={circleStyles} progress={progress} />
+        {/* Mount only while in progress, so that a hidden indicator does not
+            start the looping completion animation. */}
+        {inProgress && (
+          <CircularProgress style={circleStyles} progress={progress} />
+        )}
       </div>
       <LinkClickGuard
         show={preventLinkClick ?? false}

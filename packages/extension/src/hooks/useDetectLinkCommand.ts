@@ -301,13 +301,20 @@ const INDICATOR_START_PROGRESS = 40
 // Extra wait before showing the indicator, so that an ordinary click
 // (which often lasts 100-150ms) does not flash it (#597).
 const INDICATOR_DELAY_MS = 100
+// Upper bound of the threshold. Short hold durations would otherwise push
+// the threshold past 100%, and neither the progress ring nor the completion
+// animation would ever be shown.
+const MAX_INDICATOR_THRESHOLD = 90
 
 /**
  * Progress (percentage) above which the long press indicator is shown.
- * May exceed 100 for short hold durations; the indicator is then not shown.
+ * Capped at MAX_INDICATOR_THRESHOLD so that the indicator is always shown
+ * before the hold completes.
  */
 const calcIndicatorThreshold = (holdDuration: number): number => {
-  return INDICATOR_START_PROGRESS + (INDICATOR_DELAY_MS / holdDuration) * 100
+  const threshold =
+    INDICATOR_START_PROGRESS + (INDICATOR_DELAY_MS / holdDuration) * 100
+  return Math.min(threshold, MAX_INDICATOR_THRESHOLD)
 }
 
 function useDetectClickHold(
