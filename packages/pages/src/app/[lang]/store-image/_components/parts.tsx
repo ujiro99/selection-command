@@ -2,10 +2,12 @@ import type { LucideIcon } from "lucide-react"
 import type { CSSProperties, ReactNode } from "react"
 
 import { Logo } from "@/components/Logo"
+import { brandFont } from "@/features/branding/fonts"
 
 import nextConfig from "../../../../../next.config.mjs"
 
 import { Fit } from "./Fit"
+import { PALETTE, PALETTE_VARS } from "./palette"
 
 import css from "./store.module.css"
 
@@ -25,8 +27,8 @@ export function Canvas({
   return (
     <div
       lang={lang}
-      className={css.canvas}
-      style={{ background }}
+      className={`${css.canvas} ${brandFont.variable}`}
+      style={{ ...PALETTE_VARS, background }}
       data-store-slide=""
     >
       {children}
@@ -38,7 +40,7 @@ export function Canvas({
 export function Brand({ style }: { style: CSSProperties }): JSX.Element {
   return (
     <div className={css.brand} style={style}>
-      <Logo variant="lg" hub={false} />
+      <Logo variant="xl" hub={false} />
     </div>
   )
 }
@@ -116,7 +118,7 @@ function alignOf(style?: CSSProperties): "left" | "center" {
   return style?.textAlign === "center" ? "center" : "left"
 }
 
-/** Accented part of a headline. Use `onDark` on navy or blue backgrounds. */
+/** Accented part of a headline. Use `onDark` on graphite or blue backgrounds. */
 export function Accent({
   children,
   onDark = false,
@@ -217,8 +219,8 @@ export function Cursor({
     >
       <path
         d="M3 2.5 L3 33 L11 25.5 L16.5 38.5 L22 36 L16.8 23.5 L28 23.5 Z"
-        fill="#fff"
-        stroke="#1e293b"
+        fill={PALETTE.white}
+        stroke={PALETTE.ink}
         strokeWidth="2.4"
         strokeLinejoin="round"
       />

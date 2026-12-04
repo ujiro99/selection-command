@@ -11,7 +11,9 @@ describe("branding assets", () => {
         expect(doc.querySelector("parsererror")).toBeNull()
         expect(doc.documentElement.getAttribute("width")).toBe(String(size))
         expect(doc.documentElement.getAttribute("height")).toBe(String(size))
-        expect(doc.documentElement.getAttribute("viewBox")).toBe(`0 0 ${asset.viewBox} ${asset.viewBox}`)
+        expect(doc.documentElement.getAttribute("viewBox")).toBe(
+          `0 0 ${asset.viewBox} ${asset.viewBox}`,
+        )
       }
     }
   })
@@ -23,7 +25,9 @@ describe("branding assets", () => {
         "image/svg+xml",
       )
       expect(doc.documentElement.children.length).toBe(1)
-      expect(doc.documentElement.firstElementChild?.getAttribute("fill")).toBe("none")
+      expect(doc.documentElement.firstElementChild?.getAttribute("fill")).toBe(
+        "none",
+      )
     }
     const doc = new DOMParser().parseFromString(
       svgOf(getAsset("app-icon")),
@@ -48,10 +52,20 @@ describe("branding assets", () => {
     )
     const group = doc.documentElement.firstElementChild
     const scale = (64 - 24) / 47
-    expect(Number(group?.getAttribute("stroke-width")) * scale).toBeCloseTo(16, 4)
-    expect(group?.getAttribute("transform")).toMatch(/^translate\(9\.53\d* 9\.53\d*\) scale\(0\.85\d*\)$/)
+    expect(Number(group?.getAttribute("stroke-width")) * scale).toBeCloseTo(
+      16,
+      4,
+    )
+    expect(group?.getAttribute("transform")).toMatch(
+      /^translate\(9\.53\d* 9\.53\d*\) scale\(0\.85\d*\)$/,
+    )
     // The original app icon parameters reproduce its original geometry.
-    const original = { ...DEFAULT_TUNING, appInset: 16, appPadding: 17.15625, appStroke: 7.875 }
+    const original = {
+      ...DEFAULT_TUNING,
+      appInset: 16,
+      appPadding: 17.15625,
+      appStroke: 7.875,
+    }
     const appIcon = svgOf(getAsset("app-icon"), 128, original)
     expect(appIcon).toContain('transform="translate(22 22) scale(0.65625)"')
     expect(appIcon).toContain('stroke-width="12"')
@@ -61,7 +75,10 @@ describe("branding assets", () => {
     const pathOf = (microRadius: number) =>
       new DOMParser()
         .parseFromString(
-          svgOf(getAsset("toolbar-icon"), 16, { ...DEFAULT_TUNING, microRadius }),
+          svgOf(getAsset("toolbar-icon"), 16, {
+            ...DEFAULT_TUNING,
+            microRadius,
+          }),
           "image/svg+xml",
         )
         .querySelector("path")

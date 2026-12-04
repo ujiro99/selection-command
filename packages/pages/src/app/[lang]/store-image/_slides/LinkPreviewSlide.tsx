@@ -9,6 +9,7 @@ import {
   Lines,
   Sub,
 } from "../_components/parts"
+import { PALETTE } from "../_components/palette"
 import type { SlideProps } from "../_components/i18n"
 import s from "./slides.module.css"
 
@@ -19,14 +20,14 @@ import s from "./slides.module.css"
 export function LinkPreviewSlide({ t, lang }: SlideProps): JSX.Element {
   const c = t.linkPreview
   return (
-    <Canvas lang={lang} background="#ffffff">
+    <Canvas lang={lang} background={PALETTE.white}>
       {/* Split composition: copy on a tinted panel, UI on white */}
       <div
         style={{
           position: "absolute",
           inset: "0 auto 0 0",
           width: 580,
-          background: "#e8f0fd",
+          background: PALETTE.accentTint,
         }}
       />
       {/* Copy, vertically centered on the panel */}
@@ -45,7 +46,7 @@ export function LinkPreviewSlide({ t, lang }: SlideProps): JSX.Element {
           <br />
           <Accent>{c.accent}</Accent>
         </Headline>
-        <Sub color="#2b394d" maxWidth={470}>
+        <Sub color={PALETTE.inkSoft} maxWidth={470}>
           <Lines lines={c.sub} />
         </Sub>
       </CopyBlock>
@@ -78,14 +79,14 @@ export function LinkPreviewSlide({ t, lang }: SlideProps): JSX.Element {
         <path
           d="M25 5 Q 160 15, 160 132"
           fill="none"
-          stroke="#2468e6"
+          stroke={PALETTE.accent}
           strokeWidth="5"
           strokeLinecap="round"
         />
         <path
           d="M146 118 L 160 136 L 174 118"
           fill="none"
-          stroke="#2468e6"
+          stroke={PALETTE.accent}
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -100,7 +101,7 @@ export function LinkPreviewSlide({ t, lang }: SlideProps): JSX.Element {
           width: 540,
           height: 340,
           // Edge against the white background and the window behind
-          border: "1.5px solid #cdd5e1",
+          border: `1.5px solid ${PALETTE.lineStrong}`,
         }}
       >
         <div className={s.preview}>

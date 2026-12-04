@@ -7,7 +7,9 @@ import {
 } from "lucide-react"
 
 import { Logo } from "@/components/Logo"
+import { brandFont } from "@/features/branding/fonts"
 
+import { PALETTE_VARS } from "../_components/palette"
 import { Cursor } from "../_components/parts"
 
 import css from "./promo.module.css"
@@ -78,7 +80,8 @@ function PromoPopup({ more }: { more: boolean }): JSX.Element {
 function PromoTile({ marquee = false }: { marquee?: boolean }): JSX.Element {
   return (
     <div
-      className={`${css.tile} ${marquee ? css.marquee : css.small}`}
+      className={`${css.tile} ${marquee ? css.marquee : css.small} ${brandFont.variable}`}
+      style={PALETTE_VARS}
       lang="en"
       data-store-slide=""
     >

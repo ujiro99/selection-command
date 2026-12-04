@@ -23,7 +23,7 @@
   align-items: center;
   padding: 0 0.34ch;
   border-radius: 0.4ch;
-  background: rgb(21 151 201 / 0.2);
+  background: color-mix(in srgb, var(--logo-soft-blue) 35%, transparent);
 }
 
 .pointer {

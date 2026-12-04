@@ -1,20 +1,17 @@
 import type { CSSProperties } from "react"
-import { DM_Sans } from "next/font/google"
 import { MousePointer } from "lucide-react"
 
 import { BrandMark } from "@/components/BrandMark"
 import { COLORS, getAsset, type Tuning } from "@/features/branding/assets"
+import { brandFont } from "@/features/branding/fonts"
 
 import css from "./Logo.module.css"
 
-// 600 for "Selection Command", 300 for the lighter "Hub".
-const logoFont = DM_Sans({
-  subsets: ["latin"],
-  weight: ["300", "600"],
-})
-
 // Brand colors used by the stylesheet, so it never hardcodes them.
-const colorVars = { "--logo-graphite": COLORS.graphite } as CSSProperties
+const colorVars = {
+  "--logo-graphite": COLORS.graphite,
+  "--logo-soft-blue": COLORS.softBlue,
+} as CSSProperties
 
 const variantClass = {
   default: css.default,
@@ -45,7 +42,7 @@ export function Logo({
   className,
 }: Props) {
   const classNames = [
-    logoFont.className,
+    brandFont.className,
     css.logo,
     variantClass[variant],
     onDark && css.onDark,

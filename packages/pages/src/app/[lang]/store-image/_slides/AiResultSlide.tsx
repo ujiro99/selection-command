@@ -17,6 +17,7 @@ import {
   Sub,
   storeCss,
 } from "../_components/parts"
+import { PALETTE } from "../_components/palette"
 import type { SlideProps } from "../_components/i18n"
 import s from "./slides.module.css"
 
@@ -44,7 +45,7 @@ const CHATGPT_ICON = { x: 700, y: 558, width: 56, height: 56 }
 export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
   const c = t.ai
   return (
-    <Canvas lang={lang} background="#f1eee8">
+    <Canvas lang={lang} background={PALETTE.paper}>
       <CopyBlock
         style={{ position: "relative", gap: 8, padding: "50px 80px 0" }}
       >
@@ -52,7 +53,7 @@ export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
           {c.headline}
           <Accent>{c.accent}</Accent>
         </Headline>
-        <Sub color="#3d4a5c" maxWidth={1120}>
+        <Sub color={PALETTE.inkSoft} maxWidth={1120}>
           <Lines lines={c.sub.split("\n")} />
         </Sub>
       </CopyBlock>
@@ -143,14 +144,14 @@ export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
           <path
             d="M10 110 C 160 160, 360 130, 470 30"
             fill="none"
-            stroke="#2468e6"
+            stroke={PALETTE.accent}
             strokeWidth="5"
             strokeLinecap="round"
           />
           <path
             d="M444 34 L 471 29 L 468 56"
             fill="none"
-            stroke="#2468e6"
+            stroke={PALETTE.accent}
             strokeWidth="5"
             strokeLinecap="round"
             strokeLinejoin="round"

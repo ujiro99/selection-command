@@ -13,6 +13,7 @@ import {
   storeCss,
   Tooltip,
 } from "../_components/parts"
+import { PALETTE } from "../_components/palette"
 import type { SlideProps } from "../_components/i18n"
 import s from "./slides.module.css"
 
@@ -48,7 +49,7 @@ export function CustomizeSlide({ t, lang }: SlideProps): JSX.Element {
   const c = t.customize
   const settings = lang === "ja" ? SETTINGS.ja : SETTINGS.en
   return (
-    <Canvas lang={lang} background="#1747c4">
+    <Canvas lang={lang} background={PALETTE.accentDark}>
       {/* The real settings page, cropped to its command list */}
       <div
         className={`${s.card} ${storeCss.float}`}
@@ -94,12 +95,12 @@ export function CustomizeSlide({ t, lang }: SlideProps): JSX.Element {
       <CopyBlock
         style={{ top: 70, bottom: 40, left: 690, width: 560, gap: 22 }}
       >
-        <Headline size={52} color="#fff" maxWidth={560}>
+        <Headline size={52} color={PALETTE.white} maxWidth={560}>
           {c.headline}
           <br />
           <Accent onDark>{c.accent}</Accent>
         </Headline>
-        <Sub color="#dbe6ff" maxWidth={560}>
+        <Sub color={PALETTE.accentTint} maxWidth={560}>
           <Lines lines={c.sub} />
         </Sub>
 
