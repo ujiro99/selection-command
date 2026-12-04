@@ -19,14 +19,87 @@ export function toTranslatorLanguage(tag: string): string {
 
 export type DetectedLanguage = {
   language: string
-  source: "chrome.i18n" | "LanguageDetector" | "pageLang"
+  source:
+    | "chrome.i18n"
+    | "LanguageDetector"
+    | "pageLang"
+    | "userLanguage"
+    | "fallback"
 }
 
-type I18nDetection = { language: string; confident: boolean }
+type I18nDetection = { language: string; reliable: boolean }
 
-// CLD often reports isReliable: false even for a clear sentence,
-// so a dominant language share is also treated as confident.
-const CONFIDENT_PERCENTAGE = 80
+/**
+ * Below this length, CLD's guess is close to random.
+ * Measured on Chromium: "hello" -> sr, "test" -> ko, "computer" -> nl,
+ * "chrome extension" -> fr, each with percentage 100 and isReliable false.
+ * Note that `percentage` is the share of the text in that language,
+ * not a confidence, so it is 100 for almost any short text.
+ */
+export const SHORT_TEXT_LENGTH = 25
+
+// Minimum confidence to accept LanguageDetector's top result.
+const LANGUAGE_DETECTOR_MIN_CONFIDENCE = 0.5
+
+/**
+ * Scripts of languages not written in the Latin script.
+ * Languages missing here are assumed to use the Latin script.
+ */
+const LANGUAGE_SCRIPTS: Record<string, RegExp> = {
+  ja: /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u,
+  zh: /\p{Script=Han}/u,
+  ko: /[\p{Script=Hangul}\p{Script=Han}]/u,
+  ru: /\p{Script=Cyrillic}/u,
+  uk: /\p{Script=Cyrillic}/u,
+  be: /\p{Script=Cyrillic}/u,
+  bg: /\p{Script=Cyrillic}/u,
+  mk: /\p{Script=Cyrillic}/u,
+  kk: /\p{Script=Cyrillic}/u,
+  ky: /\p{Script=Cyrillic}/u,
+  mn: /\p{Script=Cyrillic}/u,
+  tg: /\p{Script=Cyrillic}/u,
+  // Serbian is written in both Cyrillic and Latin.
+  sr: /[\p{Script=Cyrillic}\p{Script=Latin}]/u,
+  el: /\p{Script=Greek}/u,
+  ar: /\p{Script=Arabic}/u,
+  fa: /\p{Script=Arabic}/u,
+  ur: /\p{Script=Arabic}/u,
+  ps: /\p{Script=Arabic}/u,
+  he: /\p{Script=Hebrew}/u,
+  iw: /\p{Script=Hebrew}/u,
+  yi: /\p{Script=Hebrew}/u,
+  hi: /\p{Script=Devanagari}/u,
+  mr: /\p{Script=Devanagari}/u,
+  ne: /\p{Script=Devanagari}/u,
+  bn: /\p{Script=Bengali}/u,
+  pa: /\p{Script=Gurmukhi}/u,
+  gu: /\p{Script=Gujarati}/u,
+  ta: /\p{Script=Tamil}/u,
+  te: /\p{Script=Telugu}/u,
+  kn: /\p{Script=Kannada}/u,
+  ml: /\p{Script=Malayalam}/u,
+  si: /\p{Script=Sinhala}/u,
+  th: /\p{Script=Thai}/u,
+  lo: /\p{Script=Lao}/u,
+  km: /\p{Script=Khmer}/u,
+  my: /\p{Script=Myanmar}/u,
+  ka: /\p{Script=Georgian}/u,
+  hy: /\p{Script=Armenian}/u,
+  am: /\p{Script=Ethiopic}/u,
+}
+const LATIN = /\p{Script=Latin}/u
+const LETTER = /\p{L}/u
+
+/**
+ * Whether the text could be written in the language, judged by its script.
+ * Rejects e.g. "ja" for "hello" and "en" for "こんにちは".
+ * Text without letters (numbers, symbols) is compatible with any language.
+ */
+export function isScriptCompatible(language: string, text: string): boolean {
+  if (!LETTER.test(text)) return true
+  const base = language.replace("_", "-").split("-")[0].toLowerCase()
+  return (LANGUAGE_SCRIPTS[base] ?? LATIN).test(text)
+}
 
 const detectWithI18n = (text: string): Promise<I18nDetection | null> =>
   new Promise((resolve) => {
@@ -39,11 +112,7 @@ const detectWithI18n = (text: string): Promise<I18nDetection | null> =>
       const top = result?.languages?.[0]
       // "und" means undetermined.
       if (top && top.language !== "und") {
-        resolve({
-          language: top.language,
-          confident:
-            result.isReliable || top.percentage >= CONFIDENT_PERCENTAGE,
-        })
+        resolve({ language: top.language, reliable: result.isReliable })
       } else {
         resolve(null)
       }
@@ -60,30 +129,66 @@ const detectWithBuiltinAi = async (
   const detector = await LanguageDetector.create({ signal })
   try {
     const [top] = await detector.detect(text, { signal })
-    return top && top.detectedLanguage !== "und" ? top.detectedLanguage : null
+    logHoverCard("LanguageDetector:", JSON.stringify(top))
+    if (!top || top.detectedLanguage === "und") return null
+    return top.confidence >= LANGUAGE_DETECTOR_MIN_CONFIDENCE
+      ? top.detectedLanguage
+      : null
   } finally {
     detector.destroy()
   }
 }
 
+const userLanguages = (): string[] =>
+  typeof navigator !== "undefined" ? [...(navigator.languages ?? [])] : []
+
 /**
- * Detect the language of the text.
- * chrome.i18n.detectLanguage (CLD) needs no model download, so try it first.
- * When it is unsure, prefer LanguageDetector, then the page language.
+ * Detect the source language of the text, as candidates in priority order.
+ * The caller should use the first one that it can translate.
+ *
+ * 1. CLD (chrome.i18n.detectLanguage) needs no model download. It is used
+ *    first when reliable, or when the text is long enough for its guess.
+ * 2. LanguageDetector, when its model is ready and it is confident.
+ * 3. The page language: a short selection is most likely in it.
+ * 4. The user's languages (Accept-Language), then English.
+ * 5. CLD's guess for short text, as the last resort.
+ *
+ * Candidates whose script does not match the text are dropped,
+ * e.g. the page language "ja" for an English word on a Japanese page.
  */
-export async function detectLanguage(
+export async function detectLanguageCandidates(
   text: string,
   signal: AbortSignal,
   pageLang?: string,
-): Promise<DetectedLanguage | null> {
+): Promise<DetectedLanguage[]> {
+  const candidates: DetectedLanguage[] = []
+  const seen = new Set<string>()
+  const add = (
+    language: string | null | undefined,
+    source: DetectedLanguage["source"],
+  ) => {
+    if (!language) return
+    const key = toTranslatorLanguage(language)
+    if (seen.has(key) || !isScriptCompatible(language, text)) return
+    seen.add(key)
+    candidates.push({ language, source })
+  }
+
   const i18n = await detectWithI18n(text)
-  if (i18n?.confident) return { language: i18n.language, source: "chrome.i18n" }
-  // CLD is often unsure about short text such as a single word.
-  const ai = await detectWithBuiltinAi(text, signal).catch(() => null)
-  if (ai) return { language: ai, source: "LanguageDetector" }
-  // A short selection is most likely in the page's language.
-  if (pageLang) return { language: pageLang, source: "pageLang" }
-  // Fall back to the best guess, as SelectON does.
-  if (i18n) return { language: i18n.language, source: "chrome.i18n" }
-  return null
+  const isShort = text.length < SHORT_TEXT_LENGTH
+  const i18nTrusted = i18n != null && (i18n.reliable || !isShort)
+  if (i18nTrusted) add(i18n.language, "chrome.i18n")
+
+  if (!i18nTrusted) {
+    const ai = await detectWithBuiltinAi(text, signal).catch(() => null)
+    add(ai, "LanguageDetector")
+  }
+
+  add(pageLang, "pageLang")
+  for (const lang of userLanguages()) add(lang, "userLanguage")
+  add("en", "fallback")
+  if (i18n && !i18nTrusted) add(i18n.language, "chrome.i18n")
+
+  logHoverCard("language candidates:", JSON.stringify(candidates))
+  return candidates
 }

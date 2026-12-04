@@ -1,5 +1,5 @@
 import { HoverCardError, type HoverCardBackend } from "../types"
-import { detectLanguage, toTranslatorLanguage } from "../language"
+import { detectLanguageCandidates, toTranslatorLanguage } from "../language"
 import { logHoverCard } from "../log"
 import type {
   TranslateInput,
@@ -25,11 +25,15 @@ async function getTranslator(
   if (cached) return cached
 
   const promise = new Promise<AITranslator>((resolve, reject) => {
+    // Abort create() on a stall too, so that the browser does not keep a
+    // pending creation (and its download) that later ones may wait behind.
+    const controller = new AbortController()
     let timer = 0
     const armTimer = () => {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         reject(new HoverCardError("failed", "Model download stalled"))
+        controller.abort()
       }, CREATE_STALL_TIMEOUT_MS)
     }
     armTimer()
@@ -37,6 +41,7 @@ async function getTranslator(
       .create({
         sourceLanguage,
         targetLanguage,
+        signal: controller.signal,
         monitor(m) {
           m.addEventListener("downloadprogress", (e) => {
             logHoverCard("download progress", key, e.loaded)
@@ -73,33 +78,49 @@ export const chromeTranslatorBackend: HoverCardBackend<
   },
 
   async run(input, { signal, ctx }) {
-    const detected = await detectLanguage(input.text, signal, ctx.pageLang)
-    logHoverCard("detected language:", detected)
-    if (!detected) {
-      throw new HoverCardError("unsupported", "Source language not detected")
-    }
-
-    const sourceLanguage = toTranslatorLanguage(detected.language)
+    const candidates = await detectLanguageCandidates(
+      input.text,
+      signal,
+      ctx.pageLang,
+    )
     const targetLanguage = toTranslatorLanguage(ctx.uiLanguage)
-    if (sourceLanguage === targetLanguage) {
-      throw new HoverCardError("notApplicable", "Already in user's language")
-    }
 
-    const availability = await Translator!.availability({
-      sourceLanguage,
-      targetLanguage,
-    })
-    logHoverCard("availability:", `${sourceLanguage}>${targetLanguage}`, {
-      availability,
-      userActivation: JSON.stringify({
-        isActive: navigator.userActivation?.isActive,
-        hasBeenActive: navigator.userActivation?.hasBeenActive,
-      }),
-    })
-    if (availability === "unavailable") {
+    // Use the most likely source language that can be translated.
+    // A guess may be wrong for short text, so an unsupported pair moves on
+    // to the next candidate instead of failing.
+    let sourceLanguage: string | null = null
+    for (const candidate of candidates) {
+      signal.throwIfAborted()
+      const source = toTranslatorLanguage(candidate.language)
+      if (source === targetLanguage) {
+        throw new HoverCardError(
+          "notApplicable",
+          `Already in user's language (${candidate.source})`,
+        )
+      }
+      const availability = await Translator!.availability({
+        sourceLanguage: source,
+        targetLanguage,
+      })
+      logHoverCard("availability:", `${source}>${targetLanguage}`, {
+        availability,
+        source: candidate.source,
+        userActivation: JSON.stringify({
+          isActive: navigator.userActivation?.isActive,
+          hasBeenActive: navigator.userActivation?.hasBeenActive,
+        }),
+      })
+      if (availability !== "unavailable") {
+        sourceLanguage = source
+        break
+      }
+    }
+    if (sourceLanguage == null) {
       throw new HoverCardError(
         "unsupported",
-        `Pair not supported: ${sourceLanguage}>${targetLanguage}`,
+        candidates.length === 0
+          ? "Source language not detected"
+          : `No supported pair to ${targetLanguage}`,
       )
     }
 
