@@ -212,6 +212,43 @@ export const PresetOverridesSchema = z
 
 export const PRESET_NAMES = ["lp-intro"] as const
 
+export const OutputSchema = z.strictObject({
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  fps: z.number().positive(),
+  background: z.string().optional().describe('Default "#ffffff".'),
+})
+
+/** YouTube rejects `<` and `>` in titles and descriptions. */
+const YouTubeText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((s) => !/[<>]/.test(s), { message: "< and > are not allowed" })
+
+const YouTubeTitle = YouTubeText(100).min(1)
+const YouTubeDescription = YouTubeText(5000)
+
+export const YouTubeSchema = z
+  .strictObject({
+    output: OutputSchema.optional().describe(
+      "Size and fps of the YouTube video. Default: the spec's `output`.",
+    ),
+    title: YouTubeTitle.describe("Video title, at most 100 characters."),
+    description: YouTubeDescription.describe(
+      "Video description. `{{chapters}}` is replaced with the chapter list made from the title cards; the result must be at most 5000 bytes (UTF-8).",
+    ),
+    translations: translations(
+      z.strictObject({
+        title: YouTubeTitle,
+        description: YouTubeDescription,
+      }),
+    ),
+  })
+  .describe(
+    "The YouTube edition (`yarn export`): an English video without captions, with subtitles, and the title and description by language.",
+  )
+
 export const EditSpecSchema = z
   .strictObject({
     $schema: z.string().optional().describe("Path to this JSON Schema."),
@@ -223,13 +260,15 @@ export const EditSpecSchema = z
       .describe(
         'Language of the titles, captions and tagline. Default "en". Others come from `translations`.',
       ),
-    output: z.strictObject({
-      width: z.number().int().positive(),
-      height: z.number().int().positive(),
-      fps: z.number().positive(),
-      background: z.string().optional().describe('Default "#ffffff".'),
-    }),
+    output: OutputSchema,
     defaults: PresetOverridesSchema.optional(),
+    captions: z
+      .enum(["show", "hide"])
+      .optional()
+      .describe(
+        'Draw the captions on the video ("show", default) or not ("hide"). The YouTube edition hides them and makes subtitles of them.',
+      ),
+    youtube: YouTubeSchema.optional(),
     poster: z
       .number()
       .nonnegative()
@@ -250,3 +289,4 @@ export type Caption = z.infer<typeof CaptionSchema>
 export type SpeedSegment = z.infer<typeof SpeedSegmentSchema>
 export type Easing = z.infer<typeof EasingSchema>
 export type Preset = z.infer<typeof PresetSchema>
+export type YouTube = z.infer<typeof YouTubeSchema>

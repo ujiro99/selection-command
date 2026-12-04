@@ -4,11 +4,11 @@
  * absolute positions.
  */
 
+/* Colors come from the palette (palette.ts) as custom properties set on the
+   canvas; the brand font from --font-brand. */
 .canvas {
-  --ink: #0f1b2d;
-  --blue: #2468e6;
-  --blue-soft: #e8f0fd;
-  --line: #e6eaf1;
+  --text: var(--font-brand), var(--jp);
+  --shadow: color-mix(in srgb, var(--ink) 18%, transparent);
   --jp:
     "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic",
     "Meiryo", sans-serif;
@@ -19,7 +19,7 @@
   width: 1280px;
   height: 800px;
   overflow: hidden;
-  font-family: var(--font-geist-sans), var(--jp);
+  font-family: var(--text);
   color: var(--ink);
 }
 
@@ -49,10 +49,6 @@
   gap: 14px;
 }
 
-.brandIcon {
-  border-radius: 4px;
-}
-
 /* Column of copy. Spacing between its items is set with gap and margins. */
 .copy {
   position: absolute;
@@ -68,7 +64,7 @@
 
 .headline {
   margin: 0;
-  font-family: var(--jp);
+  font-family: var(--text);
   font-weight: 800;
   line-height: 1.3;
   letter-spacing: -0.02em;
@@ -76,17 +72,17 @@
 }
 
 .accent {
-  color: var(--blue);
+  color: var(--accent);
 }
 
-/* Accent on navy or blue backgrounds, light enough for both */
+/* Accent on graphite or dark blue backgrounds */
 .accentOnDark {
-  color: #9cc2ff;
+  color: var(--accent-on-dark);
 }
 
 .sub {
   margin: 0;
-  font-family: var(--jp);
+  font-family: var(--text);
   font-size: 28px;
   font-weight: 500;
   line-height: 1.7;
@@ -102,7 +98,7 @@
 
 /* Soft shadow for UI floating over the background */
 .float {
-  box-shadow: 0 14px 40px rgb(15 27 45 / 0.15);
+  box-shadow: 0 14px 40px var(--shadow);
 }
 
 /* ---------- Browser frame (a page the extension runs on) ---------- */
@@ -120,8 +116,8 @@
   gap: 16px;
   height: 52px;
   padding: 0 18px;
-  border-bottom: 1px solid #e8ecf2;
-  background: #f4f6fa;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .dots {
@@ -133,18 +129,18 @@
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #cbd2dc;
+  background: var(--line-strong);
 }
 
 .address {
   flex: 1;
   height: 32px;
   padding: 0 14px;
-  border: 1px solid #e3e8ef;
+  border: 1px solid var(--line);
   border-radius: 8px;
   font-size: 15px;
   line-height: 30px;
-  color: #7a889c;
+  color: var(--muted);
   background: #fff;
 }
 
@@ -153,15 +149,17 @@
   margin: 0 3px;
   border-radius: 3px;
   font-weight: 700;
-  color: #12203a;
-  background: #a9c9fb;
+  color: var(--ink);
+  background: var(--selection);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
 
 .cursor {
   position: absolute;
-  filter: drop-shadow(0 4px 6px rgb(15 27 45 / 0.25));
+  filter: drop-shadow(
+    0 4px 6px color-mix(in srgb, var(--ink) 25%, transparent)
+  );
 }
 
 /* ---------- Product screenshot ---------- */
@@ -175,8 +173,8 @@
    border radius matching the screenshot's own corners. */
 .shotShadow {
   box-shadow:
-    0 18px 36px -6px rgb(20 45 100 / 0.28),
-    0 4px 10px rgb(20 45 100 / 0.12);
+    0 18px 36px -6px color-mix(in srgb, var(--ink) 28%, transparent),
+    0 4px 10px color-mix(in srgb, var(--ink) 12%, transparent);
 }
 
 .shot img {
@@ -184,7 +182,7 @@
   max-width: none;
 }
 
-/* Navy speech bubble. The arrow side is set by one of the arrow* classes. */
+/* Graphite speech bubble. The arrow side is set by one of the arrow* classes. */
 .tooltip {
   position: absolute;
   display: flex;
@@ -193,8 +191,8 @@
   padding: 16px 26px 16px 20px;
   border-radius: 12px;
   color: #fff;
-  background: #0f1b2d;
-  box-shadow: 0 20px 40px -10px rgb(5 12 25 / 0.5);
+  background: var(--ink);
+  box-shadow: 0 20px 40px -10px color-mix(in srgb, var(--ink) 60%, black);
 }
 
 .tooltip::before {
@@ -203,7 +201,7 @@
   width: 16px;
   height: 16px;
   border-radius: 3px;
-  background: #0f1b2d;
+  background: var(--ink);
   transform: rotate(45deg);
 }
 
@@ -245,7 +243,7 @@
 
 .tooltipText {
   margin: 0;
-  font-family: var(--jp);
+  font-family: var(--text);
   font-size: 20px;
   font-weight: 700;
   line-height: 1.45;

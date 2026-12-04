@@ -4,6 +4,7 @@
  *   yarn dev --spec=specs/a.md
  *   yarn render Edit out/a.mp4 --spec=specs/a.md
  *   yarn render Edit out/a-ja.mp4 --spec=specs/a.md --locale=ja
+ *   yarn dev --spec=specs/a.md --youtube
  *
  * The Markdown spec is converted to JSON next to it (as `yarn spec:build`)
  * and passed as `--props`. With `studio`, the Markdown is watched and
@@ -11,7 +12,8 @@
  * JSON by itself.
  *
  * `--locale=<ja|zh>` sets the language of the titles and captions; the
- * JSON is then written as specs/a.<locale>.json.
+ * JSON is then written as specs/a.<locale>.json. `--youtube` shows the
+ * YouTube edition instead (English, no captions; specs/a.youtube.json).
  *
  * Usage: vite-node scripts/remotion.ts <remotion command> [args...]
  */
@@ -44,7 +46,9 @@ const { value: spec, rest: withLocale } = takeOption(
   process.argv.slice(2),
   "spec",
 )
-const { value: localeArg, rest } = takeOption(withLocale, "locale")
+const { value: localeArg, rest: withYouTube } = takeOption(withLocale, "locale")
+const youtube = withYouTube.includes("--youtube")
+const rest = withYouTube.filter((a) => a !== "--youtube")
 const [command] = rest
 const args = [...rest]
 
@@ -53,10 +57,15 @@ if (localeArg !== undefined && !isLocale(localeArg)) {
   process.exit(1)
 }
 const locale = localeArg as (typeof LOCALES)[number] | undefined
-if (locale && spec === undefined) {
-  console.error("--locale needs a spec: --spec=specs/<name>.md")
+if ((locale || youtube) && spec === undefined) {
+  console.error("--locale and --youtube need a spec: --spec=specs/<name>.md")
   process.exit(1)
 }
+if (locale && youtube) {
+  console.error("Give either --locale or --youtube (always English).")
+  process.exit(1)
+}
+const variant = { locale, youtube }
 
 if (spec !== undefined) {
   if (!spec.endsWith(".md")) {
@@ -67,11 +76,11 @@ if (spec !== undefined) {
     console.error("Give either --spec or --props, not both.")
     process.exit(1)
   }
-  const json = buildSpecFile(spec, locale)
+  const json = buildSpecFile(spec, variant)
   if (!json) process.exit(1)
   if (command === "studio") {
     // Keep the last valid JSON while the Markdown has errors.
-    watchFile(spec, { interval: 200 }, () => buildSpecFile(spec, locale))
+    watchFile(spec, { interval: 200 }, () => buildSpecFile(spec, variant))
   }
   args.push(`--props=${json}`)
 }

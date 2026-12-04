@@ -111,6 +111,21 @@ describe("renderGalleryHtml", () => {
     expect(html).not.toContain("feat/<x>")
   })
 
+  it("adds subtitle tracks and the YouTube texts", () => {
+    const e = entry("main", "2026-01-01T00:00:00Z")
+    e.manifest.videos[0] = {
+      ...e.manifest.videos[0],
+      subtitles: [{ locale: "ja", vtt: "v.ja.vtt", srt: "v.ja.srt" }],
+      youtube: [{ locale: "en", title: "Title & more", description: "Line" }],
+    }
+    const html = renderGalleryHtml([e])
+    expect(html).toContain(
+      `<track kind="subtitles" srclang="ja" label="ja" src="${e.dir}/v.ja.vtt">`,
+    )
+    expect(html).toContain(`href="${e.dir}/v.ja.srt" download>ja.srt</a>`)
+    expect(html).toContain("Title &amp; more")
+  })
+
   it("shows a placeholder without previews", () => {
     expect(renderGalleryHtml([])).toContain("No previews yet.")
   })

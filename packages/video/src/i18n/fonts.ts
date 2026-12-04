@@ -27,7 +27,7 @@ type Loader = {
  */
 
 /**
- * Color emoji, e.g. "⚡" in a tagline. Inter has no emoji, and the system
+ * Color emoji, e.g. "⚡" in a tagline. DM Sans has no emoji, and the system
  * or CJK fonts draw some of them in monochrome.
  */
 const EMOJI: Loader = {

@@ -17,6 +17,8 @@ on:
     branches-ignore: [video-previews]
     paths:
       - "packages/video/**"
+      # Brand marks and colors used by the videos.
+      - "packages/shared/src/branding/**"
       - ".github/workflows/video-preview.yml"
   workflow_dispatch:
 
@@ -55,7 +57,7 @@ jobs:
         run: yarn workspace @selection-command/video recordings:download
 
       - name: Render videos
-        run: yarn workspace @selection-command/video preview:render --out out/preview
+        run: yarn workspace @selection-command/video export --out out/preview
 
       - name: Update the video-previews branch
         env:

@@ -10,6 +10,17 @@ vi.mock("next/link", () => ({
   default: ({ children, ...props }: any) => ({ children, ...props }),
 }))
 
+// Font loaders only work through the Next.js compiler, so each one used in
+// the app returns a stub. Add new loaders here when importing them.
+vi.mock("next/font/google", () => {
+  const loader = (options?: { variable?: string }) => ({
+    className: "mock-font",
+    variable: options?.variable ? "mock-font-variable" : "",
+    style: { fontFamily: "mock-font" },
+  })
+  return { DM_Sans: loader }
+})
+
 // LocalStorage Mock
 const localStorageMock = {
   getItem: vi.fn(),

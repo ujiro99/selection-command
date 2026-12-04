@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { resolveEditSpec, resolvePreset } from "../resolve"
+import { itemStartFrames, resolveEditSpec, resolvePreset } from "../resolve"
 import type { EditSpec } from "../schema"
 
 const output = { width: 1440, height: 1080, fps: 30 }
@@ -300,5 +300,34 @@ describe("resolveEditSpec: locale", () => {
     expect(edit.warnings).toEqual([
       'timeline[0] (titleCard): no "ja" subtitle, English is shown',
     ])
+  })
+})
+
+describe("itemStartFrames", () => {
+  it("starts each item where the transition from the previous one starts", () => {
+    const edit = resolveEditSpec(
+      spec([
+        { type: "titleCard", title: "Search" },
+        { ...clip, holdEnd: 0.5 },
+        { type: "endCard" },
+      ]),
+    )
+    // Title: 72 frames; the clip's crossfade (12) overlaps its end. The
+    // clip: 276 frames; the end card's fade-through (36) overlaps its end.
+    expect(itemStartFrames(edit.items)).toEqual([0, 60, 60 + 276 - 36])
+  })
+})
+
+describe("resolveEditSpec: captions", () => {
+  it("shows the captions unless hidden", () => {
+    expect(resolveEditSpec(spec([clip])).showCaptions).toBe(true)
+    const hidden = resolveEditSpec(
+      spec([{ ...clip, captions: [{ from: 1, to: 2, text: "Hi" }] }], {
+        captions: "hide",
+      }),
+    )
+    expect(hidden.showCaptions).toBe(false)
+    // Still resolved, for the subtitles.
+    expect(hidden.items[0]).toMatchObject({ captions: [{ text: "Hi" }] })
   })
 })

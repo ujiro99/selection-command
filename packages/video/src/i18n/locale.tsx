@@ -10,7 +10,7 @@ import { DEFAULT_LOCALE, type Locale } from "./locales"
 
 export { DEFAULT_LOCALE, LOCALES, type Locale } from "./locales"
 
-/** CJK font used after Inter for each locale (Inter has no CJK glyphs). */
+/** CJK font used after DM Sans for each locale (it has no CJK glyphs). */
 export const CJK_FONT: Partial<Record<Locale, string>> = {
   ja: "Noto Sans JP",
   // Simplified Chinese, as in the extension's zh_CN locale.

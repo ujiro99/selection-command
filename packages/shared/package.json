@@ -11,8 +11,9 @@
     "dev": "tsc --watch",
     "clean": "rm -rf dist",
     "lint": "echo 'linting skipped for now'",
-    "test": "echo 'testing skipped for now'",
-    "test:coverage": "echo 'testing skipped for now'"
+    "test": "vitest",
+    "test:coverage": "vitest --coverage",
+    "test:run": "vitest run"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -35,6 +36,11 @@
       "types": "./dist/types/index.d.ts",
       "import": "./dist/types/index.js",
       "require": "./dist/types/index.js"
+    },
+    "./branding": {
+      "types": "./dist/branding/index.d.ts",
+      "import": "./dist/branding/index.js",
+      "require": "./dist/branding/index.js"
     }
   }
 }

@@ -18,6 +18,7 @@ import { cameraViewAt, viewLayout, type Size } from "../../edit-spec/camera"
 import {
   resolveEditSpec,
   type ResolvedClip,
+  type ResolvedEdit,
   type ResolvedItem,
   type ResolvedTransition,
 } from "../../edit-spec/resolve"
@@ -65,7 +66,7 @@ export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
   const edit = resolveEditSpec(spec)
   const output = { width: edit.width, height: edit.height }
   // The texts come from props, so the CJK font chunks are chosen here.
-  loadLocaleFonts({ [edit.locale]: textsOf(edit.items) })
+  loadLocaleFonts({ [edit.locale]: textsOf(edit) })
   return (
     <LocaleProvider locale={edit.locale}>
       <AbsoluteFill style={{ background: edit.background }}>
@@ -80,6 +81,7 @@ export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
                 <Item
                   item={item}
                   output={output}
+                  showCaptions={edit.showCaptions}
                   // Without the size (e.g. no calculateMetadata), assume the
                   // recording has the output's size.
                   recording={
@@ -99,8 +101,8 @@ export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
 }
 
 /** Every text shown by the items, joined (for choosing font chunks). */
-function textsOf(items: ResolvedItem[]): string {
-  return items
+function textsOf(edit: ResolvedEdit): string {
+  return edit.items
     .flatMap((item) => {
       switch (item.type) {
         case "titleCard":
@@ -108,7 +110,7 @@ function textsOf(items: ResolvedItem[]): string {
         case "endCard":
           return [item.tagline ?? ""]
         case "clip":
-          return item.captions.map((c) => c.text)
+          return edit.showCaptions ? item.captions.map((c) => c.text) : []
       }
     })
     .join("")
@@ -152,10 +154,12 @@ function Item({
   item,
   recording,
   output,
+  showCaptions,
 }: {
   item: ResolvedItem
   recording: Size
   output: Size
+  showCaptions: boolean
 }) {
   switch (item.type) {
     case "titleCard":
@@ -169,7 +173,14 @@ function Item({
     case "endCard":
       return <EndCard tagline={item.tagline} />
     case "clip":
-      return <Clip clip={item} recording={recording} output={output} />
+      return (
+        <Clip
+          clip={item}
+          recording={recording}
+          output={output}
+          showCaptions={showCaptions}
+        />
+      )
   }
 }
 
@@ -177,10 +188,12 @@ function Clip({
   clip,
   recording,
   output,
+  showCaptions,
 }: {
   clip: ResolvedClip
   recording: Size
   output: Size
+  showCaptions: boolean
 }) {
   const frame = useCurrentFrame()
   const view = cameraViewAt(clip.camera, frame, recording, output)
@@ -239,14 +252,15 @@ function Clip({
         )}
       </div>
       {/* Captions stay in place while the camera moves. */}
-      {clip.captions.map((caption, i) => (
-        <Caption
-          key={i}
-          text={caption.text}
-          from={caption.from}
-          to={caption.to}
-        />
-      ))}
+      {showCaptions &&
+        clip.captions.map((caption, i) => (
+          <Caption
+            key={i}
+            text={caption.text}
+            from={caption.from}
+            to={caption.to}
+          />
+        ))}
     </AbsoluteFill>
   )
 }
