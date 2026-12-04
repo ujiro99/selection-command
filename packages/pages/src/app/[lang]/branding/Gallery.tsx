@@ -19,6 +19,12 @@ import {
   type SvgNode,
   type Tuning,
 } from "./assets"
+import { ChevronRight } from "lucide-react"
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
 import css from "./gallery.module.css"
 
 const TuningContext = createContext<Tuning>(DEFAULT_TUNING)
@@ -221,7 +227,7 @@ export function Gallery() {
         <header className={css.header}>
           <div>
             <p className={css.eyebrow}>Selection Command / Branding</p>
-            <h1>Rounded Compact</h1>
+            <h1>App Icon</h1>
             <p>Selection × Flow — shared artwork for all languages.</p>
           </div>
           <button type="button" disabled={busy} onClick={exportAll}>
@@ -237,13 +243,26 @@ export function Gallery() {
             {error}
           </p>
         )}
-        <h2>Adjustments</h2>
-        <p className={css.note}>
-          Values are in each asset&apos;s viewBox units (128 grid, or 16 grid
-          for the micro icon). Padding is measured to the bracket stroke center.
-          Previews and exports use the current values.
-        </p>
-        <TuningPanel tuning={tuning} onChange={setTuning} />
+        <Collapsible className={css.collapsible}>
+          <h2>
+            <CollapsibleTrigger className={css.collapsibleTrigger}>
+              <ChevronRight
+                className={css.collapsibleIcon}
+                size={20}
+                aria-hidden
+              />
+              Adjustments
+            </CollapsibleTrigger>
+          </h2>
+          <CollapsibleContent>
+            <p className={css.note}>
+              Values are in each asset&apos;s viewBox units (128 grid, or 16
+              grid for the micro icon). Padding is measured to the bracket
+              stroke center. Previews and exports use the current values.
+            </p>
+            <TuningPanel tuning={tuning} onChange={setTuning} />
+          </CollapsibleContent>
+        </Collapsible>
         <h2>Brand assets</h2>
         <div className={css.grid}>
           {ASSETS.map((asset) => (

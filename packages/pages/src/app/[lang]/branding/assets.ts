@@ -57,7 +57,7 @@ export const DEFAULT_TUNING: Tuning = {
   appStroke: 7.5,
   appPadding: 12.5,
   microStroke: 1.4,
-  microPadding: 1.6,
+  microPadding: 1.8,
   microRadius: 2.65,
   microChevronGap: 4.2,
   microChevronShift: 0.3,

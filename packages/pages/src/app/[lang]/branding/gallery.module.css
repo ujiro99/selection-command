@@ -201,3 +201,23 @@
 .tuningFooter .code {
   font-size: 12px;
 }
+
+/* Reset the generic gallery button style for the section toggle. */
+.gallery .collapsibleTrigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+
+.collapsibleIcon {
+  transition: transform 0.15s ease;
+}
+
+.collapsibleTrigger[data-state="open"] .collapsibleIcon {
+  transform: rotate(90deg);
+}
