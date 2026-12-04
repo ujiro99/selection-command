@@ -11,7 +11,6 @@ import {
   ASSETS,
   COLORS,
   DEFAULT_TUNING,
-  MANIFEST_EXAMPLE,
   TUNING_FIELDS,
   getAsset,
   svgOf,
@@ -20,6 +19,7 @@ import {
   type Tuning,
 } from "./assets"
 import { ChevronRight } from "lucide-react"
+import { DM_Sans } from "next/font/google"
 import {
   Collapsible,
   CollapsibleContent,
@@ -28,6 +28,13 @@ import {
 import css from "./gallery.module.css"
 
 const TuningContext = createContext<Tuning>(DEFAULT_TUNING)
+
+// Proposed wordmark typeface, loaded so previews do not depend on local fonts.
+const wordmarkFont = DM_Sans({
+  subsets: ["latin"],
+  weight: ["600"],
+  variable: "--font-wordmark",
+})
 
 // Expose the brand colors to the stylesheet so it never hardcodes them.
 const BRAND_COLOR_VARS = {
@@ -184,14 +191,6 @@ export function Gallery() {
     }
   }
 
-  const exportManifest = () =>
-    download(
-      new Blob([JSON.stringify(MANIFEST_EXAMPLE, null, 2) + "\n"], {
-        type: "application/json",
-      }),
-      "manifest-example.json",
-    )
-
   const exportAll = () =>
     run(async () => {
       const failed: string[] = []
@@ -215,7 +214,6 @@ export function Gallery() {
           )
         }
       }
-      await attempt("manifest-example.json", exportManifest)
       if (failed.length) {
         throw new Error(`Failed to export: ${failed.join(", ")}`)
       }
@@ -223,7 +221,10 @@ export function Gallery() {
 
   return (
     <TuningContext.Provider value={tuning}>
-      <main className={css.gallery} style={BRAND_COLOR_VARS}>
+      <main
+        className={`${css.gallery} ${wordmarkFont.variable}`}
+        style={BRAND_COLOR_VARS}
+      >
         <header className={css.header}>
           <div>
             <p className={css.eyebrow}>Selection Command / Branding</p>
@@ -340,9 +341,8 @@ export function Gallery() {
 
         <h2>Wordmark exploration</h2>
         <p className={css.note}>
-          DM Sans 600 is the proposed typeface. These previews use an installed
-          font or a system fallback; wordmarks are not outlined export assets
-          yet.
+          DM Sans 600 is the proposed typeface, loaded as a web font for these
+          previews. Wordmarks are not outlined export assets yet.
         </p>
         {[false, true].map((reverse) => (
           <div
@@ -364,18 +364,6 @@ export function Gallery() {
             ))}
           </div>
         ))}
-
-        <h2>Manifest example</h2>
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => run(async () => exportManifest())}
-        >
-          Export JSON
-        </button>
-        <pre className={css.code}>
-          {JSON.stringify(MANIFEST_EXAMPLE, null, 2)}
-        </pre>
       </main>
     </TuningContext.Provider>
   )

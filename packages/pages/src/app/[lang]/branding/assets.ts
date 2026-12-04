@@ -51,7 +51,7 @@ export const DEFAULT_TUNING: Tuning = {
   markStroke: 12,
   markPadding: 17,
   chevronGap: 31,
-  chevronShift: 3.25,
+  chevronShift: 2.75,
   appInset: 16,
   appRadius: 22,
   appStroke: 7.5,
@@ -455,19 +455,4 @@ export function svgOf(
 ) {
   const body = asset.body(tuning).map(nodeToMarkup).join("")
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${asset.viewBox} ${asset.viewBox}">${body}</svg>`
-}
-
-export const MANIFEST_EXAMPLE = {
-  icons: {
-    "16": "icons/toolbar-icon-16.png",
-    "32": "icons/toolbar-icon-32.png",
-    "48": "icons/app-icon-48.png",
-    "128": "icons/app-icon-128.png",
-  },
-  action: {
-    default_icon: {
-      "16": "icons/toolbar-icon-16.png",
-      "32": "icons/toolbar-icon-32.png",
-    },
-  },
 }

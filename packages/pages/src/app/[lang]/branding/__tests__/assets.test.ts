@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ASSETS, DEFAULT_TUNING, MANIFEST_EXAMPLE, getAsset, svgOf } from "../assets"
+import { ASSETS, DEFAULT_TUNING, getAsset, svgOf } from "../assets"
 
 describe("branding assets", () => {
   it("uses unique asset names and exports valid SVG at every requested size", () => {
@@ -71,12 +71,5 @@ describe("branding assets", () => {
       "M3.75 3.2H3.5Q1.7 3.2 1.7 5V11Q1.7 12.8 3.5 12.8H3.75M12.25 3.2H12.5Q14.3 3.2 14.3 5V11Q14.3 12.8 12.5 12.8H12.25",
     )
     expect(pathOf(2.2)).toContain("Q1.7 3.2 1.7 5.4V10.6")
-  })
-
-  it("references only available PNG exports in the manifest example", () => {
-    const names = ASSETS.flatMap((asset) => asset.sizes.map((size) => `icons/${asset.id}-${size}.png`))
-    for (const name of [...Object.values(MANIFEST_EXAMPLE.icons), ...Object.values(MANIFEST_EXAMPLE.action.default_icon)]) {
-      expect(names).toContain(name)
-    }
   })
 })
