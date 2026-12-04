@@ -16,6 +16,7 @@ import {
   Sub,
   storeCss,
 } from "../_components/parts"
+import { PALETTE } from "../_components/palette"
 import type { SlideProps } from "../_components/i18n"
 import s from "./slides.module.css"
 
@@ -48,7 +49,7 @@ const ICON_SIZE = 34
 export function TriggerSlide({ t, lang }: SlideProps): JSX.Element {
   const c = t.trigger
   return (
-    <Canvas lang={lang} background="#0f1b2d">
+    <Canvas lang={lang} background={PALETTE.ink}>
       <CopyBlock
         style={{
           position: "relative",
@@ -59,14 +60,18 @@ export function TriggerSlide({ t, lang }: SlideProps): JSX.Element {
       >
         <Headline
           size={56}
-          color="#fff"
+          color={PALETTE.white}
           maxWidth={1180}
           style={{ textAlign: "center" }}
         >
           {c.headline}
           <Accent onDark>{c.accent}</Accent>
         </Headline>
-        <Sub color="#b8c4d6" maxWidth={1180} style={{ textAlign: "center" }}>
+        <Sub
+          color={PALETTE.onDarkSoft}
+          maxWidth={1180}
+          style={{ textAlign: "center" }}
+        >
           {c.sub}
         </Sub>
 
@@ -99,7 +104,7 @@ export function TriggerSlide({ t, lang }: SlideProps): JSX.Element {
         >
           <p
             className={s.pageText}
-            style={{ top: 76, left: 44, fontSize: 30, color: "#556378" }}
+            style={{ top: 76, left: 44, fontSize: 30, color: PALETTE.muted }}
           >
             <Fit maxWidth={560}>
               {c.before}
@@ -134,14 +139,14 @@ export function TriggerSlide({ t, lang }: SlideProps): JSX.Element {
           <path
             d="M10 20 C 110 110, 350 110, 500 40"
             fill="none"
-            stroke="#2468e6"
+            stroke={PALETTE.accent}
             strokeWidth="5"
             strokeLinecap="round"
           />
           <path
             d="M480 30 L 506 37 L 494 61"
             fill="none"
-            stroke="#2468e6"
+            stroke={PALETTE.accent}
             strokeWidth="5"
             strokeLinecap="round"
             strokeLinejoin="round"

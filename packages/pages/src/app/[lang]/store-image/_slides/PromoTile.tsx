@@ -7,8 +7,10 @@ import {
 } from "lucide-react"
 
 import { Logo } from "@/components/Logo"
+import { brandFont } from "@/features/branding/fonts"
 
-import { Cursor, STORE_ICON_SRC } from "../_components/parts"
+import { PALETTE_VARS } from "../_components/palette"
+import { Cursor } from "../_components/parts"
 
 import css from "./promo.module.css"
 
@@ -78,7 +80,8 @@ function PromoPopup({ more }: { more: boolean }): JSX.Element {
 function PromoTile({ marquee = false }: { marquee?: boolean }): JSX.Element {
   return (
     <div
-      className={`${css.tile} ${marquee ? css.marquee : css.small}`}
+      className={`${css.tile} ${marquee ? css.marquee : css.small} ${brandFont.variable}`}
+      style={PALETTE_VARS}
       lang="en"
       data-store-slide=""
     >
@@ -86,8 +89,6 @@ function PromoTile({ marquee = false }: { marquee?: boolean }): JSX.Element {
           and the store shows the name and icon next to it anyway */}
       {marquee && (
         <div className={css.brand}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={STORE_ICON_SRC} alt="" />
           <Logo variant="2xl" hub={false} onDark />
         </div>
       )}

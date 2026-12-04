@@ -18,7 +18,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 （Next.js 15 フル機能アプリ）でしたが、そのアプリケーションは新しいリポジトリ
 （https://github.com/ujiro99/selection-command-hub、selection-command.com へデプロイ）に移行しました。
 
-このパッケージに残っているのは、以下の4つの責務のみです。
+このパッケージは、以下の5つの責務を担います。
 （このほか、デプロイ時に `packages/video` の動画プレビューが `/videos/` に追加される。後述）
 
 1. **ai-services.json の静的ホスティング**
@@ -101,6 +101,20 @@ This file provides guidance to AI Agent when working with code in this repositor
    - `noindex` を指定している。Header/Footer は `src/app/[lang]/(site)/layout.tsx`（route group）にあり、
      store-image には適用されない
 
+5. **ブランドアセット（アイコン・ロゴ）の作成**
+   - `src/app/branding/page.tsx`（`/branding`）は、拡張機能のアイコンやマークを調整・書き出す開発者用ページ。
+     全言語共通のため `[lang]` の外に置き、LocaleSelector も出さない。`noindex` を指定している
+   - アセットの形状・ブランドカラー（`COLORS`）・調整値の初期値（`DEFAULT_TUNING`）は
+     `src/features/branding/assets.ts` で定義する。SVG は要素ツリーとして持ち、プレビュー（インライン SVG）と
+     書き出し（SVG / PNG）で同じツリーを使う
+   - 「Adjustments」で線の太さ・余白・シェブロンの間隔などを調整でき、プレビューと書き出しの両方に反映される。
+     確定した値は `DEFAULT_TUNING` に書き戻す
+   - ブランドの書体は DM Sans（`src/features/branding/fonts.ts`）。Logo と store-image のコピーで使う
+   - store-image の配色は `src/app/[lang]/store-image/_components/palette.ts` で `COLORS` から派生させる。
+     色を直書きせず、パレットまたはその CSS 変数を使う
+   - 書き出しは Chrome での利用を前提とする（Safari での PNG 書き出しや、Export all でブラウザに
+     ブロックされたダウンロードの検出には対応しない）
+
 ### 補足: 動画プレビュー（`/videos/`）
 
 - `pages.yml` は、Next.js のビルド結果に `video-previews` ブランチの中身を `out/videos/` として加えてからデプロイする
@@ -115,14 +129,17 @@ This file provides guidance to AI Agent when working with code in this repositor
 - `yarn lint` - ESLintによるコード品質チェック
 - `yarn test` / `test:run` / `test:coverage` - Vitest
 
-## プロジェクト構造（縮小後）
+## プロジェクト構造
 
 - `public/data/ai-services.json` - Extension が参照するデータファイル
 - `public/data/experiments.json` - Extension のABテスト配分設定
 - `src/app/[lang]/(site)/test/` - e2e テストページ本体（`page.tsx`, `QuillWrapper.tsx`）。URL は `/{lang}/test` のまま
 - `src/app/[lang]/(site)/layout.tsx` - テストページ用の Header/Footer
 - `src/app/[lang]/store-image/` - Chrome Web Store 用画像ページ（`/{lang}/store-image/1`〜`5`、`promo`、`marquee` と一覧）
-- `src/components/Logo.tsx` - ロゴ（selection-command-hub から移植。store-image で使用）
+- `src/app/branding/` - ブランドアセットのページ（`/branding`）
+- `src/features/branding/` - ブランドアセットの定義（`assets.ts`）と書体（`fonts.ts`）
+- `src/components/Logo.tsx` - ロゴ（ブランドマーク + ワードマーク。store-image と branding で使用）
+- `src/components/BrandMark.tsx` - ブランドアセットをインライン SVG で描画する部品
 - `src/app/[lang]/layout.tsx`, `src/app/layout.tsx` - App Router の必須レイアウト（言語の静的パラメータ、LanguageProvider を保持）
 - `src/features/locale/` - 14言語分の辞書ファイル（layout.tsx が
   無条件にバレルインポートするため削除できない）
@@ -142,8 +159,7 @@ Google Analytics 連携・お問い合わせフォーム等は、全て新リポ
 
 ## 開発時の注意事項
 
-- このパッケージへの新機能追加は基本的に行わない。コマンド共有プラットフォーム
-  としての機能拡張は新リポジトリ（selection-command-hub）側で行うこと
+- コマンド共有プラットフォームとしての機能拡張は新リポジトリ（selection-command-hub）側で行うこと
 - `public/data/ai-services.json` を編集する場合は、Extension 側
   （vite.config.ts の `__AI_SERVICES_JSON__` define、aiPrompt.ts の fetch）が
   壊れないことを確認すること

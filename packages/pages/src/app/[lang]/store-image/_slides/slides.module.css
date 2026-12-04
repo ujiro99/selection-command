@@ -5,17 +5,17 @@
   margin: 0;
   align-items: center;
   gap: 12px;
-  font-family: var(--jp);
+  font-family: var(--text);
   font-size: 24px;
   font-weight: 700;
-  color: #2b394d;
+  color: var(--ink-soft);
 }
 
 .badgePill {
   padding: 6px 14px;
   border-radius: 999px;
   color: #fff;
-  background: var(--blue);
+  background: var(--accent);
 }
 
 /* Text inside a mock page */
@@ -24,7 +24,7 @@
   font-family: var(--jp);
   font-weight: 500;
   line-height: 1.9;
-  color: #6b788c;
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -33,7 +33,7 @@
   font-family: var(--jp);
   font-size: 28px;
   font-weight: 700;
-  color: #556378;
+  color: var(--muted);
   white-space: nowrap;
 }
 
@@ -66,14 +66,14 @@
   font-size: 22px;
   font-weight: 600;
   line-height: 1.6;
-  color: #26344a;
-  background: #eef1f6;
+  color: var(--ink);
+  background: var(--surface);
 }
 
 .quote {
   display: block;
   font-weight: 500;
-  color: #6b788c;
+  color: var(--muted);
 }
 
 .answer {
@@ -82,7 +82,7 @@
   font-size: 26px;
   font-weight: 700;
   line-height: 1.75;
-  color: #1c2a3f;
+  color: var(--ink);
 }
 
 .answer ul {
@@ -93,7 +93,7 @@
 .answerIcon {
   flex-shrink: 0;
   margin-top: 6px;
-  color: var(--blue);
+  color: var(--accent);
 }
 
 /* ---------- 4: Customize ---------- */
@@ -113,7 +113,7 @@
   font-family: var(--jp);
   font-size: 22px;
   font-weight: 700;
-  color: #1c2a3f;
+  color: var(--ink);
 }
 
 /* Hub window, kept at the bottom of the copy column */
@@ -130,7 +130,7 @@
 .link {
   margin: 0 4px;
   font-weight: 700;
-  color: #1f5fd6;
+  color: var(--accent);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
@@ -145,14 +145,14 @@
   font-family: var(--jp);
   font-size: 24px;
   font-weight: 700;
-  color: #26344a;
+  color: var(--ink);
 }
 
 .previewImage {
   height: 120px;
   margin-bottom: 16px;
   border-radius: 10px;
-  background: #dbe7fb;
+  background: var(--accent-wash);
 }
 
 .previewLine {
@@ -199,7 +199,7 @@
 .engineMore {
   font-size: 26px;
   font-weight: 800;
-  color: #8a97aa;
+  color: var(--faint);
 }
 
 /* Search results inside the popup window */
@@ -214,24 +214,24 @@
   gap: 10px;
   margin: 0 0 26px;
   padding: 12px 20px;
-  border: 1px solid #dfe4ec;
+  border: 1px solid var(--line);
   border-radius: 999px;
   font-size: 22px;
   font-weight: 700;
-  color: #26344a;
+  color: var(--ink);
 }
 
 .resultUrl {
   margin: 0;
   font-size: 16px;
-  color: #6b788c;
+  color: var(--muted);
 }
 
 .resultTitle {
   margin: 2px 0 12px;
   font-size: 25px;
   font-weight: 700;
-  color: #1a4fc4;
+  color: var(--accent);
 }
 
 /* ---------- 3: AI prompt (side panel) ---------- */
@@ -241,9 +241,9 @@
   top: 52px;
   right: 0;
   bottom: 0;
-  border-left: 1px solid #e3e8ef;
+  border-left: 1px solid var(--line);
   background: #fff;
-  box-shadow: -12px 0 30px -18px rgb(15 27 45 / 0.25);
+  box-shadow: -12px 0 30px -18px color-mix(in srgb, var(--ink) 25%, transparent);
 }
 
 .sidePanelHeader {
@@ -252,15 +252,15 @@
   gap: 10px;
   margin: 0;
   padding: 14px 20px;
-  border-bottom: 1px solid #eef1f6;
+  border-bottom: 1px solid var(--line);
   font-size: 18px;
   font-weight: 700;
-  color: #26344a;
+  color: var(--ink);
 }
 
 .sidePanelClose {
   margin-left: auto;
-  color: #8a97aa;
+  color: var(--faint);
 }
 
 /* The chat in the side panel, a size smaller than a full page */

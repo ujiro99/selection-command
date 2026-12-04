@@ -1,23 +1,17 @@
-import { Source_Code_Pro } from "next/font/google"
+import type { CSSProperties } from "react"
 import { MousePointer } from "lucide-react"
+
+import { BrandMark } from "@/components/BrandMark"
+import { COLORS, getAsset, type Tuning } from "@/features/branding/assets"
+import { brandFont } from "@/features/branding/fonts"
 
 import css from "./Logo.module.css"
 
-// Ported from selection-command-hub (src/components/hub/logo.tsx).
-const logoFont = Source_Code_Pro({
-  subsets: ["latin"],
-  weight: ["300", "600"],
-  // Until the web font arrives, use a system monospace font: its glyph widths
-  // already match, so the logo does not flash oversized.
-  adjustFontFallback: false,
-  fallback: [
-    "ui-monospace",
-    "SFMono-Regular",
-    "Menlo",
-    "Consolas",
-    "monospace",
-  ],
-})
+// Brand colors used by the stylesheet, so it never hardcodes them.
+const colorVars = {
+  "--logo-graphite": COLORS.graphite,
+  "--logo-soft-blue": COLORS.softBlue,
+} as CSSProperties
 
 const variantClass = {
   default: css.default,
@@ -34,18 +28,21 @@ interface Props {
   hub?: boolean
   /** Use on dark or saturated backgrounds, with white text */
   onDark?: boolean
+  /** Mark geometry; defaults to the published tuning. */
+  tuning?: Tuning
   className?: string
 }
 
-/** The "Selection Command" wordmark with a pointer over "Command". */
+/** The brand mark and the "Selection Command" wordmark with a pointer over "Command". */
 export function Logo({
   variant = "default",
   hub = true,
   onDark = false,
+  tuning,
   className,
 }: Props) {
   const classNames = [
-    logoFont.className,
+    brandFont.className,
     css.logo,
     variantClass[variant],
     onDark && css.onDark,
@@ -55,7 +52,14 @@ export function Logo({
     .join(" ")
 
   return (
-    <span className={classNames}>
+    <span className={classNames} style={colorVars}>
+      <BrandMark
+        asset={getAsset(onDark ? "mark-dark" : "mark-light")}
+        size="1.6em"
+        tuning={tuning}
+        className={css.mark}
+        decorative
+      />
       {/* The spaces keep the text "Selection Command Hub" readable for screen
           readers and crawlers; flex layout drops them, so the gap sets the
           visual spacing. */}
