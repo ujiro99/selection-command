@@ -1675,6 +1675,9 @@
   "HoverCard_unsupported": {
     "message": "Questa lingua non è supportata"
   },
+  "HoverCard_notFound": {
+    "message": "Nessuna voce trovata nel dizionario"
+  },
   "HoverCard_notApplicable": {
     "message": "Già nella tua lingua"
   },
@@ -1686,5 +1689,11 @@
   },
   "HoverCard_empty": {
     "message": "Niente da mostrare per questa selezione"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Apri in Wikizionario"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Nessuna voce trovata nel dizionario. Viene mostrata solo la traduzione."
   }
 }

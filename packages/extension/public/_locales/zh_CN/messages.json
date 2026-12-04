@@ -1675,6 +1675,9 @@
   "HoverCard_unsupported": {
     "message": "不支持此语言"
   },
+  "HoverCard_notFound": {
+    "message": "词典中未找到"
+  },
   "HoverCard_notApplicable": {
     "message": "已是您使用的语言"
   },
@@ -1686,5 +1689,11 @@
   },
   "HoverCard_empty": {
     "message": "此选中内容没有可显示的结果"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "在维基词典中打开"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "未找到词典条目，仅显示译文。"
   }
 }

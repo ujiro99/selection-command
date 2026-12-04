@@ -1672,6 +1672,9 @@
   "HoverCard_unsupported": {
     "message": "この言語には対応していません"
   },
+  "HoverCard_notFound": {
+    "message": "辞書に見つかりませんでした"
+  },
   "HoverCard_notApplicable": {
     "message": "すでにお使いの言語です"
   },
@@ -1683,5 +1686,11 @@
   },
   "HoverCard_empty": {
     "message": "この選択範囲には表示できる結果がありません"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary で見る"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "辞書に項目がないため、訳語のみ表示しています。"
   }
 }

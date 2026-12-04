@@ -1675,6 +1675,9 @@
   "HoverCard_unsupported": {
     "message": "지원되지 않는 언어입니다"
   },
+  "HoverCard_notFound": {
+    "message": "사전에서 찾을 수 없습니다"
+  },
   "HoverCard_notApplicable": {
     "message": "이미 사용 중인 언어입니다"
   },
@@ -1686,5 +1689,11 @@
   },
   "HoverCard_empty": {
     "message": "이 선택 항목에 표시할 결과가 없습니다"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary에서 보기"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "사전 항목이 없어 번역만 표시합니다."
   }
 }

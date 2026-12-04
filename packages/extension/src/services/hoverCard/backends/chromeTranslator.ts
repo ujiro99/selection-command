@@ -15,7 +15,7 @@ const isNotAllowed = (e: unknown): boolean =>
 // Fail when the download makes no progress, instead of loading forever.
 export const CREATE_STALL_TIMEOUT_MS = 15_000
 
-async function getTranslator(
+export async function getTranslator(
   sourceLanguage: string,
   targetLanguage: string,
   onProgress?: (fraction: number) => void,
@@ -57,6 +57,36 @@ async function getTranslator(
   // Drop failed attempts so that a later click (user activation) can retry.
   promise.catch(() => translators.delete(key))
   return promise
+}
+
+/**
+ * Translate texts only when the language pair is ready on this device.
+ * Returns null otherwise, without starting a download: used for extras
+ * (e.g. dictionary definitions) that must not slow down or block the card.
+ */
+export async function translateIfReady(
+  texts: string[],
+  sourceLanguage: string,
+  targetLanguage: string,
+  signal: AbortSignal,
+): Promise<string[] | null> {
+  if (typeof Translator === "undefined") return null
+  if (sourceLanguage === targetLanguage) return null
+  try {
+    const availability = await Translator.availability({
+      sourceLanguage,
+      targetLanguage,
+    })
+    if (availability !== "available") return null
+    const translator = await getTranslator(sourceLanguage, targetLanguage)
+    return await Promise.all(
+      texts.map((text) => translator.translate(text, { signal })),
+    )
+  } catch (e) {
+    if (signal.aborted) throw e
+    logHoverCard("translateIfReady failed:", e)
+    return null
+  }
 }
 
 /**

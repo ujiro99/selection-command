@@ -1743,6 +1743,9 @@
   "HoverCard_unsupported": {
     "message": "This language isn't supported"
   },
+  "HoverCard_notFound": {
+    "message": "No dictionary entry found"
+  },
   "HoverCard_notApplicable": {
     "message": "Already in your language",
     "description": "Shown when the selected text is already in the user's language."
@@ -1757,5 +1760,11 @@
   "HoverCard_empty": {
     "message": "Nothing to show for this selection",
     "description": "Shown in the hover card window when the selection does not apply (e.g. the text is too long)."
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Open in Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "No dictionary entry found. Showing the translation only."
   }
 }

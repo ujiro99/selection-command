@@ -1678,6 +1678,9 @@
   "HoverCard_unsupported": {
     "message": "Bahasa ini tidak disokong"
   },
+  "HoverCard_notFound": {
+    "message": "Tidak ditemui dalam kamus"
+  },
   "HoverCard_notApplicable": {
     "message": "Sudah dalam bahasa anda"
   },
@@ -1689,5 +1692,11 @@
   },
   "HoverCard_empty": {
     "message": "Tiada apa untuk dipaparkan bagi pilihan ini"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Buka dalam Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Tiada entri kamus ditemui. Hanya terjemahan dipaparkan."
   }
 }

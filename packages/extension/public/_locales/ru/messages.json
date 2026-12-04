@@ -1675,6 +1675,9 @@
   "HoverCard_unsupported": {
     "message": "Этот язык не поддерживается"
   },
+  "HoverCard_notFound": {
+    "message": "Не найдено в словаре"
+  },
   "HoverCard_notApplicable": {
     "message": "Уже на вашем языке"
   },
@@ -1686,5 +1689,11 @@
   },
   "HoverCard_empty": {
     "message": "Для этого выделения нечего показать"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Открыть в Викисловаре"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Словарная статья не найдена. Показан только перевод."
   }
 }

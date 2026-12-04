@@ -118,4 +118,35 @@ describe("runWithFallback", () => {
     ).rejects.toMatchObject({ name: "AbortError" })
     expect(b.run).not.toHaveBeenCalled()
   })
+
+  it("HC-08: reports notFound when the only other backend is skipped", async () => {
+    // A word missing from the dictionary, without the Translator API.
+    const a = backend("a", {
+      run: async () => {
+        throw new HoverCardError("notFound")
+      },
+    })
+    const b = backend("b", { available: false })
+
+    await expect(runWithFallback([a, b], "text", opts())).rejects.toMatchObject(
+      { kind: "notFound" },
+    )
+  })
+
+  it("HC-09: reports notFound over unsupported", async () => {
+    const a = backend("a", {
+      run: async () => {
+        throw new HoverCardError("notFound")
+      },
+    })
+    const b = backend("b", {
+      run: async () => {
+        throw new HoverCardError("unsupported")
+      },
+    })
+
+    await expect(runWithFallback([a, b], "text", opts())).rejects.toMatchObject(
+      { kind: "notFound" },
+    )
+  })
 })

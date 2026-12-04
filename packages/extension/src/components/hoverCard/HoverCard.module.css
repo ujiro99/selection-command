@@ -36,6 +36,93 @@
   user-select: text;
 }
 
+/* Dictionary (single word). */
+
+.dictionary {
+  max-height: calc(360px * var(--sc-zoom-compensation, 1));
+  overflow-y: auto;
+  user-select: text;
+}
+
+.headword {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.word {
+  font-size: calc(16px * var(--sc-zoom-compensation, 1));
+  font-weight: 600;
+}
+
+.lemma {
+  color: var(--color-gray-500);
+
+  @variant dark {
+    color: var(--color-gray-400);
+  }
+}
+
+.gloss {
+  margin-left: calc(8px * var(--sc-zoom-compensation, 1));
+}
+
+.formOf {
+  margin: 0;
+  font-size: calc(12px * var(--sc-zoom-compensation, 1));
+  color: var(--color-gray-500);
+
+  @variant dark {
+    color: var(--color-gray-400);
+  }
+}
+
+.entry {
+  margin-top: calc(6px * var(--sc-zoom-compensation, 1));
+}
+
+.partOfSpeech {
+  margin: 0;
+  font-size: calc(12px * var(--sc-zoom-compensation, 1));
+  font-weight: 600;
+  color: var(--color-gray-500);
+
+  @variant dark {
+    color: var(--color-gray-400);
+  }
+}
+
+.senses {
+  margin: 0;
+  padding-left: calc(18px * var(--sc-zoom-compensation, 1));
+  list-style: decimal;
+
+  & > li {
+    overflow-wrap: anywhere;
+  }
+}
+
+.original {
+  display: block;
+  font-size: calc(11px * var(--sc-zoom-compensation, 1));
+  color: var(--color-gray-400);
+
+  @variant dark {
+    color: var(--color-gray-500);
+  }
+}
+
+.sourceLink {
+  display: inline-block;
+  margin-top: calc(6px * var(--sc-zoom-compensation, 1));
+  font-size: calc(12px * var(--sc-zoom-compensation, 1));
+  color: var(--color-blue-600);
+  text-decoration: underline;
+
+  @variant dark {
+    color: var(--color-blue-400);
+  }
+}
+
 .message {
   margin: 0;
   font-size: calc(13px * var(--sc-zoom-compensation, 1));

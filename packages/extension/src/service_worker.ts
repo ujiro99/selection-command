@@ -33,6 +33,10 @@ import {
   onHoverCardWindowRemoved,
 } from "@/services/hoverCard/windowService"
 import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
+import {
+  fetchWiktionaryDefinition,
+  type FetchWiktionaryProps,
+} from "@/services/hoverCard/wiktionaryApi"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -438,6 +442,15 @@ const commandFuncs = {
         console.error("Failed to open the hover card window", e)
         response(false)
       })
+    return true
+  },
+
+  [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
+    param: FetchWiktionaryProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    fetchWiktionaryDefinition(param).then(response)
     return true
   },
 

@@ -1,16 +1,22 @@
 import type React from "react"
-import type { HoverCardProviderId } from "@/types"
 
 /**
  * Reasons a hover card could not produce a result.
  * - unavailable: the backend cannot run in this environment.
  * - unsupported: the input (e.g. language pair) is not supported.
+ * - notFound: the input is supported but has no result,
+ *   e.g. a word that is not in the dictionary.
  * - needsActivation: a user gesture (click) is required, e.g. for a model download.
  * - notApplicable: nothing to show (e.g. text is already in the user's language).
  * - failed: unexpected error.
  */
 export type HoverCardErrorKind =
-  "unavailable" | "unsupported" | "needsActivation" | "notApplicable" | "failed"
+  | "unavailable"
+  | "unsupported"
+  | "notFound"
+  | "needsActivation"
+  | "notApplicable"
+  | "failed"
 
 export class HoverCardError extends Error {
   constructor(
@@ -53,7 +59,11 @@ export type HoverCardResultMeta = {
 
 /** One feature shown in a hover card (translate, currency, ...). */
 export interface HoverCardProvider<I, O> {
-  id: HoverCardProviderId
+  /**
+   * A command's provider id, or an internal id for a provider that
+   * a command's provider delegates to (e.g. "dictionary" for "translate").
+   */
+  id: string
   /** "hover": fetch after a hover delay. "immediate": fetch when the menu opens. */
   trigger: "hover" | "immediate"
   /** Parse the selection. Returns null when the selection is not applicable. */

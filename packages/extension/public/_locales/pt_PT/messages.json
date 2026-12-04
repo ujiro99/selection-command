@@ -1678,6 +1678,9 @@
   "HoverCard_unsupported": {
     "message": "Este idioma não é suportado"
   },
+  "HoverCard_notFound": {
+    "message": "Não encontrado no dicionário"
+  },
   "HoverCard_notApplicable": {
     "message": "Já está no seu idioma"
   },
@@ -1689,5 +1692,11 @@
   },
   "HoverCard_empty": {
     "message": "Nada para mostrar nesta seleção"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Abrir no Wikcionário"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Nenhuma entrada de dicionário encontrada. A mostrar apenas a tradução."
   }
 }

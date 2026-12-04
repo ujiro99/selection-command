@@ -82,6 +82,7 @@ export enum ServiceWorkerCommand {
   closeTab = "closeTab",
   resolveIconColors = "resolveIconColors",
   openHoverCardWindow = "openHoverCardWindow",
+  fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
