@@ -45,6 +45,22 @@ describe("queryElement", () => {
       const el = queryElement("  #missing ,   #a  ", SelectorType.css)
       expect(el?.id).toBe("a")
     })
+
+    it("QE-09: returns null instead of throwing for an invalid CSS selector", () => {
+      document.body.innerHTML = `<button id="a">A</button>`
+      // An id containing unescaped colons (e.g. a React useId value copied
+      // from DevTools) is not a valid CSS selector, and the native
+      // querySelector throws a SyntaxError for it.
+      const selector = "div#drag-handle:rt6: > button"
+      expect(() => queryElement(selector, SelectorType.css)).not.toThrow()
+      expect(queryElement(selector, SelectorType.css)).toBeNull()
+    })
+
+    it("QE-10: skips an invalid selector in the list and matches a later valid one", () => {
+      document.body.innerHTML = `<button id="a">A</button>`
+      const el = queryElement("div#x:y: > button, #a", SelectorType.css)
+      expect(el?.id).toBe("a")
+    })
   })
 
   describe("xpath selector", () => {
