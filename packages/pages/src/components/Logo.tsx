@@ -31,8 +31,6 @@ interface Props {
   hub?: boolean
   /** Use on dark or saturated backgrounds, with white text */
   onDark?: boolean
-  /** Show the brand mark before the name; turn off beside another icon. */
-  mark?: boolean
   /** Mark geometry; defaults to the published tuning. */
   tuning?: Tuning
   className?: string
@@ -43,7 +41,6 @@ export function Logo({
   variant = "default",
   hub = true,
   onDark = false,
-  mark = true,
   tuning,
   className,
 }: Props) {
@@ -59,15 +56,13 @@ export function Logo({
 
   return (
     <span className={classNames} style={colorVars}>
-      {mark && (
-        <BrandMark
-          asset={getAsset(onDark ? "mark-dark" : "mark-light")}
-          size="1.6em"
-          tuning={tuning}
-          className={css.mark}
-          decorative
-        />
-      )}
+      <BrandMark
+        asset={getAsset(onDark ? "mark-dark" : "mark-light")}
+        size="1.6em"
+        tuning={tuning}
+        className={css.mark}
+        decorative
+      />
       {/* The spaces keep the text "Selection Command Hub" readable for screen
           readers and crawlers; flex layout drops them, so the gap sets the
           visual spacing. */}

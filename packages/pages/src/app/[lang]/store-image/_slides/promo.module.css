@@ -40,22 +40,11 @@
   white-space: nowrap;
 }
 
-.brand img {
-  display: block;
-  flex: none;
-  border-radius: 16%;
-}
-
 /* Brand and copy form one column, centered vertically on the tile */
 .marquee .brand {
   top: 84px;
   left: 64px;
   gap: 18px;
-}
-
-.marquee .brand img {
-  width: 64px;
-  height: 64px;
 }
 
 /* ---------- Copy ---------- */

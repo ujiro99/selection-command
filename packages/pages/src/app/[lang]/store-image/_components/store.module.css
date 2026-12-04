@@ -49,10 +49,6 @@
   gap: 14px;
 }
 
-.brandIcon {
-  border-radius: 4px;
-}
-
 /* Column of copy. Spacing between its items is set with gap and margins. */
 .copy {
   position: absolute;
