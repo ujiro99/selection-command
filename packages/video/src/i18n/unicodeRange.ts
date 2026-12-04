@@ -22,14 +22,14 @@ export function parseUnicodeRange(value: string): CodePointRange[] {
 }
 
 /**
- * Code points below this are covered by the Latin UI font (Inter), so they
+ * Code points below this are covered by the Latin UI font (DM Sans), so they
  * never pull in a CJK chunk. U+2E80 is the start of the CJK blocks.
  */
 export const CJK_START = 0x2e80
 
 /**
  * Same as CJK_START for the emoji font. Emoji below U+2000 (digits, ©, ®)
- * are drawn by Inter.
+ * are drawn by DM Sans.
  */
 export const EMOJI_START = 0x2000
 

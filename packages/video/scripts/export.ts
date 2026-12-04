@@ -54,6 +54,7 @@ import {
   type SpecVideo,
 } from "../src/preview/specs"
 import { formatSrt, formatVtt, youtubeFiles } from "../src/youtube/youtube"
+import { createWebpackOverride } from "../webpack-override"
 
 /** Rendered per spec instead (see specVideos()). */
 const EDIT_COMPOSITION = "Edit"
@@ -214,6 +215,7 @@ async function main() {
   const serveUrl = await bundle({
     entryPoint: path.join(root, "src/index.ts"),
     rootDir: root,
+    webpackOverride: createWebpackOverride(root),
   })
   const targets: Target[] = []
   for (const video of videos.filter((v) => renderable.has(v.name))) {

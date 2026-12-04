@@ -2,7 +2,7 @@ import type { CSSProperties } from "react"
 import { MousePointer } from "lucide-react"
 
 import { BrandMark } from "@/components/BrandMark"
-import { COLORS, getAsset, type Tuning } from "@/features/branding/assets"
+import { COLORS, getAsset, type Tuning } from "@shared/branding"
 import { brandFont } from "@/features/branding/fonts"
 
 import css from "./Logo.module.css"

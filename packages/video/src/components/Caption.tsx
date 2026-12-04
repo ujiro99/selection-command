@@ -2,6 +2,7 @@ import React from "react"
 import { useCurrentFrame, useVideoConfig } from "remotion"
 import { easeOut, progress } from "../lib/timeline"
 import { useLocaleStyle } from "../i18n/locale"
+import { colors } from "../theme"
 
 type CaptionProps = {
   text: React.ReactNode
@@ -45,7 +46,7 @@ export function Caption({ text, from, to }: CaptionProps) {
           fontWeight: 600,
           color: "#fff",
           // Text-heavy pages behind it must not compete with the caption.
-          background: "rgba(17, 24, 39, 0.95)",
+          background: colors.captionBackground,
           backdropFilter: `blur(${8 * base}px)`,
           padding: `${16 * base}px ${32 * base}px`,
           // About Tailwind's rounded-lg for this text size.

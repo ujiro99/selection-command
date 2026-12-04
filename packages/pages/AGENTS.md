@@ -105,8 +105,10 @@ This file provides guidance to AI Agent when working with code in this repositor
    - `src/app/branding/page.tsx`（`/branding`）は、拡張機能のアイコンやマークを調整・書き出す開発者用ページ。
      全言語共通のため `[lang]` の外に置き、LocaleSelector も出さない。`noindex` を指定している
    - アセットの形状・ブランドカラー（`COLORS`）・調整値の初期値（`DEFAULT_TUNING`）は
-     `src/features/branding/assets.ts` で定義する。SVG は要素ツリーとして持ち、プレビュー（インライン SVG）と
-     書き出し（SVG / PNG）で同じツリーを使う
+     `packages/shared/src/branding/assets.ts` で定義し、`@shared/branding` から読み込む（`packages/video` の動画とも共有）。
+     SVG は要素ツリーとして持ち、プレビュー（インライン SVG）と書き出し（SVG / PNG）で同じツリーを使う
+   - 暗い背景のグラデーション（夜空→明け方）の色は `packages/shared/src/branding/color.ts` の `SKY`。
+     プロモーションタイルと動画の章タイトル・エンドカードで使う
    - 「Adjustments」で線の太さ・余白・シェブロンの間隔などを調整でき、プレビューと書き出しの両方に反映される。
      確定した値は `DEFAULT_TUNING` に書き戻す
    - ブランドの書体は DM Sans（`src/features/branding/fonts.ts`）。Logo と store-image のコピーで使う
@@ -137,7 +139,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 - `src/app/[lang]/(site)/layout.tsx` - テストページ用の Header/Footer
 - `src/app/[lang]/store-image/` - Chrome Web Store 用画像ページ（`/{lang}/store-image/1`〜`5`、`promo`、`marquee` と一覧）
 - `src/app/branding/` - ブランドアセットのページ（`/branding`）
-- `src/features/branding/` - ブランドアセットの定義（`assets.ts`）と書体（`fonts.ts`）
+- `src/features/branding/fonts.ts` - ブランドの書体（DM Sans）の読み込み。アセットの定義は `packages/shared/src/branding/`
 - `src/components/Logo.tsx` - ロゴ（ブランドマーク + ワードマーク。store-image と branding で使用）
 - `src/components/BrandMark.tsx` - ブランドアセットをインライン SVG で描画する部品
 - `src/app/[lang]/layout.tsx`, `src/app/layout.tsx` - App Router の必須レイアウト（言語の静的パラメータ、LanguageProvider を保持）

@@ -5,7 +5,7 @@ import {
   type Asset,
   type SvgNode,
   type Tuning,
-} from "@/features/branding/assets"
+} from "@shared/branding"
 
 function SvgElement({ node }: { node: SvgNode }): ReactElement {
   const Tag = node.tag

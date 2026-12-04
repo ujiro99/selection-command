@@ -1,14 +1,9 @@
-import {
-  AbsoluteFill,
-  Img,
-  staticFile,
-  useCurrentFrame,
-  useVideoConfig,
-} from "remotion"
+import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
 import { useFitFontSize } from "../lib/fitText"
 import { easeOut, progress } from "../lib/timeline"
 import { useLocaleStyle } from "../i18n/locale"
 import { colors } from "../theme"
+import { Logo } from "./Logo"
 
 type EndCardProps = {
   tagline?: string
@@ -17,6 +12,11 @@ type EndCardProps = {
 
 /** Part of the width the logo and the tagline may use. */
 const CONTENT_WIDTH = 0.9
+/** Width of the Logo in em of its font size (mark, wordmark and pointer). */
+const LOGO_EM_WIDTH = 12.6
+/** Font size of the Logo at 1920px wide; the mark is about as tall as the
+ * old logo image. */
+const LOGO_FONT_SIZE = 120
 /** Letter spacing of the large text, in em (scaled by the locale tracking). */
 const TIGHT = -0.02
 
@@ -53,15 +53,20 @@ export function EndCard({
         fontFamily,
       }}
     >
-      <Img
-        src={staticFile("SelectionCommandLogo.png")}
+      <div
         style={{
           marginTop: 134 * base,
-          width: Math.min(1600 * base, width * CONTENT_WIDTH),
           opacity: logoIn,
           transform: `scale(${0.96 + logoIn * 0.04})`,
         }}
-      />
+      >
+        <Logo
+          fontSize={Math.min(
+            LOGO_FONT_SIZE * base,
+            (width * CONTENT_WIDTH) / LOGO_EM_WIDTH,
+          )}
+        />
+      </div>
       <div
         style={{
           marginTop: 0.4 * taglineSize,

@@ -86,7 +86,9 @@ push（packages/video/** を変更）
 章タイトル・キャプション・エンドカードの文言は英語（`en`）・日本語（`ja`）・中国語簡体字（`zh`）で用意できる。
 指示書に訳文を書き、`--locale=ja` などで書き出す（[docs/edit-spec.md](docs/edit-spec.md) の 3.8 / 5.3）。録画の中の文字は録画のまま。
 
-- **フォント:** ラテン文字は Inter、日本語は Noto Sans JP、中国語は Noto Sans SC で描画する
+- **フォント:** ラテン文字はブランドの書体 DM Sans、日本語は Noto Sans JP、中国語は Noto Sans SC で描画する
+- **ブランド:** エンドカードのロゴ（`src/components/Logo.tsx`）と配色（`src/theme.ts`）は、`packages/shared/src/branding/` の
+  マーク・ブランドカラーから作る。pages の branding ページ（`/branding`）で調整した値がそのまま反映される
 - **文字サイズ:** 章タイトル・エンドカードの文言が画面の幅に収まらない場合は、収まるまで文字を小さくする
 - **字間:** 英語の見出しは字間を詰める。日本語・中国語は文字が詰まりすぎるため詰めない
 

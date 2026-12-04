@@ -29,6 +29,7 @@
 3. **packages/shared** (`@selection-command/shared`)
    - 共通ユーティリティと型定義
    - extension と pages で共有される基本型
+   - ブランドアセット（マークの形状・ブランドカラー。`src/branding/`）。pages と video で共有
 
 4. **packages/video** (`@selection-command/video`)
    - Remotion によるプロモーション動画（Chrome Web Store / Product Hunt / LP 用）を作成
