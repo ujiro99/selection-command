@@ -1,4 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { Gallery } from "../Gallery"
 
@@ -9,7 +16,7 @@ afterEach(() => {
 })
 
 describe("branding gallery", () => {
-  it("renders all export controls and switches the toolbar background", () => {
+  it("BG-01: should render all export controls and switch the toolbar background", () => {
     render(<Gallery />)
     expect(screen.getAllByRole("button", { name: "SVG" })).toHaveLength(5)
     expect(screen.getAllByRole("button", { name: /^PNG/ })).toHaveLength(10)
@@ -20,22 +27,34 @@ describe("branding gallery", () => {
     expect(toolbar).toHaveStyle({ background: "#35363A" })
   })
 
-  it("reports a PNG export failure and releases the source URL", async () => {
+  it("BG-02: should report a PNG export failure and release the source URL", async () => {
     const revokeObjectURL = vi.fn()
-    vi.stubGlobal("URL", Object.assign(class extends URL {}, {
-      createObjectURL: vi.fn(() => "blob:branding-test"),
-      revokeObjectURL,
-    }))
-    vi.stubGlobal("Image", class {
-      src = ""
-      decode = vi.fn().mockResolvedValue(undefined)
-    })
+    vi.stubGlobal(
+      "URL",
+      Object.assign(class extends URL {}, {
+        createObjectURL: vi.fn(() => "blob:branding-test"),
+        revokeObjectURL,
+      }),
+    )
+    vi.stubGlobal(
+      "Image",
+      class {
+        src = ""
+        decode = vi.fn().mockResolvedValue(undefined)
+      },
+    )
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
     render(<Gallery />)
-    const card = screen.getByRole("heading", { name: "Micro icon" }).closest("article")!
+    const card = screen
+      .getByRole("heading", { name: "Micro icon" })
+      .closest("article")!
     fireEvent.click(within(card).getByRole("button", { name: "PNG 16 × 16" }))
-    expect(await screen.findByRole("alert")).toHaveTextContent("Canvas is unavailable")
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Canvas is unavailable",
+    )
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:branding-test")
-    await waitFor(() => expect(screen.getByRole("button", { name: "Export all" })).toBeEnabled())
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Export all" })).toBeEnabled(),
+    )
   })
 })
