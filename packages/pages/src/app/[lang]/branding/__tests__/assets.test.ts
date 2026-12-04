@@ -50,8 +50,27 @@ describe("branding assets", () => {
     const scale = (64 - 24) / 47
     expect(Number(group?.getAttribute("stroke-width")) * scale).toBeCloseTo(16, 4)
     expect(group?.getAttribute("transform")).toMatch(/^translate\(9\.53\d* 9\.53\d*\) scale\(0\.85\d*\)$/)
-    // Default tuning reproduces the original app icon geometry.
-    expect(svgOf(getAsset("app-icon"))).toContain('transform="translate(22 22) scale(0.65625)"')
+    // The original app icon parameters reproduce its original geometry.
+    const original = { ...DEFAULT_TUNING, appInset: 16, appPadding: 17.15625, appStroke: 7.875 }
+    const appIcon = svgOf(getAsset("app-icon"), 128, original)
+    expect(appIcon).toContain('transform="translate(22 22) scale(0.65625)"')
+    expect(appIcon).toContain('stroke-width="12"')
+  })
+
+  it("draws the micro brackets with the tuned corner radius", () => {
+    const pathOf = (microRadius: number) =>
+      new DOMParser()
+        .parseFromString(
+          svgOf(getAsset("toolbar-icon"), 16, { ...DEFAULT_TUNING, microRadius }),
+          "image/svg+xml",
+        )
+        .querySelector("path")
+        ?.getAttribute("d")
+    // Radius 1.8 reproduces the original bracket geometry.
+    expect(pathOf(1.8)).toBe(
+      "M3.75 3.2H3.5Q1.7 3.2 1.7 5V11Q1.7 12.8 3.5 12.8H3.75M12.25 3.2H12.5Q14.3 3.2 14.3 5V11Q14.3 12.8 12.5 12.8H12.25",
+    )
+    expect(pathOf(2.2)).toContain("Q1.7 3.2 1.7 5.4V10.6")
   })
 
   it("references only available PNG exports in the manifest example", () => {

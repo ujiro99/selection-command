@@ -1,6 +1,12 @@
 "use client"
 
-import { createContext, useContext, useState, type ReactElement } from "react"
+import {
+  createContext,
+  useContext,
+  useState,
+  type CSSProperties,
+  type ReactElement,
+} from "react"
 import {
   ASSETS,
   COLORS,
@@ -16,6 +22,12 @@ import {
 import css from "./gallery.module.css"
 
 const TuningContext = createContext<Tuning>(DEFAULT_TUNING)
+
+// Expose the brand colors to the stylesheet so it never hardcodes them.
+const BRAND_COLOR_VARS = {
+  "--brand-graphite": COLORS.graphite,
+  "--brand-white": COLORS.white,
+} as CSSProperties
 
 function svgBlob(asset: Asset, tuning: Tuning, size?: number) {
   return new Blob([svgOf(asset, size, tuning)], {
@@ -205,7 +217,7 @@ export function Gallery() {
 
   return (
     <TuningContext.Provider value={tuning}>
-      <main className={css.gallery}>
+      <main className={css.gallery} style={BRAND_COLOR_VARS}>
         <header className={css.header}>
           <div>
             <p className={css.eyebrow}>Selection Command / Branding</p>

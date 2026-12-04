@@ -1,5 +1,5 @@
 export const COLORS = {
-  graphite: "#292929",
+  graphite: "#383428",
   softBlue: "#80B5EB",
   deepBlue: "#397DBF",
   white: "#FFFFFF",
@@ -23,6 +23,10 @@ export interface Tuning {
   markStroke: number
   /** Distance from the canvas edge to the bracket stroke center (128 grid). */
   markPadding: number
+  /** Distance between the two chevrons' left ends (128 grid, mark units). */
+  chevronGap: number
+  /** Horizontal offset of the chevron pair from the center (128 grid, mark units). */
+  chevronShift: number
   /** Inset of the app icon tile from the canvas edge (128 grid). */
   appInset: number
   /** Corner radius of the app icon tile (128 grid). */
@@ -35,17 +39,28 @@ export interface Tuning {
   microStroke: number
   /** Distance from the canvas edge to the bracket stroke center (16 grid). */
   microPadding: number
+  /** Corner radius of the brackets (16 grid). */
+  microRadius: number
+  /** Distance between the two chevrons' left ends (16 grid). */
+  microChevronGap: number
+  /** Horizontal offset of the chevron pair from the center (16 grid). */
+  microChevronShift: number
 }
 
 export const DEFAULT_TUNING: Tuning = {
   markStroke: 12,
   markPadding: 17,
+  chevronGap: 31,
+  chevronShift: 3.25,
   appInset: 16,
   appRadius: 22,
-  appStroke: 7.875,
-  appPadding: 17.15625,
-  microStroke: 1.35,
-  microPadding: 1.7,
+  appStroke: 7.5,
+  appPadding: 12.5,
+  microStroke: 1.4,
+  microPadding: 1.6,
+  microRadius: 2.65,
+  microChevronGap: 4.2,
+  microChevronShift: 0.3,
 }
 
 export interface TuningField {
@@ -72,6 +87,22 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     group: "Mark",
     min: 4,
     max: 40,
+    step: 0.25,
+  },
+  {
+    key: "chevronGap",
+    label: "Chevron gap",
+    group: "Mark",
+    min: 20,
+    max: 40,
+    step: 0.25,
+  },
+  {
+    key: "chevronShift",
+    label: "Chevron shift",
+    group: "Mark",
+    min: -8,
+    max: 8,
     step: 0.25,
   },
   {
@@ -122,6 +153,30 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     max: 4,
     step: 0.05,
   },
+  {
+    key: "microRadius",
+    label: "Corner radius",
+    group: "Micro icon",
+    min: 0.5,
+    max: 3.5,
+    step: 0.05,
+  },
+  {
+    key: "microChevronGap",
+    label: "Chevron gap",
+    group: "Micro icon",
+    min: 2.5,
+    max: 6,
+    step: 0.05,
+  },
+  {
+    key: "microChevronShift",
+    label: "Chevron shift",
+    group: "Micro icon",
+    min: -1,
+    max: 1,
+    step: 0.05,
+  },
 ]
 
 // Half the distance between the bracket stroke centers in the source geometry.
@@ -129,6 +184,38 @@ const MARK_CENTER = 64
 const MARK_HALF_EXTENT = 47 // 64 - 17
 const MICRO_CENTER = 8
 const MICRO_HALF_EXTENT = 6.3 // 8 - 1.7
+
+// Horizontal width of one chevron.
+const MARK_CHEVRON_WIDTH = 18
+const MICRO_CHEVRON_WIDTH = 2.2
+
+// Micro bracket bounds (stroke centers) and the straight arm past each corner.
+const MICRO_BRACKET = { left: 1.7, right: 14.3, top: 3.2, bottom: 12.8 }
+const MICRO_ARM = 0.25
+
+/** Both micro brackets with quadratic corners of radius `r`. */
+function microBrackets(r: number) {
+  const { left, right, top, bottom } = MICRO_BRACKET
+  const side = (x: number, dir: 1 | -1) => {
+    const corner = num(x + dir * r)
+    const tip = num(x + dir * (r + MICRO_ARM))
+    return (
+      `M${tip} ${top}H${corner}Q${x} ${top} ${x} ${num(top + r)}` +
+      `V${num(bottom - r)}Q${x} ${bottom} ${corner} ${bottom}H${tip}`
+    )
+  }
+  return side(left, 1) + side(right, -1)
+}
+
+/** Left x of the first chevron so the pair is centered at `center + shift`. */
+function chevronStart(
+  center: number,
+  width: number,
+  gap: number,
+  shift: number,
+) {
+  return center + shift - (gap + width) / 2
+}
 
 /** Round to avoid long floating point tails in exported markup. */
 const num = (value: number) => Number(value.toFixed(6))
@@ -156,7 +243,14 @@ function mark(
   accent: string,
   stroke: number,
   scale: number,
+  t: Tuning,
 ): SvgNode {
+  const x1 = num(
+    chevronStart(MARK_CENTER, MARK_CHEVRON_WIDTH, t.chevronGap, t.chevronShift),
+  )
+  const x2 = num(x1 + t.chevronGap)
+  const chevron = (x: number) =>
+    `M${x} 45L${num(x + MARK_CHEVRON_WIDTH)} 64L${x} 83`
   return {
     tag: "g",
     attrs: withTransform(
@@ -176,8 +270,8 @@ function mark(
           stroke: foreground,
         },
       },
-      { tag: "path", attrs: { d: "M43 45L61 64L43 83", stroke: accent } },
-      { tag: "path", attrs: { d: "M70 45L88 64L70 83", stroke: foreground } },
+      { tag: "path", attrs: { d: chevron(x1), stroke: accent } },
+      { tag: "path", attrs: { d: chevron(x2), stroke: foreground } },
     ],
   }
 }
@@ -189,6 +283,7 @@ function standaloneMark(foreground: string, accent: string) {
       accent,
       t.markStroke,
       (MARK_CENTER - t.markPadding) / MARK_HALF_EXTENT,
+      t,
     ),
   ]
 }
@@ -208,13 +303,24 @@ function appIcon(t: Tuning): SvgNode[] {
         fill: COLORS.graphite,
       },
     },
-    mark(COLORS.white, COLORS.softBlue, t.appStroke, scale),
+    mark(COLORS.white, COLORS.softBlue, t.appStroke, scale, t),
   ]
 }
 
 // The toolbar border is a separate contrast aid, not a brand color.
 function microIcon(t: Tuning): SvgNode[] {
   const scale = (MICRO_CENTER - t.microPadding) / MICRO_HALF_EXTENT
+  const x1 = num(
+    chevronStart(
+      MICRO_CENTER,
+      MICRO_CHEVRON_WIDTH,
+      t.microChevronGap,
+      t.microChevronShift,
+    ),
+  )
+  const x2 = num(x1 + t.microChevronGap)
+  const chevron = (x: number) =>
+    `M${x} 5.7L${num(x + MICRO_CHEVRON_WIDTH)} 8L${x} 10.3`
   return [
     {
       tag: "rect",
@@ -244,17 +350,17 @@ function microIcon(t: Tuning): SvgNode[] {
         {
           tag: "path",
           attrs: {
-            d: "M3.75 3.2H3.5Q1.7 3.2 1.7 5V11Q1.7 12.8 3.5 12.8H3.75M12.25 3.2H12.5Q14.3 3.2 14.3 5V11Q14.3 12.8 12.5 12.8H12.25",
+            d: microBrackets(t.microRadius),
             stroke: COLORS.white,
           },
         },
         {
           tag: "path",
-          attrs: { d: "M4.7 5.7L6.9 8L4.7 10.3", stroke: COLORS.softBlue },
+          attrs: { d: chevron(x1), stroke: COLORS.softBlue },
         },
         {
           tag: "path",
-          attrs: { d: "M8.6 5.7L10.8 8L8.6 10.3", stroke: COLORS.white },
+          attrs: { d: chevron(x2), stroke: COLORS.white },
         },
       ],
     },
