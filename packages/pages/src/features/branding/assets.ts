@@ -2,6 +2,8 @@ export const COLORS = {
   graphite: "#383428",
   softBlue: "#80B5EB",
   deepBlue: "#397DBF",
+  // Light neutral for the first chevron of the monochrome mark.
+  lightGray: "#A0A0A0",
   white: "#FFFFFF",
 } as const
 
@@ -402,7 +404,7 @@ export const ASSETS: readonly Asset[] = [
     viewBox: 128,
     sizes: [128, 256],
     background: COLORS.white,
-    body: standaloneMark(COLORS.graphite, COLORS.graphite),
+    body: standaloneMark(COLORS.graphite, COLORS.lightGray),
   },
   {
     id: "app-icon",

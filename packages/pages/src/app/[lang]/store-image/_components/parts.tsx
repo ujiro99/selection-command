@@ -49,7 +49,7 @@ export function Brand({ style }: { style: CSSProperties }): JSX.Element {
         height={48}
         className={css.brandIcon}
       />
-      <Logo variant="lg" hub={false} />
+      <Logo variant="lg" hub={false} mark={false} />
     </div>
   )
 }

@@ -130,22 +130,8 @@
   margin-bottom: 12px;
 }
 
-.wordmark {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-wordmark), system-ui, sans-serif;
-  font-size: clamp(16px, 3vw, 26px);
-  font-weight: 600;
-  letter-spacing: -.035em;
-}
-
 .wordmark + .wordmark {
   margin-top: 16px;
-}
-
-.wordmark svg {
-  flex-shrink: 0;
 }
 
 .code {

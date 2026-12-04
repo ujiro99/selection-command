@@ -1,12 +1,6 @@
 "use client"
 
-import {
-  createContext,
-  useContext,
-  useState,
-  type CSSProperties,
-  type ReactElement,
-} from "react"
+import { createContext, useContext, useState, type CSSProperties } from "react"
 import {
   ASSETS,
   COLORS,
@@ -15,11 +9,11 @@ import {
   getAsset,
   svgOf,
   type Asset,
-  type SvgNode,
   type Tuning,
-} from "./assets"
+} from "@/features/branding/assets"
 import { ChevronRight } from "lucide-react"
-import { DM_Sans } from "next/font/google"
+import { BrandMark } from "@/components/BrandMark"
+import { Logo } from "@/components/Logo"
 import {
   Collapsible,
   CollapsibleContent,
@@ -28,13 +22,6 @@ import {
 import css from "./gallery.module.css"
 
 const TuningContext = createContext<Tuning>(DEFAULT_TUNING)
-
-// Proposed wordmark typeface, loaded so previews do not depend on local fonts.
-const wordmarkFont = DM_Sans({
-  subsets: ["latin"],
-  weight: ["600"],
-  variable: "--font-wordmark",
-})
 
 // Expose the brand colors to the stylesheet so it never hardcodes them.
 const BRAND_COLOR_VARS = {
@@ -87,34 +74,10 @@ async function exportPng(asset: Asset, tuning: Tuning, size: number) {
   }
 }
 
-function SvgElement({ node }: { node: SvgNode }): ReactElement {
-  const Tag = node.tag
-  return (
-    <Tag {...node.attrs}>
-      {node.children?.map((child, i) => (
-        <SvgElement key={i} node={child} />
-      ))}
-    </Tag>
-  )
-}
-
-/** Render the asset as inline SVG, built from the same tree as the export. */
+/** Preview an asset with the tuning currently being adjusted. */
 function Mark({ asset, size }: { asset: Asset; size: number }) {
   const tuning = useContext(TuningContext)
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width={size}
-      height={size}
-      viewBox={`0 0 ${asset.viewBox} ${asset.viewBox}`}
-      role="img"
-      aria-label={asset.title}
-    >
-      {asset.body(tuning).map((node, i) => (
-        <SvgElement key={i} node={node} />
-      ))}
-    </svg>
-  )
+  return <BrandMark asset={asset} size={size} tuning={tuning} />
 }
 
 function TuningPanel({
@@ -221,10 +184,7 @@ export function Gallery() {
 
   return (
     <TuningContext.Provider value={tuning}>
-      <main
-        className={`${css.gallery} ${wordmarkFont.variable}`}
-        style={BRAND_COLOR_VARS}
-      >
+      <main className={css.gallery} style={BRAND_COLOR_VARS}>
         <header className={css.header}>
           <div>
             <p className={css.eyebrow}>Selection Command / Branding</p>
@@ -341,8 +301,8 @@ export function Gallery() {
 
         <h2>Wordmark exploration</h2>
         <p className={css.note}>
-          DM Sans 600 is the proposed typeface, loaded as a web font for these
-          previews. Wordmarks are not outlined export assets yet.
+          Rendered with the shared Logo component (DM Sans 600, Hub in 300).
+          Wordmarks are not outlined export assets yet.
         </p>
         {[false, true].map((reverse) => (
           <div
@@ -353,13 +313,9 @@ export function Gallery() {
               color: reverse ? COLORS.white : COLORS.graphite,
             }}
           >
-            {["Selection Command", "Selection Command Hub"].map((name) => (
-              <div key={name} className={css.wordmark}>
-                <Mark
-                  asset={getAsset(reverse ? "mark-dark" : "mark-light")}
-                  size={42}
-                />
-                <span>{name}</span>
+            {[false, true].map((hub) => (
+              <div key={String(hub)} className={css.wordmark}>
+                <Logo variant="lg" hub={hub} onDark={reverse} tuning={tuning} />
               </div>
             ))}
           </div>
