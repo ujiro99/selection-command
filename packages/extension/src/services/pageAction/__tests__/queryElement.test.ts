@@ -1,4 +1,4 @@
-import { describe, it, expect, afterEach } from "vitest"
+import { describe, it, expect, afterEach, vi } from "vitest"
 import { SelectorType } from "@/const"
 import { queryElement } from "../queryElement"
 
@@ -60,6 +60,21 @@ describe("queryElement", () => {
       document.body.innerHTML = `<button id="a">A</button>`
       const el = queryElement("div#x:y: > button, #a", SelectorType.css)
       expect(el?.id).toBe("a")
+    })
+
+    it("QE-11: warns only once per distinct invalid selector", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      try {
+        const selector = "div#other:zz: > span"
+        queryElement(selector, SelectorType.css)
+        queryElement(selector, SelectorType.css)
+        const warnings = warn.mock.calls.filter((args) =>
+          String(args[0]).includes(selector),
+        )
+        expect(warnings).toHaveLength(1)
+      } finally {
+        warn.mockRestore()
+      }
     })
   })
 

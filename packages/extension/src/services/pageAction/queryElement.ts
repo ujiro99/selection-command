@@ -26,9 +26,22 @@ export function queryElement(
       el = document.querySelector<HTMLElement>(sel)
     } catch {
       // An invalid selector can never match; skip it and try the next one.
+      warnInvalidSelectorOnce(sel)
       continue
     }
     if (el) return el
   }
   return null
+}
+
+// queryElement is called from polling loops while waiting for elements, so
+// warn only once per distinct invalid selector to avoid flooding the
+// console. Without any log, a mistyped selector would fail silently and be
+// indistinguishable from a genuinely missing element.
+const warnedInvalidSelectors = new Set<string>()
+
+function warnInvalidSelectorOnce(selector: string): void {
+  if (warnedInvalidSelectors.has(selector)) return
+  warnedInvalidSelectors.add(selector)
+  console.warn(`Invalid CSS selector (treated as no match): ${selector}`)
 }
