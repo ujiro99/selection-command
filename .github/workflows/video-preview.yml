@@ -17,6 +17,8 @@ on:
     branches-ignore: [video-previews]
     paths:
       - "packages/video/**"
+      # Brand marks and colors used by the videos.
+      - "packages/shared/src/branding/**"
       - ".github/workflows/video-preview.yml"
   workflow_dispatch:
 

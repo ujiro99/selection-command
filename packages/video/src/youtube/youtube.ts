@@ -112,6 +112,9 @@ export function subtitleCues(
   edit.items.forEach((item, i) => {
     if (item.type === "clip") {
       for (const c of item.captions) {
+        // A caption squeezed to nothing by a fast speed segment is never
+        // shown; an empty cue would only confuse subtitle parsers.
+        if (c.to <= c.from) continue
         cues.push({
           start: seconds(starts[i] + c.from),
           end: seconds(starts[i] + c.to),

@@ -166,7 +166,13 @@ async function main() {
   const files = process.argv.slice(2).filter((a) => a.endsWith(".md"))
   const all = files.length === 0
   const textsOnly = process.argv.includes("--texts-only")
-  const outDir = path.resolve(root, arg("out") ?? "out/export")
+  // An empty value (`--out=`) falls back to the default too.
+  const outDir = path.resolve(root, arg("out") || "out/export")
+  // outDir is emptied below: never this package or a directory above it.
+  if (!path.relative(outDir, root).startsWith("..")) {
+    console.error(`--out must not contain packages/video: ${outDir}`)
+    process.exit(1)
+  }
 
   const specFiles = all
     ? readdirSync(path.join(root, "specs"))
