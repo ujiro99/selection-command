@@ -4,7 +4,9 @@ import { SelectorType } from "@/const"
 /**
  * Find an element by selector type, shared by the foreground and background
  * tab dispatchers. Throws for an invalid XPath so callers fail fast instead
- * of polling until timeout.
+ * of polling until timeout. An invalid CSS selector, on the other hand, is
+ * treated as no match: it can never match an element, and aborting the
+ * whole action with a SyntaxError helps no one.
  * @param selector - CSS selector (comma-separated fallbacks allowed) or XPath
  * @param selectorType - Type of selector
  * @returns HTMLElement | null - Found element (null if no match)
@@ -19,7 +21,13 @@ export function queryElement(
   }
   const selectors = selector.split(",").map((s) => s.trim())
   for (const sel of selectors) {
-    const el = document.querySelector<HTMLElement>(sel)
+    let el: HTMLElement | null = null
+    try {
+      el = document.querySelector<HTMLElement>(sel)
+    } catch {
+      // An invalid selector can never match; skip it and try the next one.
+      continue
+    }
     if (el) return el
   }
   return null
