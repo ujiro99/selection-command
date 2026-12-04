@@ -40,6 +40,10 @@ export function HoverCardWindowSync() {
     // Keep the last input when the selection is cleared.
     if (!text) return
     const timer = window.setTimeout(() => {
+      // Every tab and frame keeps its last selection. Only the focused
+      // document sends it, so that background tabs do not overwrite the
+      // input when the window opens.
+      if (!document.hasFocus()) return
       logHoverCard("sync selection to window:", text.slice(0, 60))
       HoverCardWindowStore.updateInput(
         text,

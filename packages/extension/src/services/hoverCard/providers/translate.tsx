@@ -28,7 +28,9 @@ export const translateProvider: HoverCardProvider<
   backends: [chromeTranslatorBackend],
 
   cacheKey(input, ctx) {
-    return `${toTranslatorLanguage(ctx.uiLanguage)}:${input.text}`
+    // The page language affects source language detection; the kept window
+    // shows selections from pages in different languages.
+    return `${toTranslatorLanguage(ctx.uiLanguage)}:${ctx.pageLang ?? ""}:${input.text}`
   },
 
   render(output, meta) {

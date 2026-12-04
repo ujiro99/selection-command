@@ -50,11 +50,15 @@ export const HoverCardWindowStore = {
 
   /**
    * Replace the input text of the open window.
-   * Does nothing when no window is open or the text is unchanged.
+   * Does nothing when no window is open or the input is unchanged.
+   * Also does nothing while the window is being created: the service worker
+   * sets its windowId then, and writing back the state read before that
+   * would drop the windowId.
    */
   async updateInput(text: string, pageLang?: string): Promise<void> {
     const state = await HoverCardWindowStore.get()
-    if (state == null || state.text === text) return
+    if (state == null || state.windowId == null) return
+    if (state.text === text && state.pageLang === pageLang) return
     await HoverCardWindowStore.set({ ...state, text, pageLang })
   },
 }
