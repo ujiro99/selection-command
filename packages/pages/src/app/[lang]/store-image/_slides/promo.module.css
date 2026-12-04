@@ -1,7 +1,8 @@
 /*
  * Fixed-size, opaque artwork for Chrome Web Store PNG export.
- * Graphite ground, as for the reverse mark, with a deep blue glow behind the
- * scene. Colors come from the palette (palette.ts) as custom properties.
+ * Night sky to dawn: blue-black at the top left brightening to deep blue at
+ * the bottom right, with a dawn glow behind the scene. Colors come from the
+ * palette (palette.ts) as custom properties.
  */
 .tile {
   position: relative;
@@ -12,8 +13,9 @@
   color: #fff;
   background: linear-gradient(
     130deg,
-    color-mix(in srgb, var(--ink) 88%, white) 0%,
-    color-mix(in srgb, var(--ink) 72%, var(--accent)) 100%
+    var(--night) 0%,
+    var(--accent-dark) 60%,
+    var(--accent) 100%
   );
 }
 
@@ -24,8 +26,8 @@
   z-index: -1;
   background: radial-gradient(
     ellipse at 100% 100%,
-    color-mix(in srgb, var(--accent) 70%, transparent),
-    transparent 65%
+    color-mix(in srgb, var(--accent-on-dark) 45%, transparent),
+    transparent 60%
   );
 }
 

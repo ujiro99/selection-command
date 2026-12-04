@@ -41,6 +41,8 @@ export const PALETTE = {
   // Accents
   accent: deepBlue,
   accentDark: mix(deepBlue, "#000000", 0.35),
+  // Blue-black night sky, the dark end of the promotional tile gradient
+  night: mix(deepBlue, "#000000", 0.72),
   accentOnDark: softBlue,
   accentTint: mix(deepBlue, white, 0.88),
   accentWash: mix(softBlue, white, 0.75),
@@ -60,6 +62,7 @@ export const PALETTE_VARS = {
   "--surface": PALETTE.surface,
   "--accent": PALETTE.accent,
   "--accent-dark": PALETTE.accentDark,
+  "--night": PALETTE.night,
   "--accent-on-dark": PALETTE.accentOnDark,
   "--accent-tint": PALETTE.accentTint,
   "--accent-wash": PALETTE.accentWash,
