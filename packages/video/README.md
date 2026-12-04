@@ -9,12 +9,14 @@ Chrome Web Store の紹介動画、Product Hunt への投稿、LP 冒頭の動�
 ## コマンド
 
 ```bash
+yarn export specs/<name>.md       # 指示書から作るものを out/export/ に一括で書き出し（キャプション付き動画・YouTube 版・字幕・タイトル・説明文）
+yarn export specs/<name>.md --texts-only   # 字幕・タイトル・説明文だけ書き出し（速い）
+yarn export                       # specs/*.md すべてを書き出し（CI のプレビュー。--out で出力先を変える）
 yarn dev                          # Remotion Studio を起動（http://localhost:3000）
-yarn render Edit <out> --spec=specs/<name>.md      # 指示書の動画を書き出し
+yarn render Edit <out> --spec=specs/<name>.md      # 指示書の動画を 1 本だけ書き出し
 yarn still Edit <out.png> --spec=specs/<name>.md --frame=120   # 1フレームを PNG で書き出し（サムネイル等）
 yarn build                        # 型チェックのみ（CI の yarn build から呼ばれるため動画は書き出さない）
 yarn test                         # ユニットテスト
-yarn preview:render               # specs/*.md（言語ごと）を out/preview/ に書き出し（動画・サムネイル・manifest.json）
 yarn recordings:upload <file>...  # 録画を GitHub Release（video-recordings）に置く（CI のプレビュー用）
 yarn recordings:download          # specs/*.md が使う録画を Release から public/recordings/ に取得
 yarn preview:gallery <dir>        # プレビュー一覧ページ（index.html）を生成
@@ -38,7 +40,8 @@ GitHub Pages の一覧ページに載せる。Claude Code にリモートで指�
   （GitHub Pages の公開サイズの上限 1GB を超えないため）。ブランチを削除した場合も、次に書き出しが走ったときに一覧から消える
 - **手動実行:** Actions の「Video preview」から、ブランチを選んで実行できる
 - **前提:** 公開には main の `pages.yml` に「Add video previews」の手順が入っている必要がある。それより前に書き出しても `/videos/` は表示されない
-- **指示書（EditSpec）の動画:** `specs/*.md` を英語と訳文のある言語（`-ja` / `-zh`）で書き出す。
+- **指示書（EditSpec）の動画:** `yarn export` で `specs/*.md` を英語と訳文のある言語（`-ja` / `-zh`）で書き出す。
+  `## YouTube` のある指示書は YouTube 版（`-youtube`）も書き出し、その字幕とタイトル・説明文を一覧ページで確認できる。
   録画は git に入れないため、GitHub Release `video-recordings` に置いたものを CI が取得する（下記）。録画が Release に無い指示書は飛ばす
 - **同時実行:** 別ブランチの書き出しは並行して動く。同じブランチに続けて push すると、古い書き出しは中断され新しいコミットだけが残る
 
@@ -62,7 +65,7 @@ yarn recordings:upload public/recordings/01-search.mov public/recordings/02-ai.m
 push（packages/video/** を変更）
   └─ video-preview.yml
        ├─ 指示書の録画を Release から取得（yarn recordings:download）
-       ├─ 指示書の動画を書き出し（yarn preview:render）
+       ├─ 指示書の動画を書き出し（yarn export）
        ├─ video-previews ブランチの <ブランチ名>/<コミット>/ に保存し、一覧ページを再生成
        └─ pages.yml を main で実行
             └─ Next.js のビルド結果に video-previews ブランチの中身を /videos/ として加えてデプロイ
@@ -83,9 +86,20 @@ push（packages/video/** を変更）
 章タイトル・キャプション・エンドカードの文言は英語（`en`）・日本語（`ja`）・中国語簡体字（`zh`）で用意できる。
 指示書に訳文を書き、`--locale=ja` などで書き出す（[docs/edit-spec.md](docs/edit-spec.md) の 3.8 / 5.3）。録画の中の文字は録画のまま。
 
-- **フォント:** ラテン文字は Inter、日本語は Noto Sans JP、中国語は Noto Sans SC で描画する
+- **フォント:** ラテン文字はブランドの書体 DM Sans、日本語は Noto Sans JP、中国語は Noto Sans SC で描画する
+- **ブランド:** エンドカードのロゴ（`src/components/Logo.tsx`）と配色（`src/theme.ts`）は、`packages/shared/src/branding/` の
+  マーク・ブランドカラーから作る。pages の branding ページ（`/branding`）で調整した値がそのまま反映される
 - **文字サイズ:** 章タイトル・エンドカードの文言が画面の幅に収まらない場合は、収まるまで文字を小さくする
 - **字間:** 英語の見出しは字間を詰める。日本語・中国語は文字が詰まりすぎるため詰めない
+
+## YouTube 版
+
+YouTube には英語の動画を 1 本だけ載せ、ほかの言語はタイトル・説明文・字幕で届ける（[docs/edit-spec.md](docs/edit-spec.md) の 3.9 / 5.4）。
+指示書に `## YouTube` を書くと、`yarn export` がキャプション付きの動画と一緒に次を書き出す。
+
+- **動画（`<name>-youtube.mp4`）:** 英語・キャプションなし。サイズは先頭の `youtubeOutput`（`specs/introduction-2026.md` は 16:9）
+- **字幕（`<name>-youtube.<言語>.srt`）:** キャプションを言語ごとの字幕にする。英語以外の字幕には、章タイトルとタグラインの訳も入る
+- **タイトル・説明文（`<name>-youtube.<言語>.title.txt` / `.description.txt`）:** `## YouTube` に言語ごとに書く。説明文の `{{chapters}}` はチャプター一覧に置き換わる
 
 ## ディレクトリ構成
 
@@ -96,6 +110,7 @@ src/
   i18n/               # 多言語化（言語の一覧、フォントの読み込み）
   edit-spec/          # EditSpec（録画の編集指示）の定義と処理
   preview/            # プレビュー一覧ページの生成
+  youtube/            # YouTube に登録するタイトル・説明文・字幕の生成
   scenes/             # コンポジション。1 つの動画につき 1 ディレクトリ
     edit/             # EditSpec で録画を編集するコンポジション "Edit"
 public/

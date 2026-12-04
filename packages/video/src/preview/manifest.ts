@@ -14,6 +14,23 @@ export type PreviewVideo = {
   fps: number
   durationInSeconds: number
   sizeInBytes: number
+  /** Subtitles of the YouTube edition, one per language. */
+  subtitles?: PreviewSubtitles[]
+  /** YouTube title and description of the YouTube edition, one per language. */
+  youtube?: PreviewYouTube[]
+}
+
+export type PreviewSubtitles = {
+  locale: string
+  /** WebVTT for <track>, and SubRip for uploading. */
+  vtt: string
+  srt: string
+}
+
+export type PreviewYouTube = {
+  locale: string
+  title: string
+  description: string
 }
 
 export type PreviewManifest = {

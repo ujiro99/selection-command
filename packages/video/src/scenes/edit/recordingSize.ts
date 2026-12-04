@@ -20,7 +20,7 @@ export async function getRecordingSize(src: string): Promise<Size> {
 /**
  * Sizes of the given recordings, keyed by `src`. A recording that can't be
  * read is left out with a warning, so that listing the compositions (e.g.
- * scripts/render-previews.ts in CI, where public/recordings/ is empty)
+ * scripts/export.ts in CI, where public/recordings/ is empty)
  * doesn't fail. Rendering it still fails when the video is loaded.
  */
 export async function getRecordingSizes(

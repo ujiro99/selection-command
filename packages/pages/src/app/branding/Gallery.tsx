@@ -10,7 +10,7 @@ import {
   svgOf,
   type Asset,
   type Tuning,
-} from "@/features/branding/assets"
+} from "@shared/branding"
 import { ChevronRight } from "lucide-react"
 import { BrandMark } from "@/components/BrandMark"
 import { Logo } from "@/components/Logo"

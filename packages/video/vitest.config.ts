@@ -1,3 +1,4 @@
+import { resolve } from "path"
 import { defineConfig } from "vitest/config"
 
 export default defineConfig({
@@ -5,5 +6,8 @@ export default defineConfig({
     globals: true,
     environment: "node",
     include: ["src/**/*.test.{ts,tsx}"],
+  },
+  resolve: {
+    alias: { "@shared": resolve(__dirname, "../shared/src") },
   },
 })

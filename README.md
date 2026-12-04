@@ -20,6 +20,16 @@ You can share and obtain commands in the Selection Command Hub.
 Promotional videos built with Remotion (`packages/video`) are rendered by CI and listed here, grouped by branch:  
 [https://ujiro99.github.io/selection-command/videos/](https://ujiro99.github.io/selection-command/videos/)
 
+## Branding
+
+The extension icon, brand marks and colors (`packages/pages`, built from `packages/shared/src/branding`) can be previewed, tuned and exported as SVG / PNG here:  
+[https://ujiro99.github.io/selection-command/branding](https://ujiro99.github.io/selection-command/branding)
+
+## Store images
+
+Chrome Web Store screenshots and promotional tiles, rendered with HTML / CSS for each language (`packages/pages`), can be previewed and exported as PNG here (replace `en` with another language code):  
+[https://ujiro99.github.io/selection-command/en/store-image](https://ujiro99.github.io/selection-command/en/store-image)
+
 ## Dependencies
 
 - Selection Command relies on the Robula+ [1] algorithm for the generation of rubust selectors.

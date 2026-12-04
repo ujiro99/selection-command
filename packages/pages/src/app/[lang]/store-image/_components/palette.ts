@@ -1,23 +1,6 @@
 import type { CSSProperties } from "react"
 
-import { COLORS } from "@/features/branding/assets"
-
-/** Mix two #RRGGBB colors; `amount` is the share of `to` (0 to 1). */
-export function mix(from: string, to: string, amount: number): string {
-  const channel = (hex: string, i: number) =>
-    parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)
-  return (
-    "#" +
-    [0, 1, 2]
-      .map((i) =>
-        Math.round(channel(from, i) * (1 - amount) + channel(to, i) * amount)
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")
-      .toUpperCase()
-  )
-}
+import { COLORS, SKY, mixColors as mix } from "@shared/branding"
 
 const { graphite, deepBlue, softBlue, white } = COLORS
 
@@ -40,9 +23,9 @@ export const PALETTE = {
   white,
   // Accents
   accent: deepBlue,
-  accentDark: mix(deepBlue, "#000000", 0.35),
+  accentDark: SKY.dusk,
   // Blue-black night sky, the dark end of the promotional tile gradient
-  night: mix(deepBlue, "#000000", 0.72),
+  night: SKY.night,
   accentOnDark: softBlue,
   accentTint: mix(deepBlue, white, 0.88),
   accentWash: mix(softBlue, white, 0.75),
