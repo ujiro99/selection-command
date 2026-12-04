@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ASSETS, MANIFEST_EXAMPLE, getAsset, svgOf } from "../assets"
+import { ASSETS, DEFAULT_TUNING, MANIFEST_EXAMPLE, getAsset, svgOf } from "../assets"
 
 describe("branding assets", () => {
   it("uses unique asset names and exports valid SVG at every requested size", () => {
@@ -38,6 +38,20 @@ describe("branding assets", () => {
     })) {
       expect(tile?.getAttribute(name)).toBe(value)
     }
+  })
+
+  it("keeps the visible stroke width while scaling the mark for padding", () => {
+    const tuned = { ...DEFAULT_TUNING, markStroke: 16, markPadding: 24 }
+    const doc = new DOMParser().parseFromString(
+      svgOf(getAsset("mark-light"), 128, tuned),
+      "image/svg+xml",
+    )
+    const group = doc.documentElement.firstElementChild
+    const scale = (64 - 24) / 47
+    expect(Number(group?.getAttribute("stroke-width")) * scale).toBeCloseTo(16, 4)
+    expect(group?.getAttribute("transform")).toMatch(/^translate\(9\.53\d* 9\.53\d*\) scale\(0\.85\d*\)$/)
+    // Default tuning reproduces the original app icon geometry.
+    expect(svgOf(getAsset("app-icon"))).toContain('transform="translate(22 22) scale(0.65625)"')
   })
 
   it("references only available PNG exports in the manifest example", () => {
