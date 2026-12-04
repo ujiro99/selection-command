@@ -22,7 +22,7 @@
    - React + TypeScript + Vite
 
 2. **packages/pages** (`@selection-command/pages`)
-   - `ai-services.json` の静的ホスティング + Extension の e2e テストページ配信 + Chrome Web Store 用画像の作成のみを担う縮小版 Next.js アプリ
+   - `ai-services.json` の静的ホスティング + Extension の e2e テストページ配信 + Chrome Web Store 用画像の作成 + ブランドアセット（アイコン等）の作成を担う Next.js アプリ
    - コマンド共有プラットフォームとしてのフル機能は新リポジトリ（[selection-command-hub](https://github.com/ujiro99/selection-command-hub)、selection-command.com）に移行済み
    - 詳細は `packages/pages/AGENTS.md` を参照
 
@@ -157,7 +157,7 @@ yarn test                  # テスト実行
 ### Pages の構造 (packages/pages)
 
 `packages/pages` は「ai-services.json の静的ホスティング」「Extension の
-e2eテストページ配信」「Chrome Web Store 用画像の作成」のみを担う縮小版アプリ。
+e2eテストページ配信」「Chrome Web Store 用画像の作成」「ブランドアセットの作成」を担うアプリ。
 詳細は `packages/pages/AGENTS.md` を参照。
 
 ### 型システムの設計
@@ -203,7 +203,7 @@ interface PageActionOption {
 
 **Pages開発:**
 
-- Pages は縮小版のため新機能は追加しない。コマンド共有プラットフォームとしての機能拡張は新リポジトリ（selection-command-hub）側で行う
+- コマンド共有プラットフォームとしての機能拡張は新リポジトリ（selection-command-hub）側で行う
 - `ai-services.json` / `experiments.json` とテストページの変更時は Extension 側への影響を確認すること
 
 **テスト:**

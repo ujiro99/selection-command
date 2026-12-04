@@ -18,6 +18,7 @@ import {
   storeCss,
   Tooltip,
 } from "../_components/parts"
+import { PALETTE } from "../_components/palette"
 import type { SlideProps } from "../_components/i18n"
 import s from "./slides.module.css"
 
@@ -33,10 +34,10 @@ const ICON = POPUP_MENU.hoveredIcon
 const CURSOR_TOP = POPUP_TOP + ICON.y * POPUP_SCALE + 16
 const CURSOR_LEFT = POPUP_LEFT + ICON.x * POPUP_SCALE + 16
 
-// Soft blue glow from the top right, as in the earlier design
+// Soft blue glow from the top right over a near-white base
 const HERO_BACKGROUND = [
-  "radial-gradient(ellipse 640px 420px at 100% 0%, rgb(205 225 252 / 0.85), transparent 70%)",
-  "linear-gradient(135deg, #fbfcff 0%, #f5f8fd 55%, #eef3fb 100%)",
+  `radial-gradient(ellipse 640px 420px at 100% 0%, ${PALETTE.accentWash}, transparent 70%)`,
+  `linear-gradient(135deg, ${PALETTE.white} 0%, ${PALETTE.surface} 55%, ${PALETTE.accentTint} 100%)`,
 ].join(", ")
 
 /** 1 Hero: brand, the core promise, and the real popup in action. */
@@ -44,12 +45,12 @@ export function HeroSlide({ t, lang }: SlideProps): JSX.Element {
   const c = t.hero
   return (
     <Canvas lang={lang} background={HERO_BACKGROUND}>
-      <Brand style={{ top: 56, left: 68 }} />
+      <Brand style={{ top: 48, left: 64 }} />
 
       {/* Copy, vertically centered between the brand and the note */}
       <CopyBlock
         style={{
-          top: 110,
+          top: 130,
           bottom: 80,
           left: 68,
           width: 560,
@@ -67,7 +68,7 @@ export function HeroSlide({ t, lang }: SlideProps): JSX.Element {
             <Lines lines={c.accent.split("\n")} />
           </Accent>
         </Headline>
-        <Sub color="#2b394d" maxWidth={560}>
+        <Sub color={PALETTE.inkSoft} maxWidth={560}>
           <Lines lines={c.sub} />
         </Sub>
       </CopyBlock>
@@ -121,7 +122,7 @@ export function HeroSlide({ t, lang }: SlideProps): JSX.Element {
         <Cursor scale={1.2} style={{ top: CURSOR_TOP, left: CURSOR_LEFT }} />
       </div>
       <Sub
-        color="#3d4a5c"
+        color={PALETTE.inkSoft}
         maxWidth={1144}
         style={{ position: "absolute", bottom: 36, left: 68, fontSize: 22 }}
       >

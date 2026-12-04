@@ -1,12 +1,22 @@
-/* Fixed-size, opaque artwork for Chrome Web Store PNG export. */
+/*
+ * Fixed-size, opaque artwork for Chrome Web Store PNG export.
+ * Night sky to dawn: blue-black at the top left brightening to deep blue at
+ * the bottom right, with a dawn glow behind the scene. Colors come from the
+ * palette (palette.ts) as custom properties.
+ */
 .tile {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   box-sizing: border-box;
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--font-brand), Arial, sans-serif;
   color: #fff;
-  background: linear-gradient(130deg, #394da7 0%, #216cae 45%, #007f9b 100%);
+  background: linear-gradient(
+    130deg,
+    var(--night) 0%,
+    var(--accent-dark) 60%,
+    var(--accent) 100%
+  );
 }
 
 .tile::before {
@@ -16,8 +26,8 @@
   z-index: -1;
   background: radial-gradient(
     ellipse at 100% 100%,
-    rgb(0 195 221 / 55%),
-    transparent 65%
+    color-mix(in srgb, var(--accent-on-dark) 45%, transparent),
+    transparent 60%
   );
 }
 
@@ -40,22 +50,11 @@
   white-space: nowrap;
 }
 
-.brand img {
-  display: block;
-  flex: none;
-  border-radius: 16%;
-}
-
 /* Brand and copy form one column, centered vertically on the tile */
 .marquee .brand {
   top: 84px;
   left: 64px;
   gap: 18px;
-}
-
-.marquee .brand img {
-  width: 64px;
-  height: 64px;
 }
 
 /* ---------- Copy ---------- */
@@ -154,8 +153,8 @@
   transform: rotate(-2deg);
   border-radius: 10px;
   /* Tinted, so the white popup stands out where it overlaps the page */
-  background: #e6eef7;
-  box-shadow: 0 10px 30px rgb(15 39 73 / 18%);
+  background: var(--accent-tint);
+  box-shadow: 0 10px 30px color-mix(in srgb, black 30%, transparent);
 }
 
 .small .document {
@@ -172,7 +171,7 @@
   height: 6px;
   min-width: 0;
   border-radius: 999px;
-  background: #b8cadc;
+  background: color-mix(in srgb, var(--accent) 30%, var(--line-strong));
 }
 
 .marquee .line {
@@ -246,8 +245,8 @@
 
 .selectionRow mark {
   flex: none;
-  background: #a6dbff;
-  color: #12294c;
+  background: var(--selection);
+  color: var(--ink);
   /* Selected body text, not a label: semi-bold rather than bold */
   font-weight: 600;
   line-height: 1.3;
@@ -281,11 +280,11 @@
   align-items: center;
   box-sizing: border-box;
   background: #fff;
-  /* Darker and closer than the screenshot shadow, to lift it off the blue */
+  /* Darker and closer than the screenshot shadow, to lift it off the page */
   box-shadow:
-    0 14px 28px -6px rgb(10 30 70 / 0.4),
-    0 3px 8px rgb(10 30 70 / 0.2);
-  color: #1f2937;
+    0 14px 28px -6px color-mix(in srgb, black 45%, transparent),
+    0 3px 8px color-mix(in srgb, black 22%, transparent);
+  color: var(--ink);
 }
 
 .command {
@@ -296,7 +295,7 @@
 }
 
 .translateCommand {
-  --translate-highlight: #e8f1ff;
+  --translate-highlight: var(--accent-tint);
   position: relative;
   align-self: stretch;
 }
@@ -305,7 +304,7 @@
   display: grid;
   place-items: center;
   background: var(--translate-highlight);
-  color: #254695;
+  color: var(--accent);
 }
 
 .tooltip {
@@ -315,7 +314,7 @@
   left: 50%;
   transform: translateX(calc(-1 * var(--tooltip-anchor)));
   background: var(--translate-highlight);
-  box-shadow: 0 4px 12px rgb(10 30 70 / 0.25);
+  box-shadow: 0 4px 12px color-mix(in srgb, black 28%, transparent);
   font-weight: 600;
   white-space: nowrap;
 }

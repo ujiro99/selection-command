@@ -2,9 +2,15 @@
 
 .logo {
   display: inline-flex;
+  align-items: center;
   gap: 0.4ch;
   font-weight: 600;
   color: inherit;
+}
+
+.mark {
+  flex-shrink: 0;
+  margin-right: 0.04em;
 }
 
 .selection {
@@ -17,7 +23,7 @@
   align-items: center;
   padding: 0 0.34ch;
   border-radius: 0.4ch;
-  background: rgb(21 151 201 / 0.2);
+  background: color-mix(in srgb, var(--logo-soft-blue) 35%, transparent);
 }
 
 .pointer {
@@ -87,12 +93,12 @@
   height: 0.7em;
 }
 
-/* On dark backgrounds: a light selection, and an outlined pointer as on light
-   backgrounds. */
+/* On dark backgrounds: a light selection, and a pointer stroked in the text
+   color with a dark fill so the outline stays visible. */
 .onDark .command {
   background: rgb(255 255 255 / 0.22);
 }
 
 .onDark .pointer {
-  color: #1e293b;
+  fill: var(--logo-graphite);
 }
