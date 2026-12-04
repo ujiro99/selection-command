@@ -416,6 +416,38 @@ describe("backgroundTabDispatcher", () => {
 
       clearIntervalSpy.mockRestore()
     })
+
+    it("WEB-09: Should return 'Element not found' instead of throwing for an invalid CSS selector", async () => {
+      // The native querySelector throws a SyntaxError for an invalid
+      // selector; simulate that here. Regression test for Sentry
+      // SELECTION-COMMAND-5C: the immediate check in
+      // waitForElementInBackgroundTab used to let the error escape as an
+      // unhandled exception.
+      mockDocument.querySelector.mockImplementation(() => {
+        throw new SyntaxError(
+          "'div#drag-handle:rt6: > button' is not a valid selector",
+        )
+      })
+
+      const clickParam = {
+        type: PAGE_ACTION_EVENT.click,
+        selector: "div#drag-handle:rt6: > button",
+        selectorType: SelectorType.css,
+        label: "Invalid CSS Button",
+      }
+
+      const resultPromise = BackgroundTabPageActionDispatcher.click(
+        clickParam as any,
+      )
+      vi.advanceTimersByTime(1100) // Advance beyond timeout (1000ms)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([
+        false,
+        "Element not found: Invalid CSS Button",
+      ])
+    })
   })
 
   describe("BackgroundTabPageActionDispatcher.click", () => {
