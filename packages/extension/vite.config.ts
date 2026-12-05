@@ -186,6 +186,7 @@ export default defineConfig(({ mode }) => {
           offscreenClipboard: "src/offscreen_clipboard.html",
           onboarding: "src/onboarding_page.html",
           sidePanelRelay: "src/side_panel_relay.html",
+          hoverCardWindow: "src/hover_card_window.html",
         },
       },
     },

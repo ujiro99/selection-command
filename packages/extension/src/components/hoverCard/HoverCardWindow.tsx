@@ -1,0 +1,79 @@
+import { useEffect, useRef, useState } from "react"
+import { t } from "@/services/i18n"
+import { themeContext, useTheme } from "@/hooks/useTheme"
+import { useHoverCardLoader, needsLoad } from "@/hooks/useHoverCard"
+import {
+  HoverCardWindowStore,
+  HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
+  type HoverCardWindowState,
+} from "@/services/hoverCard/window"
+import { HoverCardBody } from "./HoverCardPanel"
+import { messageClass } from "./styles"
+
+/**
+ * Page of the hover card window opened by "Keep".
+ * Shows the latest selection and its result, and runs the provider again
+ * when the selection on a web page changes.
+ */
+export function HoverCardWindow() {
+  const theme = useTheme(document.documentElement)
+  const [input, setInput] = useState<HoverCardWindowState | null>(null)
+  const { state, load } = useHoverCardLoader(input?.providerId ?? null)
+  const loadedOnce = useRef(false)
+
+  useEffect(() => {
+    HoverCardWindowStore.get().then(setInput)
+    return HoverCardWindowStore.subscribe((s) => {
+      // Keep showing the last result while the state is being cleared.
+      if (s != null) setInput(s)
+    })
+  }, [])
+
+  useEffect(() => {
+    if (input?.title) document.title = input.title
+  }, [input?.title])
+
+  const text = input?.text ?? ""
+  const pageLang = input?.pageLang
+  const providerId = input?.providerId
+
+  useEffect(() => {
+    if (!providerId || !text) return
+    // The first input is shown at once; later ones wait for the selection
+    // to settle.
+    const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
+    loadedOnce.current = true
+    const timer = window.setTimeout(() => load(text, pageLang), delay)
+    return () => window.clearTimeout(timer)
+  }, [providerId, text, pageLang, load])
+
+  // A click in this window is a user activation, which allows a model download.
+  const retry = needsLoad(state) ? () => load(text, pageLang) : undefined
+
+  return (
+    <themeContext.Provider value={theme}>
+      {/*
+       * Only the result scrolls, so the page never has a second scrollbar
+       * and the source text stays visible.
+       */}
+      <main className="bg-background flex h-screen flex-col gap-2.5 px-3.5 py-3 font-[family-name:var(--font-family)] text-sm leading-normal text-gray-700 dark:text-gray-200">
+        {text && (
+          <p className="max-h-[7.5em] shrink-0 overflow-y-auto border-b border-gray-200 pb-2.5 whitespace-pre-wrap wrap-anywhere text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            {text}
+          </p>
+        )}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {retry ? (
+            <button type="button" className="text-left" onClick={retry}>
+              <HoverCardBody state={state} />
+            </button>
+          ) : state.status === "empty" ? (
+            <p className={messageClass}>{t("HoverCard_empty")}</p>
+          ) : (
+            <HoverCardBody state={state} />
+          )}
+        </div>
+      </main>
+    </themeContext.Provider>
+  )
+}

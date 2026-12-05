@@ -35,6 +35,7 @@ export enum SESSION_STORAGE_KEY {
   PA_SIDE_PANEL_PENDING = "pageActionSidePanelPending",
   SIDE_PANEL_HOST_TABS = "sidePanelHostTabs",
   DEV_TOOLS_ENABLED = "devToolsEnabled",
+  HOVER_CARD_WINDOW = "hoverCardWindow",
 }
 
 export type KEY =

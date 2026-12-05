@@ -1,0 +1,179 @@
+import { HoverCardError, type HoverCardBackend } from "../types"
+import { detectLanguageCandidates, toTranslatorLanguage } from "../language"
+import { logHoverCard } from "../log"
+import type {
+  TranslateInput,
+  TranslateOutput,
+} from "../providers/translateTypes"
+
+// Translator instances are reused per language pair; creating one is costly.
+const translators = new Map<string, Promise<AITranslator>>()
+
+const isNotAllowed = (e: unknown): boolean =>
+  e instanceof DOMException && e.name === "NotAllowedError"
+
+// Fail when the download makes no progress, instead of loading forever.
+export const CREATE_STALL_TIMEOUT_MS = 15_000
+
+export async function getTranslator(
+  sourceLanguage: string,
+  targetLanguage: string,
+  onProgress?: (fraction: number) => void,
+): Promise<AITranslator> {
+  const key = `${sourceLanguage}>${targetLanguage}`
+  const cached = translators.get(key)
+  if (cached) return cached
+
+  const promise = new Promise<AITranslator>((resolve, reject) => {
+    // Abort create() on a stall too, so that the browser does not keep a
+    // pending creation (and its download) that later ones may wait behind.
+    const controller = new AbortController()
+    let timer = 0
+    const armTimer = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        reject(new HoverCardError("failed", "Model download stalled"))
+        controller.abort()
+      }, CREATE_STALL_TIMEOUT_MS)
+    }
+    armTimer()
+    Translator!
+      .create({
+        sourceLanguage,
+        targetLanguage,
+        signal: controller.signal,
+        monitor(m) {
+          m.addEventListener("downloadprogress", (e) => {
+            logHoverCard("download progress", key, e.loaded)
+            armTimer()
+            onProgress?.(e.loaded)
+          })
+        },
+      })
+      .then(resolve, reject)
+      .finally(() => window.clearTimeout(timer))
+  })
+  translators.set(key, promise)
+  // Drop failed attempts so that a later click (user activation) can retry.
+  promise.catch(() => translators.delete(key))
+  return promise
+}
+
+/**
+ * Translate texts only when the language pair is ready on this device.
+ * Returns null otherwise, without starting a download: used for extras
+ * (e.g. dictionary definitions) that must not slow down or block the card.
+ */
+export async function translateIfReady(
+  texts: string[],
+  sourceLanguage: string,
+  targetLanguage: string,
+  signal: AbortSignal,
+): Promise<string[] | null> {
+  if (typeof Translator === "undefined") return null
+  if (sourceLanguage === targetLanguage) return null
+  try {
+    const availability = await Translator.availability({
+      sourceLanguage,
+      targetLanguage,
+    })
+    if (availability !== "available") return null
+    const translator = await getTranslator(sourceLanguage, targetLanguage)
+    return await Promise.all(
+      texts.map((text) => translator.translate(text, { signal })),
+    )
+  } catch (e) {
+    if (signal.aborted) throw e
+    logHoverCard("translateIfReady failed:", e)
+    return null
+  }
+}
+
+/**
+ * On-device translation with Chrome's built-in Translator API.
+ * Runs in the content script; the text never leaves the device.
+ */
+export const chromeTranslatorBackend: HoverCardBackend<
+  TranslateInput,
+  TranslateOutput
+> = {
+  id: "chromeTranslator",
+
+  async isAvailable() {
+    const available = typeof Translator !== "undefined"
+    logHoverCard("Translator API exposed:", available, {
+      languageDetector: typeof LanguageDetector !== "undefined",
+    })
+    return available
+  },
+
+  async run(input, { signal, ctx }) {
+    const candidates = await detectLanguageCandidates(
+      input.text,
+      signal,
+      ctx.pageLang,
+    )
+    const targetLanguage = toTranslatorLanguage(ctx.uiLanguage)
+
+    // Use the most likely source language that can be translated.
+    // A guess may be wrong for short text, so an unsupported pair moves on
+    // to the next candidate instead of failing.
+    let sourceLanguage: string | null = null
+    for (const candidate of candidates) {
+      signal.throwIfAborted()
+      const source = toTranslatorLanguage(candidate.language)
+      if (source === targetLanguage) {
+        throw new HoverCardError(
+          "notApplicable",
+          `Already in user's language (${candidate.source})`,
+        )
+      }
+      const availability = await Translator!.availability({
+        sourceLanguage: source,
+        targetLanguage,
+      })
+      logHoverCard("availability:", `${source}>${targetLanguage}`, {
+        availability,
+        source: candidate.source,
+        userActivation: JSON.stringify({
+          isActive: navigator.userActivation?.isActive,
+          hasBeenActive: navigator.userActivation?.hasBeenActive,
+        }),
+      })
+      if (availability !== "unavailable") {
+        sourceLanguage = source
+        break
+      }
+    }
+    if (sourceLanguage == null) {
+      throw new HoverCardError(
+        "unsupported",
+        candidates.length === 0
+          ? "Source language not detected"
+          : `No supported pair to ${targetLanguage}`,
+      )
+    }
+
+    let translator: AITranslator
+    try {
+      translator = await getTranslator(
+        sourceLanguage,
+        targetLanguage,
+        ctx.onProgress,
+      )
+    } catch (e) {
+      logHoverCard("create() failed:", e)
+      if (e instanceof HoverCardError) throw e
+      if (isNotAllowed(e)) {
+        throw new HoverCardError("needsActivation", String(e), { cause: e })
+      }
+      throw new HoverCardError("failed", String(e), { cause: e })
+    }
+
+    const started = performance.now()
+    const text = await translator.translate(input.text, { signal })
+    logHoverCard("translated in", Math.round(performance.now() - started), "ms")
+
+    return { text, sourceLanguage, targetLanguage }
+  },
+}

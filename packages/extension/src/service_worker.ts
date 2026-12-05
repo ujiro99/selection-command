@@ -28,6 +28,16 @@ import { getSidePanelEvent } from "@/services/sidePanelSupport"
 import { initSidePanelUrlMode } from "@/services/sidePanelUrl"
 import { registerLifecycleListeners } from "@/services/lifecycle/serviceWorker"
 import { registerShortcutListeners } from "@/services/shortcut/serviceWorker"
+import {
+  openHoverCardWindow,
+  onHoverCardWindowRemoved,
+  getHoverCardWindowCommandId,
+} from "@/services/hoverCard/windowService"
+import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
+import {
+  fetchWiktionaryDefinition,
+  type FetchWiktionaryProps,
+} from "@/services/hoverCard/wiktionaryApi"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -422,6 +432,29 @@ const commandFuncs = {
   [ServiceWorkerCommand.resolveIconColors]:
     IconColorServiceWorker.resolveIconColors,
 
+  [ServiceWorkerCommand.openHoverCardWindow]: (
+    param: OpenHoverCardWindowProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    openHoverCardWindow(param)
+      .then(() => response(true))
+      .catch((e) => {
+        console.error("Failed to open the hover card window", e)
+        response(false)
+      })
+    return true
+  },
+
+  [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
+    param: FetchWiktionaryProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    fetchWiktionaryDefinition(param).then(response)
+    return true
+  },
+
   //
   // Hub
   //
@@ -501,6 +534,11 @@ chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onRemoved.addListener(async (windowId: number) => {
+  // Stop following the selection once the hover card window is closed.
+  onHoverCardWindowRemoved(windowId).catch((e) =>
+    console.error("Failed to clear the hover card window state", e),
+  )
+
   // Wait for the persisted state so we never write back the empty default.
   await ServiceWorkerData.ready()
 
@@ -518,6 +556,20 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onBoundsChanged.addListener(async (window) => {
+  // The hover card window keeps its size in the command, as popups do.
+  if (window.id != null && window.width && window.height) {
+    const hoverCardCommandId = await getHoverCardWindowCommandId(
+      window.id,
+    ).catch((e) => {
+      console.error("Failed to read the hover card window state", e)
+      return null
+    })
+    if (hoverCardCommandId != null) {
+      await updateWindowSize(hoverCardCommandId, window.width, window.height)
+      return
+    }
+  }
+
   await ServiceWorkerData.ready()
   const data = ServiceWorkerData.get()
   const windowStack = await WindowStackManager.getStack()
