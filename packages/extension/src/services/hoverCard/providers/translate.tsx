@@ -24,7 +24,7 @@ export const translateProvider: HoverCardProvider<
     return { text }
   },
 
-  // TODO: Add the online fallback (opt-in) and "open translation site" backends.
+  // TODO: Add the "open translation site" backend.
   backends: [chromeTranslatorBackend],
 
   cacheKey(input, ctx) {
