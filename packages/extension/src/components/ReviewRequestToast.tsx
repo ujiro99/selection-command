@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils"
 import { PartyPopper } from "lucide-react"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { SCREEN } from "@/const"
+import { BrandMark } from "@/components/brand/BrandMark"
 import {
   CHROME_WEB_STORE_REVIEWS_URL,
   UTM_SOURCE,
@@ -16,7 +17,6 @@ const REVIEW_URL = withUtmParams(CHROME_WEB_STORE_REVIEWS_URL, {
   medium: UTM_MEDIUM.TOAST,
   campaign: "review-request",
 })
-const ICON_URL = chrome.runtime.getURL("icon128.png")
 
 export function showReviewRequestToast(onAccept: () => void): void {
   sendEvent(
@@ -31,7 +31,9 @@ export function showReviewRequestToast(onAccept: () => void): void {
     (toastId) => (
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-lg p-4 text-gray-800 dark:text-gray-200">
         <div className="flex flex-row gap-3 items-center mb-2">
-          <img src={ICON_URL} className="w-7 h-7" />
+          {/* The app icon keeps a transparent margin around its tile, so it
+              is drawn larger and pulled in to keep a 28px footprint. */}
+          <BrandMark asset="app-icon" size={36} className="-m-1" decorative />
           <span className="text-base font-semibold">
             {t("review_request_title")}
           </span>
