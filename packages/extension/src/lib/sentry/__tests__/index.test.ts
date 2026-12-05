@@ -741,6 +741,67 @@ describe("Sentry Null Error Filtering Tests", () => {
   })
 })
 
+describe("Sentry Page Error Filtering Tests", () => {
+  const eventWithFrames = (filenames: string[]) =>
+    ({
+      exception: {
+        values: [
+          {
+            value: "Something went wrong",
+            type: "Error",
+            stacktrace: {
+              frames: filenames.map((filename) => ({ filename })),
+            },
+          },
+        ],
+      },
+    }) as any
+
+  describe("ST-FILTER-01: customBeforeSend should drop errors with no extension frame", () => {
+    it("should return null when all frames come from the host page", () => {
+      const event = eventWithFrames([
+        "https://example.com/app.js",
+        "https://cdn.example.com/vendor.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through when page and extension frames are mixed", () => {
+      const event = eventWithFrames([
+        "https://example.com/app.js",
+        "chrome-extension://nlnhbibaommoelemmdfnkjkgoppkohje/assets/index.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through when all frames come from the extension", () => {
+      const event = eventWithFrames([
+        "chrome-extension://nlnhbibaommoelemmdfnkjkgoppkohje/assets/index.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through extension frames from other browsers", () => {
+      const mozEvent = eventWithFrames(["moz-extension://abc/assets/index.js"])
+      expect(TestUtils.customBeforeSend(mozEvent)).not.toBeNull()
+
+      const safariEvent = eventWithFrames([
+        "safari-web-extension://abc/assets/index.js",
+      ])
+      expect(TestUtils.customBeforeSend(safariEvent)).not.toBeNull()
+    })
+
+    it("should pass through events without stack frames", () => {
+      const event = {
+        exception: {
+          values: [{ value: "string rejection", type: "Error" }],
+        },
+      } as any
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+  })
+})
+
 describe("Sentry Configuration Management Tests", () => {
   beforeEach(() => {
     // Clear only call history, not implementations

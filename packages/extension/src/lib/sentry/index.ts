@@ -64,6 +64,39 @@ function isInitialized(): boolean {
   return sentryScope !== null
 }
 
+// URL schemes that identify code shipped with the extension itself.
+// Content scripts share the window with the host page, so the global error
+// listener also captures the page's own script errors. Stack frames from
+// these origins are how we tell our errors apart from the page's.
+const EXTENSION_URL_PREFIXES = [
+  "chrome-extension://",
+  "moz-extension://",
+  "safari-web-extension://",
+]
+
+type StackFrameLike = { filename?: string; abs_path?: string }
+
+function isExtensionFrame(frame: StackFrameLike): boolean {
+  const url = frame.filename ?? frame.abs_path ?? ""
+  return EXTENSION_URL_PREFIXES.some((prefix) => url.startsWith(prefix))
+}
+
+// Returns true when any stack frame belongs to the extension, false when
+// frames exist but none of them do, and null when the event carries no
+// stack frames at all (e.g. a rejected string), in which case the origin
+// is unknown and the event should be kept.
+function hasExtensionFrame(event: ErrorEvent): boolean | null {
+  const frames: StackFrameLike[] = []
+  for (const value of event.exception?.values ?? []) {
+    frames.push(...(value.stacktrace?.frames ?? []))
+  }
+  if (event.stacktrace?.frames) {
+    frames.push(...event.stacktrace.frames)
+  }
+  if (frames.length === 0) return null
+  return frames.some(isExtensionFrame)
+}
+
 // Custom beforeSend hook to sanitize data
 const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   const values = event.exception?.values
@@ -84,6 +117,14 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
     ) {
       return null
     }
+  }
+
+  // Drop errors that provably come from the host page's scripts rather
+  // than the extension itself. They are not actionable for us and only
+  // add noise (and quota usage). Events without stack frames are kept,
+  // because their origin cannot be determined.
+  if (hasExtensionFrame(event) === false) {
+    return null
   }
 
   // Sanitize URL information
