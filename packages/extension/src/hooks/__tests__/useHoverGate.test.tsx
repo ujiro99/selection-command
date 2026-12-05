@@ -1,6 +1,8 @@
 import { describe, it, expect } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
-import { useHoverGate, HOVER_BLOCKED_ATTR } from "../useHoverGate"
+import { useHoverGate, __test } from "../useHoverGate"
+
+const { HOVER_BLOCKED_ATTR } = __test
 
 function Content() {
   const hoverGate = useHoverGate()

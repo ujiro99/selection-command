@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, type SyntheticEvent } from "react"
  * Attribute put on a popup content while the hover background of its items
  * must not be shown. Items use it as `not-in-data-[hover-blocked]:`.
  */
-export const HOVER_BLOCKED_ATTR = "data-hover-blocked"
+const HOVER_BLOCKED_ATTR = "data-hover-blocked"
 
 /**
  * Gates the hover background of the items inside a popup content.
@@ -62,4 +62,9 @@ export function useHoverGate() {
     onAnimationEnd,
     onPointerMove,
   }
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  HOVER_BLOCKED_ATTR,
 }
