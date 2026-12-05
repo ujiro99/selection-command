@@ -1728,5 +1728,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "Saat satu kata dipilih, entri kamus dari Wiktionary ditampilkan sebagai ganti terjemahan. Kata tersebut dikirim ke Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Penerjemah bawaan Chrome"
   }
 }

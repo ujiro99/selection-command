@@ -1799,5 +1799,9 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome built-in translator",
+    "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
   }
 }

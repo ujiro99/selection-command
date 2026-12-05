@@ -1722,5 +1722,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "1単語を選択したときは、翻訳の代わりに Wiktionary の辞書の項目を表示します。単語は Wiktionary に送信されます。"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 組み込み翻訳"
   }
 }

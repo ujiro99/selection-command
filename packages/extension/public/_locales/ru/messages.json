@@ -1725,5 +1725,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Встроенный переводчик Chrome"
   }
 }

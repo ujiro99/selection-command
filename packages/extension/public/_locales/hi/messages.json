@@ -1725,5 +1725,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome का बिल्ट-इन अनुवादक"
   }
 }

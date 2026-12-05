@@ -1725,5 +1725,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Integrierter Chrome-Übersetzer"
   }
 }

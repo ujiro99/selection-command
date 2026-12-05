@@ -1725,5 +1725,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "Quando si seleziona una singola parola, viene mostrata la voce del dizionario Wiktionary invece di una traduzione. La parola viene inviata a Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Traduttore integrato di Chrome"
   }
 }

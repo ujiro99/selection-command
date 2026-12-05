@@ -3,12 +3,14 @@ import { toTranslatorLanguage } from "../language"
 import type { HoverCardProvider } from "../types"
 import type { TranslateInput, TranslateOutput } from "./translateTypes"
 import { headerClass } from "@/components/hoverCard/styles"
+import { t } from "@/services/i18n"
 
 // Same limit as SelectON's live translation; longer text is slow to translate.
 export const TRANSLATE_MAX_LENGTH = 500
 
-const BACKEND_LABELS: Record<string, string> = {
-  chromeTranslator: "Chrome built-in translator",
+// Labels are looked up at render time, when the messages are available.
+const BACKEND_LABELS: Record<string, () => string> = {
+  chromeTranslator: () => t("HoverCard_source_chromeTranslator"),
 }
 
 export const translateProvider: HoverCardProvider<
@@ -37,7 +39,7 @@ export const translateProvider: HoverCardProvider<
     return (
       <div className="select-text">
         <p className={headerClass}>
-          {BACKEND_LABELS[meta.backendId] ?? meta.backendId} ·{" "}
+          {BACKEND_LABELS[meta.backendId]?.() ?? meta.backendId} ·{" "}
           {output.sourceLanguage} → {output.targetLanguage}
         </p>
         <p className="whitespace-pre-wrap wrap-anywhere">{output.text}</p>

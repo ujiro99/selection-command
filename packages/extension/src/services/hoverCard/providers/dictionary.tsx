@@ -13,9 +13,10 @@ import {
 } from "@/components/hoverCard/styles"
 import { cn } from "@/lib/utils"
 
-const BACKEND_LABELS: Record<string, string> = {
-  wiktionary: "Wiktionary",
-  wordTranslation: "Chrome built-in translator",
+// Labels are looked up at render time, when the messages are available.
+const BACKEND_LABELS: Record<string, () => string> = {
+  wiktionary: () => "Wiktionary",
+  wordTranslation: () => t("HoverCard_source_chromeTranslator"),
 }
 
 const languageName = (code: string, displayLanguage: string): string => {
@@ -62,7 +63,7 @@ export const dictionaryProvider: HoverCardProvider<
     return (
       <article className="space-y-3 select-text">
         <p className={headerClass}>
-          {BACKEND_LABELS[meta.backendId] ?? meta.backendId} ·{" "}
+          {BACKEND_LABELS[meta.backendId]?.() ?? meta.backendId} ·{" "}
           {lang(output.sourceLanguage)} → {lang(output.targetLanguage)}
         </p>
 

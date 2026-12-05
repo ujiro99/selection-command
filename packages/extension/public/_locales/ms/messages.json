@@ -1728,5 +1728,8 @@
   },
   "Option_hoverCardWordLookup_desc": {
     "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Penterjemah terbina dalam Chrome"
   }
 }
