@@ -76,25 +76,43 @@ const EXTENSION_URL_PREFIXES = [
 
 type StackFrameLike = { filename?: string; abs_path?: string }
 
+// Matches frame locations that are real URLs (scheme://...). Frames such as
+// "<anonymous>", "[native code]" or an empty filename (eval, new Function,
+// native callbacks) tell us nothing about where the code came from.
+const URL_LIKE_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i
+
+function getFrameUrl(frame: StackFrameLike): string {
+  // Use || so that an empty filename still falls back to abs_path.
+  return frame.filename || frame.abs_path || ""
+}
+
 function isExtensionFrame(frame: StackFrameLike): boolean {
-  const url = frame.filename ?? frame.abs_path ?? ""
+  const url = getFrameUrl(frame)
   return EXTENSION_URL_PREFIXES.some((prefix) => url.startsWith(prefix))
 }
 
 // Returns true when any stack frame belongs to the extension, false when
-// frames exist but none of them do, and null when the event carries no
-// stack frames at all (e.g. a rejected string), in which case the origin
-// is unknown and the event should be kept.
+// URL-bearing frames exist but none of them do, and null when the origin
+// cannot be determined, in which case the event should be kept. The origin
+// is undeterminable when the event carries no stack frames (e.g. a rejected
+// string) or when none of its frames has a URL (e.g. only "<anonymous>"
+// frames from eval / new Function).
+//
+// Note: a stack can be truncated (Error.stackTraceLimit, Sentry's frame
+// limit), so an extension callback invoked deep inside page code may lose
+// its own frame and be dropped. Such drops are counted in Sentry's client
+// reports as "before_send" discards.
 function hasExtensionFrame(event: ErrorEvent): boolean | null {
-  const frames: StackFrameLike[] = []
-  for (const value of event.exception?.values ?? []) {
-    frames.push(...(value.stacktrace?.frames ?? []))
-  }
-  if (event.stacktrace?.frames) {
-    frames.push(...event.stacktrace.frames)
-  }
-  if (frames.length === 0) return null
-  return frames.some(isExtensionFrame)
+  // The SDK attaches stack traces only under exception.values; chained
+  // exceptions (error.cause) each carry their own frames.
+  const frames: StackFrameLike[] = (event.exception?.values ?? []).flatMap(
+    (value) => value.stacktrace?.frames ?? [],
+  )
+  const urlFrames = frames.filter((frame) =>
+    URL_LIKE_PATTERN.test(getFrameUrl(frame)),
+  )
+  if (urlFrames.length === 0) return null
+  return urlFrames.some(isExtensionFrame)
 }
 
 // Custom beforeSend hook to sanitize data
