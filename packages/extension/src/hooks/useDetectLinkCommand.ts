@@ -296,6 +296,30 @@ function useDetectKeyboard(
     : {}
 }
 
+// Percentage of the hold duration after which the indicator may appear.
+const INDICATOR_START_PROGRESS = 40
+// Extra wait before showing the indicator, so that an ordinary click
+// (which often lasts 100-150ms) does not flash it (#597).
+const INDICATOR_DELAY_MS = 100
+// Minimum time the indicator stays visible before the hold completes. The
+// indicator is hidden as soon as the hold is detected, so a threshold too
+// close to 100% (e.g. a fixed 90% cap on a 200ms hold) would show it for
+// less than a frame. Short hold durations would otherwise also push the
+// threshold past 100%, and the indicator would never be shown.
+const MIN_INDICATOR_VISIBLE_MS = 50
+
+/**
+ * Progress (percentage) above which the long press indicator is shown.
+ * Capped so that the indicator is visible for at least
+ * MIN_INDICATOR_VISIBLE_MS before the hold completes.
+ */
+const calcIndicatorThreshold = (holdDuration: number): number => {
+  const delayed =
+    INDICATOR_START_PROGRESS + (INDICATOR_DELAY_MS / holdDuration) * 100
+  const latest = 100 - (MIN_INDICATOR_VISIBLE_MS / holdDuration) * 100
+  return Math.max(Math.min(delayed, latest), 0)
+}
+
 function useDetectClickHold(
   enabled: boolean,
   settings: UserSettings,
@@ -310,7 +334,7 @@ function useDetectClickHold(
     settings.linkCommand?.startupMethod?.leftClickHoldParam ?? 300
   const detectLinkRef = useRef(false)
   const [forceClear, setForceClear] = useState(false)
-  const playProgress = 40 // percentage to start progress.
+  const indicatorThreshold = calcIndicatorThreshold(duration)
 
   const { detectHoldLink, position, progress, linkElement } = useLeftClickHold({
     enable: clickHoldEnabled && !forceClear,
@@ -367,7 +391,7 @@ function useDetectClickHold(
   return clickHoldEnabled && detectLinkRef.current
     ? {
         mousePosition: position,
-        inProgress: progress > playProgress,
+        inProgress: progress > indicatorThreshold,
         progress: progress,
         preventLinkClick: detectHoldLink,
       }
@@ -377,4 +401,5 @@ function useDetectClickHold(
 /** Test-only exports. Do not use in production code. */
 export const __test = {
   isTargetEvent,
+  calcIndicatorThreshold,
 }
