@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { ContextMenu, __test } from "../contextMenus"
+import { __test as sidePanelPreOpenTest } from "../sidePanelPreOpen"
 
 const { toMenuId } = __test
 import { OPEN_MODE, OPTION_FOLDER, ROOT_FOLDER } from "@/const"
@@ -651,21 +652,24 @@ describe("Context Menu Multi-level Hierarchy", () => {
         setOptions: vi.fn().mockResolvedValue(undefined),
       } as any
 
-      // Works without commandIdObj, which may not be restored yet.
-      ContextMenu.commandIdObj = {}
-      ContextMenu.preOpenSidePanel(
-        { menuItemId: "cmd-popup" } as any,
-        { id: 123 } as any,
-      )
-      expect(open).not.toHaveBeenCalled()
+      try {
+        // Works without commandIdObj, which may not be restored yet.
+        ContextMenu.commandIdObj = {}
+        ContextMenu.preOpenSidePanel(
+          { menuItemId: "cmd-popup" } as any,
+          { id: 123 } as any,
+        )
+        expect(open).not.toHaveBeenCalled()
 
-      ContextMenu.preOpenSidePanel(
-        { menuItemId: "sidePanel:cmd-sp" } as any,
-        { id: 123 } as any,
-      )
-      expect(open).toHaveBeenCalledWith({ tabId: 123 })
-
-      global.chrome.sidePanel = original
+        ContextMenu.preOpenSidePanel(
+          { menuItemId: "sidePanel:cmd-sp" } as any,
+          { id: 123 } as any,
+        )
+        expect(open).toHaveBeenCalledWith({ tabId: 123 })
+      } finally {
+        global.chrome.sidePanel = original
+        sidePanelPreOpenTest.resetPreOpenedSidePanels()
+      }
     })
 
     it("CM-19: should close the pre-opened side panel when the tab does not accept the command", async () => {
@@ -689,13 +693,17 @@ describe("Context Menu Multi-level Hierarchy", () => {
       const info = { menuItemId: "sidePanel:cmd-sp" } as any
       const tab = { id: 123 } as any
 
-      ContextMenu.preOpenSidePanel(info, tab)
-      await ContextMenu.onClicked(info, tab)
+      try {
+        ContextMenu.preOpenSidePanel(info, tab)
+        await ContextMenu.onClicked(info, tab)
 
-      await vi.waitFor(() => {
-        expect(close).toHaveBeenCalledWith({ tabId: 123 })
-      })
-      global.chrome.sidePanel = original
+        await vi.waitFor(() => {
+          expect(close).toHaveBeenCalledWith({ tabId: 123 })
+        })
+      } finally {
+        global.chrome.sidePanel = original
+        sidePanelPreOpenTest.resetPreOpenedSidePanels()
+      }
     })
 
     it("CM-16: should not send executeAction when command is not found", async () => {

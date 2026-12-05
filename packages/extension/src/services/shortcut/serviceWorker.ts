@@ -25,28 +25,45 @@ import {
  */
 let sidePanelShortcutIds = new Set<string>()
 
+/** Resolves when the latest sync of sidePanelShortcutIds finishes. */
+let sidePanelShortcutIdsReady: Promise<void> = Promise.resolve()
+let sidePanelShortcutIdsLoaded = false
+
+// Incremented on every sync, so an older sync that finishes later does not
+// overwrite the result of a newer one.
+let syncSequence = 0
+
 /**
  * Refresh sidePanelShortcutIds from the settings.
  * Errors are logged and never thrown.
  */
-const syncSidePanelShortcutIds = async (): Promise<void> => {
-  try {
-    // Read fresh settings: the cache of the shortcuts is invalidated after a
-    // debounce, so it may still hold the old value when this runs.
-    const settings = await enhancedSettings.get({ forceFresh: true })
-    const ids = new Set<string>()
-    for (const shortcut of settings.shortcuts?.shortcuts ?? []) {
-      const command = settings.commands.find((c) => c.id === shortcut.commandId)
-      if (command && usesSidePanel(command)) ids.add(shortcut.id)
+const syncSidePanelShortcutIds = (): Promise<void> => {
+  const sequence = ++syncSequence
+  const sync = (async (): Promise<void> => {
+    try {
+      // Read fresh settings: the cache of the shortcuts is invalidated after a
+      // debounce, so it may still hold the old value when this runs.
+      const settings = await enhancedSettings.get({ forceFresh: true })
+      if (sequence !== syncSequence) {
+        // A newer sync has started. Wait for it instead of applying old data.
+        return sidePanelShortcutIdsReady
+      }
+      const ids = new Set<string>()
+      for (const shortcut of settings.shortcuts?.shortcuts ?? []) {
+        const command = settings.commands.find(
+          (c) => c.id === shortcut.commandId,
+        )
+        if (command && usesSidePanel(command)) ids.add(shortcut.id)
+      }
+      sidePanelShortcutIds = ids
+    } catch (error) {
+      console.warn("Failed to sync side panel shortcuts:", error)
     }
-    sidePanelShortcutIds = ids
-  } catch (error) {
-    console.warn("Failed to sync side panel shortcuts:", error)
-  }
+    sidePanelShortcutIdsLoaded = true
+  })()
+  sidePanelShortcutIdsReady = sync
+  return sync
 }
-
-let sidePanelShortcutIdsReady: Promise<void> = Promise.resolve()
-let sidePanelShortcutIdsLoaded = false
 
 /**
  * Open the side panel ahead when the shortcut's command uses it.
@@ -111,6 +128,11 @@ async function handleShortcutCommand(
     }
 
     const tab = await getCurrentTab()
+    if (preOpenedTabId != null && tab?.id !== preOpenedTabId) {
+      // The command runs in another tab, so the side panel pre-opened for the
+      // shortcut's tab is never used.
+      cancelPreOpenedSidePanel(preOpenedTabId)
+    }
     const enableSendTab =
       tab?.id &&
       !tab.url?.startsWith("chrome") &&
@@ -210,9 +232,7 @@ async function handleShortcutCommand(
 export const registerShortcutListeners = (): void => {
   chrome.commands.onCommand.addListener(onCommand)
 
-  sidePanelShortcutIdsReady = syncSidePanelShortcutIds().then(() => {
-    sidePanelShortcutIdsLoaded = true
-  })
+  syncSidePanelShortcutIds()
   Settings.addChangedListener(() => {
     syncSidePanelShortcutIds()
   })

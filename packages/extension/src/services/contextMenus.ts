@@ -245,8 +245,8 @@ export const ContextMenu = {
         // The command does not run (e.g. the tab has no content script), so
         // do not leave a blank side panel.
         cancelPreOpenedSidePanel(tab.id)
+        if (res) console.debug(res)
       }
-      if (res) console.debug(res)
     }
   },
 }
