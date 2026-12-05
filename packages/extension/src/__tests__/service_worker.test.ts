@@ -1119,6 +1119,12 @@ describe("Uninstall URL (onInstalled)", () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    // Restore the default UI language even when a test fails midway, so a
+    // locale override never leaks into later tests.
+    vi.mocked(chrome.i18n.getUILanguage).mockReturnValue("en")
+  })
+
   it("UN-01: should set uninstall URL with client_id and version on install", async () => {
     const mockGetOrCreateClientId = vi.fn().mockResolvedValue("test-client-id")
     vi.doMock("@/services/analytics", () => ({
@@ -1217,8 +1223,6 @@ describe("Uninstall URL (onInstalled)", () => {
     expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
       `${NEW_HUB_URL}/ja/uninstall?client_id=test-client-id&v=${VERSION}`,
     )
-
-    vi.mocked(chrome.i18n.getUILanguage).mockReturnValue("en")
   })
 })
 
