@@ -1,5 +1,3 @@
-import { createClient } from "@supabase/supabase-js"
-import type { SupportedStorage } from "@supabase/supabase-js"
 import {
   NEW_HUB_URL,
   OPTION_PAGE_PATH,
@@ -38,39 +36,6 @@ import {
   stampForHub,
   type HubContentStamp,
 } from "@/services/hub/commandContent"
-
-const chromeStorageAdapter: SupportedStorage = {
-  getItem: async (key: string) => {
-    const r = await chrome.storage.local.get(key)
-    return (r[key] as string | undefined) ?? null
-  },
-  setItem: async (key: string, value: string) => {
-    await chrome.storage.local.set({ [key]: value })
-  },
-  removeItem: async (key: string) => {
-    await chrome.storage.local.remove(key)
-  },
-}
-
-let _supabase: ReturnType<typeof createClient> | undefined
-
-function getSupabase() {
-  if (!_supabase) {
-    _supabase = createClient(
-      import.meta.env.VITE_SUPABASE_URL ?? "",
-      import.meta.env.VITE_SUPABASE_ANON_KEY ?? "",
-      {
-        auth: {
-          storage: chromeStorageAdapter,
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: false,
-        },
-      },
-    )
-  }
-  return _supabase
-}
 
 const RETRY_INTERVAL_MS = 200
 const MAX_RETRIES = 20 // 4 seconds
@@ -660,26 +625,77 @@ export async function handleRequestInstalledCommand(
   }
 }
 
+/**
+ * Reads the claims of a JWT without verifying its signature.
+ *
+ * The token comes from the Hub page (the sender origin is checked), and the
+ * claims are used only to show who is signed in, so no verification is needed.
+ */
+function decodeJwtPayload(token: string): Record<string, unknown> | null {
+  const payload = token.split(".")[1]
+  if (!payload) return null
+  try {
+    const base64 = payload.replace(/-/g, "+").replace(/_/g, "/")
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=")
+    const bytes = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0))
+    const claims = JSON.parse(new TextDecoder().decode(bytes))
+    return claims !== null && typeof claims === "object" ? claims : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Key under which older versions of the extension persisted their own copy of
+ * the Supabase session (`sb-<project-ref>-auth-token`).
+ */
+const LEGACY_AUTH_SESSION_KEY = /^sb-.+-auth-token$/
+
+/**
+ * Removes the Supabase session that older versions of the extension stored.
+ *
+ * The extension no longer holds Hub tokens: refreshing a copy of the Hub's
+ * session here rotated the refresh token and signed the user out of the Hub.
+ * The stored entry may hold the only valid refresh token, so it is removed on
+ * every Chrome version: chrome.storage.local.getKeys() is used where available
+ * (Chrome 130+), and all items are read to list the keys on older versions.
+ * Reading all items is costly, so this runs once per update (onInstalled),
+ * not on every service worker start.
+ */
+export async function removeLegacyAuthSession(): Promise<void> {
+  try {
+    const keys =
+      typeof chrome.storage.local.getKeys === "function"
+        ? await chrome.storage.local.getKeys()
+        : Object.keys(await chrome.storage.local.get(null))
+    const legacyKeys = keys.filter((key) => LEGACY_AUTH_SESSION_KEY.test(key))
+    if (legacyKeys.length > 0) await chrome.storage.local.remove(legacyKeys)
+  } catch (err) {
+    console.error("[removeLegacyAuthSession] Failed:", err)
+  }
+}
+
+/**
+ * Called by the Hub when the user is signed in there.
+ *
+ * Only the user info is kept. The tokens are not stored: the Hub is the single
+ * owner of the session, and the extension calls the Hub API with the Hub's
+ * cookies instead (see fetchMyCommandIds).
+ */
 export async function handleSetSession(
   access_token: string,
-  refresh_token: string,
   sendResponse: (response?: unknown) => void,
 ): Promise<void> {
   try {
-    const { data, error } = await getSupabase().auth.setSession({
-      access_token,
-      refresh_token,
-    })
-    if (error || !data.user) {
-      sendResponse({
-        result: false,
-        error: error?.message ?? "Unknown error",
-      })
+    const claims = decodeJwtPayload(access_token)
+    const id = claims?.sub
+    if (typeof id !== "string" || !id) {
+      sendResponse({ result: false, error: "Invalid access token" })
       return
     }
     const hubUser: HubUser = {
-      id: data.user.id,
-      name: data.user.email ?? "",
+      id,
+      name: typeof claims?.email === "string" ? claims.email : "",
       image: "",
     }
     await Storage.set(LOCAL_STORAGE_KEY.HUB_USER, hubUser)
@@ -696,11 +712,15 @@ export async function handleSetSession(
   }
 }
 
+/**
+ * Called by the Hub when the user is not signed in there (signed out, or the
+ * session has expired). Only the local login state is cleared: the session
+ * itself is owned by the Hub, so nothing is revoked on the auth server.
+ */
 export async function handleClearSession(
   sendResponse: (response?: unknown) => void,
 ): Promise<void> {
   try {
-    await getSupabase().auth.signOut()
     await Storage.set(LOCAL_STORAGE_KEY.HUB_USER, null)
     sendResponse({ result: true })
   } catch (err) {
@@ -776,18 +796,23 @@ function onMessageExternal(
   }
 
   if (action === "SetSession") {
-    const { access_token, refresh_token } = message
-    if (typeof access_token !== "string" || typeof refresh_token !== "string") {
+    // The Hub also sends refresh_token for older extension versions; it is
+    // intentionally ignored here.
+    const { access_token } = message
+    if (typeof access_token !== "string") {
       return false
     }
-    handleSetSession(access_token, refresh_token, sendResponse).catch((err) => {
+    handleSetSession(access_token, sendResponse).catch((err) => {
       console.error("[onMessageExternal] SetSession failed:", err)
       sendResponse({ result: false, error: err?.message ?? "Unknown error" })
     })
     return true
   }
 
-  if (action === "ClearSession") {
+  // ClearHubUser: sent by the Hub when it has no session on page load.
+  // It is separate from ClearSession because older extension versions
+  // revoke the session on the auth server on ClearSession.
+  if (action === "ClearSession" || action === "ClearHubUser") {
     handleClearSession(sendResponse).catch((err) => {
       console.error("[onMessageExternal] ClearSession failed:", err)
       sendResponse({ result: false, error: err?.message ?? "Unknown error" })
@@ -916,15 +941,22 @@ export const pushEditToHub = (
   return true
 }
 
+/**
+ * Fetches the IDs of the commands the user has shared to the Hub.
+ *
+ * The request is authenticated with the Hub's own session cookies, so the Hub
+ * stays the only one that refreshes the session. A 401 means the user is no
+ * longer signed in to the Hub, so the local login state is cleared to match.
+ */
 async function fetchMyCommandIds(): Promise<string[]> {
   try {
-    const {
-      data: { session },
-    } = await getSupabase().auth.getSession()
-    if (!session) return []
     const res = await globalThis.fetch(`${NEW_HUB_URL}/api/me/commands`, {
-      headers: { Authorization: `Bearer ${session.access_token}` },
+      credentials: "include",
     })
+    if (res.status === 401) {
+      await Storage.set(LOCAL_STORAGE_KEY.HUB_USER, null)
+      return []
+    }
     if (!res.ok) return []
     const raw = (await res.json()).commands as CommandFromHub[]
     if (!Array.isArray(raw)) return []

@@ -1,4 +1,12 @@
-import { describe, it, expect, vi, beforeEach, type MockInstance } from "vitest"
+import {
+  describe,
+  it,
+  expect,
+  vi,
+  beforeEach,
+  afterEach,
+  type MockInstance,
+} from "vitest"
 import {
   shareCommandToHub,
   editCommandToHub,
@@ -12,6 +20,8 @@ import {
   handleSetSession,
   handleClearSession,
   pushEditToHub,
+  getSharedCommandIds,
+  removeLegacyAuthSession,
 } from "../serviceWorker"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import { Settings } from "@/services/settings/settings"
@@ -65,17 +75,15 @@ vi.mock("@/const", async (importOriginal) => {
   }
 })
 
-const mockSetSession = vi.fn()
-const mockSignOut = vi.fn()
-
-vi.mock("@supabase/supabase-js", () => ({
-  createClient: () => ({
-    auth: {
-      setSession: mockSetSession,
-      signOut: mockSignOut,
-    },
-  }),
-}))
+/** Builds an unsigned JWT whose payload holds the given claims. */
+function makeJwt(claims: Record<string, unknown>): string {
+  const encode = (obj: unknown) =>
+    btoa(JSON.stringify(obj))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "")
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode(claims)}.signature`
+}
 
 const HUB_ORIGIN = "https://hub.example.com"
 
@@ -1138,64 +1146,96 @@ describe("onMessageExternal - RequestInstalledCommand routing", () => {
 // ---------------------------------------------------------------------------
 
 describe("handleSetSession", () => {
-  it("SS-01: sets session, stores HubUser, and responds with result:true", async () => {
-    mockSetSession.mockResolvedValue({
-      data: { user: { id: "user-id-123", email: "user@example.com" } },
-      error: null,
-    })
+  it("SS-01: stores HubUser from the token claims and responds with result:true", async () => {
     const sendResponse = vi.fn()
-    await handleSetSession("access-tok", "refresh-tok", sendResponse)
+    await handleSetSession(
+      makeJwt({ sub: "user-id-123", email: "user@example.com" }),
+      sendResponse,
+    )
 
-    expect(mockSetSession).toHaveBeenCalledWith({
-      access_token: "access-tok",
-      refresh_token: "refresh-tok",
-    })
     expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, {
       id: "user-id-123",
       name: "user@example.com",
       image: "",
     })
+    expect(Storage.set).toHaveBeenCalledWith(
+      LOCAL_STORAGE_KEY.HUB_REGISTERED,
+      true,
+    )
     expect(sendResponse).toHaveBeenCalledWith({ result: true })
   })
 
-  it("SS-02: responds with error when setSession returns supabase error", async () => {
-    mockSetSession.mockResolvedValue({
-      data: { user: null },
-      error: { message: "invalid token" },
-    })
+  it("SS-02: decodes non-ASCII claims (UTF-8)", async () => {
+    const claims = { sub: "user-id-123", email: "ユーザー@example.com" }
+    const bytes = new TextEncoder().encode(JSON.stringify(claims))
+    const payload = btoa(String.fromCharCode(...bytes))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "")
     const sendResponse = vi.fn()
-    await handleSetSession("bad-tok", "bad-ref", sendResponse)
+    await handleSetSession(`header.${payload}.signature`, sendResponse)
+
+    expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, {
+      id: "user-id-123",
+      name: "ユーザー@example.com",
+      image: "",
+    })
+  })
+
+  it("SS-03: uses an empty name when the token has no email", async () => {
+    const sendResponse = vi.fn()
+    await handleSetSession(makeJwt({ sub: "user-id-123" }), sendResponse)
+
+    expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, {
+      id: "user-id-123",
+      name: "",
+      image: "",
+    })
+  })
+
+  it("SS-04: responds with error when the token is malformed", async () => {
+    const sendResponse = vi.fn()
+    await handleSetSession("not-a-jwt", sendResponse)
 
     expect(sendResponse).toHaveBeenCalledWith({
       result: false,
-      error: "invalid token",
+      error: "Invalid access token",
     })
     expect(Storage.set).not.toHaveBeenCalled()
   })
 
-  it("SS-03: responds with error when data.user is null", async () => {
-    mockSetSession.mockResolvedValue({
-      data: { user: null },
-      error: null,
-    })
+  it("SS-05: responds with error when the token has no sub claim", async () => {
     const sendResponse = vi.fn()
-    await handleSetSession("tok", "ref", sendResponse)
+    await handleSetSession(makeJwt({ email: "a@example.com" }), sendResponse)
 
     expect(sendResponse).toHaveBeenCalledWith({
       result: false,
-      error: "Unknown error",
+      error: "Invalid access token",
+    })
+    expect(Storage.set).not.toHaveBeenCalled()
+  })
+
+  it("SS-06: responds with error when saving fails", async () => {
+    vi.mocked(Storage.set).mockRejectedValue(new Error("storage error"))
+    const sendResponse = vi.fn()
+    await handleSetSession(makeJwt({ sub: "user-id-123" }), sendResponse)
+
+    expect(sendResponse).toHaveBeenCalledWith({
+      result: false,
+      error: "storage error",
     })
   })
 
-  it("SS-04: responds with error when setSession throws", async () => {
-    mockSetSession.mockRejectedValue(new Error("network error"))
+  it("SS-07: does not persist the tokens", async () => {
     const sendResponse = vi.fn()
-    await handleSetSession("tok", "ref", sendResponse)
+    await handleSetSession(makeJwt({ sub: "user-id-123" }), sendResponse)
 
-    expect(sendResponse).toHaveBeenCalledWith({
-      result: false,
-      error: "network error",
-    })
+    expect(chrome.storage.local.set).not.toHaveBeenCalled()
+    const savedKeys = vi.mocked(Storage.set).mock.calls.map(([key]) => key)
+    expect(savedKeys).toEqual([
+      LOCAL_STORAGE_KEY.HUB_USER,
+      LOCAL_STORAGE_KEY.HUB_REGISTERED,
+    ])
   })
 })
 
@@ -1205,16 +1245,12 @@ describe("handleSetSession", () => {
 
 describe("onMessageExternal - SetSession routing", () => {
   it("SS-R-01: routes to handleSetSession and responds with result:true", async () => {
-    mockSetSession.mockResolvedValue({
-      data: { user: { email: "user@example.com" } },
-      error: null,
-    })
     const listener = getRegisteredListener()
     const sendResponse = vi.fn()
     const result = listener(
       {
         action: "SetSession",
-        access_token: "access-tok",
+        access_token: makeJwt({ sub: "user-id-123" }),
         refresh_token: "refresh-tok",
       },
       { origin: HUB_ORIGIN },
@@ -1235,7 +1271,7 @@ describe("onMessageExternal - SetSession routing", () => {
       sendResponse,
     )
     expect(result).toBe(false)
-    expect(mockSetSession).not.toHaveBeenCalled()
+    expect(Storage.set).not.toHaveBeenCalled()
   })
 
   it("SS-R-03: returns false when tokens are not provided", () => {
@@ -1247,7 +1283,7 @@ describe("onMessageExternal - SetSession routing", () => {
       sendResponse,
     )
     expect(result).toBe(false)
-    expect(mockSetSession).not.toHaveBeenCalled()
+    expect(Storage.set).not.toHaveBeenCalled()
   })
 })
 
@@ -1256,49 +1292,167 @@ describe("onMessageExternal - SetSession routing", () => {
 // ---------------------------------------------------------------------------
 
 describe("handleClearSession", () => {
-  it("CS-01: signs out, clears HUB_USER, and responds with result:true", async () => {
-    mockSignOut.mockResolvedValue({ error: null })
+  it("CS-01: clears HUB_USER and responds with result:true", async () => {
     const sendResponse = vi.fn()
     await handleClearSession(sendResponse)
 
-    expect(mockSignOut).toHaveBeenCalled()
     expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, null)
     expect(sendResponse).toHaveBeenCalledWith({ result: true })
   })
 
-  it("CS-02: responds with error when signOut throws", async () => {
-    mockSignOut.mockRejectedValue(new Error("signout error"))
+  it("CS-02: does not call the auth server", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch")
+    const sendResponse = vi.fn()
+    await handleClearSession(sendResponse)
+
+    expect(fetchSpy).not.toHaveBeenCalled()
+    fetchSpy.mockRestore()
+  })
+
+  it("CS-03: responds with error when saving fails", async () => {
+    vi.mocked(Storage.set).mockRejectedValue(new Error("storage error"))
     const sendResponse = vi.fn()
     await handleClearSession(sendResponse)
 
     expect(sendResponse).toHaveBeenCalledWith({
       result: false,
-      error: "signout error",
+      error: "storage error",
     })
-    expect(Storage.set).not.toHaveBeenCalled()
   })
 })
 
 // ---------------------------------------------------------------------------
-// onMessageExternal — ClearSession (routing)
+// onMessageExternal — ClearSession / ClearHubUser (routing)
 // ---------------------------------------------------------------------------
 
 describe("onMessageExternal - ClearSession routing", () => {
-  it("CS-R-01: routes to handleClearSession and responds with result:true", async () => {
-    mockSignOut.mockResolvedValue({ error: null })
-    const listener = getRegisteredListener()
-    const sendResponse = vi.fn()
-    const result = listener(
-      { action: "ClearSession" },
-      { origin: HUB_ORIGIN },
-      sendResponse,
-    )
-    expect(result).toBe(true)
-    await vi.waitFor(() => {
-      expect(mockSignOut).toHaveBeenCalled()
-      expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, null)
-      expect(sendResponse).toHaveBeenCalledWith({ result: true })
+  it.each(["ClearSession", "ClearHubUser"])(
+    "CS-R-01: routes %s to handleClearSession and responds with result:true",
+    async (action) => {
+      const listener = getRegisteredListener()
+      const sendResponse = vi.fn()
+      const result = listener({ action }, { origin: HUB_ORIGIN }, sendResponse)
+      expect(result).toBe(true)
+      await vi.waitFor(() => {
+        expect(Storage.set).toHaveBeenCalledWith(
+          LOCAL_STORAGE_KEY.HUB_USER,
+          null,
+        )
+        expect(sendResponse).toHaveBeenCalledWith({ result: true })
+      })
+    },
+  )
+})
+
+// ---------------------------------------------------------------------------
+// removeLegacyAuthSession
+// ---------------------------------------------------------------------------
+
+describe("removeLegacyAuthSession", () => {
+  const local = chrome.storage.local as any
+  let originalGetKeys: unknown
+
+  beforeEach(() => {
+    originalGetKeys = local.getKeys
+  })
+
+  afterEach(() => {
+    local.getKeys = originalGetKeys
+  })
+
+  it("RL-01: removes only the Supabase session entries", async () => {
+    local.getKeys = vi
+      .fn()
+      .mockResolvedValue([
+        "sb-abcdefg-auth-token",
+        "hubUser",
+        "sb-other",
+        "commands",
+      ])
+    await removeLegacyAuthSession()
+
+    expect(chrome.storage.local.remove).toHaveBeenCalledWith([
+      "sb-abcdefg-auth-token",
+    ])
+  })
+
+  it("RL-02: does nothing when there is no Supabase session entry", async () => {
+    local.getKeys = vi.fn().mockResolvedValue(["hubUser"])
+    await removeLegacyAuthSession()
+
+    expect(chrome.storage.local.remove).not.toHaveBeenCalled()
+  })
+
+  it("RL-03: reads all items to list the keys when getKeys is not available", async () => {
+    local.getKeys = undefined
+    const getSpy = vi.spyOn(chrome.storage.local, "get").mockResolvedValue({
+      "sb-abcdefg-auth-token": "{}",
+      hubUser: null,
+    } as any)
+    await removeLegacyAuthSession()
+
+    expect(getSpy).toHaveBeenCalledWith(null)
+    expect(chrome.storage.local.remove).toHaveBeenCalledWith([
+      "sb-abcdefg-auth-token",
+    ])
+    getSpy.mockRestore()
+  })
+})
+
+// ---------------------------------------------------------------------------
+// getSharedCommandIds
+// ---------------------------------------------------------------------------
+
+describe("getSharedCommandIds", () => {
+  let fetchSpy: MockInstance<typeof globalThis.fetch>
+
+  const callGetSharedCommandIds = () =>
+    new Promise<unknown>((resolve) => {
+      getSharedCommandIds(undefined, {} as any, resolve)
     })
+
+  beforeEach(() => {
+    fetchSpy = vi.spyOn(globalThis, "fetch")
+  })
+
+  afterEach(() => {
+    fetchSpy.mockRestore()
+  })
+
+  it("GS-01: calls the Hub API with the Hub's cookies and returns the IDs", async () => {
+    fetchSpy.mockResolvedValue(
+      new Response(
+        JSON.stringify({ commands: [{ id: "a" }, { id: "b" }, { foo: 1 }] }),
+        { status: 200 },
+      ),
+    )
+
+    await expect(callGetSharedCommandIds()).resolves.toEqual(["a", "b"])
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "https://hub.example.com/api/me/commands",
+      { credentials: "include" },
+    )
+  })
+
+  it("GS-02: clears HUB_USER and returns [] on 401", async () => {
+    fetchSpy.mockResolvedValue(new Response(null, { status: 401 }))
+
+    await expect(callGetSharedCommandIds()).resolves.toEqual([])
+    expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, null)
+  })
+
+  it("GS-03: keeps HUB_USER and returns [] on other errors", async () => {
+    fetchSpy.mockResolvedValue(new Response(null, { status: 500 }))
+
+    await expect(callGetSharedCommandIds()).resolves.toEqual([])
+    expect(Storage.set).not.toHaveBeenCalled()
+  })
+
+  it("GS-04: returns [] when the request fails", async () => {
+    fetchSpy.mockRejectedValue(new Error("network error"))
+
+    await expect(callGetSharedCommandIds()).resolves.toEqual([])
+    expect(Storage.set).not.toHaveBeenCalled()
   })
 })
 
