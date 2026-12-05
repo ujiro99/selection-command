@@ -1119,6 +1119,12 @@ describe("Uninstall URL (onInstalled)", () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    // Restore the default UI language even when a test fails midway, so a
+    // locale override never leaks into later tests.
+    vi.mocked(chrome.i18n.getUILanguage).mockReturnValue("en")
+  })
+
   it("UN-01: should set uninstall URL with client_id and version on install", async () => {
     const mockGetOrCreateClientId = vi.fn().mockResolvedValue("test-client-id")
     vi.doMock("@/services/analytics", () => ({
@@ -1144,7 +1150,7 @@ describe("Uninstall URL (onInstalled)", () => {
 
     expect(mockGetOrCreateClientId).toHaveBeenCalled()
     expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
-      `${NEW_HUB_URL}/uninstall?client_id=test-client-id&v=${VERSION}`,
+      `${NEW_HUB_URL}/en/uninstall?client_id=test-client-id&v=${VERSION}`,
     )
   })
 
@@ -1178,7 +1184,7 @@ describe("Uninstall URL (onInstalled)", () => {
     // Falls back to the URL without client_id instead of leaving the
     // uninstall URL unset.
     expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
-      `${NEW_HUB_URL}/uninstall`,
+      `${NEW_HUB_URL}/en/uninstall`,
     )
     // The client_id failure must not propagate to the outer catch, which
     // would otherwise skip the daily/weekly backup checks that follow.
@@ -1188,6 +1194,35 @@ describe("Uninstall URL (onInstalled)", () => {
     )
 
     consoleErrorSpy.mockRestore()
+  })
+
+  it("UN-03: should include the Hub locale resolved from the UI language on update", async () => {
+    vi.mocked(chrome.i18n.getUILanguage).mockReturnValue("ja")
+    const mockGetOrCreateClientId = vi.fn().mockResolvedValue("test-client-id")
+    vi.doMock("@/services/analytics", () => ({
+      ANALYTICS_EVENTS,
+      getBrowserEnvironmentParams: mockGetBrowserEnvironmentParams,
+      toErrorMessageParam: (error: unknown) => String(error),
+      sendEvent: vi.fn(),
+      getOrCreateClientId: mockGetOrCreateClientId,
+    }))
+
+    vi.resetModules()
+    await import("../service_worker")
+
+    const listenerCalls = (chrome.runtime.onInstalled.addListener as any).mock
+      .calls
+    const onInstalledListener = listenerCalls[0][0]
+
+    await onInstalledListener({
+      reason: chrome.runtime.OnInstalledReason.UPDATE,
+      previousVersion: "0.0.1",
+    })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
+      `${NEW_HUB_URL}/ja/uninstall?client_id=test-client-id&v=${VERSION}`,
+    )
   })
 })
 
