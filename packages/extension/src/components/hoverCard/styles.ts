@@ -24,7 +24,7 @@ export const cardScrollClass = "max-h-90 overflow-y-auto pr-2.5"
 export const headerClass = "mb-1 text-foreground/70 text-xs font-semibold"
 
 /** Status text such as loading or errors. */
-export const messageClass = "text-sm text-muted-foreground"
+export const messageClass = "text-sm text-foreground/70"
 
 /** Secondary text, e.g. the lemma or the part of speech. */
 export const subtleTextClass = "text-muted-foreground"
