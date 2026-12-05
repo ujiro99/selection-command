@@ -1,0 +1,84 @@
+{
+  "branch": "feat/hover-card-translate-poc",
+  "commit": "6ff6f0151d186da79445dcf8af60ff01490c7804",
+  "message": "feat(extension): look up a single word in Wiktionary instead of translating",
+  "renderedAt": "2026-12-05T06:26:10.299Z",
+  "repository": "ujiro99/selection-command",
+  "runUrl": "https://github.com/ujiro99/selection-command/actions/runs/47487267523",
+  "videos": [
+    {
+      "id": "introduction-2026",
+      "file": "introduction-2026.mp4",
+      "poster": "introduction-2026.jpg",
+      "width": 1440,
+      "height": 1080,
+      "fps": 30,
+      "durationInSeconds": 56.9,
+      "sizeInBytes": 8537273
+    },
+    {
+      "id": "introduction-2026-ja",
+      "file": "introduction-2026-ja.mp4",
+      "poster": "introduction-2026-ja.jpg",
+      "width": 1440,
+      "height": 1080,
+      "fps": 30,
+      "durationInSeconds": 56.9,
+      "sizeInBytes": 8604958
+    },
+    {
+      "id": "introduction-2026-zh",
+      "file": "introduction-2026-zh.mp4",
+      "poster": "introduction-2026-zh.jpg",
+      "width": 1440,
+      "height": 1080,
+      "fps": 30,
+      "durationInSeconds": 56.9,
+      "sizeInBytes": 8535581
+    },
+    {
+      "id": "introduction-2026-youtube",
+      "file": "introduction-2026-youtube.mp4",
+      "poster": "introduction-2026-youtube.jpg",
+      "width": 1920,
+      "height": 1080,
+      "fps": 30,
+      "durationInSeconds": 56.9,
+      "sizeInBytes": 9548486,
+      "subtitles": [
+        {
+          "locale": "en",
+          "vtt": "introduction-2026-youtube.en.vtt",
+          "srt": "introduction-2026-youtube.en.srt"
+        },
+        {
+          "locale": "ja",
+          "vtt": "introduction-2026-youtube.ja.vtt",
+          "srt": "introduction-2026-youtube.ja.srt"
+        },
+        {
+          "locale": "zh",
+          "vtt": "introduction-2026-youtube.zh.vtt",
+          "srt": "introduction-2026-youtube.zh.srt"
+        }
+      ],
+      "youtube": [
+        {
+          "locale": "en",
+          "title": "Selection Command – Search, Ask AI & Preview Links from Selected Text",
+          "description": "Selection Command is a Chrome extension that runs actions on the text you select: search it, ask AI about it, preview links, and more, without leaving the page.\n\nChapters\n0:00 Text Search\n0:10 Ask AI\n0:25 Link Preview\n0:39 Discover Commands\n\n▼ Install from the Chrome Web Store\nhttps://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026\n\n▼ Find more commands on Selection Command Hub\nhttps://selection-command.com\n\n#ChromeExtension #Productivity #AI"
+        },
+        {
+          "locale": "ja",
+          "title": "Selection Command – 選択したテキストから検索・AIへの質問・リンクのプレビュー",
+          "description": "Selection Command は、Webページで選択したテキストに対して、検索・AIへの質問・リンク先のプレビューなどをすばやく実行できるChrome拡張機能です。ページを離れずに使えます。\n\nチャプター\n0:00 テキスト検索\n0:10 AIに質問\n0:25 リンク先のプレビュー\n0:39 コマンドを見つける\n\n▼ Chrome ウェブストアからインストール\nhttps://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026\n\n▼ Selection Command Hub でコマンドを探す\nhttps://selection-command.com\n\n#Chrome拡張機能 #効率化 #AI"
+        },
+        {
+          "locale": "zh",
+          "title": "Selection Command – 选中文本即可搜索、问 AI、预览链接",
+          "description": "Selection Command 是一款 Chrome 扩展。对网页上选中的文本，即可快速搜索、问 AI、预览链接等，无需离开当前页面。\n\n章节\n0:00 文本搜索\n0:10 问 AI\n0:25 链接预览\n0:39 发现命令\n\n▼ 从 Chrome 网上应用店安装\nhttps://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026\n\n▼ 在 Selection Command Hub 查找更多命令\nhttps://selection-command.com\n\n#Chrome扩展 #效率工具 #AI"
+        }
+      ]
+    }
+  ]
+}

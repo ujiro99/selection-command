@@ -1,0 +1,15 @@
+Selection Command 是一款 Chrome 扩展。对网页上选中的文本，即可快速搜索、问 AI、预览链接等，无需离开当前页面。
+
+章节
+0:00 文本搜索
+0:10 问 AI
+0:25 链接预览
+0:39 发现命令
+
+▼ 从 Chrome 网上应用店安装
+https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026
+
+▼ 在 Selection Command Hub 查找更多命令
+https://selection-command.com
+
+#Chrome扩展 #效率工具 #AI

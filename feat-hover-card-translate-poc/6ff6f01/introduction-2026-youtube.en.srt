@@ -1,0 +1,39 @@
+1
+00:00:02,900 --> 00:00:05,400
+Highlight text and click “Google” in the menu
+
+2
+00:00:06,800 --> 00:00:10,300
+See search results without touching your tabs
+
+3
+00:00:12,700 --> 00:00:16,800
+Highlight text and click “Ask AI” in the menu
+
+4
+00:00:17,700 --> 00:00:20,800
+Send the selected text and preset prompt to ChatGPT
+
+5
+00:00:21,400 --> 00:00:25,200
+You can freely customize the prompt you send
+
+6
+00:00:29,300 --> 00:00:32,900
+Press and hold a link to open a preview popup
+
+7
+00:00:33,600 --> 00:00:36,800
+Return to the page to close the preview and keep your train of thought
+
+8
+00:00:42,000 --> 00:00:44,500
+Find the commands you need on Selection Command Hub
+
+9
+00:00:45,500 --> 00:00:50,167
+Click the download icon to add a command
+
+10
+00:00:50,900 --> 00:00:53,400
+No sign-in required
