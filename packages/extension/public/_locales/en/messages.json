@@ -1798,7 +1798,7 @@
     "message": "Dictionary for a single word"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary."
+    "message": "Looks up a single word in the dictionary."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome built-in translator",
@@ -1811,5 +1811,9 @@
   "HoverCard_openGoogleTranslate": {
     "message": "View in Google Translate",
     "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary.",
+    "description": "Tooltip of the \"Dictionary for a single word\" option in the command editor."
   }
 }

@@ -1724,7 +1724,7 @@
     "message": "Wörterbuch für einzelne Wörter"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
+    "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Integrierter Chrome-Übersetzer"
@@ -1734,5 +1734,8 @@
   },
   "HoverCard_openGoogleTranslate": {
     "message": "In Google Übersetzer ansehen"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
   }
 }

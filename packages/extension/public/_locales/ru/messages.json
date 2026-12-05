@@ -1724,7 +1724,7 @@
     "message": "Словарь для одного слова"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
+    "message": "Если выделено одно слово, ищет его в словаре."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Встроенный переводчик Chrome"
@@ -1734,5 +1734,8 @@
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Открыть в Google Переводчике"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
   }
 }

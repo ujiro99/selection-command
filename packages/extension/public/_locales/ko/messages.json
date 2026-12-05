@@ -1724,7 +1724,7 @@
     "message": "단어 하나는 사전으로 표시"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "단어 하나를 선택하면 번역 대신 Wiktionary 사전 항목을 표시합니다. 단어는 Wiktionary로 전송됩니다."
+    "message": "단어 하나만 있으면 사전에서 찾습니다."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 내장 번역기"
@@ -1734,5 +1734,8 @@
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Google 번역에서 보기"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "단어 하나를 선택하면 번역 대신 Wiktionary 사전 항목을 표시합니다. 단어는 Wiktionary로 전송됩니다."
   }
 }

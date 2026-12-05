@@ -1727,7 +1727,7 @@
     "message": "Kamus untuk satu perkataan"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
+    "message": "Jika hanya satu perkataan, ia dicari dalam kamus."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Penterjemah terbina dalam Chrome"
@@ -1737,5 +1737,8 @@
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat dalam Google Terjemah"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
   }
 }

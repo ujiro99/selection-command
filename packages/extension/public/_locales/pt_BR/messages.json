@@ -1727,7 +1727,7 @@
     "message": "Dicionário para uma única palavra"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Ao selecionar uma única palavra, a entrada do dicionário Wiktionary é exibida em vez de uma tradução. A palavra é enviada ao Wiktionary."
+    "message": "Se for uma única palavra, procura no dicionário."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Tradutor integrado do Chrome"
@@ -1737,5 +1737,8 @@
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Ver no Google Tradutor"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Ao selecionar uma única palavra, a entrada do dicionário Wiktionary é exibida em vez de uma tradução. A palavra é enviada ao Wiktionary."
   }
 }

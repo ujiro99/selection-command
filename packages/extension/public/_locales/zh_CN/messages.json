@@ -1724,7 +1724,7 @@
     "message": "单个词显示词典"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
+    "message": "仅有一个词时，在词典中查找。"
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 内置翻译"
@@ -1734,5 +1734,8 @@
   },
   "HoverCard_openGoogleTranslate": {
     "message": "在 Google 翻译中查看"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
   }
 }
