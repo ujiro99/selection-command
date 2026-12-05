@@ -59,10 +59,11 @@ export function HoverCardPanel({
           <div className={cardScrollClass}>
             <HoverCardBody state={state} />
           </div>
-          <div className="mt-1.5 flex justify-end">
+          {/* Aligns the button text with the body (pr-2.5 minus its px-1.5). */}
+          <div className="mt-2 flex justify-end pr-1">
             <button
               type="button"
-              className="text-muted-foreground hover:bg-hover hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs"
+              className="text-foreground/70 hover:bg-hover hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"
               onClick={onKeep}
             >
               <Pin className="size-3.5 rotate-45" aria-hidden />

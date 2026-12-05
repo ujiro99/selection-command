@@ -59,10 +59,10 @@ export function HoverCardWindow() {
       <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 px-3.5 py-3 text-sm leading-normal">
         {text && (
           <section className="shrink-0 border-b pb-2.5">
-            <h2 className="text-muted-foreground mb-1 text-xs font-semibold">
+            <h2 className="text-foreground/70 mb-1 text-xs font-semibold">
               {t("HoverCard_selectedText")}
             </h2>
-            <p className="text-muted-foreground max-h-30 overflow-y-auto whitespace-pre-wrap wrap-anywhere">
+            <p className="text-foreground max-h-30 overflow-y-auto whitespace-pre-wrap wrap-anywhere">
               {text}
             </p>
           </section>

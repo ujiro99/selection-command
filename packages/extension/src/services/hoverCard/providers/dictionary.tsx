@@ -4,6 +4,7 @@ import { toTranslatorLanguage } from "../language"
 import { isSingleWord, normalizeWord } from "../word"
 import type { HoverCardProvider } from "../types"
 import type { DictionaryInput, DictionaryOutput } from "./dictionaryTypes"
+import { ExternalLink } from "lucide-react"
 import { t } from "@/services/i18n"
 import {
   headerClass,
@@ -59,32 +60,50 @@ export const dictionaryProvider: HoverCardProvider<
       e.senses.some((s) => s.original != null),
     )
     return (
-      <div className="select-text">
+      <article className="space-y-3 select-text">
         <p className={headerClass}>
           {BACKEND_LABELS[meta.backendId] ?? meta.backendId} ·{" "}
           {lang(output.sourceLanguage)} → {lang(output.targetLanguage)}
         </p>
-        <p className="wrap-anywhere">
-          <span className="text-base font-semibold">{output.word}</span>
-          {output.lemma && output.lemma !== output.word && (
-            <span className={subtleTextClass}> → {output.lemma}</span>
-          )}
-          {output.gloss && <span className="ml-2">{output.gloss}</span>}
-        </p>
-        {output.formOf && (
-          <p className={cn("text-xs", subtleTextClass)}>{output.formOf}</p>
-        )}
-        {output.entries.map((entry, i) => (
-          <section key={i} className="mt-1.5">
-            <p className={cn("text-xs font-semibold", subtleTextClass)}>
-              {entry.partOfSpeech}
+
+        {/* Headword: the word, its base form and its translation. */}
+        <header className="space-y-0.5">
+          <p className="flex flex-wrap items-baseline gap-x-1.5 wrap-anywhere">
+            <span className="text-lg leading-tight font-semibold">
+              {output.word}
+            </span>
+            {output.lemma && output.lemma !== output.word && (
+              <span className={cn("text-sm", subtleTextClass)}>
+                → {output.lemma}
+              </span>
+            )}
+          </p>
+          {output.gloss && (
+            <p className="text-base font-medium wrap-anywhere">
+              {output.gloss}
             </p>
-            <ol className="list-decimal pl-4.5">
+          )}
+          {output.formOf && (
+            <p className={cn("text-xs", subtleTextClass)}>{output.formOf}</p>
+          )}
+        </header>
+
+        {output.entries.map((entry, i) => (
+          <section key={i}>
+            <h3 className="bg-muted text-muted-foreground mb-1.5 inline-block rounded-sm px-1.5 py-0.5 text-xs leading-none font-medium">
+              {entry.partOfSpeech}
+            </h3>
+            <ol className="marker:text-muted-foreground list-decimal space-y-2 pl-5 leading-relaxed">
               {entry.senses.map((sense, j) => (
-                <li key={j} className="wrap-anywhere">
+                <li key={j} className="pl-0.5 wrap-anywhere">
                   {sense.text}
                   {sense.original && (
-                    <span className="text-muted-foreground block text-xs">
+                    <span
+                      className={cn(
+                        "mt-0.5 block text-xs leading-snug",
+                        subtleTextClass,
+                      )}
+                    >
                       {sense.original}
                     </span>
                   )}
@@ -96,24 +115,35 @@ export const dictionaryProvider: HoverCardProvider<
         {output.entries.length === 0 && (
           <p className={messageClass}>{t("HoverCard_wordTranslationOnly")}</p>
         )}
-        {translated && (
-          <p className={cn("mt-1.5 text-xs", subtleTextClass)}>
-            {t("HoverCard_definitionsTranslated", [
-              lang(output.targetLanguage),
-            ])}
-          </p>
-        )}
-        {output.url && (
-          <a
-            className="text-primary mt-1.5 inline-block text-xs underline"
-            href={output.url}
-            target="_blank"
-            rel="noopener noreferrer"
+
+        {(translated || output.url) && (
+          <footer
+            className={cn(
+              "space-y-1.5 border-t pt-2.5 text-xs leading-snug",
+              subtleTextClass,
+            )}
           >
-            {t("HoverCard_openWiktionary")}
-          </a>
+            {translated && (
+              <p>
+                {t("HoverCard_definitionsTranslated", [
+                  lang(output.targetLanguage),
+                ])}
+              </p>
+            )}
+            {output.url && (
+              <a
+                className="inline-flex items-center gap-1 text-[color:LinkText] underline underline-offset-2"
+                href={output.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t("HoverCard_openWiktionary")}
+                <ExternalLink className="size-3" aria-hidden />
+              </a>
+            )}
+          </footer>
         )}
-      </div>
+      </article>
     )
   },
 }
