@@ -10,13 +10,8 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "http://*/*",
-        "https://*/*"
-      ],
-      "js": [
-        "src/content_script.tsx"
-      ]
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["src/content_script.tsx"]
     },
     {
       "matches": [
@@ -29,9 +24,7 @@
         "https://*selection-command-hub.siro-cola.workers.dev/*",
         "http://localhost:3000/*"
       ],
-      "js": [
-        "src/new_command_hub.tsx"
-      ]
+      "js": ["src/new_command_hub.tsx"]
     }
   ],
   "background": {
@@ -56,21 +49,11 @@
     "system.display",
     "sidePanel"
   ],
-  "host_permissions": [
-    "http://*/*",
-    "https://*/*"
-  ],
+  "host_permissions": ["http://*/*", "https://*/*"],
   "web_accessible_resources": [
     {
-      "matches": [
-        "http://*/*",
-        "https://*/*"
-      ],
-      "resources": [
-        "assets/*.css",
-        "images/*",
-        "icon128.png"
-      ]
+      "matches": ["http://*/*", "https://*/*"],
+      "resources": ["assets/*.css", "images/*"]
     }
   ],
   "commands": {

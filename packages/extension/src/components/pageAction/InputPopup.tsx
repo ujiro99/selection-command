@@ -32,6 +32,7 @@ import { t } from "@/services/i18n"
 import { INSERT, LocaleKey } from "@/services/pageAction"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
 import zc from "@/components/zoomCompensation.module.css"
+import { BrandMark } from "@/components/brand/BrandMark"
 
 enum MENU {
   INSERT = "insert",
@@ -273,7 +274,6 @@ export function InputMenu(props: MenuProps): JSX.Element {
   const disabled = props.disabled ?? false
   const [selectedMenu, setSelectedMenu] = useState("")
   const zoomCompensation = useZoomCompensation()
-  const iconSrc = chrome.runtime.getURL("/icon128.png")
   // Whether the file-attach menu is rendered alongside the insert-text menu.
   // When both are shown (the option editor's toolbar), triggers get tighter
   // padding and no chevrons to keep the two-menu row compact; the standalone
@@ -315,7 +315,12 @@ export function InputMenu(props: MenuProps): JSX.Element {
       onValueChange={onSelectedMenuChange}
     >
       <MenubarMenu value={MENU.INSERT}>
-        <img src={iconSrc} alt="icon" className="size-4.5 ml-1.5 mr-0.5" />
+        <BrandMark
+          asset="toolbar-icon"
+          size={18}
+          className="ml-1.5 mr-0.5 shrink-0"
+          decorative
+        />
         <MenubarTrigger
           className={cn(
             "p-1 pl-1.5 text-sm font-normal font-sans text-gray-700 dark:text-gray-300 cursor-pointer",

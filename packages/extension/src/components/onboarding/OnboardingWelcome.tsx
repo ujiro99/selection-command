@@ -7,7 +7,7 @@ import {
   DEFAULT_WELCOME_UI,
   type OnboardingWelcomeUi,
 } from "./onboardingVariantUi"
-import { useLogoUrl } from "./onboardingLogo"
+import { Logo } from "@/components/brand/Logo"
 import type { WelcomeDoneTrigger } from "./useOnboardingState"
 
 /** How long variant C's overlay stays up before advancing on its own. */
@@ -31,7 +31,6 @@ type Props = {
 // when the user clicks - there is nothing to read here, so making people
 // wait out the timer would just be a second thing to sit through.
 export function OnboardingWelcome({ onDone, ui = DEFAULT_WELCOME_UI }: Props) {
-  const logoUrl = useLogoUrl()
   const [exiting, setExiting] = useState(false)
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const finishedRef = useRef(false)
@@ -89,7 +88,7 @@ export function OnboardingWelcome({ onDone, ui = DEFAULT_WELCOME_UI }: Props) {
         delay={ui.logoDelay}
         className={ui.logoClassName}
       >
-        <img src={logoUrl} className="block h-12.5" alt="" aria-hidden />
+        <Logo variant="xl" />
       </OnboardingFadeIn>
       <OnboardingFadeIn effect="blur" delay={ui.messageDelay}>
         <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
