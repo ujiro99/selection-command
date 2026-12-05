@@ -1302,11 +1302,14 @@ describe("handleClearSession", () => {
 
   it("CS-02: does not call the auth server", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch")
-    const sendResponse = vi.fn()
-    await handleClearSession(sendResponse)
+    try {
+      const sendResponse = vi.fn()
+      await handleClearSession(sendResponse)
 
-    expect(fetchSpy).not.toHaveBeenCalled()
-    fetchSpy.mockRestore()
+      expect(fetchSpy).not.toHaveBeenCalled()
+    } finally {
+      fetchSpy.mockRestore()
+    }
   })
 
   it("CS-03: responds with error when saving fails", async () => {
@@ -1439,6 +1442,16 @@ describe("getSharedCommandIds", () => {
 
     await expect(callGetSharedCommandIds()).resolves.toEqual([])
     expect(Storage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.HUB_USER, null)
+  })
+
+  it("GS-02b: keeps HUB_USER on 401 when the user signed in during the request", async () => {
+    vi.mocked(Storage.get)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: "user-id-123", name: "", image: "" })
+    fetchSpy.mockResolvedValue(new Response(null, { status: 401 }))
+
+    await expect(callGetSharedCommandIds()).resolves.toEqual([])
+    expect(Storage.set).not.toHaveBeenCalled()
   })
 
   it("GS-03: keeps HUB_USER and returns [] on other errors", async () => {
