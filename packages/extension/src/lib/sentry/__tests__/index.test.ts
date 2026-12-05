@@ -741,6 +741,168 @@ describe("Sentry Null Error Filtering Tests", () => {
   })
 })
 
+describe("Sentry Page Error Filtering Tests", () => {
+  const eventWithFrames = (filenames: string[]) =>
+    ({
+      exception: {
+        values: [
+          {
+            value: "Something went wrong",
+            type: "Error",
+            stacktrace: {
+              frames: filenames.map((filename) => ({ filename })),
+            },
+          },
+        ],
+      },
+    }) as any
+
+  describe("ST-FILTER-01: customBeforeSend should drop errors with no extension frame", () => {
+    it("should return null when all frames come from the host page", () => {
+      const event = eventWithFrames([
+        "https://example.com/app.js",
+        "https://cdn.example.com/vendor.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through when page and extension frames are mixed", () => {
+      const event = eventWithFrames([
+        "https://example.com/app.js",
+        "chrome-extension://nlnhbibaommoelemmdfnkjkgoppkohje/assets/index.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through when all frames come from the extension", () => {
+      const event = eventWithFrames([
+        "chrome-extension://nlnhbibaommoelemmdfnkjkgoppkohje/assets/index.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through extension frames from other browsers", () => {
+      const mozEvent = eventWithFrames(["moz-extension://abc/assets/index.js"])
+      expect(TestUtils.customBeforeSend(mozEvent)).not.toBeNull()
+
+      const safariEvent = eventWithFrames([
+        "safari-web-extension://abc/assets/index.js",
+      ])
+      expect(TestUtils.customBeforeSend(safariEvent)).not.toBeNull()
+    })
+
+    it("should pass through events without stack frames", () => {
+      const event = {
+        exception: {
+          values: [{ value: "string rejection", type: "Error" }],
+        },
+      } as any
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should fall back to abs_path when filename is missing or empty", () => {
+      const pageEvent = {
+        exception: {
+          values: [
+            {
+              value: "Something went wrong",
+              type: "Error",
+              stacktrace: {
+                frames: [{ abs_path: "https://example.com/app.js" }],
+              },
+            },
+          ],
+        },
+      } as any
+      expect(TestUtils.customBeforeSend(pageEvent)).toBeNull()
+
+      const extensionEvent = {
+        exception: {
+          values: [
+            {
+              value: "Something went wrong",
+              type: "Error",
+              stacktrace: {
+                frames: [
+                  {
+                    filename: "",
+                    abs_path: "chrome-extension://abc/assets/index.js",
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      } as any
+      expect(TestUtils.customBeforeSend(extensionEvent)).not.toBeNull()
+    })
+
+    it("should pass through when the frames array is empty", () => {
+      const event = eventWithFrames([])
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should still drop 'Extension context invalidated' errors from extension frames", () => {
+      const event = eventWithFrames(["chrome-extension://abc/assets/index.js"])
+      event.exception.values[0].value = "Extension context invalidated."
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through when no frame has a URL", () => {
+      const event = eventWithFrames(["<anonymous>", "[native code]", ""])
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should ignore non-URL frames when judging the origin", () => {
+      const event = eventWithFrames([
+        "<anonymous>",
+        "https://example.com/app.js",
+      ])
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through when only one chained exception has an extension frame", () => {
+      const event = {
+        exception: {
+          values: [
+            {
+              value: "cause",
+              type: "Error",
+              stacktrace: {
+                frames: [{ filename: "https://example.com/app.js" }],
+              },
+            },
+            {
+              value: "Something went wrong",
+              type: "Error",
+              stacktrace: {
+                frames: [
+                  { filename: "chrome-extension://abc/assets/index.js" },
+                ],
+              },
+            },
+          ],
+        },
+      } as any
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should still sanitize URLs of events that are kept", () => {
+      const event = {
+        ...eventWithFrames(["chrome-extension://abc/assets/index.js"]),
+        request: { url: "https://example.com/path?token=secret#hash" },
+        extra: { url: "https://example.com/other?q=1" },
+        tags: { url: "https://example.com/path?token=secret", other: "x" },
+      } as any
+      const result = TestUtils.customBeforeSend(event)
+      expect(result).not.toBeNull()
+      expect(result?.request?.url).toBe("https://example.com/path")
+      expect(result?.extra?.url).toBe("https://example.com/other")
+      expect(result?.tags).toEqual({ other: "x" })
+    })
+  })
+})
+
 describe("Sentry Configuration Management Tests", () => {
   beforeEach(() => {
     // Clear only call history, not implementations
