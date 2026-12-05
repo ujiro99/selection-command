@@ -1728,5 +1728,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome का बिल्ट-इन अनुवादक"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "इस टेक्स्ट का ब्राउज़र में अनुवाद नहीं किया जा सकता।"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google अनुवाद में देखें"
   }
 }

@@ -1803,5 +1803,13 @@
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome built-in translator",
     "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
+  },
+  "HoverCard_translateSite_message": {
+    "message": "This text can't be translated in the browser.",
+    "description": "Shown in the hover card when the browser's built-in translator cannot translate the text (not supported in this browser or for this language), above the link to Google Translate."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "View in Google Translate",
+    "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
   }
 }

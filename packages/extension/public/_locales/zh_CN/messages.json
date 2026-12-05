@@ -1728,5 +1728,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 内置翻译"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "无法在浏览器中翻译此文本。"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "在 Google 翻译中查看"
   }
 }

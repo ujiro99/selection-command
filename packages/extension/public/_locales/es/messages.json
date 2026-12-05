@@ -1728,5 +1728,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Traductor integrado de Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Este texto no se puede traducir en el navegador."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Ver en Google Traductor"
   }
 }

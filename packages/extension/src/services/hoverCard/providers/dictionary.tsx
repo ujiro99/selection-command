@@ -8,6 +8,7 @@ import { ExternalLink } from "lucide-react"
 import { t } from "@/services/i18n"
 import {
   headerClass,
+  linkClass,
   messageClass,
   subtleTextClass,
 } from "@/components/hoverCard/styles"
@@ -133,7 +134,7 @@ export const dictionaryProvider: HoverCardProvider<
             )}
             {output.url && (
               <a
-                className="inline-flex items-center gap-1 text-[color:LinkText] underline underline-offset-2"
+                className={linkClass}
                 href={output.url}
                 target="_blank"
                 rel="noopener noreferrer"

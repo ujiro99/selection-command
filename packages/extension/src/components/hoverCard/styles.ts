@@ -28,3 +28,7 @@ export const messageClass = "text-sm text-muted-foreground"
 
 /** Secondary text, e.g. the lemma or the part of speech. */
 export const subtleTextClass = "text-muted-foreground"
+
+/** Link to an external page, in the system link color. */
+export const linkClass =
+  "inline-flex items-center gap-1 text-[color:LinkText] underline underline-offset-2"

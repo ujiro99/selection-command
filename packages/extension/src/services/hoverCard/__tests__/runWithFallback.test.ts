@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from "vitest"
 import { runWithFallback } from "../runWithFallback"
-import { HoverCardError, type HoverCardBackend } from "../types"
+import {
+  HoverCardError,
+  type HoverCardBackend,
+  type HoverCardErrorKind,
+} from "../types"
 
 const ctx = { targetLanguage: "ja" }
 
@@ -148,5 +152,44 @@ describe("runWithFallback", () => {
     await expect(runWithFallback([a, b], "text", opts())).rejects.toMatchObject(
       { kind: "notFound" },
     )
+  })
+
+  describe("runsAfter", () => {
+    const failing = (kind: HoverCardErrorKind) =>
+      backend("a", {
+        run: async () => {
+          throw new HoverCardError(kind)
+        },
+      })
+    const lastResort = () => ({
+      ...backend("site", {}),
+      runsAfter: ["unavailable", "unsupported"] as HoverCardErrorKind[],
+    })
+
+    it("HC-10: runs after a failure of a listed kind", async () => {
+      const res = await runWithFallback(
+        [failing("unsupported"), lastResort()],
+        "text",
+        opts(),
+      )
+      expect(res.backendId).toBe("site")
+    })
+
+    it("HC-11: runs when the earlier backends are skipped", async () => {
+      const res = await runWithFallback(
+        [backend("a", { available: false }), lastResort()],
+        "text",
+        opts(),
+      )
+      expect(res.backendId).toBe("site")
+    })
+
+    it("HC-12: is skipped after a failure of another kind", async () => {
+      const site = lastResort()
+      await expect(
+        runWithFallback([failing("needsActivation"), site], "text", opts()),
+      ).rejects.toMatchObject({ kind: "needsActivation" })
+      expect(site.run).not.toHaveBeenCalled()
+    })
   })
 })

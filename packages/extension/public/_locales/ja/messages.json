@@ -1725,5 +1725,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 組み込み翻訳"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "このテキストはブラウザ内で翻訳できません。"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google 翻訳で見る"
   }
 }

@@ -1728,5 +1728,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Встроенный переводчик Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Этот текст нельзя перевести в браузере."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Открыть в Google Переводчике"
   }
 }

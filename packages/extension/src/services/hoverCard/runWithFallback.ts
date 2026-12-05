@@ -45,6 +45,12 @@ export async function runWithFallback<I, O>(
   for (const backend of backends) {
     opts.signal.throwIfAborted()
 
+    const { runsAfter } = backend
+    if (runsAfter && errors.some((e) => !runsAfter.includes(e.kind))) {
+      attempts.push({ backendId: backend.id, outcome: "skipped" })
+      continue
+    }
+
     if (!(await backend.isAvailable(opts.ctx))) {
       attempts.push({ backendId: backend.id, outcome: "skipped" })
       continue

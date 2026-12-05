@@ -34,6 +34,7 @@ import {
   getHoverCardWindowCommandId,
 } from "@/services/hoverCard/windowService"
 import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
+import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import {
   fetchWiktionaryDefinition,
   type FetchWiktionaryProps,
@@ -493,6 +494,8 @@ const updateWindowSize = async (
   width: number,
   height: number,
 ) => {
+  // Not a saved command; the popup keeps the default size.
+  if (commandId === TRANSLATE_SITE_POPUP_ID) return
   const obj = await enhancedSettings.get()
   const found = obj.commands.find((c) => c.id === commandId)
   if (found) {

@@ -47,6 +47,12 @@ export type HoverCardContext = {
 /** One concrete way to obtain a result (e.g. on-device API, web API). */
 export interface HoverCardBackend<I, O> {
   id: string
+  /**
+   * Run only when every earlier backend was skipped or failed with one of
+   * these kinds. Used for a last resort that must not replace an error the
+   * user can act on, e.g. a click to download a model.
+   */
+  runsAfter?: HoverCardErrorKind[]
   /** Cheap check whether the backend can run at all in this environment. */
   isAvailable(ctx: HoverCardContext): Promise<boolean>
   run(

@@ -1728,5 +1728,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 내장 번역기"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "이 텍스트는 브라우저에서 번역할 수 없습니다."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google 번역에서 보기"
   }
 }

@@ -1731,5 +1731,11 @@
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Penerjemah bawaan Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Teks ini tidak dapat diterjemahkan di browser."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Lihat di Google Terjemahan"
   }
 }
