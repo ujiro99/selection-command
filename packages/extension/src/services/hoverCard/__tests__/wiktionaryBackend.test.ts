@@ -21,7 +21,7 @@ describe("wiktionaryBackend", () => {
 
   const stubTranslator = (available: boolean) =>
     vi.stubGlobal("Translator", {
-      availability: async () => (available ? "available" : "downloadable"),
+      availability: async () => (available ? "available" : "unavailable"),
       create: async () => ({
         translate: async (text: string) => `[ja]${text}`,
         destroy: () => {},
@@ -65,7 +65,7 @@ describe("wiktionaryBackend", () => {
     expect(output.url).toBe("https://en.wiktionary.org/wiki/run#English")
   })
 
-  it("HC-WB-02: keeps English definitions when the translator is not ready", async () => {
+  it("HC-WB-02: keeps English definitions when the pair is unavailable", async () => {
     mockCandidates(["en"])
     stubTranslator(false)
 
@@ -103,4 +103,55 @@ describe("wiktionaryBackend", () => {
     ).rejects.toMatchObject({ kind: "notApplicable" })
     expect(send).not.toHaveBeenCalled()
   })
+
+  // Each test uses its own target language: translators are cached per pair.
+  it("HC-WB-10: downloads the model for a target language not on the device", async () => {
+    mockCandidates(["en"])
+    const create = vi.fn(async (opts: { monitor?: (m: EventTarget) => void }) => {
+      const monitor = new EventTarget()
+      opts.monitor?.(monitor)
+      monitor.dispatchEvent(
+        Object.assign(new Event("downloadprogress"), { loaded: 0.5 }),
+      )
+      return {
+        translate: async (text: string) => `[pt]${text}`,
+        destroy: () => {},
+      }
+    })
+    vi.stubGlobal("Translator", {
+      availability: async () => "downloadable",
+      create,
+    })
+    const onProgress = vi.fn()
+
+    const output = await wiktionaryBackend.run(
+      { word: "run" },
+      { signal, ctx: { targetLanguage: "pt", onProgress } },
+    )
+    expect(create).toHaveBeenCalled()
+    expect(onProgress).toHaveBeenCalledWith(0.5)
+    expect(output.targetLanguage).toBe("pt")
+    expect(output.entries[0].senses[0]).toEqual({
+      text: "[pt]To move swiftly.",
+      original: "To move swiftly.",
+    })
+  })
+
+  it("HC-WB-11: asks for a click when the download needs a user gesture", async () => {
+    mockCandidates(["en"])
+    vi.stubGlobal("Translator", {
+      availability: async () => "downloadable",
+      create: async () => {
+        throw new DOMException("Requires a user gesture", "NotAllowedError")
+      },
+    })
+
+    await expect(
+      wiktionaryBackend.run(
+        { word: "run" },
+        { signal, ctx: { targetLanguage: "fr" } },
+      ),
+    ).rejects.toMatchObject({ kind: "needsActivation" })
+  })
+
 })

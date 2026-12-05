@@ -60,33 +60,43 @@ export async function getTranslator(
 }
 
 /**
- * Translate texts only when the language pair is ready on this device.
- * Returns null otherwise, without starting a download: used for extras
- * (e.g. dictionary definitions) that must not slow down or block the card.
+ * Translate texts into the target language, downloading the model when
+ * needed, as the translate provider does.
+ * Returns null when the pair cannot be translated (no Translator API, same
+ * language, unsupported pair), so that the caller keeps the original texts.
+ * Throws HoverCardError("needsActivation") when the download needs a user
+ * gesture: the card then asks for a click, which retries with one.
  */
-export async function translateIfReady(
+export async function translateTexts(
   texts: string[],
   sourceLanguage: string,
   targetLanguage: string,
-  signal: AbortSignal,
+  opts: { signal: AbortSignal; onProgress?: (fraction: number) => void },
 ): Promise<string[] | null> {
+  const { signal, onProgress } = opts
   if (typeof Translator === "undefined") return null
   if (sourceLanguage === targetLanguage) return null
+
+  let translator: AITranslator
   try {
     const availability = await Translator.availability({
       sourceLanguage,
       targetLanguage,
     })
-    if (availability !== "available") return null
-    const translator = await getTranslator(sourceLanguage, targetLanguage)
-    return await Promise.all(
-      texts.map((text) => translator.translate(text, { signal })),
-    )
+    logHoverCard("availability:", `${sourceLanguage}>${targetLanguage}`, {
+      availability,
+    })
+    if (availability === "unavailable") return null
+    translator = await getTranslator(sourceLanguage, targetLanguage, onProgress)
   } catch (e) {
-    if (signal.aborted) throw e
-    logHoverCard("translateIfReady failed:", e)
-    return null
+    logHoverCard("create() failed:", e)
+    if (e instanceof HoverCardError) throw e
+    if (isNotAllowed(e)) {
+      throw new HoverCardError("needsActivation", String(e), { cause: e })
+    }
+    throw new HoverCardError("failed", String(e), { cause: e })
   }
+  return Promise.all(texts.map((text) => translator.translate(text, { signal })))
 }
 
 /**

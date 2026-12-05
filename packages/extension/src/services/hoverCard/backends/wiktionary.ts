@@ -9,7 +9,7 @@ import {
   type FetchWiktionaryResult,
   type WiktionaryResponse,
 } from "../wiktionaryApi"
-import { translateIfReady } from "./chromeTranslator"
+import { translateTexts } from "./chromeTranslator"
 import type {
   DictionaryEntry,
   DictionaryInput,
@@ -66,7 +66,8 @@ async function lookupWord(
 /**
  * Dictionary entries from the English Wiktionary.
  * Sends the selected word to Wikimedia.
- * The definitions are translated on-device when the pair is ready.
+ * The definitions are translated on-device into the target language,
+ * downloading the model when needed.
  */
 export const wiktionaryBackend: HoverCardBackend<
   DictionaryInput,
@@ -130,8 +131,14 @@ export const wiktionaryBackend: HoverCardBackend<
 
     const sourceLanguage = toTranslatorLanguage(language)
     const [translated, gloss] = await Promise.all([
-      translateDefinitions(entries, parsed.formOf, targetLanguage, signal),
-      translateIfReady([word], sourceLanguage, targetLanguage, signal),
+      translateDefinitions(entries, parsed.formOf, targetLanguage, {
+        signal,
+        onProgress: ctx.onProgress,
+      }),
+      translateTexts([word], sourceLanguage, targetLanguage, {
+        signal,
+        onProgress: ctx.onProgress,
+      }),
     ])
 
     return {
@@ -147,23 +154,26 @@ export const wiktionaryBackend: HoverCardBackend<
   },
 }
 
-/** Translate the English definitions, or keep them as they are. */
+/**
+ * Translate the English definitions, or keep them as they are when the
+ * target language cannot be translated into (e.g. it is English).
+ */
 async function translateDefinitions(
   entries: { partOfSpeech: string; senses: string[] }[],
   formOf: string | undefined,
   targetLanguage: string,
-  signal: AbortSignal,
+  opts: { signal: AbortSignal; onProgress?: (fraction: number) => void },
 ): Promise<{ entries: DictionaryEntry[]; formOf?: string }> {
   // Flatten to translate in one go: [formOf?, pos, senses..., pos, ...]
   const texts = [
     ...(formOf ? [formOf] : []),
     ...entries.flatMap((e) => [e.partOfSpeech, ...e.senses]),
   ]
-  const result = await translateIfReady(
+  const result = await translateTexts(
     texts,
     DEFINITION_LANGUAGE,
     targetLanguage,
-    signal,
+    opts,
   )
   if (!result) {
     return {
