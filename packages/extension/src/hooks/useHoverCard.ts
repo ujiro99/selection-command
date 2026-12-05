@@ -169,12 +169,16 @@ export function useHoverCard({ command, selectionText }: Params) {
     Ipc.send<OpenHoverCardWindowProps>(
       ServiceWorkerCommand.openHoverCardWindow,
       {
+        commandId: hoverCardCommand.id,
         providerId: hoverCardCommand.hoverCardOption.provider,
         title: hoverCardCommand.title,
         text: selectionText,
         pageLang: document.documentElement.lang,
         top: Math.floor(window.screenY + toolbarHeight + (rect?.top ?? 0)),
         left: Math.floor(window.screenX + (rect?.right ?? 0) + KEEP_WINDOW_GAP),
+        // Restore the size the user set last time, as search popups do.
+        width: hoverCardCommand.popupOption?.width,
+        height: hoverCardCommand.popupOption?.height,
       },
     )
   }

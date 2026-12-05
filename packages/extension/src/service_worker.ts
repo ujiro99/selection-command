@@ -31,6 +31,7 @@ import { registerShortcutListeners } from "@/services/shortcut/serviceWorker"
 import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
+  getHoverCardWindowCommandId,
 } from "@/services/hoverCard/windowService"
 import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
 import {
@@ -555,6 +556,20 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onBoundsChanged.addListener(async (window) => {
+  // The hover card window keeps its size in the command, as popups do.
+  if (window.id != null && window.width && window.height) {
+    const hoverCardCommandId = await getHoverCardWindowCommandId(
+      window.id,
+    ).catch((e) => {
+      console.error("Failed to read the hover card window state", e)
+      return null
+    })
+    if (hoverCardCommandId != null) {
+      await updateWindowSize(hoverCardCommandId, window.width, window.height)
+      return
+    }
+  }
+
   await ServiceWorkerData.ready()
   const data = ServiceWorkerData.get()
   const windowStack = await WindowStackManager.getStack()

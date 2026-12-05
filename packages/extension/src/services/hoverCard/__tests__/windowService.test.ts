@@ -26,9 +26,14 @@ vi.mock("@/services/screen", () => ({
   })),
 }))
 
-import { openHoverCardWindow, onHoverCardWindowRemoved } from "../windowService"
+import {
+  openHoverCardWindow,
+  onHoverCardWindowRemoved,
+  getHoverCardWindowCommandId,
+} from "../windowService"
 
 const props = {
+  commandId: "cmd-1",
   providerId: "translate" as const,
   title: "Translate",
   text: "Bonjour",
@@ -62,6 +67,7 @@ describe("openHoverCardWindow", () => {
       }),
     )
     expect(stored).toEqual({
+      commandId: "cmd-1",
       providerId: "translate",
       title: "Translate",
       text: "Bonjour",
@@ -95,6 +101,25 @@ describe("openHoverCardWindow", () => {
     expect(stored).toMatchObject({ windowId: 42, text: "Bonjour" })
   })
 
+  it("HC-W-06: uses the default size when no size is saved", async () => {
+    await openHoverCardWindow(props)
+
+    expect(chrome.windows.create).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 420, height: 320 }),
+    )
+  })
+
+  it("HC-W-07: restores the size saved in the command", async () => {
+    await openHoverCardWindow({ ...props, width: 600, height: 500 })
+
+    expect(chrome.windows.create).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 600, height: 500 }),
+    )
+    // The size is not part of the shared state.
+    expect(stored).not.toHaveProperty("width")
+    expect(stored).not.toHaveProperty("height")
+  })
+
   it("HC-W-04: clears the state when window creation fails", async () => {
     chrome.windows.create = vi.fn(async () => {
       throw new Error("failed")
@@ -114,5 +139,20 @@ describe("onHoverCardWindowRemoved", () => {
 
     await onHoverCardWindowRemoved(7)
     expect(stored).toBeNull()
+  })
+})
+
+describe("getHoverCardWindowCommandId", () => {
+  it("HC-W-08: returns the command id only for the hover card window", async () => {
+    stored = { ...props, windowId: 7 }
+
+    expect(await getHoverCardWindowCommandId(7)).toBe("cmd-1")
+    expect(await getHoverCardWindowCommandId(8)).toBeNull()
+  })
+
+  it("HC-W-09: returns null when no window is open", async () => {
+    stored = null
+
+    expect(await getHoverCardWindowCommandId(7)).toBeNull()
   })
 })

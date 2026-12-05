@@ -22,6 +22,8 @@ export const HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS = 300
 export type HoverCardWindowState = {
   /** null until the window is created. */
   windowId: number | null
+  /** Command that opened the window. Its popupOption keeps the window size. */
+  commandId: string
   providerId: HoverCardProviderId
   /** Command title, used as the window title. */
   title: string
@@ -35,6 +37,9 @@ export type HoverCardWindowInput = Omit<HoverCardWindowState, "windowId">
 export type OpenHoverCardWindowProps = HoverCardWindowInput & {
   top: number
   left: number
+  /** Size last set by the user. The default size is used when omitted. */
+  width?: number
+  height?: number
 }
 
 const KEY = SESSION_STORAGE_KEY.HOVER_CARD_WINDOW

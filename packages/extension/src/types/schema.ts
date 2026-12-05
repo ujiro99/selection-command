@@ -188,6 +188,13 @@ const hoverCardSchema = z.object({
       provider: z.enum(["translate"]),
     })
     .default({ provider: "translate" }),
+  // Size of the window opened by "Keep", saved when the user resizes it.
+  popupOption: z
+    .object({
+      width: z.number().min(1),
+      height: z.number().min(1),
+    })
+    .optional(),
 })
 
 const PageActionStartSchema = z.object({

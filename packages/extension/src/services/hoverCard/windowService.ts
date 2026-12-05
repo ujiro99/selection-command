@@ -23,7 +23,7 @@ const windowExists = (windowId: number): Promise<boolean> =>
 export async function openHoverCardWindow(
   param: OpenHoverCardWindowProps,
 ): Promise<void> {
-  const { top, left, ...input } = param
+  const { top, left, width: savedWidth, height: savedHeight, ...input } = param
   const current = await HoverCardWindowStore.get()
 
   if (current?.windowId != null && (await windowExists(current.windowId))) {
@@ -35,8 +35,8 @@ export async function openHoverCardWindow(
   // Write the input before creating the window, so the page can read it on load.
   await HoverCardWindowStore.set({ ...input, windowId: null })
 
-  const width = HOVER_CARD_WINDOW_WIDTH
-  const height = HOVER_CARD_WINDOW_HEIGHT
+  const width = savedWidth ?? HOVER_CARD_WINDOW_WIDTH
+  const height = savedHeight ?? HOVER_CARD_WINDOW_HEIGHT
   const screen = await getScreenSize({ top, left })
   const position = adjustWindowPosition(top, left, width, height, screen)
 
@@ -64,4 +64,16 @@ export async function onHoverCardWindowRemoved(windowId: number) {
   if (state?.windowId === windowId) {
     await HoverCardWindowStore.set(null)
   }
+}
+
+/**
+ * Id of the command that opened the hover card window, or null when the
+ * window is not the hover card window. Used to keep the size the user set.
+ */
+export async function getHoverCardWindowCommandId(
+  windowId: number,
+): Promise<string | null> {
+  const state = await HoverCardWindowStore.get()
+  if (state?.windowId !== windowId) return null
+  return state.commandId ?? null
 }
