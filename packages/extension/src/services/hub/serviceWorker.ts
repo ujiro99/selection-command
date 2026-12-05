@@ -950,11 +950,21 @@ export const pushEditToHub = (
  */
 async function fetchMyCommandIds(): Promise<string[]> {
   try {
+    const userBefore = await Storage.get<HubUser | null>(
+      LOCAL_STORAGE_KEY.HUB_USER,
+    )
     const res = await globalThis.fetch(`${NEW_HUB_URL}/api/me/commands`, {
       credentials: "include",
     })
     if (res.status === 401) {
-      await Storage.set(LOCAL_STORAGE_KEY.HUB_USER, null)
+      // Clear only if the login state has not changed while the request was in
+      // flight, so a stale 401 does not undo a SetSession that arrived meanwhile.
+      const userNow = await Storage.get<HubUser | null>(
+        LOCAL_STORAGE_KEY.HUB_USER,
+      )
+      if (userNow?.id === userBefore?.id) {
+        await Storage.set(LOCAL_STORAGE_KEY.HUB_USER, null)
+      }
       return []
     }
     if (!res.ok) return []
