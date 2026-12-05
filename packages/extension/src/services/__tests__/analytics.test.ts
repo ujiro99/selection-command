@@ -6,6 +6,7 @@ import {
   getCommandCreateEvent,
   getHubAddEvent,
   getOrCreateClientId,
+  getClientIdAndHubLoggedIn,
   getBrowserEnvironmentParams,
   toErrorMessageParam,
   sendHubLinkClick,
@@ -112,6 +113,36 @@ describe("getOrCreateClientId", () => {
   })
 })
 
+describe("getClientIdAndHubLoggedIn", () => {
+  afterEach(() => {
+    vi.mocked(chrome.storage.local.get).mockReset()
+  })
+
+  it("reports a logged-in Hub user only as a flag, without the user's id", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: { id: "user-1", name: "User" },
+    } as never)
+
+    const result = await getClientIdAndHubLoggedIn()
+
+    expect(result).toEqual({ clientId: "client-1", hubLoggedIn: true })
+    expect(JSON.stringify(result)).not.toContain("user-1")
+  })
+
+  it("reports logged out when no Hub user is stored", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+
+    await expect(getClientIdAndHubLoggedIn()).resolves.toEqual({
+      clientId: "client-1",
+      hubLoggedIn: false,
+    })
+  })
+})
+
 describe("getBrowserEnvironmentParams", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -186,4 +217,80 @@ describe("sendHubLinkClick", () => {
       )
     },
   )
+})
+
+describe("sendEvent payload", () => {
+  // MEASUREMENT_ID and API_SECRET are read at module load, so the module is
+  // re-imported after stubbing them to reach the actual fetch call.
+  const loadSendEvent = async () => {
+    vi.stubEnv("VITE_MEASUREMENT_ID", "G-TEST")
+    vi.stubEnv("VITE_API_SECRET", "secret")
+    vi.stubEnv("CI", "false")
+    vi.resetModules()
+    return (await import("@/services/analytics")).sendEvent
+  }
+
+  const sentBody = (fetchMock: ReturnType<typeof vi.fn>) =>
+    JSON.parse(fetchMock.mock.calls[0][1].body as string)
+
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue({ text: async () => "" })
+    vi.stubGlobal("fetch", fetchMock)
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    vi.mocked(chrome.storage.local.get).mockReset()
+  })
+
+  it("sends hub_logged_in=true without the user's id when logged in", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: { id: "user-1", name: "User" },
+    } as never)
+    const sendEvent = await loadSendEvent()
+
+    await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, { event_label: "x" })
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const body = sentBody(fetchMock)
+    expect(body).not.toHaveProperty("user_id")
+    expect(body.client_id).toBe("client-1")
+    expect(body.events[0].params).toMatchObject({
+      event_label: "x",
+      hub_logged_in: "true",
+    })
+    expect(JSON.stringify(body)).not.toContain("user-1")
+  })
+
+  it("sends hub_logged_in=false when logged out", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+    const sendEvent = await loadSendEvent()
+
+    await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, {})
+
+    const body = sentBody(fetchMock)
+    expect(body).not.toHaveProperty("user_id")
+    expect(body.events[0].params.hub_logged_in).toBe("false")
+  })
+
+  it("does not let callers override hub_logged_in", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+    const sendEvent = await loadSendEvent()
+
+    await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, { hub_logged_in: "true" })
+
+    expect(sentBody(fetchMock).events[0].params.hub_logged_in).toBe("false")
+  })
 })
