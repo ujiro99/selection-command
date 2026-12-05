@@ -1700,7 +1700,7 @@
     "message": "선택한 텍스트"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기(Translator API)로 $lang$(으)로 번역했습니다.",
+    "message": "Wiktionary의 뜻풀이를 Chrome Translator API로 $lang$(으)로 번역했습니다.",
     "placeholders": {
       "lang": {
         "content": "$1",

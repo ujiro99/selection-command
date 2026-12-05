@@ -1700,7 +1700,7 @@
     "message": "चयनित टेक्स्ट"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary की परिभाषाओं का Chrome के बिल्ट-इन अनुवादक (Translator API) से $lang$ में अनुवाद किया गया है।",
+    "message": "Wiktionary की परिभाषाओं का Chrome Translator API से $lang$ में अनुवाद किया गया है।",
     "placeholders": {
       "lang": {
         "content": "$1",

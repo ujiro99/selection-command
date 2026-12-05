@@ -1697,7 +1697,7 @@
     "message": "選択中のテキスト"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary の語義を、Chrome 組み込みの翻訳機能（Translator API）で$lang$に翻訳しています。",
+    "message": "Wiktionary の語義を、Chrome Translator API で$lang$に翻訳しています。",
     "placeholders": {
       "lang": {
         "content": "$1",

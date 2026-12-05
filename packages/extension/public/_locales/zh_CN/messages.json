@@ -1700,7 +1700,7 @@
     "message": "所选文本"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary 的释义已通过 Chrome 内置翻译器（Translator API）翻译为$lang$。",
+    "message": "Wiktionary 的释义已通过 Chrome Translator API 翻译为$lang$。",
     "placeholders": {
       "lang": {
         "content": "$1",

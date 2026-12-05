@@ -1772,7 +1772,7 @@
     "description": "Label above the selected text in the hover card window."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definitions from Wiktionary are translated into $lang$ with Chrome's built-in translator (Translator API).",
+    "message": "Definitions from Wiktionary are translated into $lang$ with the Chrome Translator API.",
     "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
     "placeholders": {
       "lang": {

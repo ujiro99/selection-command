@@ -1703,7 +1703,7 @@
     "message": "Teks yang dipilih"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan penterjemah terbina dalam Chrome (Translator API).",
+    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan Chrome Translator API.",
     "placeholders": {
       "lang": {
         "content": "$1",

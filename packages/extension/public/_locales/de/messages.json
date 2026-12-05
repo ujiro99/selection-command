@@ -1700,7 +1700,7 @@
     "message": "Ausgewählter Text"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Die Definitionen aus Wiktionary werden mit dem integrierten Übersetzer von Chrome (Translator API) ins $lang$ übersetzt.",
+    "message": "Die Definitionen aus Wiktionary werden mit der Chrome Translator API ins $lang$ übersetzt.",
     "placeholders": {
       "lang": {
         "content": "$1",

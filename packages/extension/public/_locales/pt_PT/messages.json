@@ -1703,7 +1703,7 @@
     "message": "Texto selecionado"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "As definições do Wiktionary são traduzidas para $lang$ com o tradutor integrado do Chrome (Translator API).",
+    "message": "As definições do Wiktionary são traduzidas para $lang$ com o Chrome Translator API.",
     "placeholders": {
       "lang": {
         "content": "$1",
