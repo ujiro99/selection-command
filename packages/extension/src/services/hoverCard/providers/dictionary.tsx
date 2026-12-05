@@ -5,7 +5,12 @@ import { isSingleWord, normalizeWord } from "../word"
 import type { HoverCardProvider } from "../types"
 import type { DictionaryInput, DictionaryOutput } from "./dictionaryTypes"
 import { t } from "@/services/i18n"
-import css from "@/components/hoverCard/HoverCard.module.css"
+import {
+  headerClass,
+  messageClass,
+  subtleTextClass,
+} from "@/components/hoverCard/styles"
+import { cn } from "@/lib/utils"
 
 const BACKEND_LABELS: Record<string, string> = {
   wiktionary: "Wiktionary",
@@ -50,28 +55,34 @@ export const dictionaryProvider: HoverCardProvider<
   render(output, meta) {
     const lang = (code: string) => languageName(code, output.targetLanguage)
     return (
-      <div className={css.dictionary}>
-        <p className={css.header}>
+      <div className="select-text">
+        <p className={headerClass}>
           {BACKEND_LABELS[meta.backendId] ?? meta.backendId} ·{" "}
           {lang(output.sourceLanguage)} → {lang(output.targetLanguage)}
         </p>
-        <p className={css.headword}>
-          <span className={css.word}>{output.word}</span>
+        <p className="wrap-anywhere">
+          <span className="text-base font-semibold">{output.word}</span>
           {output.lemma && output.lemma !== output.word && (
-            <span className={css.lemma}> → {output.lemma}</span>
+            <span className={subtleTextClass}> → {output.lemma}</span>
           )}
-          {output.gloss && <span className={css.gloss}>{output.gloss}</span>}
+          {output.gloss && <span className="ml-2">{output.gloss}</span>}
         </p>
-        {output.formOf && <p className={css.formOf}>{output.formOf}</p>}
+        {output.formOf && (
+          <p className={cn("text-xs", subtleTextClass)}>{output.formOf}</p>
+        )}
         {output.entries.map((entry, i) => (
-          <section key={i} className={css.entry}>
-            <p className={css.partOfSpeech}>{entry.partOfSpeech}</p>
-            <ol className={css.senses}>
+          <section key={i} className="mt-1.5">
+            <p className={cn("text-xs font-semibold", subtleTextClass)}>
+              {entry.partOfSpeech}
+            </p>
+            <ol className="list-decimal pl-[18px]">
               {entry.senses.map((sense, j) => (
-                <li key={j}>
+                <li key={j} className="wrap-anywhere">
                   {sense.text}
                   {sense.original && (
-                    <span className={css.original}>{sense.original}</span>
+                    <span className="block text-[11px] text-gray-400 dark:text-gray-500">
+                      {sense.original}
+                    </span>
                   )}
                 </li>
               ))}
@@ -79,11 +90,11 @@ export const dictionaryProvider: HoverCardProvider<
           </section>
         ))}
         {output.entries.length === 0 && (
-          <p className={css.message}>{t("HoverCard_wordTranslationOnly")}</p>
+          <p className={messageClass}>{t("HoverCard_wordTranslationOnly")}</p>
         )}
         {output.url && (
           <a
-            className={css.sourceLink}
+            className="mt-1.5 inline-block text-xs text-blue-600 underline dark:text-blue-400"
             href={output.url}
             target="_blank"
             rel="noopener noreferrer"

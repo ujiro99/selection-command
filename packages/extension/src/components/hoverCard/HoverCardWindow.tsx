@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react"
-import { cn } from "@/lib/utils"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
 import { useHoverCardLoader, needsLoad } from "@/hooks/useHoverCard"
@@ -9,7 +8,7 @@ import {
   type HoverCardWindowState,
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardPanel"
-import css from "./HoverCard.module.css"
+import { messageClass } from "./styles"
 
 /**
  * Page of the hover card window opened by "Keep".
@@ -53,17 +52,27 @@ export function HoverCardWindow() {
 
   return (
     <themeContext.Provider value={theme}>
-      <main className={cn(css.window, "bg-background")}>
-        {text && <p className={css.source}>{text}</p>}
-        {retry ? (
-          <button type="button" className={css.retryButton} onClick={retry}>
-            <HoverCardBody state={state} />
-          </button>
-        ) : state.status === "empty" ? (
-          <p className={css.message}>{t("HoverCard_empty")}</p>
-        ) : (
-          <HoverCardBody state={state} />
+      {/*
+       * Only the result scrolls, so the page never has a second scrollbar
+       * and the source text stays visible.
+       */}
+      <main className="bg-background flex h-screen flex-col gap-2.5 px-3.5 py-3 font-[family-name:var(--font-family)] text-sm leading-normal text-gray-700 dark:text-gray-200">
+        {text && (
+          <p className="max-h-[7.5em] shrink-0 overflow-y-auto border-b border-gray-200 pb-2.5 whitespace-pre-wrap wrap-anywhere text-gray-500 dark:border-gray-700 dark:text-gray-400">
+            {text}
+          </p>
         )}
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          {retry ? (
+            <button type="button" className="text-left" onClick={retry}>
+              <HoverCardBody state={state} />
+            </button>
+          ) : state.status === "empty" ? (
+            <p className={messageClass}>{t("HoverCard_empty")}</p>
+          ) : (
+            <HoverCardBody state={state} />
+          )}
+        </div>
       </main>
     </themeContext.Provider>
   )

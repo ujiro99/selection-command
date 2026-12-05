@@ -8,7 +8,7 @@ import { t } from "@/services/i18n"
 import { AppWindow } from "lucide-react"
 import type { HoverCardState } from "@/hooks/useHoverCard"
 import { HoverCardError, HoverCardLoading } from "./HoverCardMessage"
-import css from "./HoverCard.module.css"
+import { cardClass, cardScrollClass } from "./styles"
 import zc from "@/components/zoomCompensation.module.css"
 
 // PopoverContent default
@@ -55,11 +55,17 @@ export function HoverCardPanel({
         style={{ "--sc-zoom-compensation": zoomCompensation } as CSSProperties}
         {...cardProps}
       >
-        <div className={css.card}>
-          <HoverCardBody state={state} />
-          <div className={css.footer}>
-            <button type="button" className={css.keepButton} onClick={onKeep}>
-              <AppWindow className={css.keepIcon} aria-hidden />
+        <div className={cardClass}>
+          <div className={cardScrollClass}>
+            <HoverCardBody state={state} />
+          </div>
+          <div className="mt-1.5 flex justify-end">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+              onClick={onKeep}
+            >
+              <AppWindow className="size-3.5" aria-hidden />
               {t("HoverCard_keep")}
             </button>
           </div>

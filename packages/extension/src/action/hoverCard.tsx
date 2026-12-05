@@ -3,7 +3,7 @@ import { isHoverCardCommand } from "@/lib/commandGuards"
 import { loadHoverCard, HoverCardError } from "@/services/hoverCard"
 import { getUILanguage } from "@/services/i18n"
 import { HoverCardError as HoverCardErrorView } from "@/components/hoverCard/HoverCardMessage"
-import css from "@/components/hoverCard/HoverCard.module.css"
+import { cardClass, cardScrollClass } from "@/components/hoverCard/styles"
 
 /**
  * Entry point for HOVER_CARD commands executed without hovering
@@ -27,11 +27,15 @@ export const HoverCard = {
         },
       )
       if (content == null) return
-      return <div className={css.card}>{content}</div>
+      return (
+        <div className={cardClass}>
+          <div className={cardScrollClass}>{content}</div>
+        </div>
+      )
     } catch (e) {
       const kind = e instanceof HoverCardError ? e.kind : "failed"
       return (
-        <div className={css.card}>
+        <div className={cardClass}>
           <HoverCardErrorView kind={kind} />
         </div>
       )

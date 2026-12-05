@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils"
 import { t } from "@/services/i18n"
 import type { HoverCardErrorKind } from "@/services/hoverCard"
-import css from "./HoverCard.module.css"
+import { messageClass } from "./styles"
 
 const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   needsActivation: "HoverCard_needsActivation",
@@ -15,7 +15,10 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
 export function HoverCardError({ kind }: { kind: HoverCardErrorKind }) {
   return (
     <p
-      className={cn(css.message, kind === "needsActivation" && css.actionable)}
+      className={cn(
+        messageClass,
+        kind === "needsActivation" && "text-blue-600 dark:text-blue-400",
+      )}
     >
       {t(ERROR_KEYS[kind])}
     </p>
@@ -28,5 +31,5 @@ export function HoverCardLoading({ progress }: { progress?: number }) {
     progress != null && progress < 1
       ? t("HoverCard_downloading", [String(Math.round(progress * 100))])
       : t("HoverCard_loading")
-  return <p className={css.message}>{text}</p>
+  return <p className={messageClass}>{text}</p>
 }
