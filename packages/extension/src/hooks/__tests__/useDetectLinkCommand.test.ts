@@ -46,11 +46,13 @@ describe("useDetectLinkCommand isTargetEvent", () => {
 })
 
 describe("useDetectLinkCommand calcIndicatorThreshold", () => {
-  // Elapsed time (ms) at which the indicator appears.
+  // Elapsed time (ms) at which progress reaches the threshold. The hook
+  // updates progress in steps of 5%, so the indicator actually appears at
+  // the first step above this time.
   const showAt = (duration: number) =>
     (calcIndicatorThreshold(duration) / 100) * duration
 
-  it("DLC-04: shows the indicator 100ms later than 40% of the hold", () => {
+  it("DLC-04: puts the threshold 100ms later than 40% of the hold", () => {
     expect(showAt(300)).toBeCloseTo(220)
     expect(showAt(500)).toBeCloseTo(300)
   })
@@ -60,15 +62,19 @@ describe("useDetectLinkCommand calcIndicatorThreshold", () => {
     expect(showAt(300)).toBeGreaterThan(150)
   })
 
-  it("DLC-06: caps the threshold at 90% for a short hold", () => {
-    expect(calcIndicatorThreshold(200)).toBeCloseTo(90)
-    expect(calcIndicatorThreshold(150)).toBeCloseTo(90)
-    expect(calcIndicatorThreshold(50)).toBeCloseTo(90)
+  it("DLC-06: keeps the indicator visible for at least 50ms before the hold completes", () => {
+    expect(showAt(200)).toBeCloseTo(150)
+    expect(showAt(150)).toBeCloseTo(100)
+    expect(showAt(100)).toBeCloseTo(50)
+    for (const duration of [50, 100, 150, 200, 250, 300, 500, 1000]) {
+      expect(duration - showAt(duration)).toBeGreaterThanOrEqual(50 - 1e-9)
+    }
   })
 
-  it("DLC-07: keeps the threshold below 100% for any hold duration", () => {
-    for (const duration of [50, 100, 160, 170, 250, 300, 1000]) {
+  it("DLC-07: keeps the threshold within 0-100% for any hold duration", () => {
+    for (const duration of [10, 50, 100, 160, 170, 250, 300, 1000]) {
       expect(calcIndicatorThreshold(duration)).toBeLessThan(100)
+      expect(calcIndicatorThreshold(duration)).toBeGreaterThanOrEqual(0)
     }
   })
 })

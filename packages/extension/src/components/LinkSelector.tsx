@@ -43,8 +43,8 @@ export function LinkSelector(): JSX.Element {
   return (
     <>
       <div style={styles}>
-        {/* Mount only while in progress, so that a hidden indicator does not
-            start the looping completion animation. */}
+        {/* Mount only while in progress, so that the ring is not rendered
+            while only the link click guard is needed. */}
         {inProgress && (
           <CircularProgress style={circleStyles} progress={progress} />
         )}
