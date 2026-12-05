@@ -92,7 +92,7 @@ describe("detectLanguageCandidates", () => {
     const c = await detectLanguageCandidates("hello", signal, "en")
     expect(c[0]).toEqual({ language: "en", source: "pageLang" })
     // The guess remains as the last resort.
-    expect(c.at(-1)).toEqual({ language: "sr", source: "chrome.i18n" })
+    expect(c.at(-1)).toEqual({ language: "sr", source: "chrome.i18nGuess" })
   })
 
   it("HC-L-04: skips a page language whose script does not match", async () => {

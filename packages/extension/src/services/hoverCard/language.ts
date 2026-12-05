@@ -68,13 +68,26 @@ export const HOVER_CARD_TARGET_LANGUAGES = [
 
 export type DetectedLanguage = {
   language: string
+  /**
+   * How the language was found. "chrome.i18n" and "LanguageDetector" are
+   * detections of the text; "chrome.i18nGuess" is CLD's unreliable guess
+   * for short text; the others are guesses from the context.
+   */
   source:
     | "chrome.i18n"
+    | "chrome.i18nGuess"
     | "LanguageDetector"
     | "pageLang"
     | "userLanguage"
     | "fallback"
 }
+
+/**
+ * Whether the language was detected from the text itself with confidence,
+ * rather than guessed. A detected language is not replaced by a guess.
+ */
+export const isDetected = (candidate: DetectedLanguage): boolean =>
+  candidate.source === "chrome.i18n" || candidate.source === "LanguageDetector"
 
 type I18nDetection = { language: string; reliable: boolean }
 
@@ -236,7 +249,7 @@ export async function detectLanguageCandidates(
   add(pageLang, "pageLang")
   for (const lang of userLanguages()) add(lang, "userLanguage")
   add("en", "fallback")
-  if (i18n && !i18nTrusted) add(i18n.language, "chrome.i18n")
+  if (i18n && !i18nTrusted) add(i18n.language, "chrome.i18nGuess")
 
   logHoverCard("language candidates:", JSON.stringify(candidates))
   return candidates

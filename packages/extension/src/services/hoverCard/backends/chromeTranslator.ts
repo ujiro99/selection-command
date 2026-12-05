@@ -1,5 +1,9 @@
 import { HoverCardError, type HoverCardBackend } from "../types"
-import { detectLanguageCandidates, toTranslatorLanguage } from "../language"
+import {
+  detectLanguageCandidates,
+  isDetected,
+  toTranslatorLanguage,
+} from "../language"
 import { logHoverCard } from "../log"
 import type {
   TranslateInput,
@@ -96,7 +100,9 @@ export async function translateTexts(
     }
     throw new HoverCardError("failed", String(e), { cause: e })
   }
-  return Promise.all(texts.map((text) => translator.translate(text, { signal })))
+  return Promise.all(
+    texts.map((text) => translator.translate(text, { signal })),
+  )
 }
 
 /**
@@ -127,7 +133,9 @@ export const chromeTranslatorBackend: HoverCardBackend<
 
     // Use the most likely source language that can be translated.
     // A guess may be wrong for short text, so an unsupported pair moves on
-    // to the next candidate instead of failing.
+    // to the next candidate instead of failing. A language detected from
+    // the text is not replaced by a guess: translating Icelandic as
+    // English would return the text as it is.
     let sourceLanguage: string | null = null
     for (const candidate of candidates) {
       signal.throwIfAborted()
@@ -153,6 +161,12 @@ export const chromeTranslatorBackend: HoverCardBackend<
       if (availability !== "unavailable") {
         sourceLanguage = source
         break
+      }
+      if (isDetected(candidate)) {
+        throw new HoverCardError(
+          "unsupported",
+          `Detected ${source} is not supported to ${targetLanguage}`,
+        )
       }
     }
     if (sourceLanguage == null) {

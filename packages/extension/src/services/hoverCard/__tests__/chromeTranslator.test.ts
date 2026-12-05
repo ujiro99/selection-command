@@ -62,6 +62,37 @@ describe("chromeTranslatorBackend", () => {
     })
   })
 
+  it("HC-T-05: is unsupported when the detected language cannot be translated", async () => {
+    // e.g. CLD reliably detected Icelandic, which the Translator API lacks.
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "is", source: "chrome.i18n" },
+      { language: "en", source: "userLanguage" },
+    ])
+    availability = { "en>ja": "available" }
+
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "109 létust í eldsvoða í diskóteki" },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "unsupported" })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("HC-T-06: moves on from CLD's guess for short text", async () => {
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "en", source: "pageLang" },
+      { language: "ky", source: "chrome.i18nGuess" },
+    ])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "Hello" },
+      { signal, ctx },
+    )
+    expect(output.sourceLanguage).toBe("en")
+  })
+
   it("HC-T-02: is not applicable when the top candidate is the user's language", async () => {
     mockCandidates(["ja", "en"])
     availability = { "en>ja": "available" }
