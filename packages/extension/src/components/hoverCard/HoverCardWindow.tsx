@@ -56,13 +56,13 @@ export function HoverCardWindow() {
        * Only the result scrolls, so the page never has a second scrollbar
        * and the source text stays visible.
        */}
-      <main className="bg-background flex h-screen flex-col gap-2.5 px-3.5 py-3 font-[family-name:var(--font-family)] text-sm leading-normal text-gray-700 dark:text-gray-200">
+      <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 px-3.5 py-3 text-sm leading-normal">
         {text && (
-          <section className="shrink-0 border-b border-gray-200 pb-2.5 dark:border-gray-700">
-            <h2 className="mb-1 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+          <section className="shrink-0 border-b pb-2.5">
+            <h2 className="text-muted-foreground mb-1 text-xs font-semibold">
               {t("HoverCard_selectedText")}
             </h2>
-            <p className="max-h-[7.5em] overflow-y-auto whitespace-pre-wrap wrap-anywhere text-gray-500 dark:text-gray-400">
+            <p className="text-muted-foreground max-h-30 overflow-y-auto whitespace-pre-wrap wrap-anywhere">
               {text}
             </p>
           </section>

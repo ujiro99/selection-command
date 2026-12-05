@@ -18,7 +18,7 @@ export function HoverCardError({ kind }: { kind: HoverCardErrorKind }) {
     <p
       className={cn(
         messageClass,
-        kind === "needsActivation" && "text-blue-600 dark:text-blue-400",
+        kind === "needsActivation" && "text-primary",
       )}
     >
       {t(ERROR_KEYS[kind])}

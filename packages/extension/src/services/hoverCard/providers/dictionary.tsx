@@ -79,12 +79,12 @@ export const dictionaryProvider: HoverCardProvider<
             <p className={cn("text-xs font-semibold", subtleTextClass)}>
               {entry.partOfSpeech}
             </p>
-            <ol className="list-decimal pl-[18px]">
+            <ol className="list-decimal pl-4.5">
               {entry.senses.map((sense, j) => (
                 <li key={j} className="wrap-anywhere">
                   {sense.text}
                   {sense.original && (
-                    <span className="block text-[11px] text-gray-400 dark:text-gray-500">
+                    <span className="text-muted-foreground block text-xs">
                       {sense.original}
                     </span>
                   )}
@@ -97,7 +97,7 @@ export const dictionaryProvider: HoverCardProvider<
           <p className={messageClass}>{t("HoverCard_wordTranslationOnly")}</p>
         )}
         {translated && (
-          <p className={cn("mt-1.5 text-[11px]", subtleTextClass)}>
+          <p className={cn("mt-1.5 text-xs", subtleTextClass)}>
             {t("HoverCard_definitionsTranslated", [
               lang(output.targetLanguage),
             ])}
@@ -105,7 +105,7 @@ export const dictionaryProvider: HoverCardProvider<
         )}
         {output.url && (
           <a
-            className="mt-1.5 inline-block text-xs text-blue-600 underline dark:text-blue-400"
+            className="text-primary mt-1.5 inline-block text-xs underline"
             href={output.url}
             target="_blank"
             rel="noopener noreferrer"

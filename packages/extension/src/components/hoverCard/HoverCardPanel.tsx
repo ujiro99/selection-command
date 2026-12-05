@@ -62,7 +62,7 @@ export function HoverCardPanel({
           <div className="mt-1.5 flex justify-end">
             <button
               type="button"
-              className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs text-gray-500 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+              className="text-muted-foreground hover:bg-hover hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs"
               onClick={onKeep}
             >
               <Pin className="size-3.5 rotate-45" aria-hidden />
