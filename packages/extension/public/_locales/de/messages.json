@@ -1695,5 +1695,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "Kein Wörterbucheintrag gefunden. Nur die Übersetzung wird angezeigt."
+  },
+  "HoverCard_selectedText": {
+    "message": "Ausgewählter Text"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Die Definitionen aus Wiktionary werden mit dem integrierten Übersetzer von Chrome (Translator API) ins $lang$ übersetzt.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Übersetzen in"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Systemsprache ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Wörterbuch für einzelne Wörter"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
   }
 }

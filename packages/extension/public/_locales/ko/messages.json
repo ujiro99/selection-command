@@ -1695,5 +1695,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "사전 항목이 없어 번역만 표시합니다."
+  },
+  "HoverCard_selectedText": {
+    "message": "선택한 텍스트"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기(Translator API)로 $lang$(으)로 번역했습니다.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "번역할 언어"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "시스템 언어($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "단어 하나는 사전으로 표시"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "단어 하나를 선택하면 번역 대신 Wiktionary 사전 항목을 표시합니다. 단어는 Wiktionary로 전송됩니다."
   }
 }

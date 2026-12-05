@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest"
 import { runWithFallback } from "../runWithFallback"
 import { HoverCardError, type HoverCardBackend } from "../types"
 
-const ctx = { uiLanguage: "ja" }
+const ctx = { targetLanguage: "ja" }
 
 function backend(
   id: string,

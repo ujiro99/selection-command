@@ -81,7 +81,7 @@ export const wiktionaryBackend: HoverCardBackend<
 
   async run(input, { signal, ctx }) {
     const word = normalizeWord(input.word)
-    const targetLanguage = toTranslatorLanguage(ctx.uiLanguage)
+    const targetLanguage = toTranslatorLanguage(ctx.targetLanguage)
     const candidates = await detectLanguageCandidates(
       word,
       signal,

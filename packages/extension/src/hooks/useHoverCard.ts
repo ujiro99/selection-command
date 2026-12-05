@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   loadHoverCard,
+  resolveTargetLanguage,
   HoverCardError,
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
 import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
-import { getUILanguage } from "@/services/i18n"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { isHoverCardCommand } from "@/lib/commandGuards"
-import type { Command, HoverCardProviderId, SelectionCommand } from "@/types"
+import type { Command, HoverCardOption, SelectionCommand } from "@/types"
 
 // Delay before revealing the card on hover; shorter delays cause false triggers.
 export const HOVER_CARD_SHOW_DELAY_MS = 700
@@ -28,7 +28,7 @@ export type HoverCardState =
  * Runs a hover card provider and tracks its state.
  * Starting a new load cancels the previous one.
  */
-export function useHoverCardLoader(providerId: HoverCardProviderId | null) {
+export function useHoverCardLoader(option: HoverCardOption | null) {
   const [state, setState] = useState<HoverCardState>({ status: "idle" })
   const controller = useRef<AbortController>()
 
@@ -39,19 +39,25 @@ export function useHoverCardLoader(providerId: HoverCardProviderId | null) {
     setState({ status: "idle" })
   }, [])
 
+  // Depend on the values, as the option object is recreated on every read.
+  const provider = option?.provider
+  const targetLanguage = option?.targetLanguage
+  const wordLookup = option?.wordLookup
+
   const load = useCallback(
     async (text: string, pageLang?: string) => {
-      if (!providerId) return
+      if (!provider) return
+      const opt: HoverCardOption = { provider, targetLanguage, wordLookup }
       controller.current?.abort()
       const ac = new AbortController()
       controller.current = ac
 
       setState({ status: "loading" })
       try {
-        const content = await loadHoverCard(providerId, text, {
+        const content = await loadHoverCard(opt, text, {
           signal: ac.signal,
           ctx: {
-            uiLanguage: getUILanguage(),
+            targetLanguage: resolveTargetLanguage(opt),
             pageLang,
             onProgress: (progress) => {
               if (!ac.signal.aborted) setState({ status: "loading", progress })
@@ -70,7 +76,7 @@ export function useHoverCardLoader(providerId: HoverCardProviderId | null) {
         setState({ status: "error", kind })
       }
     },
-    [providerId],
+    [provider, targetLanguage, wordLookup],
   )
 
   return { state, load, reset }
@@ -92,12 +98,12 @@ type Params = {
  */
 export function useHoverCard({ command, selectionText }: Params) {
   const hoverCardCommand = isHoverCardCommand(command) ? command : null
-  const providerId = hoverCardCommand?.hoverCardOption.provider ?? null
-  const enabled = providerId != null
+  const option = hoverCardCommand?.hoverCardOption ?? null
+  const enabled = option != null
 
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
-  const { state, load: loadText, reset } = useHoverCardLoader(providerId)
+  const { state, load: loadText, reset } = useHoverCardLoader(option)
 
   const showTimer = useRef<number>()
   const hideTimer = useRef<number>()
@@ -112,7 +118,7 @@ export function useHoverCard({ command, selectionText }: Params) {
     reset()
     setOpen(false)
     setPinned(false)
-  }, [selectionText, providerId, reset])
+  }, [selectionText, option?.provider, reset])
 
   useEffect(() => () => clearTimers(), [])
 
@@ -170,7 +176,7 @@ export function useHoverCard({ command, selectionText }: Params) {
       ServiceWorkerCommand.openHoverCardWindow,
       {
         commandId: hoverCardCommand.id,
-        providerId: hoverCardCommand.hoverCardOption.provider,
+        option: hoverCardCommand.hoverCardOption,
         title: hoverCardCommand.title,
         text: selectionText,
         pageLang: document.documentElement.lang,

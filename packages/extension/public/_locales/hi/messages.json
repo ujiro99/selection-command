@@ -1695,5 +1695,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "शब्दकोश में कोई प्रविष्टि नहीं मिली। केवल अनुवाद दिखाया जा रहा है।"
+  },
+  "HoverCard_selectedText": {
+    "message": "चयनित टेक्स्ट"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary की परिभाषाओं का Chrome के बिल्ट-इन अनुवादक (Translator API) से $lang$ में अनुवाद किया गया है।",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "इसमें अनुवाद करें"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "सिस्टम भाषा ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "एक शब्द के लिए शब्दकोश"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
   }
 }

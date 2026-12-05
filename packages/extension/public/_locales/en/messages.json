@@ -1766,5 +1766,38 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "No dictionary entry found. Showing the translation only."
+  },
+  "HoverCard_selectedText": {
+    "message": "Selected text",
+    "description": "Label above the selected text in the hover card window."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definitions from Wiktionary are translated into $lang$ with Chrome's built-in translator (Translator API).",
+    "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Translate into"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "System language ($lang$)",
+    "description": "Default choice of the target language. $1 is the name of the browser's UI language.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Dictionary for a single word"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary."
   }
 }

@@ -17,6 +17,55 @@ export function toTranslatorLanguage(tag: string): string {
   return base
 }
 
+/** Value of the target language setting that follows the UI language. */
+export const HOVER_CARD_SYSTEM_LANGUAGE = "system"
+
+/**
+ * Languages offered as the translation target.
+ * Languages the Translator API supports (Chrome 138).
+ */
+export const HOVER_CARD_TARGET_LANGUAGES = [
+  "ar",
+  "bg",
+  "bn",
+  "cs",
+  "da",
+  "de",
+  "el",
+  "en",
+  "es",
+  "fi",
+  "fr",
+  "hi",
+  "hr",
+  "hu",
+  "id",
+  "it",
+  "iw",
+  "ja",
+  "kn",
+  "ko",
+  "lt",
+  "mr",
+  "nl",
+  "no",
+  "pl",
+  "pt",
+  "ro",
+  "ru",
+  "sk",
+  "sl",
+  "sv",
+  "ta",
+  "te",
+  "th",
+  "tr",
+  "uk",
+  "vi",
+  "zh",
+  "zh-Hant",
+] as const
+
 export type DetectedLanguage = {
   language: string
   source:

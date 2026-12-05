@@ -17,6 +17,8 @@ type SwitchFieldType = {
   formLabel: string
   description?: string
   tooltip?: string
+  /** Shown while the value is unset, e.g. for settings saved before it existed. */
+  fallbackValue?: boolean
 }
 
 export const SwitchField = ({
@@ -25,6 +27,7 @@ export const SwitchField = ({
   formLabel,
   description,
   tooltip,
+  fallbackValue,
 }: SwitchFieldType) => {
   return (
     <FormField
@@ -43,7 +46,10 @@ export const SwitchField = ({
           </div>
           <div className="w-4/6 px-1">
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              <Switch
+                checked={field.value ?? fallbackValue}
+                onCheckedChange={field.onChange}
+              />
             </FormControl>
             <FormMessage />
           </div>

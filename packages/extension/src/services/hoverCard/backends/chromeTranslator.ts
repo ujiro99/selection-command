@@ -113,7 +113,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
       signal,
       ctx.pageLang,
     )
-    const targetLanguage = toTranslatorLanguage(ctx.uiLanguage)
+    const targetLanguage = toTranslatorLanguage(ctx.targetLanguage)
 
     // Use the most likely source language that can be translated.
     // A guess may be wrong for short text, so an unsupported pair moves on

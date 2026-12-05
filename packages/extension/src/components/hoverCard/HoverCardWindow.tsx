@@ -18,7 +18,7 @@ import { messageClass } from "./styles"
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
   const [input, setInput] = useState<HoverCardWindowState | null>(null)
-  const { state, load } = useHoverCardLoader(input?.providerId ?? null)
+  const { state, load } = useHoverCardLoader(input?.option ?? null)
   const loadedOnce = useRef(false)
 
   useEffect(() => {
@@ -35,17 +35,17 @@ export function HoverCardWindow() {
 
   const text = input?.text ?? ""
   const pageLang = input?.pageLang
-  const providerId = input?.providerId
+  const hasOption = input?.option != null
 
   useEffect(() => {
-    if (!providerId || !text) return
+    if (!hasOption || !text) return
     // The first input is shown at once; later ones wait for the selection
     // to settle.
     const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
     loadedOnce.current = true
     const timer = window.setTimeout(() => load(text, pageLang), delay)
     return () => window.clearTimeout(timer)
-  }, [providerId, text, pageLang, load])
+  }, [hasOption, text, pageLang, load])
 
   // A click in this window is a user activation, which allows a model download.
   const retry = needsLoad(state) ? () => load(text, pageLang) : undefined
@@ -58,9 +58,14 @@ export function HoverCardWindow() {
        */}
       <main className="bg-background flex h-screen flex-col gap-2.5 px-3.5 py-3 font-[family-name:var(--font-family)] text-sm leading-normal text-gray-700 dark:text-gray-200">
         {text && (
-          <p className="max-h-[7.5em] shrink-0 overflow-y-auto border-b border-gray-200 pb-2.5 whitespace-pre-wrap wrap-anywhere text-gray-500 dark:border-gray-700 dark:text-gray-400">
-            {text}
-          </p>
+          <section className="shrink-0 border-b border-gray-200 pb-2.5 dark:border-gray-700">
+            <h2 className="mb-1 text-[11px] font-semibold text-gray-500 dark:text-gray-400">
+              {t("HoverCard_selectedText")}
+            </h2>
+            <p className="max-h-[7.5em] overflow-y-auto whitespace-pre-wrap wrap-anywhere text-gray-500 dark:text-gray-400">
+              {text}
+            </p>
+          </section>
         )}
         <div className="min-h-0 flex-1 overflow-y-auto">
           {retry ? (

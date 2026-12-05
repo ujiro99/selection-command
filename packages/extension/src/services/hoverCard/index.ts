@@ -2,7 +2,9 @@ import { translateProvider } from "./providers/translate"
 import { dictionaryProvider } from "./providers/dictionary"
 import { runWithFallback } from "./runWithFallback"
 import { logHoverCard } from "./log"
-import type { HoverCardProviderId } from "@/types"
+import { getUILanguage } from "@/services/i18n"
+import { HOVER_CARD_SYSTEM_LANGUAGE } from "./language"
+import type { HoverCardOption, HoverCardProviderId } from "@/types"
 import type { HoverCardContext, HoverCardProvider } from "./types"
 
 export { HoverCardError } from "./types"
@@ -25,18 +27,27 @@ const delegates: Partial<
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   Record<HoverCardProviderId, HoverCardProvider<any, any>[]>
 > = {
-  // A single word is looked up in a dictionary instead of being translated.
-  // TODO: Make this a command option (wordLookup).
+  // A single word is looked up in a dictionary instead of being translated,
+  // unless the command turns it off (wordLookup).
   translate: [dictionaryProvider],
+}
+
+/** Language to translate into: the command's setting or the UI language. */
+export function resolveTargetLanguage(option: HoverCardOption): string {
+  const lang = option.targetLanguage
+  return lang && lang !== HOVER_CARD_SYSTEM_LANGUAGE ? lang : getUILanguage()
 }
 
 /** The provider and its input for the selection, or null if none applies. */
 export function resolveHoverCardProvider(
-  id: HoverCardProviderId,
+  option: HoverCardOption,
   selectionText: string,
   ctx: HoverCardContext,
 ) {
-  for (const provider of [...(delegates[id] ?? []), providers[id]]) {
+  const id = option.provider
+  // Delegates are on unless the command turns them off.
+  const delegated = option.wordLookup === false ? [] : (delegates[id] ?? [])
+  for (const provider of [...delegated, providers[id]]) {
     const input = provider.match(selectionText, ctx)
     if (input != null) return { provider, input }
   }
@@ -61,11 +72,11 @@ function remember(key: string, node: React.ReactNode) {
  * Throws HoverCardError when no backend could produce a result.
  */
 export async function loadHoverCard(
-  providerId: HoverCardProviderId,
+  option: HoverCardOption,
   selectionText: string,
   opts: { signal: AbortSignal; ctx: HoverCardContext },
 ): Promise<React.ReactNode | null> {
-  const resolved = resolveHoverCardProvider(providerId, selectionText, opts.ctx)
+  const resolved = resolveHoverCardProvider(option, selectionText, opts.ctx)
   if (resolved == null) return null
   const { provider, input } = resolved
   logHoverCard("provider:", provider.id)

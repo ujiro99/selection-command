@@ -108,6 +108,13 @@ export type HoverCardProviderId = "translate"
 
 export type HoverCardOption = {
   provider: HoverCardProviderId
+  /**
+   * Language to translate into (BCP 47). Omitted or "system" follows the
+   * browser's UI language.
+   */
+  targetLanguage?: string
+  /** Look up a single word in the dictionary instead of translating it. */
+  wordLookup?: boolean
 }
 
 export type HoverCardCommand = SearchCommand & {

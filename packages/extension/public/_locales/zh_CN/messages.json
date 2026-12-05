@@ -1695,5 +1695,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "未找到词典条目，仅显示译文。"
+  },
+  "HoverCard_selectedText": {
+    "message": "所选文本"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary 的释义已通过 Chrome 内置翻译器（Translator API）翻译为$lang$。",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "翻译为"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "系统语言（$lang$）",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "单个词显示词典"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
   }
 }

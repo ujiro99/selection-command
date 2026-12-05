@@ -30,8 +30,11 @@ export class HoverCardError extends Error {
 }
 
 export type HoverCardContext = {
-  /** User's language as a BCP 47 tag (e.g. "ja", "en-US"). */
-  uiLanguage: string
+  /**
+   * Language to translate into, as a BCP 47 tag (e.g. "ja", "en-US").
+   * The command's setting, or the user's language by default.
+   */
+  targetLanguage: string
   /**
    * Language of the page the text was selected on (its lang attribute).
    * Passed explicitly because the hover card window is not that page.

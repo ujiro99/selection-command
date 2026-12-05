@@ -1695,5 +1695,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "Словарная статья не найдена. Показан только перевод."
+  },
+  "HoverCard_selectedText": {
+    "message": "Выделенный текст"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Определения из Wiktionary переведены на $lang$ встроенным переводчиком Chrome (Translator API).",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Язык перевода"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Язык системы ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Словарь для одного слова"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
   }
 }

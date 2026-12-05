@@ -34,7 +34,7 @@ import {
 
 const props = {
   commandId: "cmd-1",
-  providerId: "translate" as const,
+  option: { provider: "translate" as const },
   title: "Translate",
   text: "Bonjour",
   pageLang: "fr",
@@ -68,7 +68,7 @@ describe("openHoverCardWindow", () => {
     )
     expect(stored).toEqual({
       commandId: "cmd-1",
-      providerId: "translate",
+      option: { provider: "translate" },
       title: "Translate",
       text: "Bonjour",
       pageLang: "fr",

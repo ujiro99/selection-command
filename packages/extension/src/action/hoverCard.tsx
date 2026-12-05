@@ -1,7 +1,10 @@
 import type { ExecuteCommandParams } from "@/types"
 import { isHoverCardCommand } from "@/lib/commandGuards"
-import { loadHoverCard, HoverCardError } from "@/services/hoverCard"
-import { getUILanguage } from "@/services/i18n"
+import {
+  loadHoverCard,
+  resolveTargetLanguage,
+  HoverCardError,
+} from "@/services/hoverCard"
 import { HoverCardError as HoverCardErrorView } from "@/components/hoverCard/HoverCardMessage"
 import { cardClass, cardScrollClass } from "@/components/hoverCard/styles"
 
@@ -15,17 +18,14 @@ export const HoverCard = {
     if (!isHoverCardCommand(command)) return
 
     try {
-      const content = await loadHoverCard(
-        command.hoverCardOption.provider,
-        selectionText,
-        {
-          signal: new AbortController().signal,
-          ctx: {
-            uiLanguage: getUILanguage(),
-            pageLang: document.documentElement.lang,
-          },
+      const option = command.hoverCardOption
+      const content = await loadHoverCard(option, selectionText, {
+        signal: new AbortController().signal,
+        ctx: {
+          targetLanguage: resolveTargetLanguage(option),
+          pageLang: document.documentElement.lang,
         },
-      )
+      })
       if (content == null) return
       return (
         <div className={cardClass}>

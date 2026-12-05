@@ -10,7 +10,7 @@ type Availability = "unavailable" | "downloadable" | "downloading" | "available"
 
 describe("chromeTranslatorBackend", () => {
   const signal = new AbortController().signal
-  const ctx = { uiLanguage: "ja" }
+  const ctx = { targetLanguage: "ja" }
 
   let availability: Record<string, Availability>
   let create: ReturnType<typeof vi.fn>

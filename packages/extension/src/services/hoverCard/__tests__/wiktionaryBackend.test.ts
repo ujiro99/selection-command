@@ -9,7 +9,7 @@ const responses = fixtures as Record<string, WiktionaryResponse>
 
 describe("wiktionaryBackend", () => {
   const signal = new AbortController().signal
-  const ctx = { uiLanguage: "ja" }
+  const ctx = { targetLanguage: "ja" }
   let send: { mock: { calls: unknown[] } }
 
   const mockCandidates = (languages: string[]) =>

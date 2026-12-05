@@ -117,8 +117,8 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       <Tooltip
         text={message}
         positionElm={buttonRef.current}
-        // The hover card replaces the tooltip while it is shown.
-        disabled={isEmpty(message) || hoverCard.open}
+        // A hover card command shows its card on hover instead.
+        disabled={isEmpty(message) || hoverCard.enabled}
         // Show beside a vertical item so as not to cover the adjacent items.
         side={onlyIcon ? undefined : SIDE.right}
       />

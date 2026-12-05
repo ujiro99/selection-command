@@ -1698,5 +1698,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "Tiada entri kamus ditemui. Hanya terjemahan dipaparkan."
+  },
+  "HoverCard_selectedText": {
+    "message": "Teks yang dipilih"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan penterjemah terbina dalam Chrome (Translator API).",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Terjemah ke"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Bahasa sistem ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Kamus untuk satu perkataan"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
   }
 }

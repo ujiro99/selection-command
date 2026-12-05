@@ -1,3 +1,4 @@
+import { LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { t } from "@/services/i18n"
 import type { HoverCardErrorKind } from "@/services/hoverCard"
@@ -31,5 +32,10 @@ export function HoverCardLoading({ progress }: { progress?: number }) {
     progress != null && progress < 1
       ? t("HoverCard_downloading", [String(Math.round(progress * 100))])
       : t("HoverCard_loading")
-  return <p className={messageClass}>{text}</p>
+  return (
+    <p className={cn(messageClass, "flex items-center gap-1.5")}>
+      <LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden />
+      {text}
+    </p>
+  )
 }

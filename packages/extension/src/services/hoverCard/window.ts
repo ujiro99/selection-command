@@ -1,6 +1,6 @@
 import { BaseStorage } from "@/services/storage/index"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
-import type { HoverCardProviderId } from "@/types"
+import type { HoverCardOption } from "@/types"
 
 /**
  * A hover card reopened as a separate window ("Keep").
@@ -24,7 +24,8 @@ export type HoverCardWindowState = {
   windowId: number | null
   /** Command that opened the window. Its popupOption keeps the window size. */
   commandId: string
-  providerId: HoverCardProviderId
+  /** Option of that command: provider, target language, ... */
+  option: HoverCardOption
   /** Command title, used as the window title. */
   title: string
   text: string

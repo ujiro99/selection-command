@@ -49,11 +49,15 @@ export const dictionaryProvider: HoverCardProvider<
 
   cacheKey(input, ctx) {
     // The page language affects which language's entry is shown.
-    return `${toTranslatorLanguage(ctx.uiLanguage)}:${ctx.pageLang ?? ""}:${input.word}`
+    return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.word}`
   },
 
   render(output, meta) {
     const lang = (code: string) => languageName(code, output.targetLanguage)
+    // Senses keep their English original when they were translated.
+    const translated = output.entries.some((e) =>
+      e.senses.some((s) => s.original != null),
+    )
     return (
       <div className="select-text">
         <p className={headerClass}>
@@ -91,6 +95,13 @@ export const dictionaryProvider: HoverCardProvider<
         ))}
         {output.entries.length === 0 && (
           <p className={messageClass}>{t("HoverCard_wordTranslationOnly")}</p>
+        )}
+        {translated && (
+          <p className={cn("mt-1.5 text-[11px]", subtleTextClass)}>
+            {t("HoverCard_definitionsTranslated", [
+              lang(output.targetLanguage),
+            ])}
+          </p>
         )}
         {output.url && (
           <a

@@ -49,6 +49,8 @@ import { TextareaField } from "@/components/option/field/TextareaField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
+import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
+import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
 import { SearchUrlAssistButton } from "@/components/option/editor/SearchUrlAssistButton"
@@ -261,7 +263,11 @@ const getDefault = (
       title: "Translate",
       iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
       openMode: OPEN_MODE.HOVER_CARD as const,
-      hoverCardOption: { provider: "translate" as const },
+      hoverCardOption: {
+        provider: "translate" as const,
+        targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+        wordLookup: true,
+      },
       parentFolderId: ROOT_FOLDER,
     }
   }
@@ -839,6 +845,10 @@ const CommandEditDialogInner = ({
                     type="search"
                     description={t("linkPopup_displayMode_desc")}
                   />
+                )}
+
+                {openMode === OPEN_MODE.HOVER_CARD && (
+                  <HoverCardSection form={form} />
                 )}
 
                 {openMode === OPEN_MODE.COPY && (

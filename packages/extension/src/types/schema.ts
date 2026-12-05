@@ -186,6 +186,8 @@ const hoverCardSchema = z.object({
   hoverCardOption: z
     .object({
       provider: z.enum(["translate"]),
+      targetLanguage: z.string().optional(),
+      wordLookup: z.boolean().optional(),
     })
     .default({ provider: "translate" }),
   // Size of the window opened by "Keep", saved when the user resizes it.

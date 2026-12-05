@@ -1692,5 +1692,35 @@
   },
   "HoverCard_wordTranslationOnly": {
     "message": "辞書に項目がないため、訳語のみ表示しています。"
+  },
+  "HoverCard_selectedText": {
+    "message": "選択中のテキスト"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary の語義を、Chrome 組み込みの翻訳機能（Translator API）で$lang$に翻訳しています。",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "翻訳先の言語"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "システムの言語（$lang$）",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "1単語は辞書で表示"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "1単語を選択したときは、翻訳の代わりに Wiktionary の辞書の項目を表示します。単語は Wiktionary に送信されます。"
   }
 }

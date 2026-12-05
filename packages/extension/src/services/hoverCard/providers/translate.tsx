@@ -30,7 +30,7 @@ export const translateProvider: HoverCardProvider<
   cacheKey(input, ctx) {
     // The page language affects source language detection; the kept window
     // shows selections from pages in different languages.
-    return `${toTranslatorLanguage(ctx.uiLanguage)}:${ctx.pageLang ?? ""}:${input.text}`
+    return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.text}`
   },
 
   render(output, meta) {
