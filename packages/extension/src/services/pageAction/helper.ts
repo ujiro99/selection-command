@@ -10,7 +10,7 @@ import { getKeyLabel } from "@/services/pageAction/listener"
 
 import { safeInterpolate } from "@/lib/utils"
 import { getUILanguage } from "@/services/i18n"
-import type { UserVariable } from "@/types"
+import type { PageActionStep, UserVariable } from "@/types"
 
 export const LocaleKey = "PageAction_InputMenu_mark_"
 
@@ -171,6 +171,25 @@ export function resolveActionVariables(
   )
 
   return safeInterpolate(value, variables)
+}
+
+/**
+ * Returns the steps with `clearBefore` enabled on the first input step only.
+ * Some services (e.g. ChatGPT) restore an unsent input from the previous
+ * session, so the first input must start from an empty field. Later input
+ * steps are left as-is, since they may build on what earlier steps entered.
+ */
+export const withClearBeforeFirstInput = (
+  steps: PageActionStep[],
+): PageActionStep[] => {
+  const index = steps.findIndex(
+    (step) => step.param.type === PAGE_ACTION_EVENT.input,
+  )
+  if (index < 0) return steps
+  return steps.map((step, i) => {
+    if (i !== index || step.param.type !== PAGE_ACTION_EVENT.input) return step
+    return { ...step, param: { ...step.param, clearBefore: true } }
+  })
 }
 
 export const paramToStr = (param: PageAction.Parameter): string => {

@@ -16,6 +16,7 @@ import {
   convSymbolsToReadableKeys,
   resolveActionVariables,
   templateReferencesInsert,
+  withClearBeforeFirstInput,
 } from "../helper"
 
 describe("pageAction helper conversion", () => {
@@ -234,5 +235,35 @@ describe("templateReferencesInsert", () => {
         { name: "C", value: "{{Clipboard}}" },
       ]),
     ).toBe(false)
+  })
+})
+
+describe("withClearBeforeFirstInput", () => {
+  const step = (id: string, param: Record<string, unknown>) =>
+    ({ id, delayMs: 0, skipRenderWait: false, param }) as any
+
+  it("enables clearBefore on the first input step only", () => {
+    const steps = [
+      step("s", { type: "start", label: "Start" }),
+      step("i1", { type: "input", label: "a", selector: "#a", value: "x" }),
+      step("c", { type: "click", label: "b", selector: "#b" }),
+      step("i2", { type: "input", label: "a", selector: "#a", value: "y" }),
+    ]
+
+    const result = withClearBeforeFirstInput(steps)
+
+    expect(result.map((s) => s.param.clearBefore)).toEqual([
+      undefined,
+      true,
+      undefined,
+      undefined,
+    ])
+    // The original steps are left untouched.
+    expect(steps[1].param.clearBefore).toBeUndefined()
+  })
+
+  it("returns the steps unchanged when there is no input step", () => {
+    const steps = [step("c", { type: "click", label: "b", selector: "#b" })]
+    expect(withClearBeforeFirstInput(steps)).toBe(steps)
   })
 })

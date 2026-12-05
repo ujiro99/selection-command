@@ -59,8 +59,9 @@ export namespace PageAction {
     value: string
     /**
      * Clear the text already in the element before inputting.
-     * Internal flag set by aiPrompt only; intentionally not exposed in the
-     * page action editor UI.
+     * Internal flag set at run time on the first input step (by aiPrompt and
+     * withClearBeforeFirstInput); intentionally not exposed in the page
+     * action editor UI.
      */
     clearBefore?: boolean
   }

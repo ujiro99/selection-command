@@ -55,6 +55,7 @@ vi.mock("@/services/pageAction", () => ({
     clearTab: vi.fn(),
   },
   getStepTimeout: vi.fn(() => 1000),
+  withClearBeforeFirstInput: vi.fn((steps) => steps),
 }))
 
 vi.mock("@/services/commandMetrics", () => ({

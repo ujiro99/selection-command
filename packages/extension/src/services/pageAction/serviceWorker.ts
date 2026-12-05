@@ -7,7 +7,11 @@ import {
 } from "@/services/ipc"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import type { PageAction } from "@/services/pageAction"
-import { RunningStatus, getStepTimeout } from "@/services/pageAction"
+import {
+  RunningStatus,
+  getStepTimeout,
+  withClearBeforeFirstInput,
+} from "@/services/pageAction"
 import { getScreenSize, ScreenSize } from "@/services/screen"
 import {
   openPopupWindow,
@@ -459,6 +463,8 @@ export const preview = (
     run(
       {
         ...param,
+        // Match the real execution, which clears the first input beforehand.
+        steps: withClearBeforeFirstInput(param.steps),
         userVariables: param.userVariables ?? option?.userVariables,
       },
       sender,
