@@ -6,6 +6,9 @@
   "version": "1.4.2",
   "default_locale": "en",
   "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
     "128": "icon128.png"
   },
   "content_scripts": [
@@ -45,7 +48,12 @@
     ]
   },
   "options_page": "src/options_page.html",
-  "action": {},
+  "action": {
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    }
+  },
   "permissions": [
     "storage",
     "tabs",
