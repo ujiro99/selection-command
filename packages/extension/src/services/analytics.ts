@@ -173,13 +173,15 @@ export async function sendEvent(
             {
               name: name,
               params: {
+                // Spread first so that callers can't override the fixed
+                // fields below (e.g. `hub_logged_in`).
+                ...params,
                 page_title: APP_ID,
                 app_version: VERSION,
                 screen: screen,
                 session_id: sessionId,
                 engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
                 hub_logged_in: String(hubLoggedIn),
-                ...params,
               },
             },
           ],
@@ -220,6 +222,7 @@ export async function getClientIdAndHubLoggedIn(): Promise<{
     (result[LOCAL_STORAGE_KEY.CLIENT_ID] as string | undefined) ||
     (await getOrCreateClientId())
   const hubUser = result[LOCAL_STORAGE_KEY.HUB_USER] as HubUser | null
+  // A stored user with an id means the user is logged in to the Hub.
   return { clientId, hubLoggedIn: Boolean(hubUser?.id) }
 }
 
