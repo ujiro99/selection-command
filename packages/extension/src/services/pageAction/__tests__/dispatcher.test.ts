@@ -7,13 +7,20 @@ import {
 } from "@/const"
 
 // Mock dependencies
-vi.mock("@/services/dom", () => ({
-  getElementByXPath: vi.fn(),
-  isValidXPath: vi.fn(),
-  isEditable: vi.fn(),
-  inputContentEditable: vi.fn(),
-  clearInput: vi.fn(),
-}))
+vi.mock("@/services/dom", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/services/dom/inputUtils")
+  >("@/services/dom/inputUtils")
+  return {
+    getElementByXPath: vi.fn(),
+    isValidXPath: vi.fn(),
+    isEditable: vi.fn(),
+    inputContentEditable: vi.fn(),
+    clearInput: vi.fn(),
+    clearLeftoverInput: vi.fn(),
+    isNonTextInput: actual.isNonTextInput,
+  }
+})
 
 vi.mock("@/lib/utils", () => ({
   safeInterpolate: vi.fn(),
@@ -68,6 +75,7 @@ import {
   isEditable,
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
 } from "@/services/dom"
 import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { getUILanguage } from "@/services/i18n"
@@ -96,6 +104,13 @@ const realCreateElement = document.createElement.bind(document)
 
 // Mock DOM elements
 const mockElements = {
+  select: (() => {
+    const select = document.createElement("select")
+    const option = document.createElement("option")
+    option.value = "gpt"
+    select.appendChild(option)
+    return select
+  })(),
   input: (() => {
     const input = document.createElement("input") as HTMLInputElement
     input.value = ""
@@ -889,6 +904,73 @@ describe("PageActionDispatcher", () => {
       } as any)
 
       expect(clearInput).toHaveBeenCalledWith(mockElement)
+    })
+
+    it("PDI-clear-best-effort: Should clear only leftover text when clearBeforeIfPossible is set", async () => {
+      const mockElement = mockElements.input
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(false)
+      vi.mocked(clearInput).mockClear()
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input",
+        selectorType: SelectorType.css,
+        label: "Input",
+        value: "hello",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearLeftoverInput).toHaveBeenCalledWith(mockElement)
+      expect(clearInput).not.toHaveBeenCalled()
+    })
+
+    it("PDI-clear-best-effort-unsupported: Should keep typing when the element cannot be cleared", async () => {
+      mockDocument.querySelector.mockReturnValue(mockElements.div)
+      mockIsEditable.mockReturnValue(false)
+      mockUserInstance.type.mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".div",
+        selectorType: SelectorType.css,
+        label: "Div",
+        value: "hello",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(mockUserInstance.type).toHaveBeenCalled()
+    })
+
+    it("PDI-clear-deferred: Should defer the clear when the element is a select", async () => {
+      const select = mockElements.select
+      mockDocument.querySelector.mockReturnValue(select)
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "gpt",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+      expect(select.value).toBe("gpt")
+      expect(clearLeftoverInput).not.toHaveBeenCalled()
     })
 
     it("PDI-clear-unsupported: Should fail without typing when the element cannot be cleared", async () => {

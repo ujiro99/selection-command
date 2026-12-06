@@ -15,6 +15,7 @@ import {
 import { generateRandomID, sleep } from "@/lib/utils"
 import type { PageActionStep } from "@/types"
 import { getStepTimeout } from "./status"
+import { withClearBeforeIfPossible } from "./helper"
 
 /**
  * Run page action steps through a long-lived port connection.
@@ -72,13 +73,10 @@ export const runViaPort = (
         return
       }
 
-      const timeout = setTimeout(
-        () => {
-          port.onMessage.removeListener(onMsg)
-          reject(new Error(`Timeout executing step: ${step.id}`))
-        },
-        getStepTimeout(step),
-      )
+      const timeout = setTimeout(() => {
+        port.onMessage.removeListener(onMsg)
+        reject(new Error(`Timeout executing step: ${step.id}`))
+      }, getStepTimeout(step))
 
       const onMsg = (msg: Record<string, unknown>) => {
         if (msg?.id !== id) return
@@ -103,7 +101,11 @@ export const runViaPort = (
   }
 
   const _run = async () => {
-    for (const step of steps) {
+    // Set when an input step could not take its clear (e.g. a select);
+    // the clear then moves to the next input step.
+    let clearPending = false
+    for (const s of steps) {
+      const step = clearPending ? withClearBeforeIfPossible(s) : s
       const delay = step.delayMs ?? 0
       if (delay > 0) {
         await sleep(delay)
@@ -115,6 +117,10 @@ export const runViaPort = (
       } catch (e) {
         console.error("Side panel page action step error:", e)
         break
+      }
+
+      if (step.param.type === PAGE_ACTION_EVENT.input) {
+        clearPending = result.clearDeferred === true
       }
 
       if (!result.result) {

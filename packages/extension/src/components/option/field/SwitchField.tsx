@@ -17,6 +17,8 @@ type SwitchFieldType = {
   formLabel: string
   description?: string
   tooltip?: string
+  /** Shown when the field has no value yet (e.g. an older saved command). */
+  defaultChecked?: boolean
 }
 
 export const SwitchField = ({
@@ -25,6 +27,7 @@ export const SwitchField = ({
   formLabel,
   description,
   tooltip,
+  defaultChecked,
 }: SwitchFieldType) => {
   return (
     <FormField
@@ -43,7 +46,10 @@ export const SwitchField = ({
           </div>
           <div className="w-4/6 px-1">
             <FormControl>
-              <Switch checked={field.value} onCheckedChange={field.onChange} />
+              <Switch
+                checked={field.value ?? defaultChecked}
+                onCheckedChange={field.onChange}
+              />
             </FormControl>
             <FormMessage />
           </div>

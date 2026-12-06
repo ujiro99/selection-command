@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "Benutzerdefinierte Variablen für Eingabefelder definieren (max. 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Erste Eingabe vorher leeren"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Vor der ersten Eingabe wird im Feld verbliebener Text gelöscht (z. B. eine von der Website wiederhergestellte, nicht gesendete Nachricht). Ausschalten, um an vorhandenen Text anzuhängen."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Definieren Sie eine benutzerdefinierte Variable für Eingabefelder."
   },

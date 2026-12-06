@@ -174,10 +174,23 @@ export function resolveActionVariables(
 }
 
 /**
- * Returns the steps with `clearBefore` enabled on the first input step only.
- * Some services (e.g. ChatGPT) restore an unsent input from the previous
+ * Returns the step with a best-effort clear of leftover text enabled, when it
+ * is an input step; other steps are returned as-is.
+ */
+export const withClearBeforeIfPossible = (
+  step: PageActionStep,
+): PageActionStep => {
+  if (step.param.type !== PAGE_ACTION_EVENT.input) return step
+  return { ...step, param: { ...step.param, clearBeforeIfPossible: true } }
+}
+
+/**
+ * Returns the steps with a best-effort clear enabled on the first input step
+ * only. Some services (e.g. ChatGPT) restore an unsent input from the previous
  * session, so the first input must start from an empty field. Later input
  * steps are left as-is, since they may build on what earlier steps entered.
+ * When the first input turns out to be a select or date input, the runner
+ * moves the clear to the next input step.
  */
 export const withClearBeforeFirstInput = (
   steps: PageActionStep[],
@@ -186,10 +199,9 @@ export const withClearBeforeFirstInput = (
     (step) => step.param.type === PAGE_ACTION_EVENT.input,
   )
   if (index < 0) return steps
-  return steps.map((step, i) => {
-    if (i !== index || step.param.type !== PAGE_ACTION_EVENT.input) return step
-    return { ...step, param: { ...step.param, clearBefore: true } }
-  })
+  return steps.map((step, i) =>
+    i === index ? withClearBeforeIfPossible(step) : step,
+  )
 }
 
 export const paramToStr = (param: PageAction.Parameter): string => {

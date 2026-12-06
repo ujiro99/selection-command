@@ -15,6 +15,7 @@ import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import { TEST_IDS } from "@/testIds"
 import { InputField } from "@/components/option/field/InputField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
+import { SwitchField } from "@/components/option/field/SwitchField"
 import { StepList } from "@/components/pageAction/StepList"
 import { InputEditor } from "@/components/pageAction/InputEditor"
 import { RemoveDialog } from "@/components/option/RemoveDialog"
@@ -176,6 +177,14 @@ export const PageActionSection = ({
               }
             : undefined
         }
+      />
+
+      <SwitchField
+        control={form.control}
+        name="pageActionOption.clearFirstInput"
+        formLabel={t("clearFirstInput")}
+        description={t("clearFirstInput_desc")}
+        defaultChecked
       />
 
       <div className="w-full flex items-center gap-1 pt-4">

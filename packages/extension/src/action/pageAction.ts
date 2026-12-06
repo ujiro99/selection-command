@@ -45,8 +45,12 @@ export const PageAction = {
     const effectiveUserVariables =
       userVariables ?? command.pageActionOption.userVariables
 
-    // Discard an unsent input restored by the target page before the first input.
-    const steps = withClearBeforeFirstInput(command.pageActionOption.steps)
+    // Discard an unsent input restored by the target page before the first
+    // input, unless the command opts out (e.g. to append to existing text).
+    const steps =
+      command.pageActionOption.clearFirstInput === false
+        ? command.pageActionOption.steps
+        : withClearBeforeFirstInput(command.pageActionOption.steps)
 
     // Checks if any step needs clipboard data, directly or through a user variable
     const clipboardForSteps = steps.some(

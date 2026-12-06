@@ -17,6 +17,7 @@ import {
   resolveActionVariables,
   templateReferencesInsert,
   withClearBeforeFirstInput,
+  withClearBeforeIfPossible,
 } from "../helper"
 
 describe("pageAction helper conversion", () => {
@@ -242,7 +243,7 @@ describe("withClearBeforeFirstInput", () => {
   const step = (id: string, param: Record<string, unknown>) =>
     ({ id, delayMs: 0, skipRenderWait: false, param }) as any
 
-  it("enables clearBefore on the first input step only", () => {
+  it("CF-01: enables the clear on the first input step only", () => {
     const steps = [
       step("s", { type: "start", label: "Start" }),
       step("i1", { type: "input", label: "a", selector: "#a", value: "x" }),
@@ -252,18 +253,39 @@ describe("withClearBeforeFirstInput", () => {
 
     const result = withClearBeforeFirstInput(steps)
 
-    expect(result.map((s) => s.param.clearBefore)).toEqual([
+    expect(result.map((s) => s.param.clearBeforeIfPossible)).toEqual([
       undefined,
       true,
       undefined,
       undefined,
     ])
     // The original steps are left untouched.
-    expect(steps[1].param.clearBefore).toBeUndefined()
+    expect(steps[1].param.clearBeforeIfPossible).toBeUndefined()
   })
 
-  it("returns the steps unchanged when there is no input step", () => {
+  it("CF-02: returns the steps unchanged when there is no input step", () => {
     const steps = [step("c", { type: "click", label: "b", selector: "#b" })]
     expect(withClearBeforeFirstInput(steps)).toBe(steps)
+  })
+})
+
+describe("withClearBeforeIfPossible", () => {
+  it("CF-03: enables the clear on an input step without changing the original", () => {
+    const step = {
+      id: "i",
+      delayMs: 0,
+      skipRenderWait: false,
+      param: { type: "input", label: "a", selector: "#a", value: "x" },
+    } as any
+
+    const result = withClearBeforeIfPossible(step)
+
+    expect(result.param.clearBeforeIfPossible).toBe(true)
+    expect(step.param.clearBeforeIfPossible).toBeUndefined()
+  })
+
+  it("CF-04: leaves a non-input step as-is", () => {
+    const step = { id: "c", param: { type: "click" } } as any
+    expect(withClearBeforeIfPossible(step)).toBe(step)
   })
 })

@@ -56,6 +56,7 @@ vi.mock("@/services/pageAction", () => ({
   },
   getStepTimeout: vi.fn(() => 1000),
   withClearBeforeFirstInput: vi.fn((steps) => steps),
+  withClearBeforeIfPossible: vi.fn((step) => step),
 }))
 
 vi.mock("@/services/commandMetrics", () => ({
@@ -113,6 +114,7 @@ vi.mock("@/const", async () => {
       Stop: "Stop",
     },
     PAGE_ACTION_EVENT: {
+      input: "input",
       keyboard: "keyboard",
       filePaste: "filePaste",
     },

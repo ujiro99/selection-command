@@ -215,7 +215,7 @@ describe("PageAction.execute", () => {
         steps: [
           expect.objectContaining({
             id: "step-1",
-            param: expect.objectContaining({ clearBefore: true }),
+            param: expect.objectContaining({ clearBeforeIfPossible: true }),
           }),
         ],
         selectedText: "side panel content",
@@ -373,7 +373,7 @@ describe("PageAction.execute", () => {
       return (call?.[1] as any).steps
     }
 
-    it("PA-09: sets clearBefore on the first input step only", async () => {
+    it("PA-09: enables the clear on the first input step only", async () => {
       const command = {
         ...baseCommand,
         pageActionOption: {
@@ -390,9 +390,9 @@ describe("PageAction.execute", () => {
       })
 
       const steps = sentSteps()
-      expect(steps[0].param.clearBefore).toBeUndefined()
-      expect(steps[1].param.clearBefore).toBe(true)
-      expect(steps[2].param.clearBefore).toBeUndefined()
+      expect(steps[0].param.clearBeforeIfPossible).toBeUndefined()
+      expect(steps[1].param.clearBeforeIfPossible).toBe(true)
+      expect(steps[2].param.clearBeforeIfPossible).toBeUndefined()
     })
 
     it("PA-10: does not mutate the stored command steps", async () => {
@@ -413,8 +413,30 @@ describe("PageAction.execute", () => {
 
       expect(
         command.pageActionOption.steps.some(
-          (s) => "clearBefore" in (s.param as object),
+          (s) => "clearBeforeIfPossible" in (s.param as object),
         ),
+      ).toBe(false)
+    })
+
+    it("PA-11: does not clear when the command turns clearFirstInput off", async () => {
+      const command = {
+        ...baseCommand,
+        pageActionOption: {
+          ...baseCommand.pageActionOption,
+          steps: multiInputSteps,
+          clearFirstInput: false,
+        },
+      }
+
+      await PageAction.execute({
+        command: command as any,
+        selectionText: "text",
+        selectionFromClipboard: false,
+        position: { x: 50, y: 50 },
+      })
+
+      expect(
+        sentSteps().some((s) => s.param.clearBeforeIfPossible != null),
       ).toBe(false)
     })
   })
