@@ -38,6 +38,20 @@ import {
   getHoverCardWindowCommandId,
 } from "@/services/hoverCard/windowService"
 import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
+import {
+  showHoverWindow,
+  hideHoverWindow,
+  moveHoverWindow,
+  onHoverWindowPointer,
+  promoteHoverWindow,
+  onHoverWindowRemoved,
+} from "@/services/hoverCard/hoverWindowService"
+import type {
+  ShowHoverWindowProps,
+  MoveHoverWindowProps,
+  HoverWindowPointerProps,
+  PromoteHoverWindowProps,
+} from "@/services/hoverCard/hoverWindow"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import {
   fetchWiktionaryDefinition,
@@ -455,6 +469,64 @@ const commandFuncs = {
     return true
   },
 
+  // EXPERIMENT: the hover card shown in a window from the hover.
+  [ServiceWorkerCommand.showHoverWindow]: (
+    param: ShowHoverWindowProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    showHoverWindow(param)
+      .then(() => response(true))
+      .catch((e) => {
+        console.error("Failed to show the hover window", e)
+        response(false)
+      })
+    return true
+  },
+  [ServiceWorkerCommand.hideHoverWindow]: (
+    param: { force?: boolean } | undefined,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    hideHoverWindow(param?.force)
+      .catch((e) => console.error("Failed to hide the hover window", e))
+      .finally(() => response(true))
+    return true
+  },
+  [ServiceWorkerCommand.moveHoverWindow]: (
+    param: MoveHoverWindowProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    moveHoverWindow(param)
+      .catch((e) => console.error("Failed to move the hover window", e))
+      .finally(() => response(true))
+    return true
+  },
+  [ServiceWorkerCommand.hoverWindowPointer]: (
+    param: HoverWindowPointerProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    onHoverWindowPointer(param.inside)
+      .catch(console.error)
+      .finally(() => response(true))
+    return true
+  },
+  [ServiceWorkerCommand.promoteHoverWindow]: (
+    param: PromoteHoverWindowProps,
+    _: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    promoteHoverWindow(param.windowId)
+      .then(() => response(true))
+      .catch((e) => {
+        console.error("Failed to keep the hover window", e)
+        response(false)
+      })
+    return true
+  },
+
   [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
     param: FetchWiktionaryProps,
     _: Sender,
@@ -548,6 +620,9 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
   // Stop following the selection once the hover card window is closed.
   onHoverCardWindowRemoved(windowId).catch((e) =>
     console.error("Failed to clear the hover card window state", e),
+  )
+  onHoverWindowRemoved(windowId).catch((e) =>
+    console.error("Failed to clear the hover window state", e),
   )
 
   // Wait for the persisted state so we never write back the empty default.

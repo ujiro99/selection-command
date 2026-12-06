@@ -6,7 +6,13 @@ import {
   HoverCardError,
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
-import { openHoverCardWindow } from "@/services/hoverCard/openWindow"
+import {
+  openHoverCardWindow,
+  showHoverWindow,
+  hideHoverWindow,
+  moveHoverWindow,
+} from "@/services/hoverCard/openWindow"
+import { HOVER_CARD_WINDOW_ON_HOVER } from "@/services/hoverCard/hoverWindow"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { Command, HoverCardOption, SelectionCommand } from "@/types"
@@ -89,16 +95,22 @@ export const needsLoad = (state: HoverCardState): boolean =>
 type Params = {
   command: Command | SelectionCommand
   selectionText: string
+  /**
+   * The menu item. EXPERIMENT: when given and HOVER_CARD_WINDOW_ON_HOVER is
+   * on, the result is shown in a window next to it instead of the card.
+   */
+  anchorRef?: React.RefObject<Element>
 }
 
 /**
  * Hover interaction for HOVER_CARD commands.
  * Inert for other commands, so it can be called unconditionally.
  */
-export function useHoverCard({ command, selectionText }: Params) {
+export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const hoverCardCommand = isHoverCardCommand(command) ? command : null
   const option = hoverCardCommand?.hoverCardOption ?? null
   const enabled = option != null
+  const asWindow = enabled && HOVER_CARD_WINDOW_ON_HOVER && anchorRef != null
 
   const [open, setOpen] = useState(false)
   const [pinned, setPinned] = useState(false)
@@ -112,14 +124,65 @@ export function useHoverCard({ command, selectionText }: Params) {
     window.clearTimeout(hideTimer.current)
   }
 
+  // EXPERIMENT: whether this item showed the hover window. The service
+  // worker may have closed it since (after the pointer left).
+  const windowShown = useRef(false)
+  const [windowOpen, setWindowOpen] = useState(false)
+
+  const showWindow = (pin: boolean) => {
+    const anchor = anchorRef?.current?.getBoundingClientRect()
+    if (hoverCardCommand == null || anchor == null) return
+    windowShown.current = true
+    setWindowOpen(true)
+    showHoverWindow(hoverCardCommand, selectionText, anchor, pin).catch(
+      () => {},
+    )
+  }
+
+  const closeWindow = () => {
+    if (!windowShown.current) return
+    windowShown.current = false
+    setWindowOpen(false)
+    hideHoverWindow(true).catch(() => {})
+  }
+
   // Reset when the selection changes.
   useEffect(() => {
     reset()
     setOpen(false)
     setPinned(false)
+    closeWindow()
   }, [selectionText, option?.provider, reset])
 
-  useEffect(() => () => clearTimers(), [])
+  useEffect(
+    () => () => {
+      clearTimers()
+      // The menu closed.
+      if (windowShown.current) hideHoverWindow(true).catch(() => {})
+    },
+    [],
+  )
+
+  // EXPERIMENT: the window follows the menu item, e.g. while scrolling.
+  useEffect(() => {
+    if (!windowOpen || hoverCardCommand == null) return
+    let frame = 0
+    const onMove = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        const anchor = anchorRef?.current?.getBoundingClientRect()
+        if (anchor) moveHoverWindow(hoverCardCommand, anchor).catch(() => {})
+      })
+    }
+    window.addEventListener("scroll", onMove, true)
+    window.addEventListener("resize", onMove)
+    return () => {
+      window.cancelAnimationFrame(frame)
+      window.removeEventListener("scroll", onMove, true)
+      window.removeEventListener("resize", onMove)
+    }
+  }, [windowOpen, hoverCardCommand, anchorRef])
 
   const load = () => loadText(selectionText, document.documentElement.lang)
 
@@ -131,6 +194,18 @@ export function useHoverCard({ command, selectionText }: Params) {
   const onPointerEnter = () => {
     if (!enabled) return
     window.clearTimeout(hideTimer.current)
+    if (asWindow) {
+      // Shown already: cancel the pending hide.
+      if (windowShown.current) {
+        showWindow(pinned)
+        return
+      }
+      showTimer.current = window.setTimeout(
+        () => showWindow(false),
+        HOVER_CARD_SHOW_DELAY_MS,
+      )
+      return
+    }
     if (open) return
     showTimer.current = window.setTimeout(show, HOVER_CARD_SHOW_DELAY_MS)
   }
@@ -139,6 +214,11 @@ export function useHoverCard({ command, selectionText }: Params) {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
     if (pinned) return
+    if (asWindow) {
+      // The service worker waits for the pointer to enter the window.
+      if (windowShown.current) hideHoverWindow().catch(() => {})
+      return
+    }
     hideTimer.current = window.setTimeout(
       () => setOpen(false),
       HOVER_CARD_HIDE_DELAY_MS,
@@ -152,6 +232,11 @@ export function useHoverCard({ command, selectionText }: Params) {
   const onClick = () => {
     if (!enabled) return
     clearTimers()
+    if (asWindow) {
+      setPinned(true)
+      showWindow(true)
+      return
+    }
     setOpen(true)
     const reload = needsLoad(state)
     if (state.status === "error" && state.kind === "needsActivation") {

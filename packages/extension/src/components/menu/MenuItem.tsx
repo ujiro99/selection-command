@@ -44,7 +44,11 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
   const message = onlyIcon
     ? itemState.message || [title, detail].filter(Boolean).join("\n")
     : (detail ?? "")
-  const hoverCard = useHoverCard({ command: props.command, selectionText })
+  const hoverCard = useHoverCard({
+    command: props.command,
+    selectionText,
+    anchorRef: buttonRef,
+  })
 
   function handleClick(e: React.MouseEvent) {
     if (isPreview) {
