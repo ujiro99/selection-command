@@ -1,5 +1,14 @@
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
-import type { OpenHoverCardWindowProps } from "./window"
+import {
+  HOVER_CARD_WINDOW_WIDTH,
+  HOVER_CARD_WINDOW_HEIGHT,
+  type OpenHoverCardWindowProps,
+} from "./window"
+import {
+  HOVER_WINDOW_GAP,
+  type MoveHoverWindowProps,
+  type ShowHoverWindowProps,
+} from "./hoverWindow"
 import type { HoverCardCommand } from "@/types"
 
 /**
@@ -37,5 +46,76 @@ export function openHoverCardWindow(
       width: command.popupOption?.width,
       height: command.popupOption?.height,
     },
+  )
+}
+
+/*
+ * EXPERIMENT: the window opened on hover (see hoverWindow.ts).
+ */
+
+const DEFAULT_HOVER_WINDOW_SIZE = {
+  width: HOVER_CARD_WINDOW_WIDTH,
+  height: HOVER_CARD_WINDOW_HEIGHT,
+}
+
+// Top of the screen's available area. Chrome has it, though it is not in
+// TypeScript's DOM library.
+const screenTop = (): number =>
+  (window.screen as Screen & { availTop?: number }).availTop ?? 0
+
+/**
+ * Screen position of a window placed above the anchor, like the card,
+ * or below it when there is no room above.
+ */
+function hoverWindowPosition(
+  anchor: DOMRect,
+  height: number,
+): { top: number; left: number } {
+  const toolbarHeight = window.outerHeight - window.innerHeight
+  const pageTop = window.screenY + toolbarHeight
+  const above = pageTop + anchor.top - HOVER_WINDOW_GAP - height
+  const top =
+    above >= screenTop()
+      ? above
+      : pageTop + anchor.bottom + HOVER_WINDOW_GAP
+  return {
+    top: Math.floor(top),
+    left: Math.floor(window.screenX + anchor.left),
+  }
+}
+
+const hoverWindowSize = (command: HoverCardCommand) => ({
+  width: command.popupOption?.width ?? DEFAULT_HOVER_WINDOW_SIZE.width,
+  height: command.popupOption?.height ?? DEFAULT_HOVER_WINDOW_SIZE.height,
+})
+
+export function showHoverWindow(
+  command: HoverCardCommand,
+  text: string,
+  anchor: DOMRect,
+  pinned: boolean,
+) {
+  const size = hoverWindowSize(command)
+  return Ipc.send<ShowHoverWindowProps>(ServiceWorkerCommand.showHoverWindow, {
+    commandId: command.id,
+    option: command.hoverCardOption,
+    title: command.title,
+    text,
+    pageLang: document.documentElement.lang,
+    pinned,
+    requestedAt: Date.now(),
+    ...size,
+    ...hoverWindowPosition(anchor, size.height),
+  })
+}
+
+export function hideHoverWindow(force = false) {
+  return Ipc.send(ServiceWorkerCommand.hideHoverWindow, { force })
+}
+
+export function moveHoverWindow(command: HoverCardCommand, anchor: DOMRect) {
+  return Ipc.send<MoveHoverWindowProps>(
+    ServiceWorkerCommand.moveHoverWindow,
+    hoverWindowPosition(anchor, hoverWindowSize(command).height),
   )
 }

@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { PictureInPicture2, PictureInPicture } from "lucide-react"
+import { PictureInPicture2, PictureInPicture, Pin } from "lucide-react"
+import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
+import {
+  HoverWindowStore,
+  isHoverWindowPage,
+  type PromoteHoverWindowProps,
+} from "@/services/hoverCard/hoverWindow"
 import { useSection } from "@/hooks/useSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isHoverCardCommand } from "@/lib/commandGuards"
@@ -11,7 +17,7 @@ import { useHoverCardLoader } from "@/hooks/useHoverCard"
 import {
   HoverCardWindowStore,
   HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
-  type HoverCardWindowState,
+  type HoverCardWindowInput,
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardPanel"
 import { WordLookupHint } from "./WordLookupHint"
@@ -28,7 +34,7 @@ import { usePictureInPicture } from "./usePictureInPicture"
  * or when the command was deleted.
  */
 function useLiveHoverCardOption(
-  input: HoverCardWindowState | null,
+  input: WindowInput | null,
 ): HoverCardOption | null {
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
   const commandId = input?.commandId
@@ -41,6 +47,59 @@ function useLiveHoverCardOption(
   return live ?? input?.option ?? null
 }
 
+type WindowInput = HoverCardWindowInput & {
+  /** EXPERIMENT: when the hover window was requested (hover mode only). */
+  requestedAt?: number
+}
+
+/**
+ * - keep: opened by "Keep"; follows the selection.
+ * - hover: EXPERIMENT, opened on hover instead of the card. "Keep" turns it
+ *   into the kept window.
+ */
+type WindowMode = "keep" | "hover"
+
+/**
+ * EXPERIMENT: tells the service worker when the pointer enters or leaves
+ * the hover window, so that it is not hidden while the pointer is on it.
+ */
+function useHoverWindowPointer(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return
+    const root = document.documentElement
+    const send = (inside: boolean) => () =>
+      Ipc.send(ServiceWorkerCommand.hoverWindowPointer, { inside }).catch(
+        () => {},
+      )
+    const onEnter = send(true)
+    const onLeave = send(false)
+    root.addEventListener("mouseenter", onEnter)
+    root.addEventListener("mouseleave", onLeave)
+    return () => {
+      root.removeEventListener("mouseenter", onEnter)
+      root.removeEventListener("mouseleave", onLeave)
+    }
+  }, [enabled])
+}
+
+/**
+ * EXPERIMENT: time from the hover request to the display of its input, to
+ * compare the window with the card.
+ */
+function useDisplayLatency(requestedAt: number | undefined) {
+  const [latency, setLatency] = useState<number | null>(null)
+  useEffect(() => {
+    if (requestedAt == null) return
+    const frame = window.requestAnimationFrame(() => {
+      const ms = Date.now() - requestedAt
+      setLatency(ms)
+      console.debug(`[HoverCard] hover window shown in ${ms}ms`)
+    })
+    return () => window.cancelAnimationFrame(frame)
+  }, [requestedAt])
+  return latency
+}
+
 /**
  * Page of the hover card window opened by "Keep".
  * Shows the latest selection and its result, and runs the provider again
@@ -48,7 +107,10 @@ function useLiveHoverCardOption(
  */
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
-  const [input, setInput] = useState<HoverCardWindowState | null>(null)
+  const [mode, setMode] = useState<WindowMode>(() =>
+    isHoverWindowPage() ? "hover" : "keep",
+  )
+  const [input, setInput] = useState<WindowInput | null>(null)
   const pip = usePictureInPicture(input?.title)
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
@@ -57,12 +119,23 @@ export function HoverCardWindow() {
   const loadedOnce = useRef(false)
 
   useEffect(() => {
-    HoverCardWindowStore.get().then(setInput)
-    return HoverCardWindowStore.subscribe((s) => {
+    const store: {
+      get: () => Promise<WindowInput | null>
+      subscribe: (cb: (s: WindowInput | null) => void) => () => void
+    } = mode === "hover" ? HoverWindowStore : HoverCardWindowStore
+    store.get().then((s) => {
+      if (s != null || mode === "keep") setInput(s)
+    })
+    return store.subscribe((s) => {
       // Keep showing the last result while the state is being cleared.
       if (s != null) setInput(s)
     })
-  }, [])
+  }, [mode])
+
+  useHoverWindowPointer(mode === "hover")
+  const latency = useDisplayLatency(
+    mode === "hover" ? input?.requestedAt : undefined,
+  )
 
   useEffect(() => {
     if (input?.title) document.title = input.title
@@ -106,6 +179,31 @@ export function HoverCardWindow() {
       )
   }
 
+  /**
+   * EXPERIMENT: "Keep" in the hover window. The click is a user activation
+   * of this page, so it can open the PiP window at once.
+   */
+  const keepHoverWindow = async () => {
+    reportHoverCardAction("keep")
+    const current = await chrome.windows.getCurrent()
+    if (current.id == null) return
+    const kept = await Ipc.send<PromoteHoverWindowProps, boolean>(
+      ServiceWorkerCommand.promoteHoverWindow,
+      { windowId: current.id },
+    )
+    if (!kept) return
+    setMode("keep")
+    try {
+      if (!pip.supported) throw new Error("not supported")
+      await pip.enter()
+      reportHoverCardAction("picture_in_picture")
+    } catch (e) {
+      // Stay as the normal kept window.
+      console.error("Failed to open the picture-in-picture window", e)
+      await chrome.windows.update(current.id, { focused: true })
+    }
+  }
+
   const pipButton = pip.pipWindow ? (
     <button type="button" className={toolbarButtonClass} onClick={pip.exit}>
       <PictureInPicture className="size-3.5" aria-hidden />
@@ -130,7 +228,7 @@ export function HoverCardWindow() {
        * so that the content stays where the card was.
        */}
       <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 py-3 pr-1.5 pl-4 text-sm leading-normal">
-        {text && (
+        {text && mode === "keep" && (
           <section className="shrink-0 border-b pb-2.5">
             {/*
              * The button's px-1.5 plus pr-1 equals the scroll area's
@@ -161,6 +259,25 @@ export function HoverCardWindow() {
             </div>
           )}
         </HoverCardScroll>
+        {mode === "hover" && (
+          <div className="flex shrink-0 items-center justify-between gap-2 pr-1">
+            <span className="text-muted-foreground text-xs">
+              {latency != null && `shown in ${latency}ms`}
+            </span>
+            <button
+              type="button"
+              className={toolbarButtonClass}
+              onClick={() => {
+                keepHoverWindow().catch((e) =>
+                  console.error("Failed to keep the hover window", e),
+                )
+              }}
+            >
+              <Pin className="size-3.5 rotate-45" aria-hidden />
+              {t("HoverCard_keep")}
+            </button>
+          </div>
+        )}
       </main>
     </>
   )
