@@ -1771,6 +1771,18 @@
     "message": "Selected text",
     "description": "Label above the selected text in the hover card window."
   },
+  "HoverCard_pictureInPicture": {
+    "message": "Keep on top",
+    "description": "Button in the hover card window. Moves the window into an always-on-top picture-in-picture window."
+  },
+  "HoverCard_pictureInPictureExit": {
+    "message": "Back to window",
+    "description": "Button in the picture-in-picture window. Moves the content back into the normal window."
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Shown in a picture-in-picture window on top of other windows.",
+    "description": "Message in the minimized hover card window while its content is shown in picture-in-picture."
+  },
   "HoverCard_definitionsTranslated": {
     "message": "Definitions from Wiktionary are translated into $lang$ with the Chrome Translator API.",
     "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",

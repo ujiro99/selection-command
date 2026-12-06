@@ -1699,6 +1699,15 @@
   "HoverCard_selectedText": {
     "message": "선택한 텍스트"
   },
+  "HoverCard_pictureInPicture": {
+    "message": "항상 위에 표시"
+  },
+  "HoverCard_pictureInPictureExit": {
+    "message": "창으로 돌아가기"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "다른 창 위에 PIP 창으로 표시 중입니다."
+  },
   "HoverCard_definitionsTranslated": {
     "message": "Wiktionary의 뜻풀이를 Chrome Translator API로 $lang$(으)로 번역했습니다.",
     "placeholders": {

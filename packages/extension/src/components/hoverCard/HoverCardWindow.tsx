@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
+import { PictureInPicture2, PictureInPicture } from "lucide-react"
 import { useSection } from "@/hooks/useSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isHoverCardCommand } from "@/lib/commandGuards"
@@ -15,11 +17,9 @@ import { HoverCardBody } from "./HoverCardPanel"
 import { WordLookupHint } from "./WordLookupHint"
 import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
-import {
-  resolveTargetLanguage,
-  suggestsWordLookup,
-} from "@/services/hoverCard"
+import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
 import { messageClass } from "./styles"
+import { usePictureInPicture } from "./usePictureInPicture"
 
 /**
  * The command's current option, so that a change in the settings (e.g.
@@ -49,6 +49,9 @@ function useLiveHoverCardOption(
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
   const [input, setInput] = useState<HoverCardWindowState | null>(null)
+  const pip = usePictureInPicture(input?.title)
+  // The PiP document follows the theme setting as this page does.
+  useTheme(pip.pipWindow?.document.documentElement)
   const option = useLiveHoverCardOption(input)
   const { state, load } = useHoverCardLoader(option)
   const loadedOnce = useRef(false)
@@ -94,8 +97,33 @@ export function HoverCardWindow() {
     load(text, pageLang)
   }
 
-  return (
-    <themeContext.Provider value={theme}>
+  const enterPictureInPicture = () => {
+    reportHoverCardAction("picture_in_picture")
+    pip
+      .enter()
+      .catch((e) =>
+        console.error("Failed to open the picture-in-picture window", e),
+      )
+  }
+
+  const pipButton = pip.pipWindow ? (
+    <button type="button" className={toolbarButtonClass} onClick={pip.exit}>
+      <PictureInPicture className="size-3.5" aria-hidden />
+      {t("HoverCard_pictureInPictureExit")}
+    </button>
+  ) : pip.supported ? (
+    <button
+      type="button"
+      className={toolbarButtonClass}
+      onClick={enterPictureInPicture}
+    >
+      <PictureInPicture2 className="size-3.5" aria-hidden />
+      {t("HoverCard_pictureInPicture")}
+    </button>
+  ) : null
+
+  const content = (
+    <>
       {/*
        * Only the result scrolls, so the page never has a second scrollbar
        * and the source text stays visible. The paddings match the card's,
@@ -104,9 +132,16 @@ export function HoverCardWindow() {
       <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 py-3 pr-1.5 pl-4 text-sm leading-normal">
         {text && (
           <section className="shrink-0 border-b pb-2.5">
-            <h2 className="text-foreground/70 mb-1 text-xs font-semibold">
-              {t("HoverCard_selectedText")}
-            </h2>
+            {/*
+             * The button's px-1.5 plus pr-1 equals the scroll area's
+             * padding, as on the card.
+             */}
+            <div className="mb-1 flex items-center justify-between gap-2 pr-1">
+              <h2 className="text-foreground/70 text-xs font-semibold">
+                {t("HoverCard_selectedText")}
+              </h2>
+              {pipButton}
+            </div>
             <HoverCardScroll viewportClassName="max-h-30">
               <p className="text-foreground whitespace-pre-wrap wrap-anywhere">
                 {text}
@@ -127,6 +162,35 @@ export function HoverCardWindow() {
           )}
         </HoverCardScroll>
       </main>
+    </>
+  )
+
+  return (
+    <themeContext.Provider value={theme}>
+      {pip.pipWindow ? (
+        <>
+          {createPortal(content, pip.pipWindow.document.body)}
+          {/* Shown when the user restores this minimized window. */}
+          <main className="bg-background text-foreground flex h-screen flex-col items-center justify-center gap-3 p-4 text-sm">
+            <p className={messageClass}>
+              {t("HoverCard_pictureInPictureActive")}
+            </p>
+            <button
+              type="button"
+              className={toolbarButtonClass}
+              onClick={pip.exit}
+            >
+              <PictureInPicture className="size-3.5" aria-hidden />
+              {t("HoverCard_pictureInPictureExit")}
+            </button>
+          </main>
+        </>
+      ) : (
+        content
+      )}
     </themeContext.Provider>
   )
 }
+
+const toolbarButtonClass =
+  "text-foreground/70 hover:bg-hover hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"
