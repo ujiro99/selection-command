@@ -2,10 +2,16 @@ import { translateProvider } from "./providers/translate"
 import { dictionaryProvider } from "./providers/dictionary"
 import { runWithFallback } from "./runWithFallback"
 import { logHoverCard } from "./log"
+import { reportHoverCardResult } from "./analytics"
 import { getUILanguage } from "@/services/i18n"
 import { HOVER_CARD_SYSTEM_LANGUAGE } from "./language"
 import type { HoverCardOption, HoverCardProviderId } from "@/types"
-import type { HoverCardContext, HoverCardProvider } from "./types"
+import {
+  HoverCardError,
+  type HoverCardAttempt,
+  type HoverCardContext,
+  type HoverCardProvider,
+} from "./types"
 
 export { HoverCardError } from "./types"
 export type { HoverCardContext, HoverCardErrorKind } from "./types"
@@ -100,18 +106,59 @@ export async function loadHoverCard(
   const cached = cache.get(key)
   if (cached !== undefined) return cached
 
+  // Measure the load: the time, and whether a model was downloaded.
+  const started = performance.now()
+  let downloaded = false
+  const ctx: HoverCardContext = {
+    ...opts.ctx,
+    onProgress: (fraction) => {
+      downloaded = true
+      opts.ctx.onProgress?.(fraction)
+    },
+  }
+  const report = {
+    provider: provider.id,
+    targetLanguage: opts.ctx.targetLanguage,
+  }
+
   try {
     const { output, backendId, attempts } = await runWithFallback(
       provider.backends,
       input,
-      opts,
+      { signal: opts.signal, ctx },
     )
     logHoverCard("attempts:", attempts)
+    reportHoverCardResult({
+      ...report,
+      backendId,
+      result: "success",
+      attempts,
+      sourceLanguage: sourceLanguageOf(output),
+      downloaded,
+      elapsedMs: performance.now() - started,
+    })
     const node = provider.render(output, { backendId })
     remember(key, node)
     return node
   } catch (e) {
-    logHoverCard("failed:", e, (e as { attempts?: unknown }).attempts)
+    const attempts = (e as { attempts?: HoverCardAttempt[] }).attempts
+    logHoverCard("failed:", e, attempts)
+    // A cancelled load is not an outcome: the selection or hover changed.
+    if (e instanceof HoverCardError) {
+      reportHoverCardResult({
+        ...report,
+        result: e.kind,
+        attempts: attempts ?? [],
+        sourceLanguage: e.sourceLanguage,
+        downloaded,
+        elapsedMs: performance.now() - started,
+      })
+    }
     throw e
   }
+}
+
+const sourceLanguageOf = (output: unknown): string | undefined => {
+  const lang = (output as { sourceLanguage?: unknown } | null)?.sourceLanguage
+  return typeof lang === "string" ? lang : undefined
 }

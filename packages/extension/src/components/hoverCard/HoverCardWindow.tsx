@@ -9,6 +9,7 @@ import {
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardPanel"
 import { WordLookupHint } from "./WordLookupHint"
+import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import {
   resolveTargetLanguage,
   suggestsWordLookup,
@@ -63,7 +64,12 @@ export function HoverCardWindow() {
     })
 
   // A click in this window is a user activation, which allows a model download.
-  const retry = needsLoad(state) ? () => load(text, pageLang) : undefined
+  const retry = needsLoad(state)
+    ? () => {
+        if (state.status === "error") reportHoverCardAction("activate")
+        load(text, pageLang)
+      }
+    : undefined
 
   return (
     <themeContext.Provider value={theme}>

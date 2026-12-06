@@ -166,6 +166,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
         throw new HoverCardError(
           "unsupported",
           `Detected ${source} is not supported to ${targetLanguage}`,
+          { sourceLanguage: source },
         )
       }
     }

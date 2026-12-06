@@ -5,6 +5,7 @@ import { resolvePopupSize } from "@/services/option/defaultSettings"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import { POPUP_TYPE } from "@/const"
 import { linkClass } from "./styles"
+import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import type { OpenPopupProps } from "@/services/chrome"
 
 type Props = {
@@ -18,6 +19,7 @@ type Props = {
  */
 export function TranslateSiteLink({ url, children }: Props) {
   const onClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+    reportHoverCardAction("translate_site")
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
     e.preventDefault()
     e.stopPropagation()

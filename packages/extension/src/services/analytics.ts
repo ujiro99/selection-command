@@ -79,6 +79,10 @@ export const ANALYTICS_EVENTS = {
   INSTALL_INIT_ERROR: "install_init_error",
   // The Hub's What's New page opened after an update (#563).
   WHATS_NEW_TAB_OPENED: "whats_new_tab_opened",
+  // Hover card (#558): the outcome of each load (which backend was used, or
+  // where it failed), and the actions on the card. Never the selected text.
+  HOVER_CARD_RESULT: "hover_card_result",
+  HOVER_CARD_ACTION: "hover_card_action",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const

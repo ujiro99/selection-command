@@ -8,6 +8,7 @@ import {
 } from "@/services/hoverCard"
 import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
+import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { Command, HoverCardOption, SelectionCommand } from "@/types"
 
@@ -156,6 +157,9 @@ export function useHoverCard({ command, selectionText }: Params) {
     clearTimers()
     setOpen(true)
     const reload = needsLoad(state)
+    if (state.status === "error" && state.kind === "needsActivation") {
+      reportHoverCardAction("activate")
+    }
     setPinned((p) => !p || reload)
     if (reload) load()
   }
@@ -169,6 +173,7 @@ export function useHoverCard({ command, selectionText }: Params) {
     clearTimers()
     setOpen(false)
     setPinned(false)
+    reportHoverCardAction("keep")
 
     const rect = anchor?.getBoundingClientRect()
     // Screen coordinates; the browser UI height is added to the page offset.
