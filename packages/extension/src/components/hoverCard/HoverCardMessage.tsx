@@ -40,7 +40,10 @@ export function HoverCardError({ kind, onActivate }: ErrorProps) {
   }
   return (
     <p
-      className={cn(messageClass, kind === "needsActivation" && "text-primary")}
+      className={cn(
+        messageClass,
+        kind === "needsActivation" && "text-primary",
+      )}
     >
       {t(ERROR_KEYS[kind])}
     </p>
