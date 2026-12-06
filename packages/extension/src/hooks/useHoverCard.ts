@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import {
   loadHoverCard,
   resolveTargetLanguage,
+  suggestsWordLookup,
   HoverCardError,
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
@@ -189,8 +190,18 @@ export function useHoverCard({ command, selectionText }: Params) {
     )
   }
 
+  // Suggest the dictionary under a translated single word.
+  const wordLookupHint =
+    option != null &&
+    state.status === "success" &&
+    suggestsWordLookup(option, selectionText, {
+      targetLanguage: resolveTargetLanguage(option),
+      pageLang: document.documentElement.lang,
+    })
+
   return {
     enabled,
+    wordLookupHint,
     open: enabled && open && state.status !== "empty",
     pinned,
     state,

@@ -5,6 +5,7 @@ import { Tooltip } from "../Tooltip"
 import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
 import { HoverCardPanel } from "@/components/hoverCard/HoverCardPanel"
+import { WordLookupHint } from "@/components/hoverCard/WordLookupHint"
 import { useHoverCard } from "@/hooks/useHoverCard"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
@@ -135,6 +136,11 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           state={hoverCard.state}
           anchorRef={buttonRef}
           cardProps={hoverCard.cardProps}
+          hint={
+            hoverCard.wordLookupHint && (
+              <WordLookupHint commandId={props.command.id} />
+            )
+          }
           onKeep={() => {
             hoverCard.keep(buttonRef.current)
             // The card under the pointer closes without a mouseleave.

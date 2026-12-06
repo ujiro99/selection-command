@@ -5,7 +5,11 @@ import {
   TabCommand,
   CONNECTION_APP,
 } from "@/services/ipc"
-import type { IpcCallback, ZoomChangedProps } from "@/services/ipc"
+import type {
+  IpcCallback,
+  OpenOptionProps,
+  ZoomChangedProps,
+} from "@/services/ipc"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
@@ -221,8 +225,12 @@ const commandFuncs = {
     ActionHelper.registerSidePanelHostTab,
   [ServiceWorkerCommand.execApi]: ActionHelper.execApi,
 
-  [ServiceWorkerCommand.openOption]: (): boolean => {
-    openOptionPage().catch((e) =>
+  [ServiceWorkerCommand.openOption]: (param?: OpenOptionProps): boolean => {
+    const id = param?.editCommandId
+    const path = id
+      ? `${OPTION_PAGE_PATH}?editCommand=${encodeURIComponent(id)}#commands`
+      : undefined
+    openOptionPage(path).catch((e) =>
       console.error("Failed to open option page", e),
     )
     return false

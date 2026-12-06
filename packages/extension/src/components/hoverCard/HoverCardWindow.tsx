@@ -8,6 +8,11 @@ import {
   type HoverCardWindowState,
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardPanel"
+import { WordLookupHint } from "./WordLookupHint"
+import {
+  resolveTargetLanguage,
+  suggestsWordLookup,
+} from "@/services/hoverCard"
 import { messageClass } from "./styles"
 
 /**
@@ -47,6 +52,16 @@ export function HoverCardWindow() {
     return () => window.clearTimeout(timer)
   }, [hasOption, text, pageLang, load])
 
+  const option = input?.option
+  const wordLookupHint =
+    option != null &&
+    input?.commandId != null &&
+    state.status === "success" &&
+    suggestsWordLookup(option, text, {
+      targetLanguage: resolveTargetLanguage(option),
+      pageLang,
+    })
+
   // A click in this window is a user activation, which allows a model download.
   const retry = needsLoad(state) ? () => load(text, pageLang) : undefined
 
@@ -76,6 +91,11 @@ export function HoverCardWindow() {
             <p className={messageClass}>{t("HoverCard_empty")}</p>
           ) : (
             <HoverCardBody state={state} />
+          )}
+          {wordLookupHint && (
+            <div className="mt-3">
+              <WordLookupHint commandId={input.commandId} />
+            </div>
           )}
         </div>
       </main>

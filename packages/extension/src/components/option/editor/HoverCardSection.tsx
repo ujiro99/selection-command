@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { SwitchField } from "@/components/option/field/SwitchField"
+import { RecommendBadge } from "@/components/RecommendBadge"
 import {
   HOVER_CARD_SYSTEM_LANGUAGE,
   HOVER_CARD_TARGET_LANGUAGES,
@@ -74,6 +75,7 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
     () => buildLanguageOptions(uiLanguage),
     [uiLanguage],
   )
+  const wordLookup = form.watch("hoverCardOption.wordLookup") === true
   const systemLabel = t("hoverCardTargetLanguage_system", [
     languageName(uiLanguage, uiLanguage),
   ])
@@ -136,9 +138,18 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
         formLabel={t("hoverCardWordLookup")}
         description={t("hoverCardWordLookup_desc")}
         tooltip={t("hoverCardWordLookup_tooltip")}
-        // Commands saved before this option look up words.
-        fallbackValue={true}
+        // Off unless turned on: it sends the word to Wiktionary (opt-in).
+        fallbackValue={false}
       />
+      {!wordLookup && (
+        // Aligned with the switch column of the field above.
+        <div className="-mt-1 flex">
+          <div className="w-2/6" />
+          <div className="w-4/6 px-1">
+            <RecommendBadge>{t("hoverCardWordLookup_recommend")}</RecommendBadge>
+          </div>
+        </div>
+      )}
     </>
   )
 }

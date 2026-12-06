@@ -1,19 +1,28 @@
 import { describe, it, expect } from "vitest"
-import { resolveHoverCardProvider, resolveTargetLanguage } from ".."
+import {
+  resolveHoverCardProvider,
+  resolveTargetLanguage,
+  suggestsWordLookup,
+} from ".."
 
 describe("resolveHoverCardProvider", () => {
   const ctx = { targetLanguage: "ja", pageLang: "en" }
   const translate = { provider: "translate" as const }
 
-  it("HC-R-01: looks up a single word in the dictionary", () => {
+  it("HC-R-01: translates a single word while wordLookup is not set", () => {
+    // The dictionary sends the word to Wiktionary, so it is opt-in.
     expect(
       resolveHoverCardProvider(translate, "running", ctx)?.provider.id,
-    ).toBe("dictionary")
+    ).toBe("translate")
   })
 
   it("HC-R-02: translates more than one word", () => {
     expect(
-      resolveHoverCardProvider(translate, "running fast", ctx)?.provider.id,
+      resolveHoverCardProvider(
+        { ...translate, wordLookup: true },
+        "running fast",
+        ctx,
+      )?.provider.id,
     ).toBe("translate")
   })
 
@@ -39,6 +48,28 @@ describe("resolveHoverCardProvider", () => {
         ctx,
       )?.provider.id,
     ).toBe("dictionary")
+  })
+})
+
+describe("suggestsWordLookup", () => {
+  const ctx = { targetLanguage: "ja", pageLang: "en" }
+  const translate = { provider: "translate" as const }
+
+  it("HC-R-09: suggests the dictionary for a single word while it is off", () => {
+    expect(suggestsWordLookup(translate, "running", ctx)).toBe(true)
+    expect(
+      suggestsWordLookup({ ...translate, wordLookup: false }, "running", ctx),
+    ).toBe(true)
+  })
+
+  it("HC-R-10: does not suggest it for more than one word", () => {
+    expect(suggestsWordLookup(translate, "running fast", ctx)).toBe(false)
+  })
+
+  it("HC-R-11: does not suggest it once it is on", () => {
+    expect(
+      suggestsWordLookup({ ...translate, wordLookup: true }, "running", ctx),
+    ).toBe(false)
   })
 })
 

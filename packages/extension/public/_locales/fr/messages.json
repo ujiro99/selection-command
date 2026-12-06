@@ -1724,7 +1724,7 @@
     "message": "Dictionnaire pour un seul mot"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Un mot seul est recherché dans le dictionnaire."
+    "message": "Un mot seul est recherché dans le dictionnaire. Le mot est envoyé à Wiktionary."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Traducteur intégré de Chrome"
@@ -1737,5 +1737,14 @@
   },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Lorsqu'un seul mot est sélectionné, son entrée du dictionnaire Wiktionary s'affiche au lieu d'une traduction. Le mot est envoyé à Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Recommandé · Affiche le sens et la nature d'un mot"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Chercher dans le dictionnaire"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Ouvre les paramètres de la commande pour chercher un mot seul dans le dictionnaire"
   }
 }

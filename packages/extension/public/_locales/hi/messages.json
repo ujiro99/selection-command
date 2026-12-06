@@ -1724,7 +1724,7 @@
     "message": "एक शब्द के लिए शब्दकोश"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "केवल एक शब्द होने पर उसे शब्दकोश में देखता है।"
+    "message": "केवल एक शब्द होने पर उसे शब्दकोश में देखता है। शब्द Wiktionary को भेजा जाता है।"
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome का बिल्ट-इन अनुवादक"
@@ -1737,5 +1737,14 @@
   },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "सुझाव · शब्द का अर्थ और शब्द-भेद दिखाता है"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "शब्दकोश में देखें"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "एक शब्द को शब्दकोश में देखने के लिए कमांड की सेटिंग खोलता है"
   }
 }

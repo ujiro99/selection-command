@@ -1724,7 +1724,7 @@
     "message": "Dizionario per una singola parola"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Se è una sola parola, la cerca nel dizionario."
+    "message": "Se è una sola parola, la cerca nel dizionario. La parola viene inviata a Wiktionary."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Traduttore integrato di Chrome"
@@ -1737,5 +1737,14 @@
   },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Quando si seleziona una singola parola, viene mostrata la voce del dizionario Wiktionary invece di una traduzione. La parola viene inviata a Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Consigliato · Mostra il significato e la categoria grammaticale"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Cerca nel dizionario"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Apre le impostazioni del comando per cercare una singola parola nel dizionario"
   }
 }

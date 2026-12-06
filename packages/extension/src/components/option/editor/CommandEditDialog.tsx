@@ -266,7 +266,8 @@ const getDefault = (
       hoverCardOption: {
         provider: "translate" as const,
         targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
-        wordLookup: true,
+        // Sends the word to Wiktionary; the user turns it on (opt-in).
+        wordLookup: false,
       },
       parentFolderId: ROOT_FOLDER,
     }

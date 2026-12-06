@@ -21,6 +21,8 @@ type Props = {
   cardProps: React.HTMLAttributes<HTMLDivElement>
   /** Reopens the card as a window that stays open. */
   onKeep: () => void
+  /** Shown on the left of the footer, e.g. a suggestion. */
+  hint?: React.ReactNode
 }
 
 /** Card attached to a menu item that shows the hover card result. */
@@ -30,6 +32,7 @@ export function HoverCardPanel({
   anchorRef,
   cardProps,
   onKeep,
+  hint,
 }: Props) {
   const { userSettings } = useUserSettings()
   const isBottom = userSettings?.popupPlacement?.side === SIDE.bottom
@@ -60,7 +63,8 @@ export function HoverCardPanel({
             <HoverCardBody state={state} />
           </div>
           {/* Aligns the button text with the body (pr-2.5 minus its px-1.5). */}
-          <div className="mt-2 flex justify-end pr-1">
+          <div className="mt-2 flex items-center justify-between gap-2 pr-1">
+            <div className="min-w-0">{hint}</div>
             <button
               type="button"
               className="text-foreground/70 hover:bg-hover hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"

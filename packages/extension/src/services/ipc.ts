@@ -120,6 +120,11 @@ export enum TabCommand {
 }
 
 /** Asks the user whether to overwrite a locally edited command. */
+export type OpenOptionProps = {
+  /** Opens the edit dialog of this command. */
+  editCommandId?: string
+}
+
 export type ConfirmCommandUpdateProps = {
   title: string
 }

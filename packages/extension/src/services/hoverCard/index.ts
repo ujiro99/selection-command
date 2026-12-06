@@ -28,7 +28,8 @@ const delegates: Partial<
   Record<HoverCardProviderId, HoverCardProvider<any, any>[]>
 > = {
   // A single word is looked up in a dictionary instead of being translated,
-  // unless the command turns it off (wordLookup).
+  // when the command turns it on (wordLookup). It sends the word to
+  // Wiktionary, so it is off unless the user turned it on.
   translate: [dictionaryProvider],
 }
 
@@ -45,13 +46,27 @@ export function resolveHoverCardProvider(
   ctx: HoverCardContext,
 ) {
   const id = option.provider
-  // Delegates are on unless the command turns them off.
-  const delegated = option.wordLookup === false ? [] : (delegates[id] ?? [])
+  const delegated = option.wordLookup === true ? (delegates[id] ?? []) : []
   for (const provider of [...delegated, providers[id]]) {
     const input = provider.match(selectionText, ctx)
     if (input != null) return { provider, input }
   }
   return null
+}
+
+/**
+ * Whether to suggest turning on the dictionary: it is off, and the
+ * selection is a single word that it would look up.
+ */
+export function suggestsWordLookup(
+  option: HoverCardOption,
+  selectionText: string,
+  ctx: HoverCardContext,
+): boolean {
+  if (option.wordLookup === true) return false
+  return (delegates[option.provider] ?? []).some(
+    (p) => p.match(selectionText, ctx) != null,
+  )
 }
 
 // Results are cached for the page lifetime so that re-hovering is instant.
