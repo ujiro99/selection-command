@@ -117,7 +117,9 @@ export const PageActionDispatcher = {
       if (!isEmpty(value)) {
         // Select and non-text inputs (date, color, ...) take a chosen value.
         if (isNonTextInput(element)) {
-          setChosenValue(element, value)
+          if (!setChosenValue(element, value)) {
+            return [false, `Invalid value for: ${param.label}`]
+          }
           // Nothing to clear here; clear the next input instead.
           return param.clearBeforeIfPossible
             ? [true, undefined, { clearDeferred: true }]

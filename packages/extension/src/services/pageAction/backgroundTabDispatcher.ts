@@ -213,7 +213,9 @@ export const BackgroundTabPageActionDispatcher = {
         if (isNonTextInput(element)) {
           // Select and non-text inputs (date, color, ...) take a chosen value,
           // which replaces the current one and has no text cursor to move.
-          setChosenValue(element, value)
+          if (!setChosenValue(element, value)) {
+            return [false, `Invalid value for: ${param.label}`]
+          }
         } else if (
           element instanceof HTMLInputElement ||
           element instanceof HTMLTextAreaElement

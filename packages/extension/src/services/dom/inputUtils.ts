@@ -167,16 +167,35 @@ export const isNonTextInput = (
  * Replace the value of a select or non-text input (date, color, ...) and
  * notify listeners. The value is chosen, not typed, so it is never appended.
  * Doesn't depend on focus, so it works in background tabs too.
+ *
+ * @returns false when the element rejects the value (no option of a select
+ * matches it, or a date input can't parse it); the previous value is kept and
+ * no event is fired.
  */
 export const setChosenValue = (
   el: HTMLSelectElement | HTMLInputElement,
   value: string,
-) => {
-  el.value = value
-  if (el instanceof HTMLInputElement) {
-    el.dispatchEvent(new Event("input", { bubbles: true }))
+): boolean => {
+  const prev = el.value
+  // Set via the prototype setter so that frameworks tracking the instance
+  // property (React) notice the change and handle the events below.
+  const proto =
+    el instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set
+  if (setter) setter.call(el, value)
+  else el.value = value
+  // A rejected value leaves no option selected / an empty date.
+  if (value !== "" && el.value === "") {
+    if (setter) setter.call(el, prev)
+    else el.value = prev
+    return false
   }
+  // Browsers fire input then change on both selects and inputs.
+  el.dispatchEvent(new Event("input", { bubbles: true }))
   el.dispatchEvent(new Event("change", { bubbles: true }))
+  return true
 }
 
 /**

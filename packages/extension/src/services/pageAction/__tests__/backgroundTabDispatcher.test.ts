@@ -1181,6 +1181,26 @@ describe("backgroundTabDispatcher", () => {
       expect(onChange).toHaveBeenCalledTimes(1)
     })
 
+    it("BDI-select-invalid: Should fail and keep the selection when no option matches", async () => {
+      const select = mockElements.select
+      select.value = "claude"
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "GPT-4",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([false, "Invalid value for: Model"])
+      expect(select.value).toBe("claude")
+    })
+
     it("BDI-date: Should replace the value of a date input instead of appending", async () => {
       const date = mockElements.date
       date.value = "2026-01-01"

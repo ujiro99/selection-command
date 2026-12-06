@@ -433,7 +433,7 @@ describe("setChosenValue", () => {
     expect(events).toEqual(["input", "change"])
   })
 
-  it("SCV-02: selects an option and fires only change on a select", () => {
+  it("SCV-02: selects an option and fires input then change on a select", () => {
     const select = document.createElement("select")
     for (const v of ["a", "b"]) {
       const option = document.createElement("option")
@@ -447,6 +447,31 @@ describe("setChosenValue", () => {
     setChosenValue(select, "b")
 
     expect(select.value).toBe("b")
-    expect(events).toEqual(["change"])
+    expect(events).toEqual(["input", "change"])
+  })
+
+  it("SCV-03: keeps the current option when no option matches the value", () => {
+    const select = document.createElement("select")
+    for (const v of ["a", "b"]) {
+      const option = document.createElement("option")
+      option.value = v
+      select.appendChild(option)
+    }
+    select.value = "b"
+    const onChange = vi.fn()
+    select.addEventListener("change", onChange)
+
+    expect(setChosenValue(select, "missing")).toBe(false)
+    expect(select.value).toBe("b")
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it("SCV-04: keeps the current date when the value can't be parsed", () => {
+    const date = document.createElement("input")
+    date.type = "date"
+    date.value = "2026-01-01"
+
+    expect(setChosenValue(date, "Feb 2")).toBe(false)
+    expect(date.value).toBe("2026-01-01")
   })
 })

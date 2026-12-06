@@ -974,6 +974,26 @@ describe("PageActionDispatcher", () => {
       expect(clearLeftoverInput).not.toHaveBeenCalled()
     })
 
+    it("PDI-select-invalid: Should fail and keep the selection when no option matches", async () => {
+      const select = mockElements.select
+      select.value = "gpt"
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "GPT-4",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([false, "Invalid value for: Model"])
+      expect(select.value).toBe("gpt")
+    })
+
     it("PDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {
       mockDocument.querySelector.mockReturnValue(mockElements.input)
       mockIsEditable.mockReturnValue(false)
