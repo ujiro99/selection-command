@@ -1798,7 +1798,7 @@
     "message": "Dictionary for a single word"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Looks up a single word in the dictionary. The word is sent to Wiktionary."
+    "message": "Looks up a single word in the dictionary."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome built-in translator",
@@ -1817,7 +1817,7 @@
     "description": "Tooltip of the \"Dictionary for a single word\" option in the command editor."
   },
   "Option_hoverCardWordLookup_recommend": {
-    "message": "Recommended · Shows the meaning and part of speech of a word",
+    "message": "Recommended · Shows the meaning and part of speech of a word with Wiktionary",
     "description": "Badge under the \"Dictionary for a single word\" switch while it is off. Encourages turning it on."
   },
   "HoverCard_wordLookupHint": {

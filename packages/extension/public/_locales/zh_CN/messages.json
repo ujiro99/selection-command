@@ -1724,7 +1724,7 @@
     "message": "单个词显示词典"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "仅有一个词时，在词典中查找。该词会发送到 Wiktionary。"
+    "message": "仅有一个词时，在词典中查找。"
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 内置翻译"
@@ -1739,7 +1739,7 @@
     "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
   },
   "Option_hoverCardWordLookup_recommend": {
-    "message": "推荐 · 可查看单词的含义和词性"
+    "message": "推荐 · 使用 Wiktionary 查看单词的含义和词性"
   },
   "HoverCard_wordLookupHint": {
     "message": "在词典中查找"

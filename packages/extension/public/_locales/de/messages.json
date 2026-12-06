@@ -1724,7 +1724,7 @@
     "message": "Wörterbuch für einzelne Wörter"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen. Das Wort wird an Wiktionary gesendet."
+    "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Integrierter Chrome-Übersetzer"
@@ -1739,7 +1739,7 @@
     "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
   },
   "Option_hoverCardWordLookup_recommend": {
-    "message": "Empfohlen · Zeigt Bedeutung und Wortart eines Wortes"
+    "message": "Empfohlen · Zeigt mit Wiktionary Bedeutung und Wortart eines Wortes"
   },
   "HoverCard_wordLookupHint": {
     "message": "Im Wörterbuch nachschlagen"

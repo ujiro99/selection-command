@@ -1721,7 +1721,7 @@
     "message": "1単語は辞書で表示"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "1単語だけの場合は辞書で調べます。単語は Wiktionary に送信されます。"
+    "message": "1単語だけの場合は辞書で調べます。"
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 組み込み翻訳"
@@ -1736,7 +1736,7 @@
     "message": "1単語を選択したときは、翻訳の代わりに Wiktionary の辞書の項目を表示します。単語は Wiktionary に送信されます。"
   },
   "Option_hoverCardWordLookup_recommend": {
-    "message": "おすすめ・単語の意味や品詞がわかります"
+    "message": "おすすめ・Wiktionaryを使って単語の意味や品詞が分かります"
   },
   "HoverCard_wordLookupHint": {
     "message": "辞書で調べる"

@@ -1724,7 +1724,7 @@
     "message": "Словарь для одного слова"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Если выделено одно слово, ищет его в словаре. Слово отправляется в Wiktionary."
+    "message": "Если выделено одно слово, ищет его в словаре."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Встроенный переводчик Chrome"
@@ -1739,7 +1739,7 @@
     "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
   },
   "Option_hoverCardWordLookup_recommend": {
-    "message": "Рекомендуем · Показывает значение и часть речи слова"
+    "message": "Рекомендуем · Показывает значение и часть речи слова с помощью Wiktionary"
   },
   "HoverCard_wordLookupHint": {
     "message": "Найти в словаре"

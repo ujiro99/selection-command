@@ -74,7 +74,6 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
     () => buildLanguageOptions(uiLanguage),
     [uiLanguage],
   )
-  const wordLookup = form.watch("hoverCardOption.wordLookup") === true
   const systemLabel = t("hoverCardTargetLanguage_system", [
     languageName(uiLanguage, uiLanguage),
   ])
@@ -139,16 +138,12 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
         tooltip={t("hoverCardWordLookup_tooltip")}
         // Off unless turned on: it sends the word to Wiktionary (opt-in).
         fallbackValue={false}
-      />
-      {!wordLookup && (
-        // Aligned with the switch column of the field above.
-        <div className="-mt-1 flex">
-          <div className="w-2/6" />
-          <div className="w-4/6 px-1">
+        addon={(checked) =>
+          !checked && (
             <RecommendBadge>{t("hoverCardWordLookup_recommend")}</RecommendBadge>
-          </div>
-        </div>
-      )}
+          )
+        }
+      />
     </>
   )
 }

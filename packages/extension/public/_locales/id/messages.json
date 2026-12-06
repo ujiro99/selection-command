@@ -1727,7 +1727,7 @@
     "message": "Kamus untuk satu kata"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Jika hanya satu kata, akan dicari di kamus. Kata tersebut dikirim ke Wiktionary."
+    "message": "Jika hanya satu kata, akan dicari di kamus."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Penerjemah bawaan Chrome"
@@ -1742,7 +1742,7 @@
     "message": "Saat satu kata dipilih, entri kamus dari Wiktionary ditampilkan sebagai ganti terjemahan. Kata tersebut dikirim ke Wiktionary."
   },
   "Option_hoverCardWordLookup_recommend": {
-    "message": "Disarankan · Menampilkan arti dan kelas kata"
+    "message": "Disarankan · Menampilkan arti dan kelas kata dengan Wiktionary"
   },
   "HoverCard_wordLookupHint": {
     "message": "Cari di kamus"

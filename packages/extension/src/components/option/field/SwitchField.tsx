@@ -19,6 +19,8 @@ type SwitchFieldType = {
   tooltip?: string
   /** Shown while the value is unset, e.g. for settings saved before it existed. */
   fallbackValue?: boolean
+  /** Shown on the right of the switch, e.g. a recommendation while it is off. */
+  addon?: (checked: boolean) => React.ReactNode
 }
 
 export const SwitchField = ({
@@ -28,6 +30,7 @@ export const SwitchField = ({
   description,
   tooltip,
   fallbackValue,
+  addon,
 }: SwitchFieldType) => {
   return (
     <FormField
@@ -45,12 +48,15 @@ export const SwitchField = ({
             {description && <FormDescription>{description}</FormDescription>}
           </div>
           <div className="w-4/6 px-1">
-            <FormControl>
-              <Switch
-                checked={field.value ?? fallbackValue}
-                onCheckedChange={field.onChange}
-              />
-            </FormControl>
+            <div className="flex items-center gap-3">
+              <FormControl>
+                <Switch
+                  checked={field.value ?? fallbackValue}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
+              {addon?.(Boolean(field.value ?? fallbackValue))}
+            </div>
             <FormMessage />
           </div>
         </FormItem>
