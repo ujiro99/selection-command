@@ -11,7 +11,27 @@ import type {
 } from "../providers/translateTypes"
 
 // Translator instances are reused per language pair; creating one is costly.
+// Only the recently used pairs are kept, since each holds a loaded model.
+export const MAX_TRANSLATORS = 3
 const translators = new Map<string, Promise<AITranslator>>()
+
+const release = (promise: Promise<AITranslator>) => {
+  promise.then(
+    (t) => t.destroy(),
+    () => {},
+  )
+}
+
+/** Release every translator, e.g. when the page goes away. */
+export function releaseTranslators() {
+  for (const promise of translators.values()) release(promise)
+  translators.clear()
+}
+
+if (typeof window !== "undefined") {
+  // A page restored from the back/forward cache creates them again on use.
+  window.addEventListener("pagehide", releaseTranslators)
+}
 
 const isNotAllowed = (e: unknown): boolean =>
   e instanceof DOMException && e.name === "NotAllowedError"
@@ -26,7 +46,12 @@ export async function getTranslator(
 ): Promise<AITranslator> {
   const key = `${sourceLanguage}>${targetLanguage}`
   const cached = translators.get(key)
-  if (cached) return cached
+  if (cached) {
+    // Move to the end: the most recently used.
+    translators.delete(key)
+    translators.set(key, cached)
+    return cached
+  }
 
   const promise = new Promise<AITranslator>((resolve, reject) => {
     // Abort create() on a stall too, so that the browser does not keep a
@@ -59,7 +84,15 @@ export async function getTranslator(
   })
   translators.set(key, promise)
   // Drop failed attempts so that a later click (user activation) can retry.
-  promise.catch(() => translators.delete(key))
+  promise.catch(() => {
+    if (translators.get(key) === promise) translators.delete(key)
+  })
+  // Release the least recently used pairs beyond the limit.
+  while (translators.size > MAX_TRANSLATORS) {
+    const [oldestKey, oldest] = translators.entries().next().value!
+    translators.delete(oldestKey)
+    release(oldest)
+  }
   return promise
 }
 

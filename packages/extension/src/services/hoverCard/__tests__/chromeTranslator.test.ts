@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import {
   chromeTranslatorBackend,
   CREATE_STALL_TIMEOUT_MS,
+  getTranslator,
+  MAX_TRANSLATORS,
+  releaseTranslators,
 } from "../backends/chromeTranslator"
 import { HoverCardError } from "../types"
 import * as language from "../language"
@@ -41,6 +44,7 @@ describe("chromeTranslatorBackend", () => {
   })
 
   afterEach(() => {
+    releaseTranslators()
     vi.useRealTimers()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -131,5 +135,46 @@ describe("chromeTranslatorBackend", () => {
     await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS)
     await assertion
     expect(createSignal?.aborted).toBe(true)
+  })
+})
+
+describe("translator instances", () => {
+  let destroyed: string[]
+
+  beforeEach(() => {
+    destroyed = []
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: vi.fn(async ({ sourceLanguage, targetLanguage }) => ({
+        translate: async (text: string) => text,
+        destroy: () => destroyed.push(`${sourceLanguage}>${targetLanguage}`),
+      })),
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    vi.unstubAllGlobals()
+  })
+
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+
+  it("HC-T-07: releases the least recently used pair beyond the limit", async () => {
+    const sources = ["en", "fr", "de", "es"].slice(0, MAX_TRANSLATORS + 1)
+    await getTranslator("en", "ja")
+    for (const source of sources.slice(1, -1)) await getTranslator(source, "ja")
+    // Using "en" again makes "fr" the least recently used.
+    await getTranslator("en", "ja")
+    await getTranslator(sources[sources.length - 1], "ja")
+    await flush()
+    expect(destroyed).toEqual(["fr>ja"])
+  })
+
+  it("HC-T-08: releases every translator when the page goes away", async () => {
+    await getTranslator("en", "ja")
+    await getTranslator("fr", "ja")
+    window.dispatchEvent(new Event("pagehide"))
+    await flush()
+    expect(destroyed.sort()).toEqual(["en>ja", "fr>ja"])
   })
 })
