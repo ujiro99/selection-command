@@ -2,6 +2,7 @@ import { wiktionaryBackend } from "../backends/wiktionary"
 import { wordTranslationBackend } from "../backends/wordTranslation"
 import { toTranslatorLanguage } from "../language"
 import { isSingleWord, normalizeWord } from "../word"
+import { WIKTIONARY_LICENSE_URL } from "../wiktionaryApi"
 import type { HoverCardProvider } from "../types"
 import type { DictionaryInput, DictionaryOutput } from "./dictionaryTypes"
 import { ExternalLink } from "lucide-react"
@@ -133,15 +134,27 @@ export const dictionaryProvider: HoverCardProvider<
               </p>
             )}
             {output.url && (
-              <a
-                className={linkClass}
-                href={output.url}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {t("HoverCard_openWiktionary")}
-                <ExternalLink className="size-3" aria-hidden />
-              </a>
+              // Wiktionary content is CC BY-SA 4.0: credit the source and
+              // show the license.
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <a
+                  className={linkClass}
+                  href={output.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {t("HoverCard_openWiktionary")}
+                  <ExternalLink className="size-3" aria-hidden />
+                </a>
+                <a
+                  className="hover:text-foreground underline-offset-2 hover:underline"
+                  href={WIKTIONARY_LICENSE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer license"
+                >
+                  CC BY-SA 4.0
+                </a>
+              </div>
             )}
           </footer>
         )}

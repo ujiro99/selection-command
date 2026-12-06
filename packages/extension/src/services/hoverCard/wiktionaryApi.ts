@@ -7,6 +7,10 @@
 
 export const WIKTIONARY_ORIGIN = "https://en.wiktionary.org"
 
+/** License of Wiktionary content, which the card must show. */
+export const WIKTIONARY_LICENSE_URL =
+  "https://creativecommons.org/licenses/by-sa/4.0/"
+
 export type WiktionaryRawDefinition = {
   /** HTML. */
   definition: string
