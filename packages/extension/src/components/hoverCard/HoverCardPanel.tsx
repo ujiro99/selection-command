@@ -75,10 +75,14 @@ export function HoverCardPanel({
             <div className="min-w-0">{hint}</div>
             <button
               type="button"
-              className="text-foreground/70 hover:bg-hover hover:text-foreground inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"
+              // Grows a little on hover, as EditButton does.
+              className="group/keep hover-grow-sm inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium text-gray-600 transition hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
               onClick={() => onKeep(cardRef.current)}
             >
-              <Pin className="size-3.5 rotate-45" aria-hidden />
+              <Pin
+                className="size-3.5 rotate-45 fill-gray-300 stroke-gray-500 transition-colors group-hover/keep:stroke-gray-700 dark:fill-gray-600 dark:stroke-gray-400 dark:group-hover/keep:stroke-gray-200"
+                aria-hidden
+              />
               {t("HoverCard_keep")}
             </button>
           </div>
