@@ -1,0 +1,150 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import type { HoverWindowState } from "../hoverWindow"
+import type { HoverCardWindowState } from "../window"
+
+let hover: HoverWindowState | null = null
+let kept: HoverCardWindowState | null = null
+
+vi.mock("../hoverWindow", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HoverWindowStore: {
+    get: vi.fn(async () => hover),
+    set: vi.fn(async (s: HoverWindowState | null) => {
+      hover = s
+      return true
+    }),
+  },
+}))
+
+vi.mock("../window", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HoverCardWindowStore: {
+    get: vi.fn(async () => kept),
+    set: vi.fn(async (s: HoverCardWindowState | null) => {
+      kept = s
+      return true
+    }),
+  },
+}))
+
+vi.mock("@/services/screen", () => ({
+  getScreenSize: vi.fn(async () => ({
+    width: 1920,
+    height: 1080,
+    left: 0,
+    top: 0,
+  })),
+}))
+
+import {
+  showHoverWindow,
+  hideHoverWindow,
+  onHoverWindowPointer,
+  promoteHoverWindow,
+} from "../hoverWindowService"
+import { HOVER_WINDOW_HIDE_DELAY_MS } from "../hoverWindow"
+
+const props = {
+  commandId: "cmd-1",
+  option: { provider: "translate" as const },
+  title: "Translate",
+  text: "Bonjour",
+  pageLang: "fr",
+  pinned: false,
+  requestedAt: 1,
+  top: 100,
+  left: 200,
+  width: 400,
+  height: 300,
+}
+
+describe("hoverWindowService", () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    hover = null
+    kept = null
+    chrome.windows.get = vi.fn(async (id: number) => ({
+      id,
+      width: 400,
+      height: 300,
+    })) as unknown as typeof chrome.windows.get
+    chrome.windows.create = vi.fn(async () => ({
+      id: 42,
+    })) as unknown as typeof chrome.windows.create
+    chrome.windows.update = vi.fn(
+      async () => ({}),
+    ) as unknown as typeof chrome.windows.update
+    chrome.windows.remove = vi.fn(
+      async () => {},
+    ) as unknown as typeof chrome.windows.remove
+    chrome.runtime.getURL = vi.fn((p: string) => `chrome-extension://id/${p}`)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it("HC-HW-01: opens an inactive window in hover mode", async () => {
+    await showHoverWindow(props)
+    expect(chrome.windows.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "chrome-extension://id/src/hover_card_window.html?mode=hover",
+        type: "popup",
+        focused: false,
+        top: 100,
+        left: 200,
+      }),
+    )
+    expect(hover).toMatchObject({ windowId: 42, text: "Bonjour" })
+  })
+
+  it("HC-HW-02: moves the open window without focusing it", async () => {
+    hover = { ...props, windowId: 7 }
+    await showHoverWindow({ ...props, commandId: "cmd-2", top: 50 })
+    expect(chrome.windows.create).not.toHaveBeenCalled()
+    expect(chrome.windows.update).toHaveBeenCalledWith(7, {
+      top: 50,
+      left: 200,
+    })
+    expect(hover).toMatchObject({ windowId: 7, commandId: "cmd-2" })
+  })
+
+  it("HC-HW-03: hides after the grace period unless the pointer enters", async () => {
+    hover = { ...props, windowId: 7 }
+    await hideHoverWindow()
+    await onHoverWindowPointer(true)
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+
+    await onHoverWindowPointer(false)
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    expect(hover).toBeNull()
+  })
+
+  it("HC-HW-04: keeps a pinned window unless forced", async () => {
+    hover = { ...props, pinned: true, windowId: 7 }
+    await hideHoverWindow()
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+
+    await hideHoverWindow(true)
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-05: turns the window into the kept one and closes the old one", async () => {
+    hover = { ...props, windowId: 7 }
+    kept = { ...props, windowId: 3 }
+    await promoteHoverWindow(7)
+    expect(kept).toEqual({
+      windowId: 7,
+      commandId: "cmd-1",
+      option: { provider: "translate" },
+      title: "Translate",
+      text: "Bonjour",
+      pageLang: "fr",
+    })
+    expect(hover).toBeNull()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(3)
+  })
+})
