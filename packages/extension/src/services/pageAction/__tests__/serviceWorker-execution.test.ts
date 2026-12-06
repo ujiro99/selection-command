@@ -17,6 +17,7 @@ import {
 } from "./serviceWorker-setup"
 import { openAndRun, preview, stopRunner } from "../serviceWorker"
 import { PAGE_ACTION_OPEN_MODE, POPUP_TYPE } from "@/const"
+import { withClearBeforeFirstInput } from "@/services/pageAction"
 
 // Setup test environment
 setupServiceWorkerTestEnvironment()
@@ -555,6 +556,17 @@ describe("serviceWorker.ts - Execution Operations", () => {
 
       expect(mockIsUrl).toHaveBeenCalledWith("invalid-url")
       expect(global.chrome.tabs.update).not.toHaveBeenCalled()
+    })
+
+    it("SWD-55: Normal case: Clears the first input step like the real execution", async () => {
+      const steps = [{ id: "step-1", param: { type: "input" } }]
+      mockStorage.get.mockResolvedValue({ startUrl: "https://start.com" })
+      global.chrome.tabs.update = vi.fn().mockResolvedValue(undefined)
+
+      preview({ steps } as any, mockSender as any, mockResponse)
+      await vi.runAllTimersAsync()
+
+      expect(withClearBeforeFirstInput).toHaveBeenCalledWith(steps)
     })
 
     it("SWD-54: Boundary: When tabId does not exist", async () => {

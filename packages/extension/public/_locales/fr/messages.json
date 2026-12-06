@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "Définir des variables personnalisées pour les champs de saisie (max 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Vider la première saisie"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Avant la première saisie, efface le texte restant dans le champ (par ex. un message non envoyé restauré par le site). Désactivez pour ajouter au texte existant."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Définissez une variable personnalisée pour les champs de saisie."
   },

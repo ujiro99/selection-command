@@ -212,7 +212,12 @@ describe("PageAction.execute", () => {
       SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
       expect.objectContaining({
         url: "https://ai.example.com",
-        steps: sidePanelCommand.pageActionOption.steps,
+        steps: [
+          expect.objectContaining({
+            id: "step-1",
+            param: expect.objectContaining({ clearBeforeIfPossible: true }),
+          }),
+        ],
         selectedText: "side panel content",
         srcUrl: "https://origin.example.com",
         clipboardText: "",
@@ -326,6 +331,113 @@ describe("PageAction.execute", () => {
     )
     expect(Ipc.send).toHaveBeenCalledWith(ServiceWorkerCommand.openSidePanel, {
       url: "https://ai.example.com",
+    })
+  })
+
+  describe("clearing the first input step", () => {
+    const multiInputSteps = [
+      {
+        id: "step-1",
+        param: {
+          type: PAGE_ACTION_EVENT.click,
+          label: "Focus",
+          selector: "#a",
+        },
+      },
+      {
+        id: "step-2",
+        param: {
+          type: PAGE_ACTION_EVENT.input,
+          label: "First input",
+          selector: "#input",
+          value: "{{SelectedText}}",
+        },
+      },
+      {
+        id: "step-3",
+        param: {
+          type: PAGE_ACTION_EVENT.input,
+          label: "Second input",
+          selector: "#input",
+          value: " more",
+        },
+      },
+    ]
+
+    const sentSteps = (): any[] => {
+      const call = vi
+        .mocked(Ipc.send)
+        .mock.calls.find(
+          ([cmd]) => cmd === ServiceWorkerCommand.openAndRunPageAction,
+        )
+      return (call?.[1] as any).steps
+    }
+
+    it("PA-09: enables the clear on the first input step only", async () => {
+      const command = {
+        ...baseCommand,
+        pageActionOption: {
+          ...baseCommand.pageActionOption,
+          steps: multiInputSteps,
+        },
+      }
+
+      await PageAction.execute({
+        command: command as any,
+        selectionText: "text",
+        selectionFromClipboard: false,
+        position: { x: 50, y: 50 },
+      })
+
+      const steps = sentSteps()
+      expect(steps[0].param.clearBeforeIfPossible).toBeUndefined()
+      expect(steps[1].param.clearBeforeIfPossible).toBe(true)
+      expect(steps[2].param.clearBeforeIfPossible).toBeUndefined()
+    })
+
+    it("PA-10: does not mutate the stored command steps", async () => {
+      const command = {
+        ...baseCommand,
+        pageActionOption: {
+          ...baseCommand.pageActionOption,
+          steps: multiInputSteps,
+        },
+      }
+
+      await PageAction.execute({
+        command: command as any,
+        selectionText: "text",
+        selectionFromClipboard: false,
+        position: { x: 50, y: 50 },
+      })
+
+      expect(
+        command.pageActionOption.steps.some(
+          (s) => "clearBeforeIfPossible" in (s.param as object),
+        ),
+      ).toBe(false)
+    })
+
+    it("PA-11: does not clear when the command turns clearFirstInput off", async () => {
+      const command = {
+        ...baseCommand,
+        pageActionOption: {
+          ...baseCommand.pageActionOption,
+          steps: multiInputSteps,
+          clearFirstInput: false,
+        },
+      }
+
+      await PageAction.execute({
+        command: command as any,
+        selectionText: "text",
+        selectionFromClipboard: false,
+        position: { x: 50, y: 50 },
+      })
+
+      expect(
+        sentSteps().some((s) => s.param.clearBeforeIfPossible != null),
+      ).toBe(false)
     })
   })
 })

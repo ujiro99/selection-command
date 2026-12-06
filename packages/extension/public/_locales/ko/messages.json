@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "입력 필드에 대한 사용자 정의 변수 정의 (최대 5개)"
   },
+  "Option_clearFirstInput": {
+    "message": "첫 입력 전에 지우기"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "첫 입력 전에 입력란에 남아 있는 텍스트(사이트가 복원한 보내지 않은 메시지 등)를 지웁니다. 기존 텍스트에 이어서 입력하려면 끄세요."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "입력 필드에 사용할 사용자 변수를 정의합니다."
   },

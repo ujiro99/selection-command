@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "Definir variáveis personalizadas para campos de entrada (máx 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Limpar a primeira entrada"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Antes da primeira entrada, apaga o texto que ficou no campo (por exemplo, uma mensagem não enviada restaurada pelo site). Desative para acrescentar ao texto existente."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Defina uma variável personalizada para os campos de entrada."
   },

@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "入力時に使用できる独自の変数を定義します（最大5個）"
   },
+  "Option_clearFirstInput": {
+    "message": "最初の入力前にクリア"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "最初の入力の前に、入力欄に残っているテキスト（サイトが復元した未送信のメッセージなど）を消去します。既存のテキストに追記する場合はオフにしてください。"
+  },
   "Option_userVariable_dialog_desc": {
     "message": "入力時に使用できる独自の変数を定義します。"
   },

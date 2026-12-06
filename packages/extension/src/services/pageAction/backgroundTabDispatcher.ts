@@ -1,6 +1,8 @@
 import {
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
+  isNonTextInput,
   setTextControlValue,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
@@ -199,6 +201,12 @@ export const BackgroundTabPageActionDispatcher = {
         userVariables,
       })
 
+      // Nothing to clear in a select or date input, and nothing entered when
+      // the value is empty; clear the next input instead.
+      const clearDeferred =
+        param.clearBeforeIfPossible === true &&
+        (isNonTextInput(element) || isEmpty(value))
+
       if (!isEmpty(value)) {
         // Direct value assignment for background tabs
         if (
@@ -206,6 +214,7 @@ export const BackgroundTabPageActionDispatcher = {
           element instanceof HTMLTextAreaElement
         ) {
           if (param.clearBefore) clearInput(element)
+          else if (param.clearBeforeIfPossible) clearLeftoverInput(element)
           // Set via the prototype setter so that React-managed inputs notice
           // the change; it also dispatches the input event.
           setTextControlValue(element, element.value + value)
@@ -215,9 +224,11 @@ export const BackgroundTabPageActionDispatcher = {
           element.dispatchEvent(new Event("change", { bubbles: true }))
         } else if (element.isContentEditable) {
           if (param.clearBefore) clearInput(element)
+          else if (param.clearBeforeIfPossible) clearLeftoverInput(element)
           await inputContentEditable(element, value, 1, null)
         }
       }
+      if (clearDeferred) return [true, undefined, { clearDeferred }]
     } else {
       console.warn(`Element not found for: ${selector}`)
       return [false, `Element not found: ${param.label}`]

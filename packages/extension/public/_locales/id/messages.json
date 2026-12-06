@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "Tentukan variabel kustom untuk field input (maks 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Kosongkan input pertama"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Sebelum input pertama, hapus teks yang tersisa di kolom (mis. pesan belum terkirim yang dipulihkan oleh situs). Matikan untuk menambahkan ke teks yang ada."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Tentukan variabel khusus untuk bidang input."
   },

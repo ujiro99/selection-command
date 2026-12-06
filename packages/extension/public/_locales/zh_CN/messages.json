@@ -536,6 +536,12 @@
   "Option_userVariables_desc": {
     "message": "为输入字段定义自定义变量（最多 5 个）"
   },
+  "Option_clearFirstInput": {
+    "message": "首次输入前清空"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "在首次输入之前，清除输入框中残留的文本（例如网站恢复的未发送消息）。如需在现有文本后追加，请关闭此项。"
+  },
   "Option_userVariable_dialog_desc": {
     "message": "为输入字段定义自定义变量。"
   },

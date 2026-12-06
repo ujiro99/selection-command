@@ -5,6 +5,7 @@ import {
   PageAction,
 } from "@/services/pageAction"
 import type { ExecPageAction } from "@/services/ipc"
+import type { ActionDetail } from "@/services/pageAction/pageActionTypes"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { debounceDOMChange } from "@/services/dom"
 import { usePageActionContext } from "@/hooks/pageAction/usePageActionContext"
@@ -61,6 +62,7 @@ export function usePageActionRunner() {
 
     let result = false
     let msg: string | undefined
+    let detail: ActionDetail | undefined
     try {
       switch (type) {
         case "start":
@@ -92,7 +94,7 @@ export function usePageActionRunner() {
           )
           break
         case "input":
-          ;[result, msg] = await dispatcher.input({
+          ;[result, msg, detail] = await dispatcher.input({
             ...step.param,
             srcUrl,
             selectedText,
@@ -123,6 +125,8 @@ export function usePageActionRunner() {
       console.error(e)
       msg = `${e}`
     }
-    return { result, message: msg }
+    return detail?.clearDeferred
+      ? { result, message: msg, clearDeferred: true }
+      : { result, message: msg }
   }
 }
