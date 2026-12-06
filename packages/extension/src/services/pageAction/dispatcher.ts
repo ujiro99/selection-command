@@ -6,6 +6,7 @@ import {
   clearInput,
   clearLeftoverInput,
   isNonTextInput,
+  setChosenValue,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { waitForElement, resolveClickTarget } from "./elementWait"
@@ -126,12 +127,7 @@ export const PageActionDispatcher = {
       if (!isEmpty(value)) {
         // Select and non-text inputs (date, color, ...) take a chosen value.
         if (isNonTextInput(element)) {
-          const el = element as HTMLSelectElement | HTMLInputElement
-          el.value = value
-          if (el instanceof HTMLInputElement) {
-            el.dispatchEvent(new Event("input", { bubbles: true }))
-          }
-          el.dispatchEvent(new Event("change", { bubbles: true }))
+          setChosenValue(element, value)
           // Nothing to clear here; clear the next input instead.
           return param.clearBeforeIfPossible
             ? [true, undefined, { clearDeferred: true }]

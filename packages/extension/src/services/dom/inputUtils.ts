@@ -157,9 +157,27 @@ const NON_TYPED_INPUT_TYPES = [
  * Whether the element takes a chosen value (select, date, color, ...)
  * instead of typed text.
  */
-export const isNonTextInput = (el: Element): boolean =>
+export const isNonTextInput = (
+  el: Element,
+): el is HTMLSelectElement | HTMLInputElement =>
   el instanceof HTMLSelectElement ||
   (el instanceof HTMLInputElement && NON_TEXT_INPUT_TYPES.includes(el.type))
+
+/**
+ * Replace the value of a select or non-text input (date, color, ...) and
+ * notify listeners. The value is chosen, not typed, so it is never appended.
+ * Doesn't depend on focus, so it works in background tabs too.
+ */
+export const setChosenValue = (
+  el: HTMLSelectElement | HTMLInputElement,
+  value: string,
+) => {
+  el.value = value
+  if (el instanceof HTMLInputElement) {
+    el.dispatchEvent(new Event("input", { bubbles: true }))
+  }
+  el.dispatchEvent(new Event("change", { bubbles: true }))
+}
 
 /**
  * Placeholders drawn with CSS (Quill's `.ql-blank::before`, ProseMirror's
