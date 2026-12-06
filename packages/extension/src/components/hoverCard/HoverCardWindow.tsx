@@ -1,4 +1,8 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
+import { useSection } from "@/hooks/useSettings"
+import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
+import { isHoverCardCommand } from "@/lib/commandGuards"
+import type { HoverCardOption } from "@/types"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
 import { useHoverCardLoader, needsLoad } from "@/hooks/useHoverCard"
@@ -17,6 +21,26 @@ import {
 import { messageClass } from "./styles"
 
 /**
+ * The command's current option, so that a change in the settings (e.g.
+ * turning on the dictionary) applies while the window is open. Falls back
+ * to the option the window was opened with, e.g. until the commands load
+ * or when the command was deleted.
+ */
+function useLiveHoverCardOption(
+  input: HoverCardWindowState | null,
+): HoverCardOption | null {
+  const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
+  const commandId = input?.commandId
+  const live = useMemo(() => {
+    const command = commands?.find((c) => c.id === commandId)
+    return command && isHoverCardCommand(command)
+      ? command.hoverCardOption
+      : null
+  }, [commands, commandId])
+  return live ?? input?.option ?? null
+}
+
+/**
  * Page of the hover card window opened by "Keep".
  * Shows the latest selection and its result, and runs the provider again
  * when the selection on a web page changes.
@@ -24,7 +48,8 @@ import { messageClass } from "./styles"
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
   const [input, setInput] = useState<HoverCardWindowState | null>(null)
-  const { state, load } = useHoverCardLoader(input?.option ?? null)
+  const option = useLiveHoverCardOption(input)
+  const { state, load } = useHoverCardLoader(option)
   const loadedOnce = useRef(false)
 
   useEffect(() => {
@@ -41,7 +66,7 @@ export function HoverCardWindow() {
 
   const text = input?.text ?? ""
   const pageLang = input?.pageLang
-  const hasOption = input?.option != null
+  const hasOption = option != null
 
   useEffect(() => {
     if (!hasOption || !text) return
@@ -53,7 +78,6 @@ export function HoverCardWindow() {
     return () => window.clearTimeout(timer)
   }, [hasOption, text, pageLang, load])
 
-  const option = input?.option
   const wordLookupHint =
     option != null &&
     input?.commandId != null &&
