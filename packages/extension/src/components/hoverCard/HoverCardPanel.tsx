@@ -80,7 +80,19 @@ export function HoverCardPanel({
   )
 }
 
+/**
+ * The result, in a live region so that screen readers announce it once it
+ * replaces the loading message.
+ */
 export function HoverCardBody({ state }: { state: HoverCardState }) {
+  return (
+    <div role="status" aria-live="polite">
+      <HoverCardContent state={state} />
+    </div>
+  )
+}
+
+function HoverCardContent({ state }: { state: HoverCardState }) {
   switch (state.status) {
     case "success":
       return <>{state.content}</>
