@@ -24,18 +24,12 @@ describe("summarizeAttempts", () => {
   it("HC-A-01: lists the backends tried and their outcomes", () => {
     expect(
       summarizeAttempts([
-        {
-          backendId: "chromeTranslator",
-          outcome: "failed",
-          error: "unsupported",
-        },
+        { backendId: "chromeTranslator", outcome: "failed", error: "unsupported" },
         { backendId: "translateSite", outcome: "succeeded" },
       ]),
     ).toBe("chromeTranslator:unsupported>translateSite:ok")
     expect(
-      summarizeAttempts([
-        { backendId: "chromeTranslator", outcome: "skipped" },
-      ]),
+      summarizeAttempts([{ backendId: "chromeTranslator", outcome: "skipped" }]),
     ).toBe("chromeTranslator:skip")
   })
 
@@ -58,20 +52,12 @@ describe("hover card result reporting", () => {
     runWithFallback.mockImplementation(async (_b, _i, o) => {
       o.ctx.onProgress?.(0.5)
       return {
-        output: {
-          text: "こんにちは",
-          sourceLanguage: "fr",
-          targetLanguage: "ja",
-        },
+        output: { text: "こんにちは", sourceLanguage: "fr", targetLanguage: "ja" },
         backendId: "chromeTranslator",
         attempts: [{ backendId: "chromeTranslator", outcome: "succeeded" }],
       }
     })
-    await loadHoverCard(
-      { provider: "translate" },
-      "Bonjour tout le monde",
-      opts(),
-    )
+    await loadHoverCard({ provider: "translate" }, "Bonjour tout le monde", opts())
 
     expect(sendEvent).toHaveBeenCalledTimes(1)
     const [name, params] = sendEvent.mock.calls[0]
@@ -95,11 +81,7 @@ describe("hover card result reporting", () => {
         new HoverCardError("unsupported", "x", { sourceLanguage: "is" }),
         {
           attempts: [
-            {
-              backendId: "chromeTranslator",
-              outcome: "failed",
-              error: "unsupported",
-            },
+            { backendId: "chromeTranslator", outcome: "failed", error: "unsupported" },
           ],
         },
       ),
