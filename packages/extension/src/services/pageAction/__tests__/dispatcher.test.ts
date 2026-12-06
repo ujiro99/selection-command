@@ -19,6 +19,7 @@ vi.mock("@/services/dom", async () => {
     clearInput: vi.fn(),
     clearLeftoverInput: vi.fn(),
     isNonTextInput: actual.isNonTextInput,
+    setChosenValue: actual.setChosenValue,
   }
 })
 
@@ -971,6 +972,26 @@ describe("PageActionDispatcher", () => {
       expect(result).toEqual([true, undefined, { clearDeferred: true }])
       expect(select.value).toBe("gpt")
       expect(clearLeftoverInput).not.toHaveBeenCalled()
+    })
+
+    it("PDI-select-invalid: Should fail and keep the selection when no option matches", async () => {
+      const select = mockElements.select
+      select.value = "gpt"
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "GPT-4",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([false, "Invalid value for: Model"])
+      expect(select.value).toBe("gpt")
     })
 
     it("PDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {

@@ -817,6 +817,7 @@ export {
   setTextControlValue,
   isTextControl,
   isNonTextInput,
+  setChosenValue,
   enteredTextNodes,
   hasEnteredText,
 } from "./inputUtils"
