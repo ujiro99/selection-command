@@ -4,6 +4,7 @@ import {
   clearInput,
   clearLeftoverInput,
   hasEnteredText,
+  setChosenValue,
   setTextControlValue,
 } from "../inputUtils"
 
@@ -414,5 +415,38 @@ describe("hasEnteredText", () => {
     expect(hasEnteredText(div)).toBe(false)
     div.querySelector("p")!.textContent = "draft"
     expect(hasEnteredText(div)).toBe(true)
+  })
+})
+
+describe("setChosenValue", () => {
+  it("SCV-01: replaces the value of a date input and notifies listeners", () => {
+    const date = document.createElement("input")
+    date.type = "date"
+    date.value = "2026-01-01"
+    const events: string[] = []
+    date.addEventListener("input", () => events.push("input"))
+    date.addEventListener("change", () => events.push("change"))
+
+    setChosenValue(date, "2026-02-02")
+
+    expect(date.value).toBe("2026-02-02")
+    expect(events).toEqual(["input", "change"])
+  })
+
+  it("SCV-02: selects an option and fires only change on a select", () => {
+    const select = document.createElement("select")
+    for (const v of ["a", "b"]) {
+      const option = document.createElement("option")
+      option.value = v
+      select.appendChild(option)
+    }
+    const events: string[] = []
+    select.addEventListener("input", () => events.push("input"))
+    select.addEventListener("change", () => events.push("change"))
+
+    setChosenValue(select, "b")
+
+    expect(select.value).toBe("b")
+    expect(events).toEqual(["change"])
   })
 })

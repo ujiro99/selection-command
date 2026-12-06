@@ -3,6 +3,7 @@ import {
   clearInput,
   clearLeftoverInput,
   isNonTextInput,
+  setChosenValue,
   setTextControlValue,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
@@ -209,7 +210,11 @@ export const BackgroundTabPageActionDispatcher = {
 
       if (!isEmpty(value)) {
         // Direct value assignment for background tabs
-        if (
+        if (isNonTextInput(element)) {
+          // Select and non-text inputs (date, color, ...) take a chosen value,
+          // which replaces the current one and has no text cursor to move.
+          setChosenValue(element, value)
+        } else if (
           element instanceof HTMLInputElement ||
           element instanceof HTMLTextAreaElement
         ) {

@@ -19,6 +19,7 @@ vi.mock("@/services/dom", async () => {
     clearInput: vi.fn(),
     clearLeftoverInput: vi.fn(),
     isNonTextInput: actual.isNonTextInput,
+    setChosenValue: actual.setChosenValue,
   }
 })
 

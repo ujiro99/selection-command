@@ -20,6 +20,7 @@ vi.mock("@/services/dom", async () => {
     isNonTextInput: actual.isNonTextInput,
     // Keep the real setter so that the value assignment is observable.
     setTextControlValue: actual.setTextControlValue,
+    setChosenValue: actual.setChosenValue,
   }
 })
 
@@ -96,7 +97,20 @@ function stubSize(element: HTMLElement, width = 10, height = 10) {
 
 // Mock DOM elements
 const mockElements = {
-  select: document.createElement("select"),
+  select: (() => {
+    const select = document.createElement("select")
+    for (const v of ["claude", "gpt"]) {
+      const option = document.createElement("option")
+      option.value = v
+      select.appendChild(option)
+    }
+    return select
+  })(),
+  date: (() => {
+    const date = document.createElement("input")
+    date.type = "date"
+    return date
+  })(),
   input: (() => {
     const input = document.createElement("input") as HTMLInputElement
     input.value = ""
@@ -1142,6 +1156,55 @@ describe("backgroundTabDispatcher", () => {
       } as any)
 
       expect(result).toEqual([true, undefined, { clearDeferred: true }])
+    })
+
+    it("BDI-select: Should select the option of a select element", async () => {
+      const select = mockElements.select
+      select.value = "claude"
+      const onChange = vi.fn()
+      select.addEventListener("change", onChange)
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "gpt",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(select.value).toBe("gpt")
+      expect(onChange).toHaveBeenCalledTimes(1)
+    })
+
+    it("BDI-date: Should replace the value of a date input instead of appending", async () => {
+      const date = mockElements.date
+      date.value = "2026-01-01"
+      const onInput = vi.fn()
+      const onChange = vi.fn()
+      date.addEventListener("input", onInput)
+      date.addEventListener("change", onChange)
+      mockDocument.querySelector.mockReturnValue(date)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "input[type=date]",
+        selectorType: SelectorType.css,
+        label: "Date",
+        value: "2026-02-02",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(date.value).toBe("2026-02-02")
+      expect(onInput).toHaveBeenCalledTimes(1)
+      expect(onChange).toHaveBeenCalledTimes(1)
     })
 
     it("BDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {
