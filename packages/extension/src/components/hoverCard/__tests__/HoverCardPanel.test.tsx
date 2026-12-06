@@ -1,5 +1,5 @@
-import { describe, it, expect } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { describe, it, expect, vi } from "vitest"
+import { render, screen, fireEvent } from "@testing-library/react"
 import { HoverCardBody } from "../HoverCardPanel"
 
 describe("HoverCardBody", () => {
@@ -32,5 +32,29 @@ describe("HoverCardBody", () => {
       <HoverCardBody state={{ status: "error", kind: "needsActivation" }} />,
     )
     expect(screen.getByText("HoverCard_needsActivation")).toBeInTheDocument()
+  })
+
+  it("HCP-05: makes the activation message the button to click", () => {
+    const onActivate = vi.fn()
+    render(
+      <HoverCardBody
+        state={{ status: "error", kind: "needsActivation" }}
+        onActivate={onActivate}
+      />,
+    )
+    fireEvent.click(
+      screen.getByRole("button", { name: "HoverCard_needsActivation" }),
+    )
+    expect(onActivate).toHaveBeenCalledTimes(1)
+  })
+
+  it("HCP-06: shows other errors as text even with onActivate", () => {
+    render(
+      <HoverCardBody
+        state={{ status: "error", kind: "unsupported" }}
+        onActivate={() => {}}
+      />,
+    )
+    expect(screen.queryByRole("button")).toBeNull()
   })
 })

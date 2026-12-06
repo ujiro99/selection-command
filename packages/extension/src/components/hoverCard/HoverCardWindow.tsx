@@ -5,7 +5,7 @@ import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { HoverCardOption } from "@/types"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
-import { useHoverCardLoader, needsLoad } from "@/hooks/useHoverCard"
+import { useHoverCardLoader } from "@/hooks/useHoverCard"
 import {
   HoverCardWindowStore,
   HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
@@ -13,6 +13,7 @@ import {
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardPanel"
 import { WordLookupHint } from "./WordLookupHint"
+import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import {
   resolveTargetLanguage,
@@ -88,46 +89,43 @@ export function HoverCardWindow() {
     })
 
   // A click in this window is a user activation, which allows a model download.
-  const retry = needsLoad(state)
-    ? () => {
-        if (state.status === "error") reportHoverCardAction("activate")
-        load(text, pageLang)
-      }
-    : undefined
+  const activate = () => {
+    reportHoverCardAction("activate")
+    load(text, pageLang)
+  }
 
   return (
     <themeContext.Provider value={theme}>
       {/*
        * Only the result scrolls, so the page never has a second scrollbar
-       * and the source text stays visible.
+       * and the source text stays visible. The paddings match the card's,
+       * so that the content stays where the card was.
        */}
-      <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 px-3.5 py-3 text-sm leading-normal">
+      <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 py-3 pr-1.5 pl-4 text-sm leading-normal">
         {text && (
           <section className="shrink-0 border-b pb-2.5">
             <h2 className="text-foreground/70 mb-1 text-xs font-semibold">
               {t("HoverCard_selectedText")}
             </h2>
-            <p className="text-foreground max-h-30 overflow-y-auto whitespace-pre-wrap wrap-anywhere">
-              {text}
-            </p>
+            <HoverCardScroll viewportClassName="max-h-30">
+              <p className="text-foreground whitespace-pre-wrap wrap-anywhere">
+                {text}
+              </p>
+            </HoverCardScroll>
           </section>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          {retry ? (
-            <button type="button" className="text-left" onClick={retry}>
-              <HoverCardBody state={state} />
-            </button>
-          ) : state.status === "empty" ? (
+        <HoverCardScroll className="min-h-0 flex-1">
+          {state.status === "empty" ? (
             <p className={messageClass}>{t("HoverCard_empty")}</p>
           ) : (
-            <HoverCardBody state={state} />
+            <HoverCardBody state={state} onActivate={activate} />
           )}
           {wordLookupHint && (
             <div className="mt-3">
               <WordLookupHint commandId={input.commandId} />
             </div>
           )}
-        </div>
+        </HoverCardScroll>
       </main>
     </themeContext.Provider>
   )

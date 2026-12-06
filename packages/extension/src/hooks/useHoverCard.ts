@@ -6,8 +6,7 @@ import {
   HoverCardError,
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
-import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
-import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
+import { openHoverCardWindow } from "@/services/hoverCard/openWindow"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { Command, HoverCardOption, SelectionCommand } from "@/types"
@@ -16,8 +15,6 @@ import type { Command, HoverCardOption, SelectionCommand } from "@/types"
 export const HOVER_CARD_SHOW_DELAY_MS = 700
 // Grace period to move the pointer from the button to the card.
 export const HOVER_CARD_HIDE_DELAY_MS = 150
-// Gap between the menu item and the kept window.
-const KEEP_WINDOW_GAP = 8
 
 export type HoverCardState =
   | { status: "idle" }
@@ -165,34 +162,34 @@ export function useHoverCard({ command, selectionText }: Params) {
   }
 
   /**
-   * Reopen the card as a separate window that stays open and follows
-   * the selection. The window is placed beside the anchor (menu item).
+   * Load again with a click on the card, which is a user activation that
+   * allows a model download.
    */
-  const keep = (anchor: Element | null) => {
+  const activate = () => {
+    if (!enabled) return
+    clearTimers()
+    reportHoverCardAction("activate")
+    setOpen(true)
+    setPinned(true)
+    load()
+  }
+
+  /**
+   * Reopen the card as a separate window that stays open and follows
+   * the selection. The window is placed where the card is.
+   */
+  const keep = (card: Element | null) => {
     if (!hoverCardCommand) return
     clearTimers()
     setOpen(false)
     setPinned(false)
     reportHoverCardAction("keep")
 
-    const rect = anchor?.getBoundingClientRect()
-    // Screen coordinates; the browser UI height is added to the page offset.
-    const toolbarHeight = window.outerHeight - window.innerHeight
-    Ipc.send<OpenHoverCardWindowProps>(
-      ServiceWorkerCommand.openHoverCardWindow,
-      {
-        commandId: hoverCardCommand.id,
-        option: hoverCardCommand.hoverCardOption,
-        title: hoverCardCommand.title,
-        text: selectionText,
-        pageLang: document.documentElement.lang,
-        top: Math.floor(window.screenY + toolbarHeight + (rect?.top ?? 0)),
-        left: Math.floor(window.screenX + (rect?.right ?? 0) + KEEP_WINDOW_GAP),
-        // Restore the size the user set last time, as search popups do.
-        width: hoverCardCommand.popupOption?.width,
-        height: hoverCardCommand.popupOption?.height,
-      },
-    )
+    const rect = card?.getBoundingClientRect()
+    void openHoverCardWindow(hoverCardCommand, selectionText, {
+      x: rect?.left ?? 0,
+      y: rect?.top ?? 0,
+    })
   }
 
   // Suggest the dictionary under a translated single word.
@@ -211,6 +208,7 @@ export function useHoverCard({ command, selectionText }: Params) {
     pinned,
     state,
     onClick,
+    activate,
     keep,
     triggerProps: {
       onMouseEnter: onPointerEnter,

@@ -13,7 +13,31 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   failed: "HoverCard_failed",
 }
 
-export function HoverCardError({ kind }: { kind: HoverCardErrorKind }) {
+type ErrorProps = {
+  kind: HoverCardErrorKind
+  /** Loads again with the click as a user activation, e.g. to download. */
+  onActivate?: () => void
+}
+
+export function HoverCardError({ kind, onActivate }: ErrorProps) {
+  if (kind === "needsActivation" && onActivate) {
+    // The message says "click", so the message itself is what to click.
+    return (
+      <button
+        type="button"
+        className={cn(
+          messageClass,
+          "text-primary text-left underline-offset-2 hover:underline",
+        )}
+        onClick={(e) => {
+          e.stopPropagation()
+          onActivate()
+        }}
+      >
+        {t(ERROR_KEYS[kind])}
+      </button>
+    )
+  }
   return (
     <p
       className={cn(

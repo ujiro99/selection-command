@@ -4,7 +4,7 @@
  */
 
 /**
- * Frame of the card attached to the menu and of the result popup.
+ * Frame of the card attached to the menu.
  * `zoom` follows --sc-zoom-compensation to cancel the browser zoom, so the
  * lengths inside can be plain Tailwind utilities. Outside the menu the
  * variable is unset and nothing is scaled.
@@ -13,12 +13,10 @@ export const cardClass =
   "max-w-xs py-3 pr-1.5 pl-4 font-[family-name:var(--font-family)] text-sm leading-normal text-foreground [zoom:var(--sc-zoom-compensation,1)]"
 
 /**
- * Scroll area of the card body. The window scrolls by itself instead.
- * The card keeps a small right padding and this area adds the rest, so
- * that the scrollbar sits near the card edge with a gap before the text.
- * Without a scrollbar, the text has the same padding on both sides.
+ * Height of the card body's scroll area (HoverCardScroll). The frame keeps
+ * a small right padding, so the scrollbar sits near the card edge.
  */
-export const cardScrollClass = "max-h-90 overflow-y-auto pr-2.5"
+export const cardScrollViewportClass = "max-h-90"
 
 /** Line above a result telling its source, e.g. "Wiktionary · en → ja". */
 export const headerClass = "mb-1 text-foreground/70 text-xs font-semibold"

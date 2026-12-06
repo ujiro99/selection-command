@@ -141,8 +141,9 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
               <WordLookupHint commandId={props.command.id} />
             )
           }
-          onKeep={() => {
-            hoverCard.keep(buttonRef.current)
+          onActivate={hoverCard.activate}
+          onKeep={(card) => {
+            hoverCard.keep(card)
             // The card under the pointer closes without a mouseleave.
             clearHover?.()
           }}
