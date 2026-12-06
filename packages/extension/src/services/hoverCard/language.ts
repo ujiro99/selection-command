@@ -1,12 +1,19 @@
 import { logHoverCard } from "./log"
 
+// Deprecated codes that detectors still return, e.g. CLD's "iw".
+const DEPRECATED_CODES: Record<string, string> = {
+  iw: "he",
+  in: "id",
+}
+
 /**
  * Normalize a BCP 47 tag to the form the Translator API expects.
  * The API uses base language codes, except for Traditional Chinese ("zh-Hant").
  */
 export function toTranslatorLanguage(tag: string): string {
   const parts = tag.replace("_", "-").split("-")
-  const base = parts[0].toLowerCase()
+  const lower = parts[0].toLowerCase()
+  const base = DEPRECATED_CODES[lower] ?? lower
   if (base === "zh") {
     const rest = parts.slice(1).map((p) => p.toLowerCase())
     const isTraditional = rest.some((p) =>
@@ -21,8 +28,9 @@ export function toTranslatorLanguage(tag: string): string {
 export const HOVER_CARD_SYSTEM_LANGUAGE = "system"
 
 /**
- * Languages offered as the translation target.
- * Languages the Translator API supports (Chrome 138).
+ * Languages offered as the translation target: those the Translator API
+ * supports, as listed in
+ * https://developer.chrome.com/docs/ai/translator-api#supported-languages
  */
 export const HOVER_CARD_TARGET_LANGUAGES = [
   "ar",
@@ -40,8 +48,8 @@ export const HOVER_CARD_TARGET_LANGUAGES = [
   "hr",
   "hu",
   "id",
+  "he",
   "it",
-  "iw",
   "ja",
   "kn",
   "ko",

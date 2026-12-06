@@ -17,6 +17,9 @@ describe("toTranslatorLanguage", () => {
     ["zh-HK", "zh-Hant"],
     ["zh-Hant", "zh-Hant"],
     ["zh_TW", "zh-Hant"],
+    // Deprecated codes that CLD still returns.
+    ["iw", "he"],
+    ["in", "id"],
   ])("HC-L-01: normalizes %s to %s", (tag, expected) => {
     expect(toTranslatorLanguage(tag)).toBe(expected)
   })

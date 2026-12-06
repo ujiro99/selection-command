@@ -26,7 +26,6 @@ const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
 // Codes that Intl.DisplayNames does not name as expected.
 const DISPLAY_CODES: Record<string, string> = {
-  iw: "he",
   // "zh" alone is named "Chinese"; the Translator API means Simplified.
   zh: "zh-Hans",
 }
