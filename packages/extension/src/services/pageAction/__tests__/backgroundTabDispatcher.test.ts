@@ -1144,6 +1144,28 @@ describe("backgroundTabDispatcher", () => {
       expect(result).toEqual([true, undefined, { clearDeferred: true }])
     })
 
+    it("BDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {
+      const mockElement = mockElements.input
+      mockElement.value = ""
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input-field",
+        selectorType: SelectorType.css,
+        label: "Input Field",
+        value: "",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+      expect(clearLeftoverInput).not.toHaveBeenCalled()
+    })
+
     it("BDI-no-clear: Should not clear when clearBefore is not set", async () => {
       const mockElement = mockElements.input
       mockElement.value = "existing"

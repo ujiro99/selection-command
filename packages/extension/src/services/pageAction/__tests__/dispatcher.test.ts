@@ -973,6 +973,27 @@ describe("PageActionDispatcher", () => {
       expect(clearLeftoverInput).not.toHaveBeenCalled()
     })
 
+    it("PDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {
+      mockDocument.querySelector.mockReturnValue(mockElements.input)
+      mockIsEditable.mockReturnValue(false)
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input",
+        selectorType: SelectorType.css,
+        label: "Input",
+        value: "",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+      expect(clearLeftoverInput).not.toHaveBeenCalled()
+    })
+
     it("PDI-clear-unsupported: Should fail without typing when the element cannot be cleared", async () => {
       mockDocument.querySelector.mockReturnValue(mockElements.div)
       mockIsEditable.mockReturnValue(false)

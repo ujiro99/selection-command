@@ -7,8 +7,8 @@ import {
 
 /**
  * Returns true when the current form values differ from the saved command,
- * ignoring pageActionOption.openMode and clearFirstInput (which represent
- * user preferences, not the command's core behavior).
+ * ignoring pageActionOption.openMode (which represents display preference,
+ * not the command's core behavior).
  */
 export function hasCommandChanged(
   command: SelectionCommand,
@@ -20,16 +20,8 @@ export function hasCommandChanged(
     return currentSearchUrl !== command.searchUrl
   }
   if (isPageActionCommand(command)) {
-    const {
-      openMode: _a,
-      clearFirstInput: _c,
-      ...pao
-    } = currentPageActionOption ?? {}
-    const {
-      openMode: _b,
-      clearFirstInput: _d,
-      ...cmdPao
-    } = command.pageActionOption
+    const { openMode: _a, ...pao } = currentPageActionOption ?? {}
+    const { openMode: _b, ...cmdPao } = command.pageActionOption
     // Treat an empty variable list the same as an absent one so a no-op edit isn't flagged as a change.
     const normalizeVariables = <T extends { userVariables?: unknown[] }>(
       opt: T,

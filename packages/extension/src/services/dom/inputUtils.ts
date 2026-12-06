@@ -139,6 +139,21 @@ const NON_TEXT_INPUT_TYPES = [
 ]
 
 /**
+ * Input types whose value is not text entered by the user, so there is no
+ * leftover text to clear.
+ */
+const NON_TYPED_INPUT_TYPES = [
+  "checkbox",
+  "radio",
+  "file",
+  "hidden",
+  "button",
+  "submit",
+  "reset",
+  "image",
+]
+
+/**
  * Whether the element takes a chosen value (select, date, color, ...)
  * instead of typed text.
  */
@@ -240,6 +255,9 @@ export const hasEnteredText = (el: Element): boolean => {
  */
 export const clearLeftoverInput = (el: Element) => {
   if (isNonTextInput(el)) return
+  // Checkbox, radio, file, ... keep a fixed value, not typed text.
+  if (el instanceof HTMLInputElement && NON_TYPED_INPUT_TYPES.includes(el.type))
+    return
   if (!isTextControl(el) && !isEditable(el)) return
   if (hasEnteredText(el)) clearInput(el)
 }

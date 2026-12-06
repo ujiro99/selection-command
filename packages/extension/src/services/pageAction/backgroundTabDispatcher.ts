@@ -201,9 +201,11 @@ export const BackgroundTabPageActionDispatcher = {
         userVariables,
       })
 
-      // Nothing to clear in a select or date input; clear the next input instead.
+      // Nothing to clear in a select or date input, and nothing entered when
+      // the value is empty; clear the next input instead.
       const clearDeferred =
-        param.clearBeforeIfPossible === true && isNonTextInput(element)
+        param.clearBeforeIfPossible === true &&
+        (isNonTextInput(element) || isEmpty(value))
 
       if (!isEmpty(value)) {
         // Direct value assignment for background tabs

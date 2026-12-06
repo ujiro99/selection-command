@@ -395,6 +395,18 @@ describe("clearLeftoverInput", () => {
   })
 })
 
+describe("clearLeftoverInput (fixed-value inputs)", () => {
+  it("CLI-07: keeps the value of a checkbox", () => {
+    const checkbox = document.createElement("input")
+    checkbox.type = "checkbox"
+    checkbox.value = "on"
+
+    clearLeftoverInput(checkbox)
+
+    expect(checkbox.value).toBe("on")
+  })
+})
+
 describe("hasEnteredText", () => {
   it("CLI-06: ignores whitespace and placeholders in a contenteditable", () => {
     const div = document.createElement("div")

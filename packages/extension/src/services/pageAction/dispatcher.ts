@@ -150,6 +150,9 @@ export const PageActionDispatcher = {
           else if (param.clearBeforeIfPossible) clearLeftoverInput(element)
           await user.type(element, value, { skipClick: true })
         }
+      } else if (param.clearBeforeIfPossible) {
+        // Nothing was entered; clear before the next input that enters text.
+        return [true, undefined, { clearDeferred: true }]
       }
     } else {
       console.warn(`Element not found for: ${selector}`)
