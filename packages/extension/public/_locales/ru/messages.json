@@ -1699,6 +1699,15 @@
   "HoverCard_selectedText": {
     "message": "Выделенный текст"
   },
+  "HoverCard_pictureInPicture": {
+    "message": "Поверх других окон"
+  },
+  "HoverCard_pictureInPictureExit": {
+    "message": "Вернуть в окно"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Показано в окне «картинка в картинке» поверх других окон."
+  },
   "HoverCard_definitionsTranslated": {
     "message": "Определения из Wiktionary переведены на $lang$ с помощью Chrome Translator API.",
     "placeholders": {

@@ -568,6 +568,9 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
 
 chrome.windows.onBoundsChanged.addListener(async (window) => {
   // The hover card window keeps its size in the command, as popups do.
+  // A minimized window (e.g. the hover card window in Picture-in-Picture)
+  // does not have the size the user set.
+  if (window.state === "minimized") return
   if (window.id != null && window.width && window.height) {
     const hoverCardCommandId = await getHoverCardWindowCommandId(
       window.id,

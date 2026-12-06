@@ -1699,6 +1699,15 @@
   "HoverCard_selectedText": {
     "message": "Texto seleccionado"
   },
+  "HoverCard_pictureInPicture": {
+    "message": "Mantener encima"
+  },
+  "HoverCard_pictureInPictureExit": {
+    "message": "Volver a la ventana"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Se muestra en una ventana de imagen en imagen sobre las demás ventanas."
+  },
   "HoverCard_definitionsTranslated": {
     "message": "Las definiciones de Wiktionary se traducen al $lang$ con Chrome Translator API.",
     "placeholders": {
