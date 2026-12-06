@@ -172,6 +172,8 @@ const textStyleSchema = z.object({
 export const HOVER_CARD_DEFAULT_ICON_URL =
   "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-4/256/translate-light-1024.png"
 
+// HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
+// so the Hub never imports them.
 const hoverCardSchema = z.object({
   openMode: z.enum([OPEN_MODE.HOVER_CARD]),
   id: z.string(),

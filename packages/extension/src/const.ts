@@ -393,6 +393,12 @@ export const NEW_HUB_SUPPORTED_LOCALES = [
 
 export type NewHubLocale = (typeof NEW_HUB_SUPPORTED_LOCALES)[number]
 
+/**
+ * Open modes that can be shared on the Hub.
+ * The others run only in this extension and are not shared, e.g. COPY,
+ * GET_TEXT_STYLES and HOVER_CARD (whose result depends on on-device APIs
+ * and the user's settings, such as the target language).
+ */
 export const NEW_HUB_SHAREABLE_OPEN_MODES: ReadonlySet<string> = new Set([
   OPEN_MODE.POPUP,
   OPEN_MODE.TAB,

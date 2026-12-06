@@ -15,6 +15,8 @@ export enum OPEN_MODE {
   GET_TEXT_STYLES = "getTextStyles",
   OPTION = "option",
   ADD_PAGE_RULE = "addPageRule",
+  // Shows a translation or dictionary card on hover. Not shared on the Hub,
+  // like COPY (see NEW_HUB_SHAREABLE_OPEN_MODES in the extension).
   HOVER_CARD = "hoverCard",
 }
 
