@@ -19,7 +19,7 @@ export const cardClass =
 export const cardScrollViewportClass = "max-h-90"
 
 /** Line above a result telling its source, e.g. "Wiktionary · en → ja". */
-export const headerClass = "mb-1 text-foreground/70 text-xs font-semibold"
+export const headerClass = "mb-2 text-foreground/70 text-xs font-semibold"
 
 /** Status text such as loading or errors. */
 export const messageClass = "text-sm text-foreground/70"
