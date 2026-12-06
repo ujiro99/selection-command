@@ -89,6 +89,23 @@ describe("openHoverCardWindow", () => {
     expect(stored).toMatchObject({ windowId: 7, text: "Bonjour" })
   })
 
+  it("HC-W-10: does not restore the window while it is in picture-in-picture", async () => {
+    stored = { ...props, windowId: 7, text: "old", pictureInPicture: true }
+    chrome.windows.get = vi.fn(async () => ({
+      id: 7,
+    })) as unknown as typeof chrome.windows.get
+
+    await openHoverCardWindow(props)
+
+    expect(chrome.windows.create).not.toHaveBeenCalled()
+    expect(chrome.windows.update).not.toHaveBeenCalled()
+    expect(stored).toMatchObject({
+      windowId: 7,
+      text: "Bonjour",
+      pictureInPicture: true,
+    })
+  })
+
   it("HC-W-03: creates a new window when the stored one is gone", async () => {
     stored = { ...props, windowId: 7, text: "old" }
     chrome.windows.get = vi.fn(async () => {

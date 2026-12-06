@@ -1,14 +1,16 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen, waitFor, fireEvent } from "@testing-library/react"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react"
 import { OPEN_MODE } from "@/const"
 import type { HoverCardWindowState } from "@/services/hoverCard/window"
 
 let windowState: HoverCardWindowState | null = null
+const setPictureInPicture = vi.fn(async (_on: boolean) => {})
 vi.mock("@/services/hoverCard/window", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   HoverCardWindowStore: {
     get: async () => windowState,
     subscribe: () => () => {},
+    setPictureInPicture: (on: boolean) => setPictureInPicture(on),
   },
 }))
 
@@ -95,5 +97,108 @@ describe("HoverCardWindow", () => {
     expect(
       screen.queryByRole("button", { name: /HoverCard_wordLookupHint/ }),
     ).toBeNull()
+  })
+
+  describe("picture-in-picture", () => {
+    type PipWindow = Window & { documentPictureInPicture?: unknown }
+    let pipDocument: Document
+    let pipClose: ReturnType<typeof vi.fn>
+
+    beforeEach(() => {
+      setPictureInPicture.mockClear()
+      pipDocument = document.implementation.createHTMLDocument("pip")
+      const target = new EventTarget()
+      pipClose = vi.fn(() => target.dispatchEvent(new Event("pagehide")))
+      const pipWindow = {
+        document: pipDocument,
+        close: pipClose,
+        addEventListener: target.addEventListener.bind(target),
+      }
+      ;(window as PipWindow).documentPictureInPicture = {
+        requestWindow: vi.fn(async () => pipWindow),
+      }
+      chrome.windows.getCurrent = vi.fn(async () => ({
+        id: 9,
+      })) as unknown as typeof chrome.windows.getCurrent
+      chrome.windows.update = vi.fn(
+        async () => ({}),
+      ) as unknown as typeof chrome.windows.update
+    })
+
+    afterEach(() => {
+      delete (window as PipWindow).documentPictureInPicture
+    })
+
+    it("HCW-05: hides the button when the API is missing", async () => {
+      delete (window as PipWindow).documentPictureInPicture
+      render(<HoverCardWindow />)
+      await screen.findByText("result")
+      expect(
+        screen.queryByRole("button", { name: /HoverCard_pictureInPicture/ }),
+      ).toBeNull()
+    })
+
+    it("HCW-06: moves the content into the PiP window and minimizes this one", async () => {
+      render(<HoverCardWindow />)
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "HoverCard_pictureInPicture",
+        }),
+      )
+
+      await waitFor(() =>
+        expect(pipDocument.body.textContent).toContain("result"),
+      )
+      expect(screen.getByText("HoverCard_pictureInPictureActive")).toBeTruthy()
+      expect(setPictureInPicture).toHaveBeenCalledWith(true)
+      await waitFor(() =>
+        expect(chrome.windows.update).toHaveBeenCalledWith(9, {
+          state: "minimized",
+        }),
+      )
+    })
+
+    it("HCW-07: returns the content and restores this window", async () => {
+      render(<HoverCardWindow />)
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "HoverCard_pictureInPicture",
+        }),
+      )
+      await screen.findByText("HoverCard_pictureInPictureActive")
+
+      fireEvent.click(
+        screen.getByRole("button", { name: "HoverCard_pictureInPictureExit" }),
+      )
+
+      await screen.findByText("result")
+      expect(pipClose).toHaveBeenCalled()
+      expect(setPictureInPicture).toHaveBeenLastCalledWith(false)
+      await waitFor(() =>
+        expect(chrome.windows.update).toHaveBeenCalledWith(9, {
+          state: "normal",
+          focused: true,
+        }),
+      )
+    })
+
+    it("HCW-08: closes this window when the PiP window is closed", async () => {
+      const close = vi.spyOn(window, "close").mockImplementation(() => {})
+      render(<HoverCardWindow />)
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "HoverCard_pictureInPicture",
+        }),
+      )
+      await screen.findByText("HoverCard_pictureInPictureActive")
+
+      // The close button of the PiP window itself.
+      act(() => {
+        pipClose()
+      })
+
+      await waitFor(() => expect(close).toHaveBeenCalled())
+      close.mockRestore()
+    })
   })
 })

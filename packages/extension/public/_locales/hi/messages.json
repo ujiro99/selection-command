@@ -1699,6 +1699,15 @@
   "HoverCard_selectedText": {
     "message": "चयनित टेक्स्ट"
   },
+  "HoverCard_pictureInPicture": {
+    "message": "सबसे ऊपर रखें"
+  },
+  "HoverCard_pictureInPictureExit": {
+    "message": "विंडो पर वापस जाएँ"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "अन्य विंडो के ऊपर पिक्चर-इन-पिक्चर विंडो में दिखाया जा रहा है।"
+  },
   "HoverCard_definitionsTranslated": {
     "message": "Wiktionary की परिभाषाओं का Chrome Translator API से $lang$ में अनुवाद किया गया है।",
     "placeholders": {
