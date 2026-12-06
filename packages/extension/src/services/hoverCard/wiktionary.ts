@@ -87,7 +87,10 @@ export function parseEntries(entries: WiktionaryRawEntry[]): ParsedLookup {
         lemma = defLemma
         formOf = text
       }
-      if (senses.length < MAX_SENSES) senses.push(text)
+      // Wiktionary may repeat a definition, e.g. under different senses.
+      if (senses.length < MAX_SENSES && !senses.includes(text)) {
+        senses.push(text)
+      }
     }
     if (senses.length === 0) continue
 
@@ -105,7 +108,8 @@ export function parseEntries(entries: WiktionaryRawEntry[]): ParsedLookup {
       (e) => e.partOfSpeech === entry.partOfSpeech,
     )
     if (same) {
-      same.senses.push(...senses.slice(0, MAX_SENSES - same.senses.length))
+      const added = senses.filter((s) => !same.senses.includes(s))
+      same.senses.push(...added.slice(0, MAX_SENSES - same.senses.length))
     } else if (result.entries.length < MAX_PARTS_OF_SPEECH) {
       result.entries.push({ partOfSpeech: entry.partOfSpeech, senses })
       result.languageName ??= entry.language

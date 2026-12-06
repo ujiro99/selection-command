@@ -80,4 +80,21 @@ describe("parseEntries", () => {
       },
     ])
   })
+
+  it("HC-WK-09: shows a repeated definition once", () => {
+    const entry = (definitions: string[]) => ({
+      partOfSpeech: "Noun",
+      language: "English",
+      definitions: definitions.map((definition) => ({ definition })),
+    })
+    const parsed = parseEntries([
+      entry(["Deployment.", "Deployment.", "Expansion."]),
+      entry(["Expansion.", "Unfolding."]),
+    ])
+    expect(parsed.entries[0].senses).toEqual([
+      "Deployment.",
+      "Expansion.",
+      "Unfolding.",
+    ])
+  })
 })
