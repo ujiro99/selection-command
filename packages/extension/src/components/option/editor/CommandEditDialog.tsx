@@ -49,6 +49,8 @@ import { TextareaField } from "@/components/option/field/TextareaField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
+import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
+import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
 import { SearchUrlAssistButton } from "@/components/option/editor/SearchUrlAssistButton"
@@ -99,7 +101,11 @@ const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
 import { SEARCH_OPEN_MODE } from "@shared/constants/open-mode"
 
-import { commandSchema, CommandSchemaType } from "@/types/schema"
+import {
+  commandSchema,
+  CommandSchemaType,
+  HOVER_CARD_DEFAULT_ICON_URL,
+} from "@/types/schema"
 import type {
   SelectionCommand,
   CommandFolder,
@@ -247,6 +253,22 @@ const getDefault = (
       iconUrl:
         "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
       openMode: OPEN_MODE.GET_TEXT_STYLES as const,
+      parentFolderId: ROOT_FOLDER,
+    }
+  }
+  if (openMode === OPEN_MODE.HOVER_CARD) {
+    return {
+      ...base,
+      ...sourceDefaults,
+      title: "Translate",
+      iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+      openMode: OPEN_MODE.HOVER_CARD as const,
+      hoverCardOption: {
+        provider: "translate" as const,
+        targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+        // Sends the word to Wiktionary; the user turns it on (opt-in).
+        wordLookup: false,
+      },
       parentFolderId: ROOT_FOLDER,
     }
   }
@@ -824,6 +846,10 @@ const CommandEditDialogInner = ({
                     type="search"
                     description={t("linkPopup_displayMode_desc")}
                   />
+                )}
+
+                {openMode === OPEN_MODE.HOVER_CARD && (
+                  <HoverCardSection form={form} />
                 )}
 
                 {openMode === OPEN_MODE.COPY && (

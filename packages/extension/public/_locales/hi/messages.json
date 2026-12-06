@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "चयनित टेक्स्ट की स्टाइल जानकारी प्राप्त करें"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "होवर कार्ड"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "होवर करते ही अनुवाद जैसा परिणाम दिखाएँ"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -1647,5 +1653,98 @@
   },
   "onboarding_closeButton": {
     "message": "बंद करें और आज़माएं"
+  },
+  "HoverCard_loading": {
+    "message": "अनुवाद हो रहा है…"
+  },
+  "HoverCard_downloading": {
+    "message": "अनुवाद मॉडल डाउनलोड हो रहा है… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "अनुवाद तैयार करने के लिए क्लिक करें"
+  },
+  "HoverCard_unavailable": {
+    "message": "इस ब्राउज़र में अनुवाद उपलब्ध नहीं है"
+  },
+  "HoverCard_unsupported": {
+    "message": "यह भाषा समर्थित नहीं है"
+  },
+  "HoverCard_notFound": {
+    "message": "शब्दकोश में नहीं मिला"
+  },
+  "HoverCard_notApplicable": {
+    "message": "पहले से आपकी भाषा में है"
+  },
+  "HoverCard_failed": {
+    "message": "अनुवाद नहीं हो सका"
+  },
+  "HoverCard_keep": {
+    "message": "बनाए रखें"
+  },
+  "HoverCard_empty": {
+    "message": "इस चयन के लिए दिखाने को कुछ नहीं है"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary में खोलें"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "शब्दकोश में कोई प्रविष्टि नहीं मिली। केवल अनुवाद दिखाया जा रहा है।"
+  },
+  "HoverCard_selectedText": {
+    "message": "चयनित टेक्स्ट"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary की परिभाषाओं का Chrome Translator API से $lang$ में अनुवाद किया गया है।",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "इसमें अनुवाद करें"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "सिस्टम भाषा ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "एक शब्द के लिए शब्दकोश"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "केवल एक शब्द होने पर उसे शब्दकोश में देखता है।"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome का बिल्ट-इन अनुवादक"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "इस टेक्स्ट का ब्राउज़र में अनुवाद नहीं किया जा सकता।"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google अनुवाद में देखें"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "सुझाव · Wiktionary से शब्द का अर्थ और शब्द-भेद दिखाता है"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "शब्दकोश में देखें"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "एक शब्द को शब्दकोश में देखने के लिए कमांड की सेटिंग खोलता है"
   }
 }

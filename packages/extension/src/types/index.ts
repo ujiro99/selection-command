@@ -45,6 +45,7 @@ export type SelectionCommand =
   | PageActionCommand
   | AiPromptCommand
   | LinkPopupCommand
+  | HoverCardCommand
 
 export type SearchCommand = {
   id: string
@@ -100,6 +101,24 @@ export type LinkPopupCommand = SearchCommand & {
   // Optional for commands created before this option was added,
   // which are opened in popups.
   linkPopupOption?: LinkPopupOption
+}
+
+/** Identifier of the feature that produces the hover card content. */
+export type HoverCardProviderId = "translate"
+
+export type HoverCardOption = {
+  provider: HoverCardProviderId
+  /**
+   * Language to translate into (BCP 47). Omitted or "system" follows the
+   * browser's UI language.
+   */
+  targetLanguage?: string
+  /** Look up a single word in the dictionary instead of translating it. */
+  wordLookup?: boolean
+}
+
+export type HoverCardCommand = SearchCommand & {
+  hoverCardOption: HoverCardOption
 }
 
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {

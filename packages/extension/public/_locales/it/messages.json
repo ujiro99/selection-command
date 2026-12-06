@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Ottieni informazioni sullo stile del testo selezionato"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Scheda al passaggio"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Mostra un risultato, come una traduzione, al passaggio del mouse"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -1647,5 +1653,98 @@
   },
   "onboarding_closeButton": {
     "message": "Chiudi e provalo"
+  },
+  "HoverCard_loading": {
+    "message": "Traduzione in corso…"
+  },
+  "HoverCard_downloading": {
+    "message": "Download del modello di traduzione… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Fai clic per preparare la traduzione"
+  },
+  "HoverCard_unavailable": {
+    "message": "La traduzione non è disponibile in questo browser"
+  },
+  "HoverCard_unsupported": {
+    "message": "Questa lingua non è supportata"
+  },
+  "HoverCard_notFound": {
+    "message": "Nessuna voce trovata nel dizionario"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Già nella tua lingua"
+  },
+  "HoverCard_failed": {
+    "message": "Impossibile tradurre"
+  },
+  "HoverCard_keep": {
+    "message": "Mantieni"
+  },
+  "HoverCard_empty": {
+    "message": "Niente da mostrare per questa selezione"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Apri in Wikizionario"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Nessuna voce trovata nel dizionario. Viene mostrata solo la traduzione."
+  },
+  "HoverCard_selectedText": {
+    "message": "Testo selezionato"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Le definizioni di Wiktionary sono tradotte in $lang$ con Chrome Translator API.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Traduci in"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Lingua di sistema ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Dizionario per una singola parola"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Se è una sola parola, la cerca nel dizionario."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Traduttore integrato di Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Questo testo non può essere tradotto nel browser."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Visualizza in Google Traduttore"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Quando si seleziona una singola parola, viene mostrata la voce del dizionario Wiktionary invece di una traduzione. La parola viene inviata a Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Consigliato · Mostra il significato e la categoria grammaticale con Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Cerca nel dizionario"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Apre le impostazioni del comando per cercare una singola parola nel dizionario"
   }
 }

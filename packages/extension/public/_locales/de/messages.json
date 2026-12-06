@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Stilinformationen des ausgewählten Textes abrufen"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Hover-Karte"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Zeigt beim Darüberfahren ein Ergebnis wie eine Übersetzung an"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -1647,5 +1653,98 @@
   },
   "onboarding_closeButton": {
     "message": "Schließen und ausprobieren"
+  },
+  "HoverCard_loading": {
+    "message": "Wird übersetzt…"
+  },
+  "HoverCard_downloading": {
+    "message": "Übersetzungsmodell wird heruntergeladen… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Klicken, um die Übersetzung einzurichten"
+  },
+  "HoverCard_unavailable": {
+    "message": "Übersetzung ist in diesem Browser nicht verfügbar"
+  },
+  "HoverCard_unsupported": {
+    "message": "Diese Sprache wird nicht unterstützt"
+  },
+  "HoverCard_notFound": {
+    "message": "Kein Wörterbucheintrag gefunden"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Bereits in Ihrer Sprache"
+  },
+  "HoverCard_failed": {
+    "message": "Übersetzung nicht möglich"
+  },
+  "HoverCard_keep": {
+    "message": "Behalten"
+  },
+  "HoverCard_empty": {
+    "message": "Für diese Auswahl gibt es nichts anzuzeigen"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "In Wiktionary öffnen"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Kein Wörterbucheintrag gefunden. Nur die Übersetzung wird angezeigt."
+  },
+  "HoverCard_selectedText": {
+    "message": "Ausgewählter Text"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Die Definitionen aus Wiktionary werden mit der Chrome Translator API ins $lang$ übersetzt.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Übersetzen in"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Systemsprache ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Wörterbuch für einzelne Wörter"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Integrierter Chrome-Übersetzer"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Dieser Text kann nicht im Browser übersetzt werden."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "In Google Übersetzer ansehen"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Empfohlen · Zeigt mit Wiktionary Bedeutung und Wortart eines Wortes"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Im Wörterbuch nachschlagen"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Öffnet die Befehlseinstellungen, um einzelne Wörter im Wörterbuch nachzuschlagen"
   }
 }

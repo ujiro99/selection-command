@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "获取选中文本的样式信息"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "悬停卡片"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "悬停即可显示翻译等结果"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -1647,5 +1653,98 @@
   },
   "onboarding_closeButton": {
     "message": "关闭并试用"
+  },
+  "HoverCard_loading": {
+    "message": "正在翻译…"
+  },
+  "HoverCard_downloading": {
+    "message": "正在下载翻译模型… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "点击以准备翻译"
+  },
+  "HoverCard_unavailable": {
+    "message": "此浏览器无法使用翻译"
+  },
+  "HoverCard_unsupported": {
+    "message": "不支持此语言"
+  },
+  "HoverCard_notFound": {
+    "message": "词典中未找到"
+  },
+  "HoverCard_notApplicable": {
+    "message": "已是您使用的语言"
+  },
+  "HoverCard_failed": {
+    "message": "无法翻译"
+  },
+  "HoverCard_keep": {
+    "message": "固定"
+  },
+  "HoverCard_empty": {
+    "message": "此选中内容没有可显示的结果"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "在维基词典中打开"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "未找到词典条目，仅显示译文。"
+  },
+  "HoverCard_selectedText": {
+    "message": "所选文本"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary 的释义已通过 Chrome Translator API 翻译为$lang$。",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "翻译为"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "系统语言（$lang$）",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "单个词显示词典"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "仅有一个词时，在词典中查找。"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 内置翻译"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "无法在浏览器中翻译此文本。"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "在 Google 翻译中查看"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "推荐 · 使用 Wiktionary 查看单词的含义和词性"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "在词典中查找"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "打开命令设置，使单个词在词典中查找"
   }
 }

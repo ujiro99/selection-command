@@ -419,6 +419,13 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Get style information of selected text"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Hover Card",
+    "description": "Command type that shows a result in a small card attached to the menu item when hovered."
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Show a result such as a translation when you hover"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -1712,5 +1719,113 @@
   "onboarding_closeButton": {
     "message": "Close and try it out",
     "description": "Onboarding Step5 button that closes the onboarding tab and returns the user to the page they were on - doubles as the step's main call to action."
+  },
+  "HoverCard_loading": {
+    "message": "Translating…"
+  },
+  "HoverCard_downloading": {
+    "message": "Downloading translation model… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Click to set up translation",
+    "description": "Shown when the on-device translation model must be downloaded. Browsers require a click before the download starts."
+  },
+  "HoverCard_unavailable": {
+    "message": "Translation isn't available in this browser",
+    "description": "Shown when the browser does not provide the built-in Translator API."
+  },
+  "HoverCard_unsupported": {
+    "message": "This language isn't supported"
+  },
+  "HoverCard_notFound": {
+    "message": "No dictionary entry found"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Already in your language",
+    "description": "Shown when the selected text is already in the user's language."
+  },
+  "HoverCard_failed": {
+    "message": "Couldn't translate"
+  },
+  "HoverCard_keep": {
+    "message": "Keep",
+    "description": "Button on the hover card. Reopens the result in a separate window that stays open and follows the selection."
+  },
+  "HoverCard_empty": {
+    "message": "Nothing to show for this selection",
+    "description": "Shown in the hover card window when the selection does not apply (e.g. the text is too long)."
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Open in Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "No dictionary entry found. Showing the translation only."
+  },
+  "HoverCard_selectedText": {
+    "message": "Selected text",
+    "description": "Label above the selected text in the hover card window."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definitions from Wiktionary are translated into $lang$ with the Chrome Translator API.",
+    "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Translate into"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "System language ($lang$)",
+    "description": "Default choice of the target language. $1 is the name of the browser's UI language.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Dictionary for a single word"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Looks up a single word in the dictionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome built-in translator",
+    "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
+  },
+  "HoverCard_translateSite_message": {
+    "message": "This text can't be translated in the browser.",
+    "description": "Shown in the hover card when the browser's built-in translator cannot translate the text (not supported in this browser or for this language), above the link to Google Translate."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "View in Google Translate",
+    "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary.",
+    "description": "Tooltip of the \"Dictionary for a single word\" option in the command editor."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Recommended · Shows the meaning and part of speech of a word with Wiktionary",
+    "description": "Badge under the \"Dictionary for a single word\" switch while it is off. Encourages turning it on."
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Look up in the dictionary",
+    "description": "Button in the hover card under the translation of a single word, while the dictionary is off. Opens the command's edit dialog."
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Opens the command settings to look up a single word in the dictionary",
+    "description": "Tooltip of the \"Look up in the dictionary\" button in the hover card."
   }
 }

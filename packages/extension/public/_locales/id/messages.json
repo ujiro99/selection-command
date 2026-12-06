@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Dapatkan informasi gaya teks yang dipilih"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Kartu Hover"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Tampilkan hasil seperti terjemahan saat kursor diarahkan"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -1650,5 +1656,98 @@
   },
   "onboarding_closeButton": {
     "message": "Tutup dan coba sekarang"
+  },
+  "HoverCard_loading": {
+    "message": "Menerjemahkan…"
+  },
+  "HoverCard_downloading": {
+    "message": "Mengunduh model terjemahan… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Klik untuk menyiapkan terjemahan"
+  },
+  "HoverCard_unavailable": {
+    "message": "Terjemahan tidak tersedia di browser ini"
+  },
+  "HoverCard_unsupported": {
+    "message": "Bahasa ini tidak didukung"
+  },
+  "HoverCard_notFound": {
+    "message": "Tidak ditemukan di kamus"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Sudah dalam bahasa Anda"
+  },
+  "HoverCard_failed": {
+    "message": "Tidak dapat menerjemahkan"
+  },
+  "HoverCard_keep": {
+    "message": "Pertahankan"
+  },
+  "HoverCard_empty": {
+    "message": "Tidak ada yang dapat ditampilkan untuk pilihan ini"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Buka di Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Entri kamus tidak ditemukan. Hanya terjemahan yang ditampilkan."
+  },
+  "HoverCard_selectedText": {
+    "message": "Teks yang dipilih"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan Chrome Translator API.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Terjemahkan ke"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Bahasa sistem ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Kamus untuk satu kata"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Jika hanya satu kata, akan dicari di kamus."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Penerjemah bawaan Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Teks ini tidak dapat diterjemahkan di browser."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Lihat di Google Terjemahan"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Saat satu kata dipilih, entri kamus dari Wiktionary ditampilkan sebagai ganti terjemahan. Kata tersebut dikirim ke Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Disarankan · Menampilkan arti dan kelas kata dengan Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Cari di kamus"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Membuka pengaturan perintah untuk mencari satu kata di kamus"
   }
 }
