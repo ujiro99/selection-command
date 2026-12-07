@@ -1746,5 +1746,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Apre le impostazioni del comando per cercare una singola parola nel dizionario"
+  },
+  "HoverCard_tooLong": {
+    "message": "Questo testo è troppo lungo da tradurre"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Questo testo è troppo lungo da tradurre nel browser (fino a $max$ caratteri).",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

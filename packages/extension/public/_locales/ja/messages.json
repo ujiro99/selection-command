@@ -1743,5 +1743,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "コマンドの設定を開いて、1単語を辞書で調べるようにします"
+  },
+  "HoverCard_tooLong": {
+    "message": "テキストが長すぎるため翻訳できません"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "テキストが長すぎるため、ブラウザ内では翻訳できません（$max$文字まで）。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

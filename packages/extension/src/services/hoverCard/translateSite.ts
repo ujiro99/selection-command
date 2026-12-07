@@ -11,6 +11,9 @@ import { toTranslatorLanguage } from "./language"
  */
 export const TRANSLATE_SITE_POPUP_ID = "hoverCard:translateSite"
 
+/** Longest text Google Translate accepts in its URL. */
+export const TRANSLATE_SITE_MAX_LENGTH = 5000
+
 // Google Translate codes that differ from the Translator API's.
 const GOOGLE_LANGUAGE_CODES: Record<string, string> = {
   zh: "zh-CN",

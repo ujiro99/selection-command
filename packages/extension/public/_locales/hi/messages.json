@@ -1746,5 +1746,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "एक शब्द को शब्दकोश में देखने के लिए कमांड की सेटिंग खोलता है"
+  },
+  "HoverCard_tooLong": {
+    "message": "यह टेक्स्ट अनुवाद के लिए बहुत लंबा है"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "यह टेक्स्ट ब्राउज़र में अनुवाद के लिए बहुत लंबा है ($max$ वर्णों तक)।",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

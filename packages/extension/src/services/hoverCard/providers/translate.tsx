@@ -2,17 +2,15 @@ import { chromeTranslatorBackend } from "../backends/chromeTranslator"
 import { translateSiteBackend } from "../backends/translateSite"
 import { toTranslatorLanguage } from "../language"
 import type { HoverCardProvider } from "../types"
-import type {
-  TranslateInput,
-  TranslateOutput,
-  TranslateSiteOutput,
+import {
+  TRANSLATE_MAX_LENGTH,
+  type TranslateInput,
+  type TranslateOutput,
+  type TranslateSiteOutput,
 } from "./translateTypes"
 import { headerClass, messageClass } from "@/components/hoverCard/styles"
 import { TranslateSiteLink } from "@/components/hoverCard/TranslateSiteLink"
 import { t } from "@/services/i18n"
-
-// Same limit as SelectON's live translation; longer text is slow to translate.
-export const TRANSLATE_MAX_LENGTH = 500
 
 // Labels are looked up at render time, when the messages are available.
 const BACKEND_LABELS: Record<string, () => string> = {
@@ -32,7 +30,9 @@ export const translateProvider: HoverCardProvider<
 
   match(selectionText) {
     const text = selectionText.trim()
-    if (text.length === 0 || text.length > TRANSLATE_MAX_LENGTH) return null
+    if (text.length === 0) return null
+    // Long text is matched too: the card says why it is not translated
+    // (tooLong) instead of showing nothing.
     return { text }
   },
 
@@ -49,7 +49,13 @@ export const translateProvider: HoverCardProvider<
     if (isSiteOutput(output)) {
       return (
         <div className="space-y-2">
-          <p className={messageClass}>{t("HoverCard_translateSite_message")}</p>
+          <p className={messageClass}>
+            {output.reason === "tooLong"
+              ? t("HoverCard_translateSite_tooLong", [
+                  TRANSLATE_MAX_LENGTH.toLocaleString(),
+                ])
+              : t("HoverCard_translateSite_message")}
+          </p>
           <TranslateSiteLink url={output.siteUrl}>
             {t("HoverCard_openGoogleTranslate")}
           </TranslateSiteLink>

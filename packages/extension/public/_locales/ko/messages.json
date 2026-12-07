@@ -1746,5 +1746,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "명령 설정을 열어 단어 하나를 사전에서 찾도록 합니다"
+  },
+  "HoverCard_tooLong": {
+    "message": "텍스트가 너무 길어 번역할 수 없습니다"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "텍스트가 너무 길어 브라우저에서 번역할 수 없습니다(최대 $max$자).",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

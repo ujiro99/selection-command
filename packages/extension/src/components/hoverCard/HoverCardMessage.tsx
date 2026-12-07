@@ -9,6 +9,7 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   unavailable: "HoverCard_unavailable",
   unsupported: "HoverCard_unsupported",
   notFound: "HoverCard_notFound",
+  tooLong: "HoverCard_tooLong",
   notApplicable: "HoverCard_notApplicable",
   failed: "HoverCard_failed",
 }

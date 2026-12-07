@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest"
-import { googleTranslateUrl } from "../translateSite"
+import { googleTranslateUrl, TRANSLATE_SITE_MAX_LENGTH } from "../translateSite"
+import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
+import { translateProvider } from "../providers/translate"
 import { translateSiteBackend } from "../backends/translateSite"
 
 describe("googleTranslateUrl", () => {
@@ -42,6 +44,36 @@ describe("translateSiteBackend", () => {
     expect(translateSiteBackend.runsAfter).toEqual([
       "unavailable",
       "unsupported",
+      "tooLong",
     ])
+  })
+
+  const run = (text: string) =>
+    translateSiteBackend.run(
+      { text },
+      { signal: new AbortController().signal, ctx: { targetLanguage: "ja" } },
+    )
+
+  it("HC-TS-06: says that the text is too long to translate on-device", async () => {
+    expect((await run("a".repeat(TRANSLATE_MAX_LENGTH))).reason).toBeUndefined()
+    expect((await run("a".repeat(TRANSLATE_MAX_LENGTH + 1))).reason).toBe(
+      "tooLong",
+    )
+  })
+
+  it("HC-TS-07: is too long beyond what the site accepts", async () => {
+    await expect(
+      run("a".repeat(TRANSLATE_SITE_MAX_LENGTH + 1)),
+    ).rejects.toMatchObject({ kind: "tooLong" })
+  })
+})
+
+describe("translateProvider", () => {
+  it("HC-TS-08: matches long text, so that the card says why it is not translated", () => {
+    const text = "a ".repeat(TRANSLATE_MAX_LENGTH)
+    expect(translateProvider.match(text, { targetLanguage: "ja" })).toEqual({
+      text: text.trim(),
+    })
+    expect(translateProvider.match("  ", { targetLanguage: "ja" })).toBeNull()
   })
 })

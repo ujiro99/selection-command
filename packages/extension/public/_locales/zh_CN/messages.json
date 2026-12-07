@@ -1746,5 +1746,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "打开命令设置，使单个词在词典中查找"
+  },
+  "HoverCard_tooLong": {
+    "message": "文本过长，无法翻译"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "文本过长，无法在浏览器中翻译（最多 $max$ 个字符）。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

@@ -1749,5 +1749,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Membuka pengaturan perintah untuk mencari satu kata di kamus"
+  },
+  "HoverCard_tooLong": {
+    "message": "Teks ini terlalu panjang untuk diterjemahkan"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Teks ini terlalu panjang untuk diterjemahkan di browser (hingga $max$ karakter).",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

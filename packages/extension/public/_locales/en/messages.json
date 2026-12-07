@@ -1827,5 +1827,19 @@
   "HoverCard_wordLookupHint_title": {
     "message": "Opens the command settings to look up a single word in the dictionary",
     "description": "Tooltip of the \"Look up in the dictionary\" button in the hover card."
+  },
+  "HoverCard_tooLong": {
+    "message": "This text is too long to translate",
+    "description": "Shown in the hover card when the selected text is too long even for the translation site."
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "This text is too long to translate in the browser (up to $max$ characters).",
+    "description": "Shown in the hover card when the selected text is longer than the browser's built-in translator handles, above the link to Google Translate. $max$ is the character limit, e.g. 2,000.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

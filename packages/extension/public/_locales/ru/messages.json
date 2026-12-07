@@ -1746,5 +1746,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Открывает настройки команды, чтобы искать одно слово в словаре"
+  },
+  "HoverCard_tooLong": {
+    "message": "Этот текст слишком длинный для перевода"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Этот текст слишком длинный для перевода в браузере (до $max$ символов).",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

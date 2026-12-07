@@ -1746,5 +1746,17 @@
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Öffnet die Befehlseinstellungen, um einzelne Wörter im Wörterbuch nachzuschlagen"
+  },
+  "HoverCard_tooLong": {
+    "message": "Dieser Text ist zu lang zum Übersetzen"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Dieser Text ist zu lang, um ihn im Browser zu übersetzen (bis zu $max$ Zeichen).",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

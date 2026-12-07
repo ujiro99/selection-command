@@ -5,9 +5,10 @@ import {
   toTranslatorLanguage,
 } from "../language"
 import { logHoverCard } from "../log"
-import type {
-  TranslateInput,
-  TranslateOutput,
+import {
+  TRANSLATE_MAX_LENGTH,
+  type TranslateInput,
+  type TranslateOutput,
 } from "../providers/translateTypes"
 
 // Translator instances are reused per language pair; creating one is costly.
@@ -157,6 +158,9 @@ export const chromeTranslatorBackend: HoverCardBackend<
   },
 
   async run(input, { signal, ctx }) {
+    if (input.text.length > TRANSLATE_MAX_LENGTH) {
+      throw new HoverCardError("tooLong", `Longer than ${TRANSLATE_MAX_LENGTH}`)
+    }
     const candidates = await detectLanguageCandidates(
       input.text,
       signal,

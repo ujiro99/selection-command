@@ -6,6 +6,7 @@ import type React from "react"
  * - unsupported: the input (e.g. language pair) is not supported.
  * - notFound: the input is supported but has no result,
  *   e.g. a word that is not in the dictionary.
+ * - tooLong: the text is longer than the backend can handle.
  * - needsActivation: a user gesture (click) is required, e.g. for a model download.
  * - notApplicable: nothing to show (e.g. text is already in the user's language).
  * - failed: unexpected error.
@@ -14,6 +15,7 @@ export type HoverCardErrorKind =
   | "unavailable"
   | "unsupported"
   | "notFound"
+  | "tooLong"
   | "needsActivation"
   | "notApplicable"
   | "failed"

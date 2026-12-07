@@ -7,6 +7,7 @@ import {
   releaseTranslators,
 } from "../backends/chromeTranslator"
 import { HoverCardError } from "../types"
+import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
@@ -80,6 +81,18 @@ describe("chromeTranslatorBackend", () => {
         { signal, ctx },
       ),
     ).rejects.toMatchObject({ kind: "unsupported" })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("HC-T-09: does not translate text longer than the limit", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "a".repeat(TRANSLATE_MAX_LENGTH + 1) },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "tooLong" })
     expect(create).not.toHaveBeenCalled()
   })
 

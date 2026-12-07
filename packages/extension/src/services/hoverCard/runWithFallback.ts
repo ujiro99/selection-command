@@ -19,6 +19,7 @@ const ERROR_PRIORITY: HoverCardErrorKind[] = [
   // A missing dictionary entry explains the result better than a later
   // backend's failure, e.g. when the word translation is not available.
   "notFound",
+  "tooLong",
   "unsupported",
   "failed",
   "unavailable",
