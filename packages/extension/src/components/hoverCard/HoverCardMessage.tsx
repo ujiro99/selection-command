@@ -18,7 +18,6 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
 
 type ErrorProps = {
   kind: HoverCardErrorKind
-  /** The pair whose language pack a click downloads, when known. */
   /**
    * The languages, when known: the pair a click downloads the language
    * pack of, or the source language that is not supported.

@@ -107,8 +107,12 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       const pinned = current.pinned || input.pinned
       const position = await placeWithinScreen(top, left, width, height)
       await HoverWindowStore.set({ ...current, ...input, pinned })
+      // Resize too: another item's command may have another saved size, and
+      // the bounds change would otherwise save this size into it.
       await chrome.windows.update(current.windowId, {
         ...position,
+        width,
+        height,
         focused: true,
       })
       return
@@ -205,11 +209,12 @@ export function moveHoverWindow(param: MoveHoverWindowProps): Promise<void> {
  * Turns the hover window into the kept window ("Keep"): it then follows the
  * selection, and the next hover opens a new window.
  * The kept window open before, if any, is closed, as only one exists.
+ * @returns Whether the window was the hover window and is kept now.
  */
-export function promoteHoverWindow(windowId: number): Promise<void> {
+export function promoteHoverWindow(windowId: number): Promise<boolean> {
   return enqueue(async () => {
     const state = await HoverWindowStore.get()
-    if (state == null || state.windowId !== windowId) return
+    if (state == null || state.windowId !== windowId) return false
     const { commandId, option, title, text, pageLang } = state
     const previous = await HoverCardWindowStore.get()
     await Promise.all([
@@ -227,6 +232,7 @@ export function promoteHoverWindow(windowId: number): Promise<void> {
     if (previous?.windowId != null && previous.windowId !== windowId) {
       await closeWindow(previous.windowId, "Failed to close the kept window")
     }
+    return true
   })
 }
 

@@ -73,6 +73,17 @@ export async function getHoverCardWindowCommandId(
 }
 
 /**
+ * Whether the window shows the hover card page: the kept window or the
+ * hover window. Judged by its tab's URL, as its id is stored only after the
+ * window is created, which may be after it gets the focus.
+ */
+export async function isHoverCardWindow(windowId: number): Promise<boolean> {
+  const pageUrl = chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH)
+  const tabs = await chrome.tabs.query({ windowId })
+  return tabs.some((t) => (t.pendingUrl || t.url)?.startsWith(pageUrl))
+}
+
+/**
  * Keeps the size the user set for the content in Picture-in-Picture, so
  * that the next PiP window opens with it.
  */

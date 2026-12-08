@@ -73,7 +73,16 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     showHoverWindow(hoverCardCommand, selectionText, anchor, {
       pinned,
       ownerId,
-    }).catch(() => {})
+    })
+      .then(() => {
+        // The show reports the pointer on the item. When the pointer left
+        // while the show was on its way, the leave reached the service
+        // worker first: report it again so the window does not stay.
+        if (!requested.current) {
+          reportHoverWindowPointer("anchor", false).catch(() => {})
+        }
+      })
+      .catch(() => {})
   }
 
   // Whether this item may show the window. Read through refs, so that the

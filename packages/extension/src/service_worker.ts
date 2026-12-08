@@ -36,6 +36,7 @@ import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
   getHoverCardWindowCommandId,
+  isHoverCardWindow,
   savePictureInPictureSize,
 } from "@/services/hoverCard/windowService"
 import {
@@ -209,13 +210,14 @@ const findTabTargetWindowId = async (
 
 /**
  * A message handler for the hover card windows: runs the action and
- * responds whether it succeeded, logging the failure.
+ * responds whether it succeeded, logging the failure. An action that
+ * resolves to false did nothing, which is not a success either.
  */
 const hoverCardHandler =
-  <P>(action: (param: P) => Promise<void>, failure: string) =>
+  <P>(action: (param: P) => Promise<unknown>, failure: string) =>
   (param: P, _: Sender, response: (res: unknown) => void): boolean => {
     action(param)
-      .then(() => response(true))
+      .then((result) => response(result !== false))
       .catch((e) => {
         console.error(failure, e)
         response(false)
@@ -589,6 +591,15 @@ chrome.action.onClicked.addListener(() => {
 
 chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
+
+  // The hover card windows take the focus when shown, e.g. on hover over a
+  // menu item: that must not close the popups, including the one the menu
+  // is in, nor make the window the active tab.
+  const hoverCardWindow = await isHoverCardWindow(windowId).catch((e) => {
+    console.error("Failed to check the hover card window", e)
+    return false
+  })
+  if (hoverCardWindow) return
 
   // Update active tab ID
   await updateActiveTabId()

@@ -1,6 +1,5 @@
 import { ExternalLink } from "lucide-react"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
-import { getWindowPosition } from "@/services/screen"
 import { resolvePopupSize } from "@/services/option/defaultSettings"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import { POPUP_TYPE } from "@/const"
@@ -18,22 +17,23 @@ type Props = {
  * do. A middle click or a modifier click still opens it as a plain link.
  */
 export function TranslateSiteLink({ url, children }: Props) {
-  const onClick = async (e: React.MouseEvent<HTMLAnchorElement>) => {
+  const onClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     reportHoverCardAction("translate_site")
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return
     e.preventDefault()
     e.stopPropagation()
-    // Place the popup at the pointer, in screen coordinates.
-    const { clientX, clientY } = e
-    const windowPosition = await getWindowPosition()
+    // Place the popup at the pointer, in screen coordinates. The event's own
+    // are used, as the link may be in the Picture-in-Picture window, whose
+    // position is not that of the (minimized) window of this page.
+    const { screenX, screenY } = e
     Ipc.send<OpenPopupProps>(ServiceWorkerCommand.openPopup, {
       commandId: TRANSLATE_SITE_POPUP_ID,
       url,
-      top: Math.floor(windowPosition.top + clientY),
-      left: Math.floor(windowPosition.left + clientX),
+      top: Math.floor(screenY),
+      left: Math.floor(screenX),
       ...resolvePopupSize(),
       type: POPUP_TYPE.POPUP,
-    })
+    }).catch((err) => console.error("Failed to open the translation site", err))
   }
 
   return (

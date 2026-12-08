@@ -107,9 +107,12 @@ describe("hoverWindowService", () => {
     hover = shown
     await svc.showHoverWindow({ ...props, commandId: "cmd-2", top: 50 })
     expect(chrome.windows.create).not.toHaveBeenCalled()
+    // Resized to the new command's size as well.
     expect(chrome.windows.update).toHaveBeenCalledWith(7, {
       top: 50,
       left: 200,
+      width: 400,
+      height: 300,
       focused: true,
     })
     expect(hover).toMatchObject({ windowId: 7, commandId: "cmd-2" })

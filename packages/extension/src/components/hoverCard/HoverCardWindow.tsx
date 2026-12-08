@@ -243,7 +243,11 @@ export function HoverCardWindow() {
         style={windowStyle}
       >
         <HoverCardScroll className="min-h-0 flex-1">
-          {state.status === "empty" ? (
+          {/*
+           * No text is never loaded, e.g. when opened from a shortcut without
+           * a selection: say so instead of loading forever.
+           */}
+          {state.status === "empty" || (input != null && !text) ? (
             <p className={messageClass}>{t("HoverCard_empty")}</p>
           ) : (
             <HoverCardBody state={state} onActivate={activate} />
