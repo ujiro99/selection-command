@@ -7,6 +7,7 @@ import {
   APP_ID,
   OPEN_MODE,
   PAGE_ACTION_EVENT,
+  PAGE_ACTION_CONTROL,
   PAGE_ACTION_CONDITION_ACTION,
   PAGE_ACTION_CONDITION_TYPE,
   PAGE_ACTION_TIMEOUT,
@@ -198,6 +199,33 @@ describe("AiPrompt.execute", () => {
         selectorType: SelectorType.css,
         timeout: PAGE_ACTION_TIMEOUT * 2,
       })
+    })
+
+    it("AP-01g: start and submit skip the DOM-settle wait, and submit only waits a short settle time", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeDomService())
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const byType = (type: string) =>
+        sentArgs.steps.find((s: any) => s.param.type === type)
+      expect(byType(PAGE_ACTION_CONTROL.start).skipRenderWait).toBe(true)
+      // The input step still waits for the page to settle before typing.
+      expect(byType(PAGE_ACTION_EVENT.input).skipRenderWait).toBe(false)
+      const clickStep = byType(PAGE_ACTION_EVENT.click)
+      expect(clickStep.skipRenderWait).toBe(true)
+      expect(clickStep.delayMs).toBe(50)
     })
 
     it("AP-01b: should strip every occurrence of a repeated HTML placeholder from the input value", async () => {
@@ -500,6 +528,32 @@ describe("AiPrompt.execute", () => {
       const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
       const stepTypes = sentArgs.steps.map((s: any) => s.param.type)
       expect(stepTypes).toContain(PAGE_ACTION_EVENT.click)
+    })
+
+    it("AP-04b: the submit step waits for clickability instead of a fixed delay when autoSubmit is false", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeQueryService())
+
+      await AiPrompt.execute({
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        command: baseCommand as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.delayMs).toBe(0)
+      // First step after the page load: keeps the DOM-settle wait.
+      expect(clickStep.skipRenderWait).toBe(false)
+      expect(clickStep.param.condition).toEqual({
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+        selector: "button#submit",
+        selectorType: SelectorType.css,
+        timeout: PAGE_ACTION_TIMEOUT * 2,
+      })
     })
 
     it("AP-05: should include a conditional fallback submit step when autoSubmit is true", async () => {

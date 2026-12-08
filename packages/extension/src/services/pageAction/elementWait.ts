@@ -31,6 +31,17 @@ export async function waitForElement(
   selectorType: SelectorType,
   timeout: number = TIMEOUT,
 ): Promise<HTMLElement | null> {
+  // Return at once when the element is already there, instead of paying for
+  // the first polling interval.
+  let found: HTMLElement | null
+  try {
+    found = queryElement(selector, selectorType)
+  } catch (e) {
+    // Reject with the same string form as the polling loop below.
+    throw String(e)
+  }
+  if (found) return found
+
   const startTime = Date.now()
   return new Promise((resolve, reject) => {
     const interval = setInterval(() => {
@@ -159,6 +170,9 @@ export async function waitForCondition(
       () => (poll.useAnimationFrame ? requestAnimationFrame(check) : check()),
       poll.intervalMs,
     )
+    // Check once right away, so a condition that already holds does not wait
+    // for the first polling interval.
+    check()
   })
 }
 

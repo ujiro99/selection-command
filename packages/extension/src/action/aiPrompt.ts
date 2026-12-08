@@ -59,12 +59,23 @@ const createStep = (
   param,
 })
 
+// Settle time before clicking Submit right after the prompt was typed. The
+// clickable condition already waits for the button itself; this only leaves
+// the page's framework a moment to process the input event, so a button that
+// depends on the input state (e.g. send vs. mic) reflects the typed prompt.
+const SUBMIT_SETTLE_MS = 50
+
+// The Start step does nothing, so the DOM-settle wait before it is skipped:
+// the first step that touches the page waits for rendering on its own.
 const createStartStep = (): PageActionStep =>
-  createStep({
-    type: PAGE_ACTION_CONTROL.start,
-    label: "Start",
-    mode: "aiPrompt",
-  })
+  createStep(
+    {
+      type: PAGE_ACTION_CONTROL.start,
+      label: "Start",
+      mode: "aiPrompt",
+    },
+    { skipRenderWait: true },
+  )
 
 const createEndStep = (): PageActionStep =>
   createStep({ type: PAGE_ACTION_CONTROL.end, label: "End" })
@@ -202,17 +213,25 @@ const buildQueryUrlSubmitStep = (
     ]
   }
 
+  // This is the first step after the page loaded, so it keeps the DOM-settle
+  // wait. Instead of a fixed delay it waits for the button to become
+  // clickable, which also covers the service filling in the prompt from the
+  // URL (the send button stays disabled while the input is empty).
   if (!service.autoSubmit && submitSelector.length > 0) {
     return [
-      createStep(
-        {
-          type: PAGE_ACTION_EVENT.click,
-          label: "Submit",
+      createStep({
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit",
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
           selector: submitSelector,
           selectorType: SelectorType.css,
+          timeout: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
         },
-        { delayMs: 200 },
-      ),
+      }),
     ]
   }
 
@@ -401,7 +420,9 @@ const buildDomInputSteps = (
           timeout: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
         },
       },
-      { delayMs: 200 },
+      // The clickable condition is what tells that the service is ready to
+      // send, so the DOM-settle wait (up to 1s on busy pages) is skipped.
+      { delayMs: SUBMIT_SETTLE_MS, skipRenderWait: true },
     ),
     createEndStep(),
   ]

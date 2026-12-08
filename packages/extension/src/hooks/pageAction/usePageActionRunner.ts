@@ -54,8 +54,9 @@ export function usePageActionRunner() {
         ? BackgroundTabPageActionDispatcher
         : PageActionDispatcher
 
-    // Wait for the DOM to be updated.
-    if (type !== PAGE_ACTION_CONTROL.end) {
+    // Wait for the DOM to be updated, unless the step opts out (e.g. it
+    // waits for its own readiness condition instead).
+    if (type !== PAGE_ACTION_CONTROL.end && !step.skipRenderWait) {
       await debounceDOMChange(type)
     }
 

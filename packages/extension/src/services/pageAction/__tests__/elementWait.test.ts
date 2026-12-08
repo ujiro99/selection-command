@@ -216,6 +216,22 @@ describe("elementWait", () => {
       expect((await promise).satisfied).toBe(true)
     })
 
+    it("EW-15b: resolves without waiting for a polling interval when the condition already holds", async () => {
+      document.body.innerHTML = `<input id="a" value="" />`
+
+      const promise = waitForCondition(
+        PAGE_ACTION_CONDITION_TYPE.empty,
+        "#a",
+        SelectorType.css,
+        1000,
+      )
+      // Flush microtasks only; the first polling interval (50ms) never fires.
+      await vi.advanceTimersByTimeAsync(0)
+      expect(
+        await Promise.race([promise, Promise.resolve("pending")]),
+      ).toMatchObject({ satisfied: true })
+    })
+
     it("EW-16: resolves false after the timeout elapses without the condition being met", async () => {
       document.body.innerHTML = `<input id="a" value="unsent prompt" />`
 
