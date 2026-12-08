@@ -1,5 +1,10 @@
 import userEvent from "@testing-library/user-event"
-import { isEditable, inputContentEditable, clearInput } from "@/services/dom"
+import {
+  isEditable,
+  isTextControl,
+  inputContentEditable,
+  clearInput,
+} from "@/services/dom"
 import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { INSERT, InsertSymbol } from "@/services/pageAction"
 import { waitForElement, resolveClickCondition } from "./elementWait"
@@ -107,7 +112,15 @@ export const PageActionDispatcher = {
         clipboardText,
         userVariables,
       })
-      if (!isEmpty(value)) {
+      if (isEmpty(value)) {
+        // Nothing to type, but still discard text restored from a previous
+        // session; otherwise it would be submitted in place of the prompt.
+        if (
+          param.clearBefore &&
+          (isEditable(element) || isTextControl(element))
+        )
+          clearInput(element)
+      } else {
         // For select elements: set value directly and dispatch change event
         if (element instanceof HTMLSelectElement) {
           element.value = value

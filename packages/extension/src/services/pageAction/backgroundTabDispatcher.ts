@@ -2,6 +2,7 @@ import {
   inputContentEditable,
   clearInput,
   setTextControlValue,
+  isTextControl,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { PageAction, ActionReturn } from "./dispatcher"
@@ -199,7 +200,15 @@ export const BackgroundTabPageActionDispatcher = {
         userVariables,
       })
 
-      if (!isEmpty(value)) {
+      if (isEmpty(value)) {
+        // Nothing to type, but still discard text restored from a previous
+        // session; otherwise it would be submitted in place of the prompt.
+        if (
+          param.clearBefore &&
+          (isTextControl(element) || element.isContentEditable)
+        )
+          clearInput(element)
+      } else {
         // Direct value assignment for background tabs
         if (
           element instanceof HTMLInputElement ||

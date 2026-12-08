@@ -18,6 +18,7 @@ vi.mock("@/services/dom", async () => {
     clearInput: vi.fn(),
     // Keep the real setter so that the value assignment is observable.
     setTextControlValue: actual.setTextControlValue,
+    isTextControl: actual.isTextControl,
   }
 })
 
@@ -1067,6 +1068,31 @@ describe("backgroundTabDispatcher", () => {
       expect(result).toEqual([true])
       expect(clearInput).toHaveBeenCalledWith(mockElement)
       expect(mockElement.value).toBe("test text")
+    })
+
+    it("BDI-clear-empty: Should clear the restored text even when the value is empty", async () => {
+      const mockElement = mockElements.input
+      mockElement.value = "restored"
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.mocked(clearInput).mockImplementation((el: any) => {
+        el.value = ""
+      })
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input-field",
+        selectorType: SelectorType.css,
+        label: "Input Field",
+        value: "",
+        clearBefore: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).toHaveBeenCalledWith(mockElement)
+      expect(mockElement.value).toBe("")
     })
 
     it("BDI-clear-ce: Should clear a contenteditable before typing when clearBefore is set", async () => {

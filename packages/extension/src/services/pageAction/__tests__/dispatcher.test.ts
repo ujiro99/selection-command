@@ -11,6 +11,8 @@ vi.mock("@/services/dom", () => ({
   getElementByXPath: vi.fn(),
   isValidXPath: vi.fn(),
   isEditable: vi.fn(),
+  isTextControl: (el: Element) =>
+    el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement,
   inputContentEditable: vi.fn(),
   clearInput: vi.fn(),
 }))
@@ -847,6 +849,51 @@ describe("PageActionDispatcher", () => {
       } as any)
 
       expect(order).toEqual(["clear", "input"])
+    })
+
+    it("PDI-clear-empty: Should clear the restored text even when the value is empty", async () => {
+      const mockElement = mockElements.contentEditableDiv
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(true)
+      vi.mocked(clearInput).mockClear()
+      mockInputContentEditable.mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".contenteditable",
+        selectorType: SelectorType.css,
+        label: "ContentEditable",
+        value: "",
+        clearBefore: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).toHaveBeenCalledWith(mockElement)
+      expect(mockInputContentEditable).not.toHaveBeenCalled()
+    })
+
+    it("PDI-no-clear-empty: Should leave the text when the value is empty and clearBefore is not set", async () => {
+      const mockElement = mockElements.contentEditableDiv
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(true)
+      vi.mocked(clearInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".contenteditable",
+        selectorType: SelectorType.css,
+        label: "ContentEditable",
+        value: "",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).not.toHaveBeenCalled()
     })
 
     it("PDI-no-clear: Should not clear the existing text when clearBefore is not set", async () => {
