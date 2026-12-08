@@ -12,7 +12,11 @@ import {
   hideHoverWindow,
   moveHoverWindow,
 } from "@/services/hoverCard/openWindow"
-import { HOVER_CARD_WINDOW_ON_HOVER } from "@/services/hoverCard/hoverWindow"
+import {
+  HOVER_CARD_WINDOW_ON_HOVER,
+  HoverWindowStore,
+} from "@/services/hoverCard/hoverWindow"
+import { usePopupContext } from "@/hooks/usePopupContext"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { Command, HoverCardOption, SelectionCommand } from "@/types"
@@ -162,6 +166,29 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     },
     [],
   )
+
+  // EXPERIMENT: keep the menu open while its window is shown. The pointer
+  // leaves the page on the way to the window, and the menu closing would
+  // close the window too.
+  const { holdOpen } = usePopupContext()
+  const commandId = hoverCardCommand?.id
+  useEffect(() => {
+    if (!windowOpen || commandId == null) return
+    holdOpen?.(commandId, true)
+    return () => holdOpen?.(commandId, false)
+  }, [windowOpen, commandId, holdOpen])
+
+  // EXPERIMENT: released when the service worker hides the window (the
+  // pointer left it) or another item takes it over.
+  useEffect(() => {
+    if (!windowOpen || commandId == null) return
+    return HoverWindowStore.subscribe((s) => {
+      if (s == null || s.commandId !== commandId) {
+        windowShown.current = false
+        setWindowOpen(false)
+      }
+    })
+  }, [windowOpen, commandId])
 
   // EXPERIMENT: the window follows the menu item, e.g. while scrolling.
   useEffect(() => {
