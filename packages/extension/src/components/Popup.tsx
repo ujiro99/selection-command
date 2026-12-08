@@ -11,6 +11,7 @@ import { popupContext } from "@/hooks/usePopupContext"
 import { useThemeContext } from "@/hooks/useTheme"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
 import { useHoverGate } from "@/hooks/useHoverGate"
+import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { isMac, onHover, cn } from "@/lib/utils"
 import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
@@ -41,9 +42,10 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [inTransition, setInTransition] = useState(false)
     const [shouldRender, setShouldRender] = useState(false)
     const [isHover, setIsHover] = useState(false)
+    const { held, holdOpen } = useHoldOpen()
     const { visible, isContextMenu } = useDetectStartup({
       ...props,
-      isHover,
+      isHover: isHover || held,
     })
 
     const isPreview = props.isPreview === true
@@ -102,10 +104,13 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       }
     }, [visible, props.positionElm, setDetectSelectionEnabled])
 
-    const handleOnHover = (hover: boolean) => {
-      setIsHover(hover)
-      setDetectSelectionEnabled(!hover)
-    }
+    // While hovered or held, the selection must stay as it is.
+    const hoverOrHeld = isHover || held
+    useEffect(() => {
+      setDetectSelectionEnabled(!hoverOrHeld)
+    }, [hoverOrHeld, setDetectSelectionEnabled])
+
+    const handleOnHover = (hover: boolean) => setIsHover(hover)
 
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they
@@ -125,6 +130,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
           align,
           hasIconColor,
           clearHover: () => handleOnHover(false),
+          holdOpen,
         }}
       >
         {isPreview && <PreviewDesc {...props} />}

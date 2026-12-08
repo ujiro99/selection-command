@@ -192,8 +192,17 @@ const hoverCardSchema = z.object({
       wordLookup: z.boolean().optional(),
     })
     .default({ provider: "translate" }),
-  // Size of the window opened by "Keep", saved when the user resizes it.
+  // Size of the hover window and the kept window, saved when the user
+  // resizes either.
   popupOption: z
+    .object({
+      width: z.number().min(1),
+      height: z.number().min(1),
+    })
+    .optional(),
+  // Size of the content in Picture-in-Picture, saved when the user resizes
+  // the PiP window.
+  pictureInPictureOption: z
     .object({
       width: z.number().min(1),
       height: z.number().min(1),

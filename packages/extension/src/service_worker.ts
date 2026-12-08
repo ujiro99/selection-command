@@ -36,8 +36,22 @@ import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
   getHoverCardWindowCommandId,
+  savePictureInPictureSize,
 } from "@/services/hoverCard/windowService"
-import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
+import {
+  showHoverWindow,
+  hideHoverWindow,
+  moveHoverWindow,
+  onHoverWindowPointer,
+  promoteHoverWindow,
+  onHoverWindowRemoved,
+  onHoverWindowBoundsChanged,
+} from "@/services/hoverCard/hoverWindowService"
+import type {
+  HoverWindowPointerProps,
+  HideHoverWindowProps,
+  PromoteHoverWindowProps,
+} from "@/services/hoverCard/hoverWindow"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import {
   fetchWiktionaryDefinition,
@@ -192,6 +206,22 @@ const findTabTargetWindowId = async (
     .catch(() => undefined)
   return (windows.find((w) => w.id === lastFocused?.id) ?? windows[0])?.id
 }
+
+/**
+ * A message handler for the hover card windows: runs the action and
+ * responds whether it succeeded, logging the failure.
+ */
+const hoverCardHandler =
+  <P>(action: (param: P) => Promise<void>, failure: string) =>
+  (param: P, _: Sender, response: (res: unknown) => void): boolean => {
+    action(param)
+      .then(() => response(true))
+      .catch((e) => {
+        console.error(failure, e)
+        response(false)
+      })
+    return true
+  }
 
 const commandFuncs = {
   [ServiceWorkerCommand.openPopup]: ActionHelper.openPopup,
@@ -441,19 +471,37 @@ const commandFuncs = {
   [ServiceWorkerCommand.resolveIconColors]:
     IconColorServiceWorker.resolveIconColors,
 
-  [ServiceWorkerCommand.openHoverCardWindow]: (
-    param: OpenHoverCardWindowProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    openHoverCardWindow(param)
-      .then(() => response(true))
-      .catch((e) => {
-        console.error("Failed to open the hover card window", e)
-        response(false)
-      })
-    return true
-  },
+  // The hover card windows: the kept one, and the one shown on hover.
+  [ServiceWorkerCommand.openHoverCardWindow]: hoverCardHandler(
+    openHoverCardWindow,
+    "Failed to open the hover card window",
+  ),
+  [ServiceWorkerCommand.showHoverWindow]: hoverCardHandler(
+    showHoverWindow,
+    "Failed to show the hover window",
+  ),
+  [ServiceWorkerCommand.hideHoverWindow]: hoverCardHandler(
+    (param: HideHoverWindowProps) =>
+      hideHoverWindow(param.ownerId, param.reason),
+    "Failed to hide the hover window",
+  ),
+  [ServiceWorkerCommand.moveHoverWindow]: hoverCardHandler(
+    moveHoverWindow,
+    "Failed to move the hover window",
+  ),
+  [ServiceWorkerCommand.hoverWindowPointer]: hoverCardHandler(
+    async (param: HoverWindowPointerProps) =>
+      onHoverWindowPointer(param.target, param.inside),
+    "Failed to report the pointer on the hover window",
+  ),
+  [ServiceWorkerCommand.savePictureInPictureSize]: hoverCardHandler(
+    savePictureInPictureSize,
+    "Failed to save the picture-in-picture size",
+  ),
+  [ServiceWorkerCommand.promoteHoverWindow]: hoverCardHandler(
+    (param: PromoteHoverWindowProps) => promoteHoverWindow(param.windowId),
+    "Failed to keep the hover window",
+  ),
 
   [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
     param: FetchWiktionaryProps,
@@ -507,6 +555,14 @@ const updateWindowSize = async (
   const obj = await enhancedSettings.get()
   const found = obj.commands.find((c) => c.id === commandId)
   if (found) {
+    // Moving a window reports its bounds too, e.g. the hover window that
+    // follows the menu item while the page scrolls: write only a new size.
+    if (
+      found.popupOption?.width === width &&
+      found.popupOption?.height === height
+    ) {
+      return
+    }
     found.popupOption = {
       width,
       height,
@@ -549,6 +605,9 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
   onHoverCardWindowRemoved(windowId).catch((e) =>
     console.error("Failed to clear the hover card window state", e),
   )
+  onHoverWindowRemoved(windowId).catch((e) =>
+    console.error("Failed to clear the hover window state", e),
+  )
 
   // Wait for the persisted state so we never write back the empty default.
   await ServiceWorkerData.ready()
@@ -567,7 +626,15 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onBoundsChanged.addListener(async (window) => {
-  // The hover card window keeps its size in the command, as popups do.
+  // The hover card windows (the kept one and the hover window) keep their
+  // size in the command, as popups do.
+  // A minimized window (e.g. the kept window in Picture-in-Picture)
+  // does not have the size the user set.
+  if (window.state === "minimized") return
+  // The page uses it to tell the pointer on the window's edge.
+  onHoverWindowBoundsChanged(window).catch((e) =>
+    console.error("Failed to record the hover window bounds", e),
+  )
   if (window.id != null && window.width && window.height) {
     const hoverCardCommandId = await getHoverCardWindowCommandId(
       window.id,

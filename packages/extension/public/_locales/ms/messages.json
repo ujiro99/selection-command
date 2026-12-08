@@ -1702,6 +1702,15 @@
   "HoverCard_selectedText": {
     "message": "Teks yang dipilih"
   },
+  "HoverCard_pictureInPicture": {
+    "message": "Kekal di atas"
+  },
+  "HoverCard_pictureInPictureExit": {
+    "message": "Kembali ke tetingkap"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Dipaparkan dalam tetingkap gambar dalam gambar di atas tetingkap lain."
+  },
   "HoverCard_definitionsTranslated": {
     "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan Chrome Translator API.",
     "placeholders": {
