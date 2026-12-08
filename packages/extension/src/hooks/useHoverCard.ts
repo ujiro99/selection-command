@@ -14,20 +14,12 @@ import {
 } from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
 import { isHoverCardCommand } from "@/lib/commandGuards"
+import { generateId } from "@/lib/utils"
 import type { Command, SelectionCommand } from "@/types"
 
 // Delay before showing the window on hover; shorter delays cause false
 // triggers.
 export const HOVER_CARD_SHOW_DELAY_MS = 400
-
-/**
- * An id unique across tabs. crypto.randomUUID exists only in secure
- * contexts, which a content script on an http: page is not.
- */
-const newOwnerId = (): string =>
-  typeof crypto.randomUUID === "function"
-    ? crypto.randomUUID()
-    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 
 type Params = {
   command: Command | SelectionCommand
@@ -58,7 +50,9 @@ type Params = {
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const hoverCardCommand = isHoverCardCommand(command) ? command : null
   const enabled = hoverCardCommand != null
-  const [ownerId] = useState(newOwnerId)
+  // Unique across tabs. Not crypto.randomUUID, which exists only in secure
+  // contexts, which a content script on an http: page is not.
+  const [ownerId] = useState(generateId)
 
   // The window's state, while this item shows it.
   const [shown, setShown] = useState<HoverWindowState | null>(null)
@@ -106,28 +100,29 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   // Closes the window of this item, if any, e.g. when the selection changes
   // or the menu closes.
   // Only refs are read, so it is the same function for the item's lifetime.
-  const closeWindow = useCallback(() => {
-    window.clearTimeout(showTimer.current)
-    if (!mayShow()) return
-    requested.current = false
-    hideHoverWindow(ownerId, "selection changed or menu closed").catch(() => {})
-  }, [ownerId, mayShow])
+  const closeWindow = useCallback(
+    (reason = "selection changed or menu closed") => {
+      window.clearTimeout(showTimer.current)
+      if (!mayShow()) return
+      requested.current = false
+      hideHoverWindow(ownerId, reason).catch(() => {})
+    },
+    [ownerId, mayShow],
+  )
 
   const provider = hoverCardCommand?.hoverCardOption?.provider
-  useEffect(() => closeWindow, [selectionText, provider, closeWindow])
+  useEffect(() => () => closeWindow(), [selectionText, provider, closeWindow])
 
   // Esc on the page closes the window, pinned or not, as it closes the menu.
   useEffect(() => {
     if (!windowOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.isComposing) return
-      window.clearTimeout(showTimer.current)
-      requested.current = false
-      hideHoverWindow(ownerId, "escape").catch(() => {})
+      closeWindow("escape")
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)
-  }, [windowOpen, ownerId])
+  }, [windowOpen, closeWindow])
 
   // Hold the menu open while the window is shown.
   const { holdOpen } = usePopupContext()

@@ -13,7 +13,11 @@ import {
   type MoveHoverWindowProps,
   type ShowHoverWindowProps,
 } from "./hoverWindow"
-import { createStoredWindow, placeWithinScreen } from "./storedWindow"
+import {
+  createStoredWindow,
+  createSerialQueue,
+  placeWithinScreen,
+} from "./storedWindow"
 import { logHoverCard } from "./log"
 
 /*
@@ -31,12 +35,7 @@ import { logHoverCard } from "./log"
  */
 
 // Serializes the operations, so that quick hovers never create two windows.
-let queue: Promise<unknown> = Promise.resolve()
-const enqueue = <T>(fn: () => Promise<T>): Promise<T> => {
-  const next = queue.then(fn, fn)
-  queue = next.catch(() => {})
-  return next
-}
+const enqueue = createSerialQueue()
 
 /** Where the pointer is, as the menu item and the window report it. */
 const pointer: Record<HoverWindowPointerTarget, boolean> = {

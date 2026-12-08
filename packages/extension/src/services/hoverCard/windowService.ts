@@ -10,7 +10,7 @@ import {
   type OpenHoverCardWindowProps,
   type SavePictureInPictureSizeProps,
 } from "./window"
-import { createStoredWindow } from "./storedWindow"
+import { createStoredWindow, createSerialQueue } from "./storedWindow"
 import { HoverWindowStore } from "./hoverWindow"
 
 /*
@@ -20,16 +20,11 @@ import { HoverWindowStore } from "./hoverWindow"
 
 // Serializes the opens, so that quick calls (e.g. a repeated shortcut key)
 // never create two windows, the first of which nothing would track.
-let openQueue: Promise<unknown> = Promise.resolve()
+const enqueueOpen = createSerialQueue()
 
-export function openHoverCardWindow(
+export const openHoverCardWindow = (
   param: OpenHoverCardWindowProps,
-): Promise<void> {
-  const run = () => openOrReuseWindow(param)
-  const next = openQueue.then(run, run)
-  openQueue = next.catch(() => {})
-  return next
-}
+): Promise<void> => enqueueOpen(() => openOrReuseWindow(param))
 
 async function openOrReuseWindow(
   param: OpenHoverCardWindowProps,

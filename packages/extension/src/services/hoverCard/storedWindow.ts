@@ -72,3 +72,16 @@ export async function createStoredWindow<T extends { windowId: number | null }>(
     throw e
   }
 }
+
+/**
+ * Runs the given operations one at a time, in the order they are given,
+ * whether the earlier ones succeed or fail.
+ */
+export function createSerialQueue() {
+  let queue: Promise<unknown> = Promise.resolve()
+  return <T>(fn: () => Promise<T>): Promise<T> => {
+    const next = queue.then(fn, fn)
+    queue = next.catch(() => {})
+    return next
+  }
+}

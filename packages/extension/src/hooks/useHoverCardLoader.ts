@@ -36,11 +36,6 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
 
   useEffect(() => () => controller.current?.abort(), [])
 
-  const reset = useCallback(() => {
-    controller.current?.abort()
-    setState({ status: "idle" })
-  }, [])
-
   // Depend on the values, as the option object is recreated on every read.
   const provider = option?.provider
   const targetLanguage = option?.targetLanguage
@@ -85,5 +80,5 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
     [provider, targetLanguage, wordLookup],
   )
 
-  return { state, load, reset }
+  return { state, load }
 }

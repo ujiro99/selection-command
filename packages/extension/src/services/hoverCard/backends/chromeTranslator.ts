@@ -14,16 +14,18 @@ import {
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
 export const MAX_TRANSLATORS = 3
-const translators = new Map<string, Promise<AITranslator>>()
+type TranslatorEntry = {
+  promise: Promise<AITranslator>
+  /**
+   * Progress listeners while the creation is in progress (null after): a
+   * load that waits for a creation started by an earlier (e.g. cancelled)
+   * load shows the download progress too.
+   */
+  listeners: Set<(fraction: number) => void> | null
+}
+const translators = new Map<string, TranslatorEntry>()
 
-/**
- * Progress listeners of the creations in progress, by pair: a load that
- * waits for a creation started by an earlier (e.g. cancelled) load shows
- * the download progress too.
- */
-const progressListeners = new Map<string, Set<(fraction: number) => void>>()
-
-const release = (promise: Promise<AITranslator>) => {
+const release = ({ promise }: TranslatorEntry) => {
   promise.then(
     (t) => t.destroy(),
     () => {},
@@ -32,7 +34,7 @@ const release = (promise: Promise<AITranslator>) => {
 
 /** Release every translator, e.g. when the page goes away. */
 export function releaseTranslators() {
-  for (const promise of translators.values()) release(promise)
+  for (const entry of translators.values()) release(entry)
   translators.clear()
 }
 
@@ -58,14 +60,11 @@ export async function getTranslator(
     // Move to the end: the most recently used.
     translators.delete(key)
     translators.set(key, cached)
-    if (onProgress) progressListeners.get(key)?.add(onProgress)
-    return cached
+    if (onProgress) cached.listeners?.add(onProgress)
+    return cached.promise
   }
 
-  const listeners = new Set<(fraction: number) => void>(
-    onProgress ? [onProgress] : [],
-  )
-  progressListeners.set(key, listeners)
+  const listeners = new Set(onProgress ? [onProgress] : [])
   const promise = new Promise<AITranslator>((resolve, reject) => {
     // Abort create() on a stall too, so that the browser does not keep a
     // pending creation (and its download) that later ones may wait behind.
@@ -95,15 +94,15 @@ export async function getTranslator(
       .then(resolve, reject)
       .finally(() => {
         window.clearTimeout(timer)
-        if (progressListeners.get(key) === listeners) {
-          progressListeners.delete(key)
-        }
+        // Settled after the entry is made: create() is asynchronous.
+        entry.listeners = null
       })
   })
-  translators.set(key, promise)
+  const entry: TranslatorEntry = { promise, listeners }
+  translators.set(key, entry)
   // Drop failed attempts so that a later click (user activation) can retry.
   promise.catch(() => {
-    if (translators.get(key) === promise) translators.delete(key)
+    if (translators.get(key) === entry) translators.delete(key)
   })
   // Release the least recently used pairs beyond the limit.
   while (translators.size > MAX_TRANSLATORS) {

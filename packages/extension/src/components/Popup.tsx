@@ -1,4 +1,10 @@
-import { useState, useEffect, forwardRef, type CSSProperties } from "react"
+import {
+  useState,
+  useEffect,
+  useMemo,
+  forwardRef,
+  type CSSProperties,
+} from "react"
 import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 import { Menu } from "@/components/menu/Menu"
 import { useUserSettings } from "@/hooks/useSettings"
@@ -43,9 +49,10 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [shouldRender, setShouldRender] = useState(false)
     const [isHover, setIsHover] = useState(false)
     const { held, holdOpen } = useHoldOpen()
+    const hoverOrHeld = isHover || held
     const { visible, isContextMenu } = useDetectStartup({
       ...props,
-      isHover: isHover || held,
+      isHover: hoverOrHeld,
     })
 
     const isPreview = props.isPreview === true
@@ -105,7 +112,6 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     }, [visible, props.positionElm, setDetectSelectionEnabled])
 
     // While hovered or held, the selection must stay as it is.
-    const hoverOrHeld = isHover || held
     useEffect(() => {
       setDetectSelectionEnabled(!hoverOrHeld)
     }, [hoverOrHeld, setDetectSelectionEnabled])
@@ -119,19 +125,32 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       userSettings?.userStyles,
       useThemeContext() === "dark",
     )
+    // Stable while these are, so that the folders' contexts built on it
+    // are too.
+    const inOnboarding = props.inOnboarding
+    const context = useMemo(
+      () => ({
+        isPreview,
+        inTransition,
+        inOnboarding,
+        side,
+        align,
+        hasIconColor,
+        holdOpen,
+      }),
+      [
+        isPreview,
+        inTransition,
+        inOnboarding,
+        side,
+        align,
+        hasIconColor,
+        holdOpen,
+      ],
+    )
 
     return (
-      <popupContext.Provider
-        value={{
-          isPreview,
-          inTransition,
-          inOnboarding: props.inOnboarding,
-          side,
-          align,
-          hasIconColor,
-          holdOpen,
-        }}
-      >
+      <popupContext.Provider value={context}>
         {isPreview && <PreviewDesc {...props} />}
         <Popover open={visible}>
           <PopoverAnchor virtualRef={{ current: props.positionElm }} />

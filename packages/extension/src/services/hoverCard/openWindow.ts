@@ -149,12 +149,11 @@ export function isNearWindow(
   screenY: number,
   margin = HOVER_WINDOW_MARGIN,
 ): boolean {
-  const m = margin
   return (
-    screenX >= bounds.left - m &&
-    screenX <= bounds.left + bounds.width + m &&
-    screenY >= bounds.top - m &&
-    screenY <= bounds.top + bounds.height + m
+    screenX >= bounds.left - margin &&
+    screenX <= bounds.left + bounds.width + margin &&
+    screenY >= bounds.top - margin &&
+    screenY <= bounds.top + bounds.height + margin
   )
 }
 
