@@ -9,6 +9,7 @@ import {
 import { HoverCardError } from "../types"
 import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
+import type { DetectedLanguage } from "../language"
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
 
@@ -19,12 +20,21 @@ describe("chromeTranslatorBackend", () => {
   let availability: Record<string, Availability>
   let create: ReturnType<typeof vi.fn>
 
-  const mockCandidates = (languages: string[]) =>
+  const mockCandidates = (languages: (string | DetectedLanguage)[]) =>
     vi
       .spyOn(language, "detectLanguageCandidates")
       .mockResolvedValue(
-        languages.map((l) => ({ language: l, source: "pageLang" as const })),
+        languages.map((l) =>
+          typeof l === "string" ? { language: l, source: "pageLang" } : l,
+        ),
       )
+
+  // A translator that returns the text as it is.
+  const mockEchoTranslator = () =>
+    create.mockImplementation(async () => ({
+      translate: async (text: string) => text,
+      destroy: () => {},
+    }))
 
   beforeEach(() => {
     vi.spyOn(console, "info").mockImplementation(() => {})
@@ -97,10 +107,7 @@ describe("chromeTranslatorBackend", () => {
   })
 
   it("HC-T-06: moves on from CLD's guess for short text", async () => {
-    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
-      { language: "en", source: "pageLang" },
-      { language: "ky", source: "chrome.i18nGuess" },
-    ])
+    mockCandidates(["en", { language: "ky", source: "chrome.i18nGuess" }])
     availability = { "en>ja": "available" }
 
     const output = await chromeTranslatorBackend.run(
@@ -112,10 +119,7 @@ describe("chromeTranslatorBackend", () => {
 
   it("HC-T-10: moves on from CLD's unreliable guess when it is unsupported", async () => {
     // Measured on Chrome: "lb" (Luxembourgish), 100%, isReliable: false.
-    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
-      { language: "lb", source: "chrome.i18nUnreliable" },
-      { language: "en", source: "pageLang" },
-    ])
+    mockCandidates([{ language: "lb", source: "chrome.i18nGuess" }, "en"])
     availability = { "en>ja": "available" }
     const output = await chromeTranslatorBackend.run(
       { text: "Goals, the goal frame in association football" },
@@ -142,10 +146,7 @@ describe("chromeTranslatorBackend", () => {
     // Offers the translation site instead of showing the text as it is.
     mockCandidates(["en"])
     availability = { "en>ja": "available" }
-    create.mockImplementation(async () => ({
-      translate: async (text: string) => text,
-      destroy: () => {},
-    }))
+    mockEchoTranslator()
     await expect(
       chromeTranslatorBackend.run(
         { text: "Field goal, a scoring method used in football" },
@@ -157,10 +158,7 @@ describe("chromeTranslatorBackend", () => {
   it("HC-T-13: accepts a short phrase that stays the same, e.g. a name", async () => {
     mockCandidates(["en"])
     availability = { "en>ja": "available" }
-    create.mockImplementation(async () => ({
-      translate: async (text: string) => text,
-      destroy: () => {},
-    }))
+    mockEchoTranslator()
     const output = await chromeTranslatorBackend.run(
       { text: "Barack Obama" },
       { signal, ctx },
