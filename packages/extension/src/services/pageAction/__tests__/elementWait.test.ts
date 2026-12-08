@@ -232,6 +232,21 @@ describe("elementWait", () => {
       ).toMatchObject({ satisfied: true })
     })
 
+    it("EW-15c: rejects and stops polling when the selector is invalid", async () => {
+      const clearSpy = vi.spyOn(globalThis, "clearInterval")
+
+      await expect(
+        waitForCondition(
+          PAGE_ACTION_CONDITION_TYPE.clickable,
+          "[[invalid",
+          SelectorType.css,
+          1000,
+        ),
+      ).rejects.toEqual(expect.any(String))
+      expect(clearSpy).toHaveBeenCalled()
+      clearSpy.mockRestore()
+    })
+
     it("EW-16: resolves false after the timeout elapses without the condition being met", async () => {
       document.body.innerHTML = `<input id="a" value="unsent prompt" />`
 

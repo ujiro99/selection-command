@@ -142,9 +142,19 @@ export async function waitForCondition(
   poll: PollOptions = FOREGROUND_TAB_POLL,
 ): Promise<ConditionResult> {
   const startTime = Date.now()
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     let lastElement: HTMLElement | null = null
     const check = () => {
+      try {
+        checkOnce()
+      } catch (e) {
+        // An invalid selector throws on every poll: stop polling and reject
+        // with the same string form as waitForElement.
+        clearInterval(interval)
+        reject(String(e))
+      }
+    }
+    const checkOnce = () => {
       if (Date.now() - startTime > timeout) {
         clearInterval(interval)
         const reasons = lastElement
