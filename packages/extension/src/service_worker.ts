@@ -674,6 +674,17 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
 })
 
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  // The tab of a hover card window becomes active when the window opens,
+  // e.g. on hover over a menu item: that must not close the menu the window
+  // came from, nor make that tab the active tab.
+  const hoverCardWindow = await isHoverCardWindow(activeInfo.windowId).catch(
+    (e) => {
+      console.error("Failed to check the hover card window", e)
+      return false
+    },
+  )
+  if (hoverCardWindow) return
+
   const settings = await enhancedSettings.getSection(
     CACHE_SECTIONS.USER_SETTINGS,
   )
