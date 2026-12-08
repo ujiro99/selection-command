@@ -417,10 +417,10 @@
     "message": "获取选中文本的样式信息"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "悬停卡片"
+    "message": "翻译"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "悬停即可显示翻译等结果"
+    "message": "将鼠标悬停在菜单上即可翻译所选文本"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "网页启动器"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "悬停卡片"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "单一功能"

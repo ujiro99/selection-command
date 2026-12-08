@@ -420,11 +420,11 @@
     "message": "Get style information of selected text"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Hover Card",
-    "description": "Command type that shows a result in a small card attached to the menu item when hovered."
+    "message": "Translate",
+    "description": "Command type, in the hover card group, that translates the selected text in a window shown when the menu item is hovered."
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Show a result such as a translation when you hover"
+    "message": "Translate the selected text just by hovering over the menu item"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -434,6 +434,10 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Web Page Launchers"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Hover Card",
+    "description": "Group of command types that show a result when the menu item is hovered."
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Single Functions"

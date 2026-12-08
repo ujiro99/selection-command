@@ -417,10 +417,10 @@
     "message": "Obtenir les informations de style du texte sélectionné"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Carte au survol"
+    "message": "Traduire"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Affiche un résultat, comme une traduction, au survol"
+    "message": "Traduit le texte sélectionné simplement en survolant le menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Lanceurs de Page Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Carte au survol"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Fonctions Individuelles"

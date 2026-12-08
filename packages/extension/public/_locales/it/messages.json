@@ -417,10 +417,10 @@
     "message": "Ottieni informazioni sullo stile del testo selezionato"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Scheda al passaggio"
+    "message": "Traduci"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Mostra un risultato, come una traduzione, al passaggio del mouse"
+    "message": "Traduce il testo selezionato semplicemente passando il mouse sul menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Lanciatori Pagina Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Scheda al passaggio"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Funzioni Singole"

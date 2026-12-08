@@ -135,12 +135,16 @@ export const COMMAND_TYPE_GROUPS = [
     ],
   },
   {
+    // Results shown on hover; translation is the first.
+    titleKey: "commandGroup_hoverCard_title",
+    types: [COMMAND_TYPE.HOVER_CARD],
+  },
+  {
     titleKey: "commandGroup_singleFunction_title",
     types: [
       COMMAND_TYPE.COPY,
       COMMAND_TYPE.LINK_POPUP,
       COMMAND_TYPE.GET_TEXT_STYLES,
-      COMMAND_TYPE.HOVER_CARD,
     ],
   },
   {

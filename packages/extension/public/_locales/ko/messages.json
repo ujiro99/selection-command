@@ -417,10 +417,10 @@
     "message": "선택한 텍스트의 스타일 정보를 가져옵니다"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "호버 카드"
+    "message": "번역"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "마우스를 올리면 번역 등의 결과를 표시"
+    "message": "메뉴에 마우스를 올리기만 하면 선택한 텍스트를 번역합니다"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "웹 페이지 런처"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "호버 카드"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "단일 기능"

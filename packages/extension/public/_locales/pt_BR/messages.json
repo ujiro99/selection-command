@@ -417,10 +417,10 @@
     "message": "Obter informações de estilo do texto selecionado"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Cartão flutuante"
+    "message": "Traduzir"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Mostra um resultado, como uma tradução, ao passar o mouse"
+    "message": "Traduz o texto selecionado só de passar o mouse sobre o menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Lançadores de Página Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Cartão flutuante"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Funções Individuais"

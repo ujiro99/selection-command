@@ -417,10 +417,10 @@
     "message": "Dapatkan informasi gaya teks yang dipilih"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Kartu Hover"
+    "message": "Terjemahkan"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Tampilkan hasil seperti terjemahan saat kursor diarahkan"
+    "message": "Terjemahkan teks yang dipilih cukup dengan mengarahkan kursor ke menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Peluncur Halaman Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Kartu Hover"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Fungsi Tunggal"

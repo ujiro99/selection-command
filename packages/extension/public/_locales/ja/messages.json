@@ -417,10 +417,10 @@
     "message": "選択テキストのスタイル情報を取得します"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "ホバーカード"
+    "message": "翻訳"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "ホバーするだけで翻訳などの結果を表示"
+    "message": "メニューにホバーするだけで、選択したテキストを翻訳します"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Webページ起動"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "ホバーカード"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "単機能"

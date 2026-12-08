@@ -417,10 +417,10 @@
     "message": "चयनित टेक्स्ट की स्टाइल जानकारी प्राप्त करें"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "होवर कार्ड"
+    "message": "अनुवाद"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "होवर करते ही अनुवाद जैसा परिणाम दिखाएँ"
+    "message": "मेनू पर होवर करते ही चुने गए टेक्स्ट का अनुवाद करें"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "वेब पेज लॉन्चर्स"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "होवर कार्ड"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "एकल फ़ंक्शन"

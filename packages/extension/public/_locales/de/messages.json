@@ -417,10 +417,10 @@
     "message": "Stilinformationen des ausgewählten Textes abrufen"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Hover-Karte"
+    "message": "Übersetzen"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Zeigt beim Darüberfahren ein Ergebnis wie eine Übersetzung an"
+    "message": "Übersetzt den ausgewählten Text, sobald du mit der Maus über den Menüeintrag fährst"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Webseiten-Starter"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Hover-Karte"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Einzelfunktionen"

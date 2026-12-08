@@ -417,10 +417,10 @@
     "message": "Получить информацию о стиле выбранного текста"
   },
   "Option_commandType_hoverCard_title": {
-    "message": "Карточка при наведении"
+    "message": "Перевод"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Показывает результат, например перевод, при наведении"
+    "message": "Переводит выделенный текст при наведении на пункт меню"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -430,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Запуск веб-страниц"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Карточка при наведении"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Одиночные функции"
