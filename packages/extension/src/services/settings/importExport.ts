@@ -76,7 +76,12 @@ export function getTimestamp(date = new Date()): string {
  * Reset all settings to default.
  */
 export async function resetSettings(): Promise<void> {
-  await Settings.reset()
+  // Keep the user's choice on sending usage data, so a reset never turns it
+  // back on silently (selection-command-hub#393).
+  const { analyticsEnabled } = await enhancedSettings.get()
+  await Settings.reset(
+    analyticsEnabled === undefined ? {} : { analyticsEnabled },
+  )
 }
 
 /**
@@ -149,9 +154,17 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
     hasDismissedPromptHistoryBanner = false,
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
+    analyticsEnabled,
   } = await enhancedSettings.get()
   const data = await migrate({
     ...importJson,
+    // A file exported before the usage data option existed lacks it. Keep
+    // the current choice then, so an import never turns sending back on
+    // silently (selection-command-hub#393).
+    ...(importJson.analyticsEnabled === undefined &&
+    analyticsEnabled !== undefined
+      ? { analyticsEnabled }
+      : {}),
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,

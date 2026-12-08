@@ -102,10 +102,26 @@ describe("importExport", () => {
   })
 
   describe("resetSettings", () => {
-    it("IE-04: should call Settings.reset", async () => {
+    beforeEach(() => {
+      mockSettings.reset.mockReset()
       mockSettings.reset.mockResolvedValue(undefined as any)
+    })
+
+    it("IE-04: should call Settings.reset", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({} as any)
       await resetSettings()
       expect(mockSettings.reset).toHaveBeenCalledTimes(1)
+      expect(mockSettings.reset).toHaveBeenCalledWith({})
+    })
+
+    it("IE-04-b: should keep the choice to stop sending usage data", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({
+        analyticsEnabled: false,
+      } as any)
+      await resetSettings()
+      expect(mockSettings.reset).toHaveBeenCalledWith({
+        analyticsEnabled: false,
+      })
     })
   })
 
@@ -327,6 +343,30 @@ describe("importExport", () => {
         hasShownOnboarding: false,
         stars: [],
       })
+    })
+
+    it("IE-15-b: should keep the usage data choice when the file lacks it", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({
+        analyticsEnabled: false,
+      } as any)
+
+      await importSettings({ folders: [] } as any)
+
+      expect(mockMigrate).toHaveBeenCalledWith(
+        expect.objectContaining({ analyticsEnabled: false }),
+      )
+    })
+
+    it("IE-15-c: should use the usage data choice of the file when it has one", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({
+        analyticsEnabled: true,
+      } as any)
+
+      await importSettings({ folders: [], analyticsEnabled: false } as any)
+
+      expect(mockMigrate).toHaveBeenCalledWith(
+        expect.objectContaining({ analyticsEnabled: false }),
+      )
     })
 
     it("IE-16: should propagate migrate error without saving", async () => {
