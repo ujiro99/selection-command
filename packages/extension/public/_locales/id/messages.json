@@ -1675,8 +1675,11 @@
   "HoverCard_needsActivation": {
     "message": "Unduh paket bahasa"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "Terjemahan pertama mengunduh paket bahasa"
+  },
   "HoverCard_languagePackNote": {
-    "message": "Terjemahan pertama mengunduh paket bahasa.\nUkuran unduhan berbeda menurut browser dan bahasa.\nSetelah itu, terjemahan berfungsi meski offline."
+    "message": "Ukuran unduhan berbeda menurut browser dan bahasa.\nSetelah itu, terjemahan berfungsi meski offline."
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia di browser ini"

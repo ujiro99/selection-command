@@ -1672,8 +1672,11 @@
   "HoverCard_needsActivation": {
     "message": "下载语言包"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "首次翻译时会下载语言包"
+  },
   "HoverCard_languagePackNote": {
-    "message": "首次翻译时会下载语言包。\n下载大小因浏览器和语言而异。\n下载后即使离线也可以翻译。"
+    "message": "下载大小因浏览器和语言而异。\n下载后即使离线也可以翻译。"
   },
   "HoverCard_unavailable": {
     "message": "此浏览器无法使用翻译"

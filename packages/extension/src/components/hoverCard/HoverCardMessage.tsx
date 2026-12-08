@@ -49,8 +49,8 @@ export function HoverCardError({
 
 /**
  * Asks for a click to download the language pack, which the browser needs
- * before a download. Laid out as what (the pair), why (the note), then the
- * action (the button).
+ * before a download. The title, the pair and the button come first, so the
+ * button is seen without scrolling in a small window; the note follows.
  */
 function LanguagePackDownload({
   languages,
@@ -67,7 +67,10 @@ function LanguagePackDownload({
   )
   const ui = getUILanguage()
   return (
-    <div className="flex flex-col items-start gap-3">
+    <div className="flex flex-col items-start gap-2.5">
+      <p className="text-foreground text-sm font-medium leading-snug">
+        {t("HoverCard_languagePackTitle")}
+      </p>
       {languages && (
         <p className="flex flex-wrap items-center gap-1.5 text-sm">
           <LanguageBadge>{languageName(languages.source, ui)}</LanguageBadge>
@@ -75,10 +78,6 @@ function LanguagePackDownload({
           <LanguageBadge>{languageName(languages.target, ui)}</LanguageBadge>
         </p>
       )}
-      {/* One sentence per line, as the message has them. */}
-      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
-        {t("HoverCard_languagePackNote")}
-      </p>
       {onClick ? (
         <Button
           type="button"
@@ -99,6 +98,10 @@ function LanguagePackDownload({
           {label}
         </p>
       )}
+      {/* One sentence per line, as the message has them. */}
+      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
+        {t("HoverCard_languagePackNote")}
+      </p>
     </div>
   )
 }

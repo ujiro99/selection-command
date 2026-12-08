@@ -1672,8 +1672,11 @@
   "HoverCard_needsActivation": {
     "message": "Descargar paquete de idioma"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "La primera traducción descarga un paquete de idioma"
+  },
   "HoverCard_languagePackNote": {
-    "message": "La primera traducción descarga un paquete de idioma.\nEl tamaño de la descarga varía según el navegador y los idiomas.\nDespués, puedes traducir incluso sin conexión."
+    "message": "El tamaño de la descarga varía según el navegador y los idiomas.\nDespués, puedes traducir incluso sin conexión."
   },
   "HoverCard_unavailable": {
     "message": "La traducción no está disponible en este navegador"

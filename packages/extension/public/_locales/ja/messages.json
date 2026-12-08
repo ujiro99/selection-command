@@ -1669,8 +1669,11 @@
   "HoverCard_needsActivation": {
     "message": "言語パックをダウンロード"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "初回の翻訳には、言語パックのダウンロードが必要です"
+  },
   "HoverCard_languagePackNote": {
-    "message": "初回の翻訳には、言語パックのダウンロードが必要です。\nダウンロードサイズはブラウザや言語によって異なります。\nダウンロード後はオフラインでも翻訳できます。"
+    "message": "ダウンロードサイズはブラウザや言語によって異なります。\nダウンロード後はオフラインでも翻訳できます。"
   },
   "HoverCard_unavailable": {
     "message": "このブラウザでは翻訳を利用できません"

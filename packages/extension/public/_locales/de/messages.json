@@ -1672,8 +1672,11 @@
   "HoverCard_needsActivation": {
     "message": "Sprachpaket herunterladen"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "Für die erste Übersetzung wird ein Sprachpaket heruntergeladen"
+  },
   "HoverCard_languagePackNote": {
-    "message": "Für die erste Übersetzung wird ein Sprachpaket heruntergeladen.\nDie Downloadgröße hängt vom Browser und von den Sprachen ab.\nDanach funktioniert die Übersetzung auch offline."
+    "message": "Die Downloadgröße hängt vom Browser und von den Sprachen ab.\nDanach funktioniert die Übersetzung auch offline."
   },
   "HoverCard_unavailable": {
     "message": "Übersetzung ist in diesem Browser nicht verfügbar"

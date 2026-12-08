@@ -1675,8 +1675,11 @@
   "HoverCard_needsActivation": {
     "message": "Transferir pacote de idioma"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "A primeira tradução transfere um pacote de idioma"
+  },
   "HoverCard_languagePackNote": {
-    "message": "A primeira tradução transfere um pacote de idioma.\nO tamanho da transferência varia consoante o navegador e os idiomas.\nDepois disso, a tradução funciona mesmo offline."
+    "message": "O tamanho da transferência varia consoante o navegador e os idiomas.\nDepois disso, a tradução funciona mesmo offline."
   },
   "HoverCard_unavailable": {
     "message": "A tradução não está disponível neste navegador"

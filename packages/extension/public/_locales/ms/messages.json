@@ -1675,8 +1675,11 @@
   "HoverCard_needsActivation": {
     "message": "Muat turun pek bahasa"
   },
+  "HoverCard_languagePackTitle": {
+    "message": "Terjemahan pertama memuat turun pek bahasa"
+  },
   "HoverCard_languagePackNote": {
-    "message": "Terjemahan pertama memuat turun pek bahasa.\nSaiz muat turun berbeza mengikut pelayar dan bahasa.\nSelepas itu, terjemahan berfungsi walaupun di luar talian."
+    "message": "Saiz muat turun berbeza mengikut pelayar dan bahasa.\nSelepas itu, terjemahan berfungsi walaupun di luar talian."
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia dalam pelayar ini"

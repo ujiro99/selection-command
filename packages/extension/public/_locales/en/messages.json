@@ -1740,9 +1740,13 @@
     "message": "Download language pack",
     "description": "Button shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
   },
+  "HoverCard_languagePackTitle": {
+    "message": "Translating for the first time downloads a language pack",
+    "description": "Title of the language pack download, above the language pair and the button."
+  },
   "HoverCard_languagePackNote": {
-    "message": "Translating for the first time downloads a language pack.\nIts size depends on the browser and the languages.\nAfter that, translation works offline.",
-    "description": "Shown above the button that downloads the on-device translation model. One sentence per line."
+    "message": "The download size depends on the browser and the languages.\nAfter that, translation works offline.",
+    "description": "Shown below the button that downloads the language pack. One sentence per line."
   },
   "HoverCard_unavailable": {
     "message": "Translation isn't available in this browser",

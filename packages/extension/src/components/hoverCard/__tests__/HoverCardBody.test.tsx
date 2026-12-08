@@ -56,12 +56,28 @@ describe("HoverCardBody", () => {
           kind: "needsActivation",
           languages: { source: "fr", target: "ja" },
         }}
+        onActivate={vi.fn()}
       />,
     )
     // chrome.i18n.getUILanguage is mocked to return "en".
     expect(screen.getByText("French")).toBeInTheDocument()
     expect(screen.getByText("Japanese")).toBeInTheDocument()
-    expect(screen.getByText("HoverCard_languagePackNote")).toBeInTheDocument()
+    // The title, the pair and the button come before the note, so the
+    // button is seen without scrolling.
+    const order = [
+      screen.getByText("HoverCard_languagePackTitle"),
+      screen.getByText("French"),
+      screen.getByRole("button", { name: "HoverCard_needsActivation" }),
+      screen.getByText("HoverCard_languagePackNote"),
+    ]
+    order
+      .slice(1)
+      .forEach((el, i) =>
+        expect(
+          order[i].compareDocumentPosition(el) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy(),
+      )
   })
 
   it("HCP-08: tells what the download is without the languages when they are unknown", () => {
