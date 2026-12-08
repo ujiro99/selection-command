@@ -786,13 +786,13 @@
     "message": "Scegli se inviare i dati di utilizzo."
   },
   "Option_analyticsEnabled": {
-    "message": "Invia dati di utilizzo"
+    "message": "Invia dati di utilizzo e segnalazioni di errori"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Invia quali funzioni utilizzi, per aiutare a migliorare l'estensione."
+    "message": "Invia quali funzioni utilizzi e gli errori che si verificano, per aiutare a migliorare l'estensione."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Invia eventi come il tipo di comando eseguito e la versione dell'estensione, insieme a un ID di installazione non collegato al tuo account. Il testo selezionato, gli URL delle pagine e il contenuto dei comandi non vengono mai inviati. Se disattivato, non viene inviato nulla a Google Analytics e il sondaggio di disinstallazione non riceve l'ID di installazione."
+    "message": "Invia a Google Analytics eventi come il tipo di comando eseguito e la versione dell'estensione, insieme a un ID di installazione non collegato al tuo account. Il testo selezionato e il contenuto dei comandi non vengono inviati. Quando si verifica un errore nell'estensione, i dettagli e le informazioni sul browser vengono inviati a Sentry. Se disattivato, non viene inviato nulla a nessuno dei due e il sondaggio di disinstallazione non riceve l'ID di installazione."
   },
   "Option_userStyles_add": {
     "message": "Modifica stile utente"

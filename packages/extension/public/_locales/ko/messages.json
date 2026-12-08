@@ -786,13 +786,13 @@
     "message": "사용 데이터 전송 여부를 설정합니다."
   },
   "Option_analyticsEnabled": {
-    "message": "사용 데이터 전송"
+    "message": "사용 데이터 및 오류 보고 전송"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "확장 프로그램 개선을 위해 사용한 기능 등의 사용 현황을 전송합니다."
+    "message": "확장 프로그램 개선을 위해 사용한 기능 등의 사용 현황과 발생한 오류 정보를 전송합니다."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "실행한 명령의 종류, 확장 프로그램 버전 등의 이벤트를 계정과 연결되지 않은 설치 ID와 함께 전송합니다. 선택한 텍스트, 페이지 URL, 명령 내용은 전송하지 않습니다. 끄면 Google Analytics로 전송하지 않으며, 제거 시 설문에도 설치 ID를 전달하지 않습니다."
+    "message": "실행한 명령의 종류, 확장 프로그램 버전 등의 이벤트를 계정과 연결되지 않은 설치 ID와 함께 Google Analytics로 전송합니다. 선택한 텍스트와 명령 내용은 전송하지 않습니다. 확장 프로그램에서 오류가 발생하면 오류 내용과 브라우저 정보를 Sentry로 전송합니다. 끄면 어느 쪽으로도 전송하지 않으며, 제거 시 설문에도 설치 ID를 전달하지 않습니다."
   },
   "Option_userStyles_add": {
     "message": "사용자 스타일 편집"

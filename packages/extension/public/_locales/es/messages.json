@@ -786,13 +786,13 @@
     "message": "Elige si se envían datos de uso."
   },
   "Option_analyticsEnabled": {
-    "message": "Enviar datos de uso"
+    "message": "Enviar datos de uso e informes de errores"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Envía qué funciones usas para ayudar a mejorar la extensión."
+    "message": "Envía qué funciones usas y los errores que ocurren, para ayudar a mejorar la extensión."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Envía eventos como el tipo de comando que ejecutas y la versión de la extensión, junto con un ID de instalación que no está vinculado a tu cuenta. Nunca se envían el texto seleccionado, las URL de las páginas ni el contenido de los comandos. Si está desactivado, no se envía nada a Google Analytics y la encuesta de desinstalación no recibe el ID de instalación."
+    "message": "Envía a Google Analytics eventos como el tipo de comando que ejecutas y la versión de la extensión, junto con un ID de instalación que no está vinculado a tu cuenta. No se envían el texto seleccionado ni el contenido de los comandos. Cuando ocurre un error en la extensión, sus detalles y la información del navegador se envían a Sentry. Si está desactivado, no se envía nada a ninguno de los dos y la encuesta de desinstalación no recibe el ID de instalación."
   },
   "Option_userStyles_add": {
     "message": "Editar Estilo de Usuario"

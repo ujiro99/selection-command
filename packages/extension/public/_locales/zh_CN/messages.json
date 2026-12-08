@@ -786,13 +786,13 @@
     "message": "选择是否发送使用数据。"
   },
   "Option_analyticsEnabled": {
-    "message": "发送使用数据"
+    "message": "发送使用数据和错误报告"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "发送您使用了哪些功能，以帮助改进扩展程序。"
+    "message": "发送您使用了哪些功能以及发生的错误，以帮助改进扩展程序。"
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "发送所执行命令的类型、扩展程序版本等事件，并附带一个与您的账号无关的安装 ID。绝不发送所选文本、页面 URL 和命令内容。关闭后，不会向 Google Analytics 发送任何数据，卸载时的问卷也不会获得安装 ID。"
+    "message": "将所执行命令的类型、扩展程序版本等事件发送到 Google Analytics，并附带一个与您的账号无关的安装 ID。不发送所选文本和命令内容。扩展程序发生错误时，会将错误详情和浏览器信息发送到 Sentry。关闭后，不会向两者发送任何数据，卸载时的问卷也不会获得安装 ID。"
   },
   "Option_userStyles_add": {
     "message": "编辑用户样式"

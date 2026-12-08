@@ -786,13 +786,13 @@
     "message": "Legen Sie fest, ob Nutzungsdaten gesendet werden."
   },
   "Option_analyticsEnabled": {
-    "message": "Nutzungsdaten senden"
+    "message": "Nutzungsdaten und Fehlerberichte senden"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Sendet, welche Funktionen Sie verwenden, um die Erweiterung zu verbessern."
+    "message": "Sendet, welche Funktionen Sie verwenden und welche Fehler auftreten, um die Erweiterung zu verbessern."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Sendet Ereignisse wie die Art des ausgeführten Befehls und die Version der Erweiterung, zusammen mit einer Installations-ID, die nicht mit Ihrem Konto verknüpft ist. Der markierte Text, Seiten-URLs und Befehlsinhalte werden nie gesendet. Wenn deaktiviert, wird nichts an Google Analytics gesendet und die Deinstallationsumfrage erhält die Installations-ID nicht."
+    "message": "Sendet Ereignisse wie die Art des ausgeführten Befehls und die Version der Erweiterung an Google Analytics, zusammen mit einer Installations-ID, die nicht mit Ihrem Konto verknüpft ist. Der markierte Text und Befehlsinhalte werden nicht gesendet. Tritt in der Erweiterung ein Fehler auf, werden dessen Details und Browserinformationen an Sentry gesendet. Wenn deaktiviert, wird an keinen der beiden Dienste etwas gesendet und die Deinstallationsumfrage erhält die Installations-ID nicht."
   },
   "Option_userStyles_add": {
     "message": "Benutzerstil bearbeiten"

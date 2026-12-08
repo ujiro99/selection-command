@@ -15,6 +15,7 @@ import {
   COMMAND_TYPE,
 } from "@/const"
 import { SessionData, HubUser, UserSettings } from "@/types"
+import { isAnalyticsAllowedIn } from "./analyticsSetting"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -146,14 +147,7 @@ export const getCommandCreateEvent = createCategoryEventGetter(
 
 export const getHubAddEvent = createCategoryEventGetter(HUB_ADD_EVENTS)
 
-/**
- * Whether the given settings allow sending usage data
- * (selection-command-hub#393). Settings saved before the option existed lack
- * it, which counts as allowed.
- */
-export const isAnalyticsAllowedIn = (
-  settings: Pick<UserSettings, "analyticsEnabled"> | null | undefined,
-): boolean => settings?.analyticsEnabled !== false
+export { isAnalyticsAllowedIn }
 
 /**
  * Whether the user allows sending usage data. Read on every call, so a

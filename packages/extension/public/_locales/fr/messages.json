@@ -786,13 +786,13 @@
     "message": "Choisissez d'envoyer ou non les données d'utilisation."
   },
   "Option_analyticsEnabled": {
-    "message": "Envoyer les données d'utilisation"
+    "message": "Envoyer les données d'utilisation et les rapports d'erreurs"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Envoie les fonctionnalités que vous utilisez, pour aider à améliorer l'extension."
+    "message": "Envoie les fonctionnalités que vous utilisez et les erreurs qui surviennent, pour aider à améliorer l'extension."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Envoie des événements tels que le type de commande exécutée et la version de l'extension, avec un identifiant d'installation qui n'est pas lié à votre compte. Le texte sélectionné, les URL des pages et le contenu des commandes ne sont jamais envoyés. Si désactivé, rien n'est envoyé à Google Analytics et l'enquête de désinstallation ne reçoit pas l'identifiant d'installation."
+    "message": "Envoie à Google Analytics des événements tels que le type de commande exécutée et la version de l'extension, avec un identifiant d'installation qui n'est pas lié à votre compte. Le texte sélectionné et le contenu des commandes ne sont pas envoyés. Lorsqu'une erreur survient dans l'extension, ses détails et les informations du navigateur sont envoyés à Sentry. Si désactivé, rien n'est envoyé à l'un ou l'autre, et l'enquête de désinstallation ne reçoit pas l'identifiant d'installation."
   },
   "Option_userStyles_add": {
     "message": "Modifier le Style Utilisateur"
