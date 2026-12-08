@@ -33,7 +33,8 @@ export function HoverCardError({ kind, languages, onActivate }: ErrorProps) {
 
 /**
  * Asks for a click to download the language pack, which the browser needs
- * before a download: which languages, and what the download is.
+ * before a download. Laid out as what (the pair), why (the note), then the
+ * action (the button).
  */
 function LanguagePackDownload({
   languages,
@@ -50,9 +51,19 @@ function LanguagePackDownload({
   )
   const ui = getUILanguage()
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className="flex flex-col items-start gap-3">
+      {languages && (
+        <p className="flex flex-wrap items-center gap-1.5 text-sm">
+          <LanguageBadge>{languageName(languages.source, ui)}</LanguageBadge>
+          <span className="text-muted-foreground">→</span>
+          <LanguageBadge>{languageName(languages.target, ui)}</LanguageBadge>
+        </p>
+      )}
+      {/* One sentence per line, as the message has them. */}
+      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
+        {t("HoverCard_languagePackNote")}
+      </p>
       {onClick ? (
-        // The message says "click", so the message itself is what to click.
         <Button
           type="button"
           size="sm"
@@ -72,16 +83,6 @@ function LanguagePackDownload({
           {label}
         </p>
       )}
-      {languages && (
-        <p className="flex flex-wrap items-center gap-1.5 text-sm">
-          <LanguageBadge>{languageName(languages.source, ui)}</LanguageBadge>
-          <span className="text-muted-foreground">→</span>
-          <LanguageBadge>{languageName(languages.target, ui)}</LanguageBadge>
-        </p>
-      )}
-      <p className="text-muted-foreground text-xs">
-        {t("HoverCard_languagePackNote")}
-      </p>
     </div>
   )
 }

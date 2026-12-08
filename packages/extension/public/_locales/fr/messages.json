@@ -1667,10 +1667,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Cliquez pour télécharger le pack de langue"
+    "message": "Télécharger le pack de langue"
   },
   "HoverCard_languagePackNote": {
-    "message": "La première traduction nécessite le téléchargement du modèle de traduction. La taille du téléchargement varie selon le navigateur et les langues. Une fois téléchargé, la traduction fonctionne même hors ligne."
+    "message": "La première traduction nécessite le téléchargement du modèle de traduction.\nLa taille du téléchargement varie selon le navigateur et les langues.\nUne fois téléchargé, la traduction fonctionne même hors ligne."
   },
   "HoverCard_unavailable": {
     "message": "La traduction n'est pas disponible dans ce navigateur"

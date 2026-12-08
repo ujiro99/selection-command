@@ -1733,12 +1733,12 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Click to download the language pack",
-    "description": "Shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
+    "message": "Download language pack",
+    "description": "Button shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
   },
   "HoverCard_languagePackNote": {
-    "message": "The first translation needs a download of the translation model. Its size depends on the browser and the languages. Once downloaded, it translates even offline.",
-    "description": "Shown under the download prompt of the on-device translation model, with the pair of languages."
+    "message": "The first translation needs a download of the translation model.\nIts size depends on the browser and the languages.\nOnce downloaded, it translates even offline.",
+    "description": "Shown above the button that downloads the on-device translation model. One sentence per line."
   },
   "HoverCard_unavailable": {
     "message": "Translation isn't available in this browser",
