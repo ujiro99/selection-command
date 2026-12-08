@@ -59,7 +59,8 @@ describe("HoverCardBody", () => {
       />,
     )
     // chrome.i18n.getUILanguage is mocked to return "en".
-    expect(screen.getByText("French → Japanese")).toBeInTheDocument()
+    expect(screen.getByText("French")).toBeInTheDocument()
+    expect(screen.getByText("Japanese")).toBeInTheDocument()
     expect(screen.getByText("HoverCard_languagePackNote")).toBeInTheDocument()
   })
 

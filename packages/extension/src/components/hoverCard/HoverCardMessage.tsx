@@ -1,5 +1,6 @@
 import { Download, LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
 import { t, getUILanguage } from "@/services/i18n"
 import type { HoverCardErrorKind } from "@/services/hoverCard"
 import { languageName } from "@/services/hoverCard/language"
@@ -43,31 +44,27 @@ function LanguagePackDownload({
 }) {
   const label = (
     <>
-      <Download className="size-3.5 shrink-0" aria-hidden />
+      <Download aria-hidden />
       {t("HoverCard_needsActivation")}
     </>
   )
   const ui = getUILanguage()
-  const pair =
-    languages &&
-    `${languageName(languages.source, ui)} → ${languageName(languages.target, ui)}`
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className="flex flex-col items-start gap-2">
       {onClick ? (
         // The message says "click", so the message itself is what to click.
-        <button
+        <Button
           type="button"
-          className={cn(
-            messageClass,
-            "text-primary flex items-center gap-1.5 text-left underline-offset-2 hover:underline",
-          )}
+          size="sm"
+          // Long labels in some languages wrap in a narrow window.
+          className="h-auto min-h-7 py-1 text-left whitespace-normal"
           onClick={(e) => {
             e.stopPropagation()
             onClick()
           }}
         >
           {label}
-        </button>
+        </Button>
       ) : (
         <p
           className={cn(messageClass, "text-primary flex items-center gap-1.5")}
@@ -75,11 +72,29 @@ function LanguagePackDownload({
           {label}
         </p>
       )}
-      <div className="text-muted-foreground flex flex-col gap-1 pl-5 text-xs">
-        {pair && <p>{pair}</p>}
-        <p>{t("HoverCard_languagePackNote")}</p>
-      </div>
+      {languages && (
+        <p className="flex flex-wrap items-center gap-1.5 text-sm">
+          <LanguageBadge>{languageName(languages.source, ui)}</LanguageBadge>
+          <span className="text-muted-foreground">→</span>
+          <LanguageBadge>{languageName(languages.target, ui)}</LanguageBadge>
+        </p>
+      )}
+      <p className="text-muted-foreground text-xs">
+        {t("HoverCard_languagePackNote")}
+      </p>
     </div>
+  )
+}
+
+/**
+ * A language of the pair. Its background is the text color, faded, so it
+ * stays visible on the menu's colors set in the user styles.
+ */
+function LanguageBadge({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="bg-foreground/10 text-foreground rounded-md px-1.5 py-0.5 font-medium">
+      {children}
+    </span>
   )
 }
 
