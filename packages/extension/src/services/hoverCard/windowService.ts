@@ -18,7 +18,20 @@ import { HoverWindowStore } from "./hoverWindow"
  * Only one window exists at a time; opening another reuses it.
  */
 
-export async function openHoverCardWindow(
+// Serializes the opens, so that quick calls (e.g. a repeated shortcut key)
+// never create two windows, the first of which nothing would track.
+let openQueue: Promise<unknown> = Promise.resolve()
+
+export function openHoverCardWindow(
+  param: OpenHoverCardWindowProps,
+): Promise<void> {
+  const run = () => openOrReuseWindow(param)
+  const next = openQueue.then(run, run)
+  openQueue = next.catch(() => {})
+  return next
+}
+
+async function openOrReuseWindow(
   param: OpenHoverCardWindowProps,
 ): Promise<void> {
   const { top, left, width: savedWidth, height: savedHeight, ...input } = param

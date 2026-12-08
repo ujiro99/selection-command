@@ -122,6 +122,7 @@ describe("HoverCardWindow", () => {
 
   it("HCW-03: suggests the dictionary for a single word and opens the editor", async () => {
     commands = [command(false)]
+    send.mockResolvedValue(true)
     render(<HoverCardWindow />)
     const hint = await screen.findByRole("button", {
       name: /HoverCard_wordLookupHint/,

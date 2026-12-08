@@ -16,6 +16,13 @@ import {
 export const MAX_TRANSLATORS = 3
 const translators = new Map<string, Promise<AITranslator>>()
 
+/**
+ * Progress listeners of the creations in progress, by pair: a load that
+ * waits for a creation started by an earlier (e.g. cancelled) load shows
+ * the download progress too.
+ */
+const progressListeners = new Map<string, Set<(fraction: number) => void>>()
+
 const release = (promise: Promise<AITranslator>) => {
   promise.then(
     (t) => t.destroy(),
@@ -51,9 +58,14 @@ export async function getTranslator(
     // Move to the end: the most recently used.
     translators.delete(key)
     translators.set(key, cached)
+    if (onProgress) progressListeners.get(key)?.add(onProgress)
     return cached
   }
 
+  const listeners = new Set<(fraction: number) => void>(
+    onProgress ? [onProgress] : [],
+  )
+  progressListeners.set(key, listeners)
   const promise = new Promise<AITranslator>((resolve, reject) => {
     // Abort create() on a stall too, so that the browser does not keep a
     // pending creation (and its download) that later ones may wait behind.
@@ -76,12 +88,17 @@ export async function getTranslator(
           m.addEventListener("downloadprogress", (e) => {
             logHoverCard("download progress", key, e.loaded)
             armTimer()
-            onProgress?.(e.loaded)
+            listeners.forEach((listener) => listener(e.loaded))
           })
         },
       })
       .then(resolve, reject)
-      .finally(() => window.clearTimeout(timer))
+      .finally(() => {
+        window.clearTimeout(timer)
+        if (progressListeners.get(key) === listeners) {
+          progressListeners.delete(key)
+        }
+      })
   })
   translators.set(key, promise)
   // Drop failed attempts so that a later click (user activation) can retry.
@@ -232,10 +249,17 @@ export const chromeTranslatorBackend: HoverCardBackend<
           `Already in user's language (${candidate.source})`,
         )
       }
-      const availability = await Translator!.availability({
-        sourceLanguage: source,
-        targetLanguage,
-      })
+      // A malformed tag, e.g. from the page's lang attribute, rejects with
+      // a RangeError: it cannot be translated, as an unsupported pair.
+      const availability = await Translator!
+        .availability({
+          sourceLanguage: source,
+          targetLanguage,
+        })
+        .catch((e): AIAvailability => {
+          logHoverCard("availability() failed:", source, e)
+          return "unavailable"
+        })
       logHoverCard("availability:", `${source}>${targetLanguage}`, {
         availability,
         source: candidate.source,

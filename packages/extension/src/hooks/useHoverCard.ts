@@ -20,6 +20,15 @@ import type { Command, SelectionCommand } from "@/types"
 // triggers.
 export const HOVER_CARD_SHOW_DELAY_MS = 400
 
+/**
+ * An id unique across tabs. crypto.randomUUID exists only in secure
+ * contexts, which a content script on an http: page is not.
+ */
+const newOwnerId = (): string =>
+  typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+
 type Params = {
   command: Command | SelectionCommand
   selectionText: string
@@ -49,7 +58,7 @@ type Params = {
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const hoverCardCommand = isHoverCardCommand(command) ? command : null
   const enabled = hoverCardCommand != null
-  const [ownerId] = useState(() => crypto.randomUUID())
+  const [ownerId] = useState(newOwnerId)
 
   // The window's state, while this item shows it.
   const [shown, setShown] = useState<HoverWindowState | null>(null)

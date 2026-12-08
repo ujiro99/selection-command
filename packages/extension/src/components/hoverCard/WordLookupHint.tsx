@@ -11,7 +11,7 @@ export function WordLookupHint({ commandId }: { commandId: string }) {
   const open = () => {
     Ipc.send<OpenOptionProps>(ServiceWorkerCommand.openOption, {
       editCommandId: commandId,
-    })
+    }).catch((e) => console.error("Failed to open the option page", e))
   }
   return (
     <RecommendBadge onClick={open} title={t("HoverCard_wordLookupHint_title")}>
