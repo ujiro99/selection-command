@@ -3,7 +3,7 @@ import { Settings } from "@/services/settings/settings"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
 import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
-import { isAnalyticsEnabled } from "@/services/analytics"
+import { isAnalyticsEnabled, getOrCreateClientId } from "@/services/analytics"
 import { Storage } from "@/services/storage"
 import { registerLifecycleListeners } from "../serviceWorker"
 
@@ -189,7 +189,28 @@ describe("uninstall URL", () => {
     expect(lastUninstallUrl()).toMatch(/\?client_id=client-id&v=/)
   })
 
-  it("LC-11: 送信設定が変わらない設定変更ではアンインストールURLを更新しない", async () => {
+  it("LC-12: 送信設定をオンにしてすぐオフにしても、最後の設定に従う", async () => {
+    const onChanged = getSettingsListener()
+    // The update for "on" waits for the client_id, while the update for
+    // "off" would otherwise finish first.
+    let resolveClientId: (id: string) => void = () => {}
+    vi.mocked(getOrCreateClientId).mockImplementationOnce(
+      () => new Promise((resolve) => (resolveClientId = resolve)),
+    )
+    vi.mocked(isAnalyticsEnabled)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false)
+
+    onChanged({ analyticsEnabled: true }, { analyticsEnabled: false })
+    onChanged({ analyticsEnabled: false }, { analyticsEnabled: true })
+    await flush()
+    resolveClientId("client-id")
+    await flush()
+
+    expect(lastUninstallUrl()).toMatch(/\/uninstall$/)
+  })
+
+  it("LC-11:送信設定が変わらない設定変更ではアンインストールURLを更新しない", async () => {
     const onChanged = getSettingsListener()
 
     onChanged({ analyticsEnabled: true }, {})

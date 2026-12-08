@@ -88,7 +88,7 @@ const openOnboardingTab = async () => {
  * Never throws, so a failure here (e.g. storage quota error) does not skip
  * the steps that follow.
  */
-const updateUninstallUrl = async (): Promise<void> => {
+const applyUninstallUrl = async (): Promise<void> => {
   const uninstallUrl = `${NEW_HUB_URL}/${getHubLocale()}/uninstall`
   try {
     if (await isAnalyticsEnabled()) {
@@ -106,6 +106,18 @@ const updateUninstallUrl = async (): Promise<void> => {
   } catch (error) {
     console.error("Failed to set uninstall URL:", error)
   }
+}
+
+// Serializes the updates. Each update reads the setting and then awaits the
+// client_id, so two overlapping updates (e.g. the setting turned on and then
+// off right away) could otherwise finish out of order and leave the install
+// ID on the URL after the user turned usage data off.
+let uninstallUrlUpdate: Promise<void> = Promise.resolve()
+
+const updateUninstallUrl = (): Promise<void> => {
+  // applyUninstallUrl never rejects, so the chain keeps running.
+  uninstallUrlUpdate = uninstallUrlUpdate.then(applyUninstallUrl)
+  return uninstallUrlUpdate
 }
 
 // Follow the usage data setting, including changes synced from another

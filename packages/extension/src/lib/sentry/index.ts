@@ -29,13 +29,30 @@ async function readUserSettings(): Promise<UserSettings | undefined> {
   return result[USER_SETTINGS_KEY] as UserSettings | undefined
 }
 
+// Whether this context already follows the setting, so that the listener is
+// registered only once.
+let followingSetting = false
+
 function followReportingSetting(): void {
+  if (followingSetting) return
+  followingSetting = true
   chrome.storage.onChanged.addListener((changes, areaName) => {
     const change = changes[USER_SETTINGS_KEY]
     if (areaName !== "sync" || !change) return
-    reportingAllowed = isAnalyticsAllowedIn(
+    const allowed = isAnalyticsAllowedIn(
       change.newValue as UserSettings | undefined,
     )
+    const wasAllowed = isAnalyticsAllowedIn(
+      change.oldValue as UserSettings | undefined,
+    )
+    reportingAllowed = allowed
+    // A context that started while reporting was off has no client yet, so
+    // turning reporting back on initializes it.
+    if (allowed && !wasAllowed && !isInitialized()) {
+      initSentry().catch((error) => {
+        console.error("Failed to initialize Sentry:", error)
+      })
+    }
   })
 }
 
@@ -212,6 +229,10 @@ export async function initSentry(): Promise<void> {
     return
   }
 
+  // Follow the setting even while reporting is off, so that turning it back
+  // on takes effect without reloading this context.
+  followReportingSetting()
+
   if (!isAnalyticsAllowedIn(userSettings)) {
     // console.log("Sentry initialization skipped (reporting turned off)")
     sentryScope = null
@@ -254,7 +275,6 @@ export async function initSentry(): Promise<void> {
     client.init()
     sentryScope = scope
     reportingAllowed = true
-    followReportingSetting()
 
     self.addEventListener("error", (event) => {
       // console.debug("Service Worker error:", event.error)
@@ -290,6 +310,7 @@ export const TestUtils = {
   reset: () => {
     sentryScope = null
     reportingAllowed = false
+    followingSetting = false
   },
   // Test utility function to check if Sentry is initialized
   isInitialized,

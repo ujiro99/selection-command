@@ -302,6 +302,31 @@ describe("Sentry Initialization Control Tests", () => {
       expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
     })
 
+    it("should initialize Sentry once the setting is turned back on", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [], analyticsEnabled: false },
+      })
+      await initSentry()
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [], analyticsEnabled: true },
+      })
+      lastOnChanged()(
+        {
+          [STORAGE_KEY.USER]: {
+            oldValue: { analyticsEnabled: false },
+            newValue: { analyticsEnabled: true },
+          },
+        },
+        "sync",
+      )
+      await vi.waitFor(() => expect(TestUtils.isInitialized()).toBe(true))
+
+      Sentry.captureException(new Error("after turned on"))
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
+    })
+
     it("should ignore changes of other keys and storage areas", async () => {
       await initSentry()
 
