@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import type { HoverCardWindowState } from "../window"
 
 let stored: HoverCardWindowState | null = null
+let hoverStored: { windowId: number | null; commandId: string } | null = null
+
+vi.mock("../hoverWindow", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HoverWindowStore: { get: vi.fn(async () => hoverStored) },
+}))
 
 vi.mock("../window", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../window")>()
@@ -17,6 +23,15 @@ vi.mock("../window", async (importOriginal) => {
   }
 })
 
+let commands: unknown[] = []
+const updateCommands = vi.fn(async (_: unknown[]) => true)
+vi.mock("@/services/settings/enhancedSettings", () => ({
+  enhancedSettings: { get: async () => ({ commands }) },
+}))
+vi.mock("@/services/settings/settings", () => ({
+  Settings: { updateCommands: (c: unknown[]) => updateCommands(c) },
+}))
+
 vi.mock("@/services/screen", () => ({
   getScreenSize: vi.fn(async () => ({
     width: 1920,
@@ -30,6 +45,7 @@ import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
   getHoverCardWindowCommandId,
+  savePictureInPictureSize,
 } from "../windowService"
 
 const props = {
@@ -86,6 +102,21 @@ describe("openHoverCardWindow", () => {
 
     expect(chrome.windows.create).not.toHaveBeenCalled()
     expect(chrome.windows.update).toHaveBeenCalledWith(7, { focused: true })
+    expect(stored).toMatchObject({ windowId: 7, text: "Bonjour" })
+  })
+
+  it("HC-W-10: does not restore the window while it is in picture-in-picture", async () => {
+    // The window is minimized while its content is in the PiP window.
+    stored = { ...props, windowId: 7, text: "old" }
+    chrome.windows.get = vi.fn(async () => ({
+      id: 7,
+      state: "minimized",
+    })) as unknown as typeof chrome.windows.get
+
+    await openHoverCardWindow(props)
+
+    expect(chrome.windows.create).not.toHaveBeenCalled()
+    expect(chrome.windows.update).not.toHaveBeenCalled()
     expect(stored).toMatchObject({ windowId: 7, text: "Bonjour" })
   })
 
@@ -150,9 +181,71 @@ describe("getHoverCardWindowCommandId", () => {
     expect(await getHoverCardWindowCommandId(8)).toBeNull()
   })
 
+  it("HC-W-11: returns the command id of the hover window too", async () => {
+    // Its size is kept in the command, as the kept window's is.
+    stored = { ...props, windowId: 7 }
+    hoverStored = { windowId: 9, commandId: "cmd-2" }
+
+    expect(await getHoverCardWindowCommandId(9)).toBe("cmd-2")
+    expect(await getHoverCardWindowCommandId(7)).toBe("cmd-1")
+  })
+
   it("HC-W-09: returns null when no window is open", async () => {
     stored = null
+    hoverStored = null
 
     expect(await getHoverCardWindowCommandId(7)).toBeNull()
+  })
+})
+
+describe("savePictureInPictureSize", () => {
+  const hoverCard = {
+    id: "cmd-1",
+    title: "Translate",
+    openMode: "hoverCard",
+    hoverCardOption: { provider: "translate" },
+  }
+
+  beforeEach(() => {
+    updateCommands.mockClear()
+  })
+
+  it("HC-W-12: saves the size in the command", async () => {
+    commands = [hoverCard]
+    await savePictureInPictureSize({
+      commandId: "cmd-1",
+      width: 500,
+      height: 300,
+    })
+    expect(updateCommands).toHaveBeenCalledWith([
+      { ...hoverCard, pictureInPictureOption: { width: 500, height: 300 } },
+    ])
+  })
+
+  it("HC-W-13: does not write the same size again", async () => {
+    commands = [
+      { ...hoverCard, pictureInPictureOption: { width: 500, height: 300 } },
+    ]
+    await savePictureInPictureSize({
+      commandId: "cmd-1",
+      width: 500,
+      height: 300,
+    })
+    expect(updateCommands).not.toHaveBeenCalled()
+  })
+
+  it("HC-W-14: ignores a command that is not a hover card", async () => {
+    commands = [{ ...hoverCard, openMode: "popup" }]
+    await savePictureInPictureSize({
+      commandId: "cmd-1",
+      width: 500,
+      height: 300,
+    })
+    await savePictureInPictureSize({
+      commandId: "cmd-2",
+      width: 500,
+      height: 300,
+    })
+    expect(updateCommands).not.toHaveBeenCalled()
   })
 })

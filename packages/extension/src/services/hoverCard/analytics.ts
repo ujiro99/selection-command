@@ -11,12 +11,14 @@ export type HoverCardSurface = "card" | "window"
  * - activate: clicked to allow a model download.
  * - translate_site: opened the translation site (Google Translate).
  * - word_lookup_hint: opened the settings to turn on the dictionary.
+ * - picture_in_picture: moved the kept window into Picture-in-Picture.
  */
 export type HoverCardAction =
   | "keep"
   | "activate"
   | "translate_site"
   | "word_lookup_hint"
+  | "picture_in_picture"
 
 // GA4 truncates parameter values at 100 characters.
 const MAX_PARAM_LENGTH = 100

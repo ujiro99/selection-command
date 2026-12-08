@@ -119,6 +119,8 @@ export type HoverCardOption = {
 
 export type HoverCardCommand = SearchCommand & {
   hoverCardOption: HoverCardOption
+  /** Size of the content in Picture-in-Picture, last set by the user. */
+  pictureInPictureOption?: PopupOption
 }
 
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {

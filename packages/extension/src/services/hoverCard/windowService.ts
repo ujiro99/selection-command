@@ -1,24 +1,22 @@
-import { adjustWindowPosition } from "@/services/chrome"
-import { getScreenSize } from "@/services/screen"
-import { POPUP_TYPE } from "@/const"
+import { windowExists } from "@/services/chrome"
+import { Settings } from "@/services/settings/settings"
+import { enhancedSettings } from "@/services/settings/enhancedSettings"
+import { isHoverCardCommand } from "@/lib/commandGuards"
 import {
   HOVER_CARD_WINDOW_PATH,
   HOVER_CARD_WINDOW_WIDTH,
   HOVER_CARD_WINDOW_HEIGHT,
   HoverCardWindowStore,
   type OpenHoverCardWindowProps,
+  type SavePictureInPictureSizeProps,
 } from "./window"
+import { createStoredWindow } from "./storedWindow"
+import { HoverWindowStore } from "./hoverWindow"
 
 /*
  * Service worker side of the hover card window.
  * Only one window exists at a time; opening another reuses it.
  */
-
-const windowExists = (windowId: number): Promise<boolean> =>
-  chrome.windows.get(windowId).then(
-    () => true,
-    () => false,
-  )
 
 export async function openHoverCardWindow(
   param: OpenHoverCardWindowProps,
@@ -26,36 +24,29 @@ export async function openHoverCardWindow(
   const { top, left, width: savedWidth, height: savedHeight, ...input } = param
   const current = await HoverCardWindowStore.get()
 
-  if (current?.windowId != null && (await windowExists(current.windowId))) {
+  const windowId = current?.windowId
+  const found = windowId != null ? await windowExists(windowId) : null
+  if (current != null && windowId != null && found?.exists) {
     await HoverCardWindowStore.set({ ...current, ...input })
-    await chrome.windows.update(current.windowId, { focused: true })
+    // A minimized window is in Picture-in-Picture, which shows the content
+    // on top already: restoring it would only show an empty page.
+    if (found.window.state !== "minimized") {
+      await chrome.windows.update(windowId, { focused: true })
+    }
     return
   }
 
-  // Write the input before creating the window, so the page can read it on load.
-  await HoverCardWindowStore.set({ ...input, windowId: null })
-
-  const width = savedWidth ?? HOVER_CARD_WINDOW_WIDTH
-  const height = savedHeight ?? HOVER_CARD_WINDOW_HEIGHT
-  const screen = await getScreenSize({ top, left })
-  const position = adjustWindowPosition(top, left, width, height, screen)
-
-  try {
-    const w = await chrome.windows.create({
+  await createStoredWindow(
+    HoverCardWindowStore,
+    { ...input, windowId: null },
+    {
       url: chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH),
-      type: POPUP_TYPE.POPUP,
-      width,
-      height,
-      ...position,
-    })
-    const state = await HoverCardWindowStore.get()
-    if (state != null && w?.id != null) {
-      await HoverCardWindowStore.set({ ...state, windowId: w.id })
-    }
-  } catch (e) {
-    await HoverCardWindowStore.set(null)
-    throw e
-  }
+      top,
+      left,
+      width: savedWidth ?? HOVER_CARD_WINDOW_WIDTH,
+      height: savedHeight ?? HOVER_CARD_WINDOW_HEIGHT,
+    },
+  )
 }
 
 /** Stop following the selection once the window is closed. */
@@ -67,13 +58,35 @@ export async function onHoverCardWindowRemoved(windowId: number) {
 }
 
 /**
- * Id of the command that opened the hover card window, or null when the
- * window is not the hover card window. Used to keep the size the user set.
+ * Id of the command shown in the window, when it is the kept window or the
+ * hover window; null otherwise. Used to keep the size the user set.
  */
 export async function getHoverCardWindowCommandId(
   windowId: number,
 ): Promise<string | null> {
-  const state = await HoverCardWindowStore.get()
-  if (state?.windowId !== windowId) return null
-  return state.commandId ?? null
+  const [kept, hover] = await Promise.all([
+    HoverCardWindowStore.get(),
+    HoverWindowStore.get(),
+  ])
+  const state = [kept, hover].find((s) => s?.windowId === windowId)
+  return state?.commandId ?? null
+}
+
+/**
+ * Keeps the size the user set for the content in Picture-in-Picture, so
+ * that the next PiP window opens with it.
+ */
+export async function savePictureInPictureSize({
+  commandId,
+  width,
+  height,
+}: SavePictureInPictureSizeProps): Promise<void> {
+  const { commands } = await enhancedSettings.get()
+  const command = commands.find((c) => c.id === commandId)
+  if (command == null || !isHoverCardCommand(command)) return
+  const saved = command.pictureInPictureOption
+  if (saved?.width === width && saved?.height === height) return
+  await Settings.updateCommands([
+    { ...command, pictureInPictureOption: { width, height } },
+  ])
 }

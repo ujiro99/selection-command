@@ -1,5 +1,19 @@
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
-import type { OpenHoverCardWindowProps } from "./window"
+import {
+  HOVER_CARD_WINDOW_WIDTH,
+  HOVER_CARD_WINDOW_HEIGHT,
+  type OpenHoverCardWindowProps,
+} from "./window"
+import {
+  HOVER_WINDOW_GAP,
+  HOVER_WINDOW_MARGIN,
+  type WindowBounds,
+  type HideHoverWindowProps,
+  type HoverWindowPointerProps,
+  type HoverWindowPointerTarget,
+  type MoveHoverWindowProps,
+  type ShowHoverWindowProps,
+} from "./hoverWindow"
 import type { HoverCardCommand } from "@/types"
 
 /**
@@ -38,4 +52,127 @@ export function openHoverCardWindow(
       height: command.popupOption?.height,
     },
   )
+}
+
+/*
+ * The window opened on hover (see hoverWindow.ts).
+ */
+
+// Top of the screen's available area. Chrome has it, though it is not in
+// TypeScript's DOM library.
+const screenTop = (): number =>
+  (window.screen as Screen & { availTop?: number }).availTop ?? 0
+
+// Screen y of the page's top edge: the browser UI is above it.
+const pageTop = (): number =>
+  window.screenY + (window.outerHeight - window.innerHeight)
+
+/**
+ * Screen position of a window placed above the anchor, like the card,
+ * or below it when there is no room above.
+ */
+function hoverWindowPosition(
+  anchor: DOMRect,
+  height: number,
+): { top: number; left: number } {
+  const above = pageTop() + anchor.top - HOVER_WINDOW_GAP - height
+  const top =
+    above >= screenTop() ? above : pageTop() + anchor.bottom + HOVER_WINDOW_GAP
+  return {
+    top: Math.floor(top),
+    left: Math.floor(window.screenX + anchor.left),
+  }
+}
+
+const hoverWindowSize = (command: HoverCardCommand) => ({
+  width: command.popupOption?.width ?? HOVER_CARD_WINDOW_WIDTH,
+  height: command.popupOption?.height ?? HOVER_CARD_WINDOW_HEIGHT,
+})
+
+/**
+ * Screen bounds where the window is placed for the anchor, before the
+ * service worker reports where it actually is.
+ */
+export function hoverWindowBounds(
+  command: HoverCardCommand,
+  anchor: DOMRect,
+): WindowBounds {
+  const size = hoverWindowSize(command)
+  return { ...size, ...hoverWindowPosition(anchor, size.height) }
+}
+
+/**
+ * Whether a point on the screen is on the window or near it, within
+ * HOVER_WINDOW_MARGIN.
+ */
+export function isNearWindow(
+  bounds: WindowBounds,
+  screenX: number,
+  screenY: number,
+): boolean {
+  const m = HOVER_WINDOW_MARGIN
+  return (
+    screenX >= bounds.left - m &&
+    screenX <= bounds.left + bounds.width + m &&
+    screenY >= bounds.top - m &&
+    screenY <= bounds.top + bounds.height + m
+  )
+}
+
+/**
+ * Shows the window for the menu item (the anchor), placed next to it.
+ * @param ownerId - Identifies the menu item; see HoverWindowState.
+ */
+export function showHoverWindow(
+  command: HoverCardCommand,
+  text: string,
+  anchor: DOMRect,
+  opts: { pinned: boolean; ownerId: string },
+) {
+  const size = hoverWindowSize(command)
+  const { top, left } = hoverWindowPosition(anchor, size.height)
+  return Ipc.send<ShowHoverWindowProps>(ServiceWorkerCommand.showHoverWindow, {
+    commandId: command.id,
+    option: command.hoverCardOption,
+    title: command.title,
+    text,
+    pageLang: document.documentElement.lang,
+    ...opts,
+    ...size,
+    top,
+    left,
+  })
+}
+
+/**
+ * Closes the window at once, when the menu item shows it.
+ * @param reason - Why it closes, for the debug log.
+ */
+export function hideHoverWindow(ownerId: string, reason: string) {
+  return Ipc.send<HideHoverWindowProps>(ServiceWorkerCommand.hideHoverWindow, {
+    ownerId,
+    reason,
+  })
+}
+
+/** The pointer entered or left the menu item or the window. */
+export function reportHoverWindowPointer(
+  target: HoverWindowPointerTarget,
+  inside: boolean,
+) {
+  return Ipc.send<HoverWindowPointerProps>(
+    ServiceWorkerCommand.hoverWindowPointer,
+    { target, inside },
+  )
+}
+
+export function moveHoverWindow(command: HoverCardCommand, anchor: DOMRect) {
+  const { top, left } = hoverWindowPosition(
+    anchor,
+    hoverWindowSize(command).height,
+  )
+  return Ipc.send<MoveHoverWindowProps>(ServiceWorkerCommand.moveHoverWindow, {
+    top,
+    left,
+  })
 }
