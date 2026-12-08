@@ -110,6 +110,64 @@ describe("chromeTranslatorBackend", () => {
     expect(output.sourceLanguage).toBe("en")
   })
 
+  it("HC-T-10: moves on from CLD's unreliable guess when it is unsupported", async () => {
+    // Measured on Chrome: "lb" (Luxembourgish), 100%, isReliable: false.
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "lb", source: "chrome.i18nUnreliable" },
+      { language: "en", source: "pageLang" },
+    ])
+    availability = { "en>ja": "available" }
+    const output = await chromeTranslatorBackend.run(
+      { text: "Goals, the goal frame in association football" },
+      { signal, ctx },
+    )
+    expect(output.sourceLanguage).toBe("en")
+  })
+
+  it("HC-T-11: tries the next language when the text comes back as it is", async () => {
+    mockCandidates(["fr", "en"])
+    availability = { "fr>ja": "available", "en>ja": "available" }
+    create.mockImplementation(async ({ sourceLanguage }) => ({
+      // Text that is not French comes back unchanged.
+      translate: async (text: string) =>
+        sourceLanguage === "fr" ? text : `訳:${text}`,
+      destroy: () => {},
+    }))
+    const text = "Field goal, a scoring method used in football"
+    const output = await chromeTranslatorBackend.run({ text }, { signal, ctx })
+    expect(output).toMatchObject({ sourceLanguage: "en", text: `訳:${text}` })
+  })
+
+  it("HC-T-12: is unsupported when no language translates the text", async () => {
+    // Offers the translation site instead of showing the text as it is.
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    create.mockImplementation(async () => ({
+      translate: async (text: string) => text,
+      destroy: () => {},
+    }))
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "Field goal, a scoring method used in football" },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "unsupported", sourceLanguage: "en" })
+  })
+
+  it("HC-T-13: accepts a short phrase that stays the same, e.g. a name", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    create.mockImplementation(async () => ({
+      translate: async (text: string) => text,
+      destroy: () => {},
+    }))
+    const output = await chromeTranslatorBackend.run(
+      { text: "Barack Obama" },
+      { signal, ctx },
+    )
+    expect(output.text).toBe("Barack Obama")
+  })
+
   it("HC-T-02: is not applicable when the top candidate is the user's language", async () => {
     mockCandidates(["ja", "en"])
     availability = { "en>ja": "available" }

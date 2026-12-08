@@ -78,11 +78,13 @@ export type DetectedLanguage = {
   language: string
   /**
    * How the language was found. "chrome.i18n" and "LanguageDetector" are
-   * detections of the text; "chrome.i18nGuess" is CLD's unreliable guess
-   * for short text; the others are guesses from the context.
+   * detections of the text; "chrome.i18nUnreliable" is CLD's guess that it
+   * does not call reliable; "chrome.i18nGuess" is that guess for short
+   * text; the others are guesses from the context.
    */
   source:
     | "chrome.i18n"
+    | "chrome.i18nUnreliable"
     | "chrome.i18nGuess"
     | "LanguageDetector"
     | "pageLang"
@@ -217,11 +219,15 @@ const userLanguages = (): string[] =>
  * The caller should use the first one that it can translate.
  *
  * 1. CLD (chrome.i18n.detectLanguage) needs no model download. It is used
- *    first when reliable, or when the text is long enough for its guess.
+ *    first when reliable.
  * 2. LanguageDetector, when its model is ready and it is confident.
- * 3. The page language: a short selection is most likely in it.
- * 4. The user's languages (Accept-Language), then English.
- * 5. CLD's guess for short text, as the last resort.
+ * 3. CLD's guess that it does not call reliable, when the text is long
+ *    enough. It is often right ("fr" for a French sentence), but not always
+ *    ("lb" with 100% for "Goals, the goal frame in association football"),
+ *    so it is tried but not trusted: an unsupported pair moves on.
+ * 4. The page language: a short selection is most likely in it.
+ * 5. The user's languages (Accept-Language), then English.
+ * 6. CLD's guess for short text, as the last resort.
  *
  * Candidates whose script does not match the text are dropped,
  * e.g. the page language "ja" for an English word on a Japanese page.
@@ -246,18 +252,19 @@ export async function detectLanguageCandidates(
 
   const i18n = await detectWithI18n(text)
   const isShort = text.length < SHORT_TEXT_LENGTH
-  const i18nTrusted = i18n != null && (i18n.reliable || !isShort)
-  if (i18nTrusted) add(i18n.language, "chrome.i18n")
+  const reliable = i18n != null && i18n.reliable
+  if (reliable) add(i18n.language, "chrome.i18n")
 
-  if (!i18nTrusted) {
+  if (!reliable) {
     const ai = await detectWithBuiltinAi(text, signal).catch(() => null)
     add(ai, "LanguageDetector")
+    if (i18n && !isShort) add(i18n.language, "chrome.i18nUnreliable")
   }
 
   add(pageLang, "pageLang")
   for (const lang of userLanguages()) add(lang, "userLanguage")
   add("en", "fallback")
-  if (i18n && !i18nTrusted) add(i18n.language, "chrome.i18nGuess")
+  if (i18n && !reliable && isShort) add(i18n.language, "chrome.i18nGuess")
 
   logHoverCard("language candidates:", JSON.stringify(candidates))
   return candidates

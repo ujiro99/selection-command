@@ -139,6 +139,40 @@ export async function translateTexts(
   )
 }
 
+async function createTranslator(
+  sourceLanguage: string,
+  targetLanguage: string,
+  ctx: { onProgress?: (fraction: number) => void },
+): Promise<AITranslator> {
+  try {
+    return await getTranslator(sourceLanguage, targetLanguage, ctx.onProgress)
+  } catch (e) {
+    logHoverCard("create() failed:", e)
+    if (e instanceof HoverCardError) throw e
+    if (isNotAllowed(e)) {
+      throw new HoverCardError("needsActivation", String(e), { cause: e })
+    }
+    throw new HoverCardError("failed", String(e), { cause: e })
+  }
+}
+
+// Words in the text; a name or a short phrase often stays the same.
+const WORD = /\p{L}+/gu
+const MIN_WORDS_TO_CHECK = 3
+
+const normalize = (text: string) =>
+  text.trim().replace(/\s+/g, " ").toLowerCase()
+
+/**
+ * Whether a translation returned the text as it is, which happens when the
+ * text is not in the source language. Short text is not judged: a name or
+ * a term often stays the same in the other language.
+ */
+export function isUntranslated(original: string, translated: string): boolean {
+  if ((original.match(WORD)?.length ?? 0) < MIN_WORDS_TO_CHECK) return false
+  return normalize(original) === normalize(translated)
+}
+
 /**
  * On-device translation with Chrome's built-in Translator API.
  * Runs in the content script; the text never leaves the device.
@@ -169,15 +203,19 @@ export const chromeTranslatorBackend: HoverCardBackend<
     const targetLanguage = toTranslatorLanguage(ctx.targetLanguage)
 
     // Use the most likely source language that can be translated.
-    // A guess may be wrong for short text, so an unsupported pair moves on
-    // to the next candidate instead of failing. A language detected from
-    // the text is not replaced by a guess: translating Icelandic as
-    // English would return the text as it is.
-    let sourceLanguage: string | null = null
+    // A guess may be wrong, so an unsupported pair moves on to the next
+    // candidate instead of failing, and so does a translation that returns
+    // the text as it is (the text was not in that language). A language
+    // detected from the text is not replaced by a guess: translating
+    // Icelandic as English would return the text as it is.
+    let unchanged: string | null = null
     for (const candidate of candidates) {
       signal.throwIfAborted()
       const source = toTranslatorLanguage(candidate.language)
       if (source === targetLanguage) {
+        // A wrong guess for text that did not translate is not a reason to
+        // say that it is already in the user's language.
+        if (unchanged != null) continue
         throw new HoverCardError(
           "notApplicable",
           `Already in user's language (${candidate.source})`,
@@ -195,47 +233,39 @@ export const chromeTranslatorBackend: HoverCardBackend<
           hasBeenActive: navigator.userActivation?.hasBeenActive,
         }),
       })
-      if (availability !== "unavailable") {
-        sourceLanguage = source
-        break
+      if (availability === "unavailable") {
+        if (isDetected(candidate)) {
+          throw new HoverCardError(
+            "unsupported",
+            `Detected ${source} is not supported to ${targetLanguage}`,
+            { sourceLanguage: source },
+          )
+        }
+        continue
       }
-      if (isDetected(candidate)) {
-        throw new HoverCardError(
-          "unsupported",
-          `Detected ${source} is not supported to ${targetLanguage}`,
-          { sourceLanguage: source },
-        )
+
+      const translator = await createTranslator(source, targetLanguage, ctx)
+      const started = performance.now()
+      const text = await translator.translate(input.text, { signal })
+      logHoverCard(
+        "translated in",
+        Math.round(performance.now() - started),
+        "ms:",
+        text.slice(0, 60),
+      )
+      if (!isUntranslated(input.text, text)) {
+        return { text, sourceLanguage: source, targetLanguage }
       }
+      unchanged = source
     }
-    if (sourceLanguage == null) {
-      throw new HoverCardError(
-        "unsupported",
-        candidates.length === 0
+    throw new HoverCardError(
+      "unsupported",
+      unchanged != null
+        ? `Returned as it is from ${unchanged} to ${targetLanguage}`
+        : candidates.length === 0
           ? "Source language not detected"
           : `No supported pair to ${targetLanguage}`,
-      )
-    }
-
-    let translator: AITranslator
-    try {
-      translator = await getTranslator(
-        sourceLanguage,
-        targetLanguage,
-        ctx.onProgress,
-      )
-    } catch (e) {
-      logHoverCard("create() failed:", e)
-      if (e instanceof HoverCardError) throw e
-      if (isNotAllowed(e)) {
-        throw new HoverCardError("needsActivation", String(e), { cause: e })
-      }
-      throw new HoverCardError("failed", String(e), { cause: e })
-    }
-
-    const started = performance.now()
-    const text = await translator.translate(input.text, { signal })
-    logHoverCard("translated in", Math.round(performance.now() - started), "ms")
-
-    return { text, sourceLanguage, targetLanguage }
+      unchanged != null ? { sourceLanguage: unchanged } : undefined,
+    )
   },
 }

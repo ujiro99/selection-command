@@ -3,6 +3,7 @@ import {
   toTranslatorLanguage,
   detectLanguageCandidates,
   isScriptCompatible,
+  isDetected,
 } from "../language"
 
 describe("toTranslatorLanguage", () => {
@@ -82,7 +83,26 @@ describe("detectLanguageCandidates", () => {
       signal,
       "en",
     )
-    expect(c[0]).toEqual({ language: "fr", source: "chrome.i18n" })
+    // Tried first, but not trusted as a detection.
+    expect(c[0]).toEqual({ language: "fr", source: "chrome.i18nUnreliable" })
+    expect(isDetected(c[0])).toBe(false)
+  })
+
+  it("HC-L-12: tries the page language after CLD's unreliable guess", async () => {
+    // Measured on Chrome: an English phrase as Luxembourgish, 100%.
+    mockI18n({
+      isReliable: false,
+      languages: [{ language: "lb", percentage: 100 }],
+    })
+    const c = await detectLanguageCandidates(
+      "Goals, the goal frame in association football",
+      signal,
+      "en",
+    )
+    expect(c.slice(0, 2)).toEqual([
+      { language: "lb", source: "chrome.i18nUnreliable" },
+      { language: "en", source: "pageLang" },
+    ])
   })
 
   it("HC-L-03: does not trust CLD's guess for a short word", async () => {
