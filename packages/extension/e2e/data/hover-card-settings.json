@@ -36,9 +36,28 @@
       "revision": 0,
       "searchUrl": "https://google.com/search?q=%s",
       "spaceEncoding": "plus"
+    },
+    {
+      "id": "hc-translate-in-folder",
+      "title": "Translate in folder",
+      "openMode": "hoverCard",
+      "iconUrl": "https://www.google.com/favicon.ico",
+      "hoverCardOption": {
+        "provider": "translate",
+        "targetLanguage": "ja"
+      },
+      "parentFolderId": "hc-folder",
+      "revision": 0
     }
   ],
-  "folders": [],
+  "folders": [
+    {
+      "id": "hc-folder",
+      "title": "Translate Folder",
+      "iconUrl": "https://cdn4.iconfinder.com/data/icons/basic-ui-2-line/32/folder-archive-document-archives-fold-1024.png",
+      "onlyIcon": false
+    }
+  ],
   "style": "vertical",
   "startupMethod": {
     "method": "textSelection"

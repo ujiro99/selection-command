@@ -117,4 +117,46 @@ test.describe("Hover card window", () => {
     await closed
     await expect(menubar).toBeHidden()
   })
+
+  /**
+   * E2E-131: A hover card command inside a folder keeps the folder open
+   * while its window is shown: the pointer leaves the folder, and the page,
+   * on the way to the window.
+   */
+  test("E2E-131: the folder of a hover card command stays open while its window is shown", async ({
+    context,
+    page,
+  }) => {
+    const { menubar } = await openMenu(page)
+    await menubar
+      .locator('[role="menuitem"][aria-haspopup="menu"]', {
+        hasText: "Translate Folder",
+      })
+      .hover()
+    const item = page.locator('[data-command-id="hc-translate-in-folder"]')
+    await expect(item).toBeVisible()
+
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+
+    // The pointer enters the window, and leaves the page: the page sees it
+    // leave with no element to go to.
+    await expect(hoverWindow.locator("main")).toBeVisible()
+    await hoverWindow.mouse.move(10, 10)
+    await hoverWindow.mouse.move(20, 20)
+    await item.evaluate((el) =>
+      el.dispatchEvent(
+        new MouseEvent("mouseout", {
+          bubbles: true,
+          composed: true,
+          relatedTarget: null,
+        }),
+      ),
+    )
+    // Longer than the hide grace period.
+    await page.waitForTimeout(1_500)
+    expect(hoverWindow.isClosed()).toBe(false)
+    await expect(item).toBeVisible()
+  })
 })
