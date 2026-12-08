@@ -1,7 +1,6 @@
 import { RecommendBadge } from "@/components/RecommendBadge"
 import { Ipc, ServiceWorkerCommand, type OpenOptionProps } from "@/services/ipc"
 import { t } from "@/services/i18n"
-import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 
 /**
  * Suggests turning on the dictionary for a single word.
@@ -10,7 +9,6 @@ import { reportHoverCardAction } from "@/services/hoverCard/analytics"
  */
 export function WordLookupHint({ commandId }: { commandId: string }) {
   const open = () => {
-    reportHoverCardAction("word_lookup_hint")
     Ipc.send<OpenOptionProps>(ServiceWorkerCommand.openOption, {
       editCommandId: commandId,
     })

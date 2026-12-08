@@ -199,15 +199,12 @@ export function HoverCardWindow() {
     })
 
   // A click in this window is a user activation, which allows a model download.
-  const activate = () => {
-    reportHoverCardAction("activate")
-    load(text, pageLang)
-  }
+  const activate = () => load(text, pageLang)
 
   const enterPictureInPicture = () => {
-    reportHoverCardAction("picture_in_picture")
     pip
       .enter()
+      .then(() => reportHoverCardAction("picture_in_picture"))
       .catch((e) =>
         console.error("Failed to open the picture-in-picture window", e),
       )
@@ -219,7 +216,6 @@ export function HoverCardWindow() {
    */
   const keepHoverWindow = async () => {
     if (windowId == null) return
-    reportHoverCardAction("keep")
     // The service worker moves this window to the kept state.
     const kept = await Ipc.send<PromoteHoverWindowProps, boolean>(
       ServiceWorkerCommand.promoteHoverWindow,

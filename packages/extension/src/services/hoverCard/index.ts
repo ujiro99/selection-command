@@ -116,10 +116,7 @@ export async function loadHoverCard(
       opts.ctx.onProgress?.(fraction)
     },
   }
-  const report = {
-    provider: provider.id,
-    targetLanguage: opts.ctx.targetLanguage,
-  }
+  const report = { provider: provider.id }
 
   try {
     const { output, backendId, attempts } = await runWithFallback(
@@ -133,7 +130,6 @@ export async function loadHoverCard(
       backendId,
       result: "success",
       attempts,
-      sourceLanguage: sourceLanguageOf(output),
       downloaded,
       elapsedMs: performance.now() - started,
     })
@@ -149,16 +145,10 @@ export async function loadHoverCard(
         ...report,
         result: e.kind,
         attempts: attempts ?? [],
-        sourceLanguage: e.sourceLanguage,
         downloaded,
         elapsedMs: performance.now() - started,
       })
     }
     throw e
   }
-}
-
-const sourceLanguageOf = (output: unknown): string | undefined => {
-  const lang = (output as { sourceLanguage?: unknown } | null)?.sourceLanguage
-  return typeof lang === "string" ? lang : undefined
 }
