@@ -381,20 +381,18 @@ describe("HoverCardWindow", () => {
       expect(send).toHaveBeenCalledWith("promoteHoverWindow", { windowId: 9 })
     })
 
-    it("HCW-12: stays as the kept window without picture-in-picture", async () => {
+    it("HCW-12: has no button to keep on top without picture-in-picture", async () => {
       render(<HoverCardWindow />)
-      await keep()
-      await waitFor(() =>
-        expect(chrome.windows.update).toHaveBeenCalledWith(9, {
-          focused: true,
-        }),
-      )
+      await screen.findByText("result")
       expect(
         screen.queryByRole("button", { name: "HoverCard_pictureInPicture" }),
       ).toBeNull()
     })
 
     it("HCW-13: stays in hover mode when the service worker refuses", async () => {
+      ;(window as PipWindow).documentPictureInPicture = {
+        requestWindow: vi.fn(),
+      }
       send.mockResolvedValue(false)
       render(<HoverCardWindow />)
       await keep()

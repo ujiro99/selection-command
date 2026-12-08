@@ -220,8 +220,9 @@ export function HoverCardWindow() {
   }
 
   /**
-   * "Keep" in the hover window. The click is a user activation
-   * of this page, so it can open the PiP window at once.
+   * "Keep on top" in the hover window, shown only where Picture-in-Picture
+   * is supported. The click is a user activation of this page, so it can
+   * open the PiP window at once.
    */
   const keepHoverWindow = async () => {
     if (windowId == null) return
@@ -231,14 +232,12 @@ export function HoverCardWindow() {
       { windowId },
     )
     if (!kept) return
-    if (pip.supported) {
-      try {
-        await pip.enter()
-        reportHoverCardAction("picture_in_picture")
-        return
-      } catch (e) {
-        console.error("Failed to open the picture-in-picture window", e)
-      }
+    try {
+      await pip.enter()
+      reportHoverCardAction("picture_in_picture")
+      return
+    } catch (e) {
+      console.error("Failed to open the picture-in-picture window", e)
     }
     // Stay as the normal kept window.
     await chrome.windows.update(windowId, { focused: true })
@@ -280,26 +279,26 @@ export function HoverCardWindow() {
             </div>
           )}
         </HoverCardScroll>
-        {mode === "hover" ? (
-          <div className={toolbarClass}>
-            <button
-              type="button"
-              className={toolbarButtonClass}
-              onClick={() => {
-                keepHoverWindow().catch((e) =>
-                  console.error("Failed to keep the hover window", e),
-                )
-              }}
-            >
-              <PictureInPicture2 className="size-3.5" aria-hidden />
-              {t("HoverCard_pictureInPicture")}
-            </button>
-          </div>
-        ) : (
-          // Not in Picture-in-Picture, where the result takes the space.
-          pipButton &&
-          !pip.pipWindow && <div className={toolbarClass}>{pipButton}</div>
-        )}
+        {mode === "hover"
+          ? pip.supported && (
+              <div className={toolbarClass}>
+                <button
+                  type="button"
+                  className={toolbarButtonClass}
+                  onClick={() => {
+                    keepHoverWindow().catch((e) =>
+                      console.error("Failed to keep the hover window", e),
+                    )
+                  }}
+                >
+                  <PictureInPicture2 className="size-3.5" aria-hidden />
+                  {t("HoverCard_pictureInPicture")}
+                </button>
+              </div>
+            )
+          : // Not in Picture-in-Picture, where the result takes the space.
+            pipButton &&
+            !pip.pipWindow && <div className={toolbarClass}>{pipButton}</div>}
       </main>
     </>
   )
