@@ -41,6 +41,17 @@ describe("selectLanguage", () => {
 })
 
 describe("parseEntries", () => {
+  it("HC-WK-10: 異常系: 想定外の形の応答は、その部分を飛ばして例外にしない", () => {
+    const parsed = parseEntries([
+      { partOfSpeech: "Noun" },
+      { partOfSpeech: "Verb", definitions: [{}, { definition: "to run" }] },
+    ] as never)
+    expect(parsed.entries).toEqual([
+      expect.objectContaining({ partOfSpeech: "Verb", senses: ["to run"] }),
+    ])
+    expect(parseEntries(null as never).entries).toEqual([])
+  })
+
   it("HC-WK-06: replaces a form-of entry with its lemma", () => {
     const parsed = parseEntries(responses.running.en)
     expect(parsed.lemma).toBe("run")

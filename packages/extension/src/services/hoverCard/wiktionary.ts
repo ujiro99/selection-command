@@ -71,13 +71,17 @@ export function selectLanguage(
 
 export function parseEntries(entries: WiktionaryRawEntry[]): ParsedLookup {
   const result: ParsedLookup = { entries: [] }
+  // The response is not validated: skip what is not in the expected shape.
+  if (!Array.isArray(entries)) return result
   for (const entry of entries) {
+    if (!Array.isArray(entry?.definitions)) continue
     if (SKIPPED_PARTS_OF_SPEECH.has(entry.partOfSpeech)) continue
     const senses: string[] = []
     let lemma: string | null = null
     let formOf: string | null = null
     let allFormOf = true
     for (const def of entry.definitions) {
+      if (typeof def?.definition !== "string") continue
       const text = htmlToText(def.definition)
       if (!text) continue
       const defLemma = formOfLemma(def.definition)

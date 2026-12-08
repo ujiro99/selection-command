@@ -249,6 +249,30 @@ describe("chromeTranslatorBackend", () => {
     await assertion
     expect(createSignal?.aborted).toBe(true)
   })
+
+  it("HC-T-18: 異常系: 停滞で諦めた後に作成された翻訳器は解放する", async () => {
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "downloadable" }
+    const destroy = vi.fn()
+    let resolveCreate: (t: unknown) => void = () => {}
+    // create() ignores the abort and resolves later.
+    create.mockImplementation(
+      () => new Promise((resolve) => (resolveCreate = resolve)),
+    )
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    const assertion = expect(result).rejects.toBeInstanceOf(HoverCardError)
+    await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS)
+    await assertion
+
+    resolveCreate({ translate: async () => "", destroy })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(destroy).toHaveBeenCalled()
+  })
 })
 
 describe("translator instances", () => {

@@ -92,7 +92,15 @@ async function getTranslator(
           })
         },
       })
-      .then(resolve, reject)
+      .then((translator) => {
+        // Created after the stall gave up on it, ignoring the abort:
+        // nothing uses it, so release it.
+        if (controller.signal.aborted) {
+          translator.destroy()
+          return
+        }
+        resolve(translator)
+      }, reject)
       .finally(() => {
         window.clearTimeout(timer)
         // Settled after the entry is made: create() is asynchronous.

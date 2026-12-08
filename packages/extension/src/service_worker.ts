@@ -517,7 +517,11 @@ const commandFuncs = {
     _: Sender,
     response: (res: unknown) => void,
   ): boolean => {
-    fetchWiktionaryDefinition(param).then(response)
+    // It returns its failures; this is in case it throws, so that the
+    // caller does not wait forever.
+    fetchWiktionaryDefinition(param)
+      .then(response)
+      .catch((e) => response({ status: "error", message: String(e) }))
     return true
   },
 
@@ -648,11 +652,13 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
   // size in the command, as popups do.
   // A minimized window (e.g. the kept window in Picture-in-Picture)
   // does not have the size the user set.
-  if (window.state === "minimized") return
-  // The page uses it to tell the pointer on the window's edge.
-  onHoverWindowBoundsChanged(window).catch((e) =>
-    console.error("Failed to record the hover window bounds", e),
-  )
+  const minimized = window.state === "minimized"
+  if (!minimized) {
+    // The page uses it to tell the pointer on the window's edge.
+    onHoverWindowBoundsChanged(window).catch((e) =>
+      console.error("Failed to record the hover window bounds", e),
+    )
+  }
   if (window.id != null && window.width && window.height) {
     const hoverCardCommandId = await getHoverCardWindowCommandId(
       window.id,
@@ -661,7 +667,9 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
       return null
     })
     if (hoverCardCommandId != null) {
-      await updateWindowSize(hoverCardCommandId, window.width, window.height)
+      if (!minimized) {
+        await updateWindowSize(hoverCardCommandId, window.width, window.height)
+      }
       return
     }
   }
