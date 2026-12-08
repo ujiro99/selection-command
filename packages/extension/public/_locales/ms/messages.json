@@ -1470,6 +1470,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Tidak boleh dijalankan pada halaman ini (URL Halaman tidak sepadan)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Tidak tersedia dalam tetingkap Inkognito"
+  },
   "Menu_disabled_notUrl": {
     "message": "Tiada URL ditemui dalam pilihan"
   },

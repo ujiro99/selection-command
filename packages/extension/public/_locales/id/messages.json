@@ -1470,6 +1470,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Tidak dapat dijalankan di halaman ini (URL Halaman tidak cocok)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Tidak tersedia di jendela Samaran"
+  },
   "Menu_disabled_notUrl": {
     "message": "Tidak ada URL dalam pilihan"
   },

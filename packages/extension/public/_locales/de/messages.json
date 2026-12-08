@@ -1467,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Kann auf dieser Seite nicht ausgeführt werden (Seiten-URL stimmt nicht überein)"
   },
+  "Menu_disabled_incognito": {
+    "message": "In Inkognitofenstern nicht verfügbar"
+  },
   "Menu_disabled_notUrl": {
     "message": "Keine URL in der Auswahl gefunden"
   },

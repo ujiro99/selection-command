@@ -1467,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "无法在此页面运行（页面URL不匹配）"
   },
+  "Menu_disabled_incognito": {
+    "message": "无法在无痕式窗口中使用"
+  },
   "Menu_disabled_notUrl": {
     "message": "所选内容中未找到网址"
   },

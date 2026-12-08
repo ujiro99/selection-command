@@ -1467,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "इस पेज पर नहीं चला सकते (पृष्ठ URL मेल नहीं खाता)"
   },
+  "Menu_disabled_incognito": {
+    "message": "गुप्त विंडो में उपलब्ध नहीं है"
+  },
   "Menu_disabled_notUrl": {
     "message": "चयन में कोई URL नहीं मिला"
   },

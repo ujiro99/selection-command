@@ -1467,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Impossible d'exécuter sur cette page (l'URL de la page ne correspond pas)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Non disponible dans les fenêtres de navigation privée"
+  },
   "Menu_disabled_notUrl": {
     "message": "Aucune URL trouvée dans la sélection"
   },

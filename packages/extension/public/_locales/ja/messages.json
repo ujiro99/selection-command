@@ -1464,6 +1464,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "このページでは実行できません（ページURLが一致しません）"
   },
+  "Menu_disabled_incognito": {
+    "message": "シークレット ウィンドウでは実行できません"
+  },
   "Menu_disabled_notUrl": {
     "message": "選択範囲にURLが見つかりません"
   },

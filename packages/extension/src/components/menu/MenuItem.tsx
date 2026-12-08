@@ -107,7 +107,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
         ref={buttonRef}
         onClick={handleClick}
         disabled={!enabled}
-        {...(isPreview ? {} : hoverCard.triggerProps)}
+        {...(isPreview || !enabled ? {} : hoverCard.triggerProps)}
       >
         <ImageWithState
           state={itemState.state}
@@ -120,8 +120,9 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       <Tooltip
         text={message}
         positionElm={buttonRef.current}
-        // A hover card command shows its window on hover instead.
-        disabled={isEmpty(message) || hoverCard.enabled}
+        // A hover card command shows its window on hover instead, unless it
+        // is disabled, e.g. in incognito.
+        disabled={isEmpty(message) || (hoverCard.enabled && enabled)}
         // Show beside a vertical item so as not to cover the adjacent items.
         side={onlyIcon ? undefined : SIDE.right}
       />

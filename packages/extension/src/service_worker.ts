@@ -215,7 +215,14 @@ const findTabTargetWindowId = async (
  */
 const hoverCardHandler =
   <P>(action: (param: P) => Promise<unknown>, failure: string) =>
-  (param: P, _: Sender, response: (res: unknown) => void): boolean => {
+  (param: P, sender: Sender, response: (res: unknown) => void): boolean => {
+    // The windows are extension pages, which cannot open in incognito in
+    // the "spanning" mode: they would open as normal windows showing the
+    // selection of the incognito tab.
+    if (sender.tab?.incognito) {
+      response(false)
+      return false
+    }
     action(param)
       .then((result) => response(result !== false))
       .catch((e) => {

@@ -1470,6 +1470,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Não é possível executar nesta página (URL da página não corresponde)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Indisponível em janelas anônimas"
+  },
   "Menu_disabled_notUrl": {
     "message": "Nenhuma URL encontrada na seleção"
   },

@@ -107,6 +107,55 @@ describe("Browser zoom", () => {
   })
 })
 
+describe("Hover card windows", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.resetModules()
+  })
+
+  const loadWithShow = async () => {
+    const showHoverWindow = vi.fn().mockResolvedValue(undefined)
+    vi.doMock("@/services/hoverCard/hoverWindowService", async (orig) => ({
+      ...(await orig<object>()),
+      showHoverWindow,
+    }))
+    const { testExports } = await import("../service_worker")
+    vi.doUnmock("@/services/hoverCard/hoverWindowService")
+    return { testExports, showHoverWindow }
+  }
+
+  it("HC-SW-01: 正常系: 通常のタブからはホバーウィンドウを開く", async () => {
+    const { testExports, showHoverWindow } = await loadWithShow()
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.showHoverWindow](
+      {} as never,
+      { tab: { id: 7, incognito: false } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await vi.waitFor(() => expect(response).toHaveBeenCalledWith(true))
+    expect(showHoverWindow).toHaveBeenCalled()
+  })
+
+  it("HC-SW-02: 異常系: シークレットのタブからは開かない（通常のウィンドウに選択が出るため）", async () => {
+    const { testExports, showHoverWindow } = await loadWithShow()
+    const response = vi.fn()
+
+    const isAsync = testExports.commandFuncs[
+      ServiceWorkerCommand.showHoverWindow
+    ](
+      {} as never,
+      { tab: { id: 7, incognito: true } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    expect(isAsync).toBe(false)
+    expect(response).toHaveBeenCalledWith(false)
+    expect(showHoverWindow).not.toHaveBeenCalled()
+  })
+})
+
 describe("Service Worker Migration", () => {
   // Common test data factory
   const createTestSettings = (overrides = {}) => ({

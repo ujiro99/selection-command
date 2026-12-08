@@ -1467,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Невозможно выполнить на этой странице (URL страницы не совпадает)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Недоступно в окнах в режиме инкогнито"
+  },
   "Menu_disabled_notUrl": {
     "message": "В выделении не найден URL"
   },

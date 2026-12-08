@@ -1488,6 +1488,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Cannot run on this page (page URL does not match)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Not available in Incognito windows"
+  },
   "Menu_disabled_notUrl": {
     "message": "No URL found in the selection"
   },
