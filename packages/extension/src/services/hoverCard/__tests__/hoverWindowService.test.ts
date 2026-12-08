@@ -84,27 +84,31 @@ describe("hoverWindowService", () => {
     vi.useRealTimers()
   })
 
-  it("HC-HW-01: opens an inactive window in hover mode", async () => {
+  it("HC-HW-01: opens a window in hover mode in front", async () => {
     await showHoverWindow(props)
     expect(chrome.windows.create).toHaveBeenCalledWith(
       expect.objectContaining({
         url: "chrome-extension://id/src/hover_card_window.html?mode=hover",
         type: "popup",
-        focused: false,
         top: 100,
         left: 200,
       }),
     )
+    // An inactive window goes behind the browser window on macOS.
+    expect(
+      vi.mocked(chrome.windows.create).mock.calls[0][0]?.focused,
+    ).not.toBe(false)
     expect(hover).toMatchObject({ windowId: 42, text: "Bonjour" })
   })
 
-  it("HC-HW-02: moves the open window without focusing it", async () => {
+  it("HC-HW-02: reuses the open window and brings it to the front", async () => {
     hover = { ...props, windowId: 7 }
     await showHoverWindow({ ...props, commandId: "cmd-2", top: 50 })
     expect(chrome.windows.create).not.toHaveBeenCalled()
     expect(chrome.windows.update).toHaveBeenCalledWith(7, {
       top: 50,
       left: 200,
+      focused: true,
     })
     expect(hover).toMatchObject({ windowId: 7, commandId: "cmd-2" })
   })

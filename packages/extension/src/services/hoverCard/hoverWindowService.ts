@@ -19,8 +19,10 @@ import {
 /*
  * EXPERIMENT: service worker side of the window opened on hover.
  * Only one such window exists; a hover on another item reuses it.
- * The window opens inactive (focused: false), so the page keeps the focus
- * and the selection.
+ * The window opens focused: an inactive window (focused: false) is placed
+ * behind the browser window on macOS, and extensions cannot keep a window
+ * on top otherwise. The page loses the focus, but keeps the selection, and
+ * the menu stays open while the window is shown (holdOpen).
  */
 
 // Serializes the operations, so that quick hovers never create two windows.
@@ -77,8 +79,11 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       // Keep the pin once set, until the window closes.
       const pinned = current.pinned || input.pinned
       await HoverWindowStore.set({ ...current, ...input, pinned })
-      // Not focused, so the page keeps the focus.
-      await chrome.windows.update(current.windowId, position)
+      // Bring it to the front too: the page may have the focus again.
+      await chrome.windows.update(current.windowId, {
+        ...position,
+        focused: true,
+      })
       return
     }
 
@@ -89,7 +94,6 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       const created = await chrome.windows.create({
         url: url.toString(),
         type: POPUP_TYPE.POPUP,
-        focused: false,
         width,
         height,
         ...position,
