@@ -84,7 +84,7 @@ describe("detectLanguageCandidates", () => {
       "en",
     )
     // Tried first, but not trusted as a detection.
-    expect(c[0]).toEqual({ language: "fr", source: "chrome.i18nUnreliable" })
+    expect(c[0]).toEqual({ language: "fr", source: "chrome.i18nGuess" })
     expect(isDetected(c[0])).toBe(false)
   })
 
@@ -100,7 +100,7 @@ describe("detectLanguageCandidates", () => {
       "en",
     )
     expect(c.slice(0, 2)).toEqual([
-      { language: "lb", source: "chrome.i18nUnreliable" },
+      { language: "lb", source: "chrome.i18nGuess" },
       { language: "en", source: "pageLang" },
     ])
   })

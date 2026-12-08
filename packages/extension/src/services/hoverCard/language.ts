@@ -78,13 +78,11 @@ export type DetectedLanguage = {
   language: string
   /**
    * How the language was found. "chrome.i18n" and "LanguageDetector" are
-   * detections of the text; "chrome.i18nUnreliable" is CLD's guess that it
-   * does not call reliable; "chrome.i18nGuess" is that guess for short
-   * text; the others are guesses from the context.
+   * detections of the text; "chrome.i18nGuess" is CLD's guess that it does
+   * not call reliable; the others are guesses from the context.
    */
   source:
     | "chrome.i18n"
-    | "chrome.i18nUnreliable"
     | "chrome.i18nGuess"
     | "LanguageDetector"
     | "pageLang"
@@ -258,13 +256,14 @@ export async function detectLanguageCandidates(
   if (!reliable) {
     const ai = await detectWithBuiltinAi(text, signal).catch(() => null)
     add(ai, "LanguageDetector")
-    if (i18n && !isShort) add(i18n.language, "chrome.i18nUnreliable")
+    if (i18n && !isShort) add(i18n.language, "chrome.i18nGuess")
   }
 
   add(pageLang, "pageLang")
   for (const lang of userLanguages()) add(lang, "userLanguage")
   add("en", "fallback")
-  if (i18n && !reliable && isShort) add(i18n.language, "chrome.i18nGuess")
+  // Already added above for long text; `add` skips it then.
+  if (i18n && !reliable) add(i18n.language, "chrome.i18nGuess")
 
   logHoverCard("language candidates:", JSON.stringify(candidates))
   return candidates

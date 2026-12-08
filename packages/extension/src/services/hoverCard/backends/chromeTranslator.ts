@@ -115,46 +115,47 @@ export async function translateTexts(
   if (typeof Translator === "undefined") return null
   if (sourceLanguage === targetLanguage) return null
 
-  let translator: AITranslator
-  try {
-    const availability = await Translator.availability({
-      sourceLanguage,
-      targetLanguage,
-    })
-    logHoverCard("availability:", `${sourceLanguage}>${targetLanguage}`, {
-      availability,
-    })
-    if (availability === "unavailable") return null
-    translator = await getTranslator(sourceLanguage, targetLanguage, onProgress)
-  } catch (e) {
-    logHoverCard("create() failed:", e)
-    if (e instanceof HoverCardError) throw e
-    if (isNotAllowed(e)) {
-      throw new HoverCardError("needsActivation", String(e), { cause: e })
-    }
-    throw new HoverCardError("failed", String(e), { cause: e })
-  }
+  const availability = await Translator.availability({
+    sourceLanguage,
+    targetLanguage,
+  }).catch((e) => {
+    throw toCreateError(e)
+  })
+  logHoverCard("availability:", `${sourceLanguage}>${targetLanguage}`, {
+    availability,
+  })
+  if (availability === "unavailable") return null
+  const translator = await createTranslator(
+    sourceLanguage,
+    targetLanguage,
+    onProgress,
+  )
   return Promise.all(
     texts.map((text) => translator.translate(text, { signal })),
   )
 }
 
-async function createTranslator(
+/**
+ * An error of the Translator API as HoverCardError: "needsActivation" when
+ * the download needs a user gesture, "failed" otherwise.
+ */
+function toCreateError(e: unknown): HoverCardError {
+  logHoverCard("create() failed:", e)
+  if (e instanceof HoverCardError) return e
+  if (isNotAllowed(e)) {
+    return new HoverCardError("needsActivation", String(e), { cause: e })
+  }
+  return new HoverCardError("failed", String(e), { cause: e })
+}
+
+const createTranslator = (
   sourceLanguage: string,
   targetLanguage: string,
-  ctx: { onProgress?: (fraction: number) => void },
-): Promise<AITranslator> {
-  try {
-    return await getTranslator(sourceLanguage, targetLanguage, ctx.onProgress)
-  } catch (e) {
-    logHoverCard("create() failed:", e)
-    if (e instanceof HoverCardError) throw e
-    if (isNotAllowed(e)) {
-      throw new HoverCardError("needsActivation", String(e), { cause: e })
-    }
-    throw new HoverCardError("failed", String(e), { cause: e })
-  }
-}
+  onProgress?: (fraction: number) => void,
+): Promise<AITranslator> =>
+  getTranslator(sourceLanguage, targetLanguage, onProgress).catch((e) => {
+    throw toCreateError(e)
+  })
 
 // Words in the text; a name or a short phrase often stays the same.
 const WORD = /\p{L}+/gu
@@ -168,9 +169,10 @@ const normalize = (text: string) =>
  * text is not in the source language. Short text is not judged: a name or
  * a term often stays the same in the other language.
  */
-export function isUntranslated(original: string, translated: string): boolean {
-  if ((original.match(WORD)?.length ?? 0) < MIN_WORDS_TO_CHECK) return false
-  return normalize(original) === normalize(translated)
+function isUntranslated(original: string, translated: string): boolean {
+  // Compare first: a translation almost always differs.
+  if (normalize(original) !== normalize(translated)) return false
+  return (original.match(WORD)?.length ?? 0) >= MIN_WORDS_TO_CHECK
 }
 
 /**
@@ -244,7 +246,11 @@ export const chromeTranslatorBackend: HoverCardBackend<
         continue
       }
 
-      const translator = await createTranslator(source, targetLanguage, ctx)
+      const translator = await createTranslator(
+        source,
+        targetLanguage,
+        ctx.onProgress,
+      )
       const started = performance.now()
       const text = await translator.translate(input.text, { signal })
       logHoverCard(
@@ -258,14 +264,18 @@ export const chromeTranslatorBackend: HoverCardBackend<
       }
       unchanged = source
     }
+    if (unchanged != null) {
+      throw new HoverCardError(
+        "unsupported",
+        `Returned as it is from ${unchanged} to ${targetLanguage}`,
+        { sourceLanguage: unchanged },
+      )
+    }
     throw new HoverCardError(
       "unsupported",
-      unchanged != null
-        ? `Returned as it is from ${unchanged} to ${targetLanguage}`
-        : candidates.length === 0
-          ? "Source language not detected"
-          : `No supported pair to ${targetLanguage}`,
-      unchanged != null ? { sourceLanguage: unchanged } : undefined,
+      candidates.length === 0
+        ? "Source language not detected"
+        : `No supported pair to ${targetLanguage}`,
     )
   },
 }
