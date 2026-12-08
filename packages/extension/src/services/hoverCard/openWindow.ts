@@ -22,19 +22,49 @@ import type { HoverCardCommand } from "@/types"
  */
 const WINDOW_TITLE_BAR_HEIGHT = 28
 
+/*
+ * The page's client coordinates (e.g. getBoundingClientRect, innerHeight)
+ * are in CSS pixels, which the browser zoom scales on the screen; the
+ * window's own coordinates (screenX, outerHeight) and the window bounds are
+ * in screen pixels. The zoom comes from the service worker: the page cannot
+ * tell it from the display scale.
+ */
+let zoom = 1
+
+/** Reads the zoom of this tab; the last one is used until it resolves. */
+async function updateZoom(): Promise<number> {
+  try {
+    const z = await Ipc.getZoom()
+    if (typeof z === "number" && z > 0) zoom = z
+  } catch {
+    // Keep the last one.
+  }
+  return zoom
+}
+
+// Screen y of the page's top edge: the browser UI is above it.
+const pageTop = (): number =>
+  window.screenY + window.outerHeight - window.innerHeight * zoom
+
+/** Screen point of a point in the page's client coordinates. */
+const toScreen = (x: number, y: number) => ({
+  x: window.screenX + x * zoom,
+  y: pageTop() + y * zoom,
+})
+
 /**
  * Open the hover card window that stays open and follows the selection.
  * Runs in the content script.
  * @param at - Where the window's content starts, in the page's client
  *   coordinates, e.g. the top-left corner of the card it replaces.
  */
-export function openHoverCardWindow(
+export async function openHoverCardWindow(
   command: HoverCardCommand,
   text: string,
   at: { x: number; y: number },
 ) {
-  // Screen coordinates; the browser UI height is added to the page offset.
-  const toolbarHeight = window.outerHeight - window.innerHeight
+  await updateZoom()
+  const screenAt = toScreen(at.x, at.y)
   return Ipc.send<OpenHoverCardWindowProps>(
     ServiceWorkerCommand.openHoverCardWindow,
     {
@@ -43,10 +73,8 @@ export function openHoverCardWindow(
       title: command.title,
       text,
       pageLang: document.documentElement.lang,
-      top: Math.floor(
-        window.screenY + toolbarHeight + at.y - WINDOW_TITLE_BAR_HEIGHT,
-      ),
-      left: Math.floor(window.screenX + at.x),
+      top: Math.floor(screenAt.y - WINDOW_TITLE_BAR_HEIGHT),
+      left: Math.floor(screenAt.x),
       // Restore the size the user set last time, as search popups do.
       width: command.popupOption?.width,
       height: command.popupOption?.height,
@@ -63,10 +91,6 @@ export function openHoverCardWindow(
 const screenTop = (): number =>
   (window.screen as Screen & { availTop?: number }).availTop ?? 0
 
-// Screen y of the page's top edge: the browser UI is above it.
-const pageTop = (): number =>
-  window.screenY + (window.outerHeight - window.innerHeight)
-
 /**
  * Screen position of a window placed above the anchor, like the card,
  * or below it when there is no room above.
@@ -75,12 +99,15 @@ function hoverWindowPosition(
   anchor: DOMRect,
   height: number,
 ): { top: number; left: number } {
-  const above = pageTop() + anchor.top - HOVER_WINDOW_GAP - height
+  const topLeft = toScreen(anchor.left, anchor.top)
+  const above = topLeft.y - HOVER_WINDOW_GAP - height
   const top =
-    above >= screenTop() ? above : pageTop() + anchor.bottom + HOVER_WINDOW_GAP
+    above >= screenTop()
+      ? above
+      : toScreen(anchor.left, anchor.bottom).y + HOVER_WINDOW_GAP
   return {
     top: Math.floor(top),
-    left: Math.floor(window.screenX + anchor.left),
+    left: Math.floor(topLeft.x),
   }
 }
 
@@ -123,12 +150,13 @@ export function isNearWindow(
  * Shows the window for the menu item (the anchor), placed next to it.
  * @param ownerId - Identifies the menu item; see HoverWindowState.
  */
-export function showHoverWindow(
+export async function showHoverWindow(
   command: HoverCardCommand,
   text: string,
   anchor: DOMRect,
   opts: { pinned: boolean; ownerId: string },
 ) {
+  await updateZoom()
   const size = hoverWindowSize(command)
   const { top, left } = hoverWindowPosition(anchor, size.height)
   return Ipc.send<ShowHoverWindowProps>(ServiceWorkerCommand.showHoverWindow, {

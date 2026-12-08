@@ -1,8 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 
 const send = vi.fn()
+const getZoom = vi.fn(async () => 1)
 vi.mock("@/services/ipc", () => ({
-  Ipc: { send: (...args: unknown[]) => send(...args) },
+  Ipc: {
+    send: (...args: unknown[]) => send(...args),
+    getZoom: () => getZoom(),
+  },
   ServiceWorkerCommand: {
     openHoverCardWindow: "openHoverCardWindow",
     showHoverWindow: "showHoverWindow",
@@ -33,14 +37,15 @@ const command = {
 describe("openHoverCardWindow", () => {
   beforeEach(() => {
     send.mockReset()
+    getZoom.mockResolvedValue(1)
     vi.stubGlobal("screenX", 100)
     vi.stubGlobal("screenY", 50)
     vi.stubGlobal("outerHeight", 900)
     vi.stubGlobal("innerHeight", 800)
   })
 
-  it("HC-OW-01: places the window content where the card was", () => {
-    openHoverCardWindow(command, "Bonjour", { x: 200, y: 300 })
+  it("HC-OW-01: places the window content where the card was", async () => {
+    await openHoverCardWindow(command, "Bonjour", { x: 200, y: 300 })
     const [name, props] = send.mock.calls[0]
     expect(name).toBe("openHoverCardWindow")
     // Page offset + browser UI (100) - the window's title bar (28).
@@ -73,6 +78,7 @@ describe("hover window position", () => {
 
   beforeEach(() => {
     send.mockReset()
+    getZoom.mockResolvedValue(1)
     vi.stubGlobal("screenX", 100)
     vi.stubGlobal("screenY", 50)
     vi.stubGlobal("outerHeight", 900)
@@ -80,16 +86,16 @@ describe("hover window position", () => {
     vi.stubGlobal("screen", { availTop: 0 })
   })
 
-  const show = (anchor: DOMRect, cmd = command) => {
-    showHoverWindow(cmd, "Bonjour", anchor, {
+  const show = async (anchor: DOMRect, cmd = command) => {
+    await showHoverWindow(cmd, "Bonjour", anchor, {
       pinned: false,
       ownerId: "item-1",
     })
     return send.mock.calls[0][1]
   }
 
-  it("HC-OW-03: places the window above the item, with the item's size", () => {
-    expect(show(anchorAt(600))).toMatchObject({
+  it("HC-OW-03: places the window above the item, with the item's size", async () => {
+    expect(await show(anchorAt(600))).toMatchObject({
       top: pageTop + 600 - HOVER_WINDOW_GAP - 400,
       left: 100 + 40,
       width: 500,
@@ -98,14 +104,14 @@ describe("hover window position", () => {
     })
   })
 
-  it("HC-OW-04: places the window below the item without room above", () => {
-    expect(show(anchorAt(100))).toMatchObject({
+  it("HC-OW-04: places the window below the item without room above", async () => {
+    expect(await show(anchorAt(100))).toMatchObject({
       top: pageTop + 130 + HOVER_WINDOW_GAP,
     })
   })
 
-  it("HC-OW-05: uses the default size when the command has none", () => {
-    const props = show(anchorAt(600), {
+  it("HC-OW-05: uses the default size when the command has none", async () => {
+    const props = await show(anchorAt(600), {
       ...command,
       popupOption: undefined,
     } as HoverCardCommand)
@@ -116,12 +122,48 @@ describe("hover window position", () => {
     })
   })
 
-  it("HC-OW-06: moves the window with the item, at the same place", () => {
+  it("HC-OW-06: moves the window with the item, at the same place", async () => {
+    await show(anchorAt(0))
+    send.mockReset()
     moveHoverWindow(command, anchorAt(600))
     expect(send.mock.calls[0]).toEqual([
       "moveHoverWindow",
       { top: pageTop + 600 - HOVER_WINDOW_GAP - 400, left: 140 },
     ])
+  })
+
+  describe("with the page zoomed", () => {
+    // At 150%, the page is 800 / 1.5 CSS pixels high, and its top is still
+    // at the screen's y 150.
+    beforeEach(() => {
+      getZoom.mockResolvedValue(1.5)
+      vi.stubGlobal("innerHeight", 800 / 1.5)
+    })
+
+    it("HC-OW-09: places the window by the item's place on the screen", async () => {
+      expect(await show(anchorAt(600))).toMatchObject({
+        top: pageTop + 600 * 1.5 - HOVER_WINDOW_GAP - 400,
+        left: 100 + 40 * 1.5,
+      })
+    })
+
+    it("HC-OW-10: moves the window with the zoom read on show", async () => {
+      await show(anchorAt(600))
+      send.mockReset()
+      moveHoverWindow(command, anchorAt(500))
+      expect(send.mock.calls[0][1]).toEqual({
+        top: pageTop + 500 * 1.5 - HOVER_WINDOW_GAP - 400,
+        left: 100 + 40 * 1.5,
+      })
+    })
+
+    it("HC-OW-11: places the kept window by the screen too", async () => {
+      await openHoverCardWindow(command, "Bonjour", { x: 200, y: 300 })
+      expect(send.mock.calls[0][1]).toMatchObject({
+        left: 100 + 200 * 1.5,
+        top: pageTop + 300 * 1.5 - 28,
+      })
+    })
   })
 })
 
