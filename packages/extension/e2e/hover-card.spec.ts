@@ -96,4 +96,25 @@ test.describe("Hover card window", () => {
     await testPage.selectText("h3", false)
     await closed
   })
+
+  /**
+   * E2E-130: Enter on the focused item opens and pins the window, and Esc
+   * on the page closes the window and the menu.
+   */
+  test("E2E-130: Esc closes the pinned hover window and the menu", async ({
+    context,
+    page,
+  }) => {
+    const { menubar, item } = await openMenu(page)
+    await item.focus()
+    const opened = waitForHoverWindow(context)
+    await page.keyboard.press("Enter")
+    const hoverWindow = await opened
+
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    await page.bringToFront()
+    await page.keyboard.press("Escape")
+    await closed
+    await expect(menubar).toBeHidden()
+  })
 })

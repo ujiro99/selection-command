@@ -107,6 +107,19 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const provider = hoverCardCommand?.hoverCardOption?.provider
   useEffect(() => closeWindow, [selectionText, provider, closeWindow])
 
+  // Esc on the page closes the window, pinned or not, as it closes the menu.
+  useEffect(() => {
+    if (!windowOpen) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return
+      window.clearTimeout(showTimer.current)
+      requested.current = false
+      hideHoverWindow(ownerId, "escape").catch(() => {})
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [windowOpen, ownerId])
+
   // Hold the menu open while the window is shown.
   const { holdOpen } = usePopupContext()
   const commandId = hoverCardCommand?.id

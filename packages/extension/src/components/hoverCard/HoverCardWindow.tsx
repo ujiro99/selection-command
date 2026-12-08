@@ -172,6 +172,18 @@ export function HoverCardWindow() {
 
   useHoverWindowPointer(mode === "hover")
 
+  // Esc closes the hover window, e.g. after a click in it gave it the focus.
+  // The kept window is a window of its own, closed as any other.
+  useEffect(() => {
+    if (mode !== "hover" || windowId == null) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.isComposing) return
+      chrome.windows.remove(windowId).catch(console.error)
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [mode, windowId])
+
   useEffect(() => {
     if (input?.title) document.title = input.title
   }, [input?.title])

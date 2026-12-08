@@ -337,6 +337,15 @@ describe("HoverCardWindow", () => {
         }),
       )
 
+    it("HCW-17: closes the hover window on Escape", async () => {
+      const remove = vi.fn(async () => {})
+      chrome.windows.remove = remove as unknown as typeof chrome.windows.remove
+      render(<HoverCardWindow />)
+      await screen.findByText("result")
+      fireEvent.keyDown(document, { key: "Escape" })
+      expect(remove).toHaveBeenCalledWith(9)
+    })
+
     it("HCW-09: shows the hovered item's result, without the selection", async () => {
       render(<HoverCardWindow />)
       await screen.findByText("result")
