@@ -4,7 +4,7 @@
  * The colors of the popup menu (see Popup.module.css), with the colors set
  * in the user styles, so that the hover window and the Picture-in-Picture
  * window look like the menu they come from: the background, the text, and
- * the hover color derived from the background.
+ * the hover color derived from the background, and the text size.
  * The secondary texts are the text color, faded.
  */
 .window {
@@ -23,6 +23,12 @@
   --sc-hover: var(--sc-bg-color-h) var(--sc-bg-color-s)
     calc(var(--sc-bg-color-l) - 6%);
   --accent: var(--sc-hover);
+
+  /* The text sizes, scaled as the menu's text (font-scale). */
+  --text-xs: calc(var(--sc-font-scale, 1) * 12px);
+  --text-sm: calc(var(--sc-font-scale, 1) * 14px);
+  --text-base: calc(var(--sc-font-scale, 1) * 16px);
+  --text-lg: calc(var(--sc-font-scale, 1) * 18px);
 
   @variant dark {
     --sc-bg-color-h: var(--sc-background-color-h, 222deg);
