@@ -424,7 +424,9 @@ const buildDomInputSteps = (
       // send, so the DOM-settle wait (up to 1s on busy pages) is skipped.
       // With a file attachment the send button may already be enabled while
       // the upload is still in progress, so the original margin is kept.
-      needFilePaste
+      // Checks the built steps rather than needFilePaste: outside a page
+      // context the placeholders are detected but nothing is attached.
+      filePasteSteps.length > 0
         ? { delayMs: 200 }
         : { delayMs: SUBMIT_SETTLE_MS, skipRenderWait: true },
     ),
