@@ -9,6 +9,7 @@ import {
   showHoverWindow,
   hideHoverWindow,
   moveHoverWindow,
+  reportHoverWindowPointer,
 } from "@/services/hoverCard/openWindow"
 import { HoverWindowStore } from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
@@ -96,77 +97,69 @@ type Params = {
  * next to the menu item (the hover window), which loads it by itself.
  * Inert for other commands, so it can be called unconditionally.
  *
- * - Hover: shows the window after a delay; it hides once the pointer has
- *   left both the item and the window (see hoverWindowService).
+ * - Hover: shows the window after a delay. The service worker hides it once
+ *   the pointer has left both the item and the window.
  * - Click (or Enter on the item): shows it at once and pins it, so that it
  *   stays when the pointer leaves.
  * - The menu stays open while the window is shown: the pointer leaves the
  *   page on the way to the window, and the menu closing would close it.
+ *
+ * Whether the window is shown comes from the service worker's state only
+ * (HoverWindowStore), which names the item that shows it.
  */
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const hoverCardCommand = isHoverCardCommand(command) ? command : null
   const enabled = hoverCardCommand?.hoverCardOption != null
+  const [ownerId] = useState(() => crypto.randomUUID())
 
-  const [pinned, setPinned] = useState(false)
+  const [windowOpen, setWindowOpen] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    return HoverWindowStore.subscribe((s) =>
+      setWindowOpen(s?.ownerId === ownerId),
+    )
+  }, [enabled, ownerId])
+
+  // Set from the show until the pointer leaves the item; the state may not
+  // tell yet that the window is shown.
+  const requested = useRef(false)
   const showTimer = useRef<number>()
 
-  // Whether this item showed the window. The service worker may have
-  // hidden it since (after the pointer left).
-  const windowShown = useRef(false)
-  const [windowOpen, setWindowOpen] = useState(false)
-
-  const showWindow = (pin: boolean) => {
+  const showWindow = (pinned: boolean) => {
     const anchor = anchorRef.current?.getBoundingClientRect()
     if (hoverCardCommand == null || anchor == null) return
-    windowShown.current = true
-    setWindowOpen(true)
-    showHoverWindow(hoverCardCommand, selectionText, anchor, pin).catch(
-      () => {},
-    )
+    requested.current = true
+    showHoverWindow(hoverCardCommand, selectionText, anchor, {
+      pinned,
+      ownerId,
+    }).catch(() => {})
   }
 
+  // Whether this item may show the window. Read through refs, so that the
+  // unmount sees the latest values.
+  const windowOpenRef = useRef(windowOpen)
+  windowOpenRef.current = windowOpen
+  const mayShow = () => windowOpenRef.current || requested.current
+
+  // Closes the window of this item, if any, e.g. when the selection changes
+  // or the menu closes.
   const closeWindow = () => {
-    if (!windowShown.current) return
-    windowShown.current = false
-    setWindowOpen(false)
-    hideHoverWindow(true).catch(() => {})
+    window.clearTimeout(showTimer.current)
+    if (!mayShow()) return
+    requested.current = false
+    hideHoverWindow(ownerId).catch(() => {})
   }
 
-  // Close when the selection changes.
   const provider = hoverCardCommand?.hoverCardOption?.provider
-  useEffect(() => {
-    window.clearTimeout(showTimer.current)
-    setPinned(false)
-    closeWindow()
-  }, [selectionText, provider])
+  useEffect(() => closeWindow, [selectionText, provider])
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(showTimer.current)
-      // The menu closed.
-      if (windowShown.current) hideHoverWindow(true).catch(() => {})
-    },
-    [],
-  )
-
-  // Hold the menu open while the window is shown. Released when the service
-  // worker hides the window (the pointer left it) or another item takes it
-  // over.
+  // Hold the menu open while the window is shown.
   const { holdOpen } = usePopupContext()
   const commandId = hoverCardCommand?.id
   useEffect(() => {
     if (!windowOpen || commandId == null) return
     holdOpen?.(commandId, true)
-    const unsubscribe = HoverWindowStore.subscribe((s) => {
-      if (s == null || s.commandId !== commandId) {
-        windowShown.current = false
-        setWindowOpen(false)
-      }
-    })
-    return () => {
-      unsubscribe()
-      holdOpen?.(commandId, false)
-    }
+    return () => holdOpen?.(commandId, false)
   }, [windowOpen, commandId, holdOpen])
 
   // The window follows the menu item, e.g. while scrolling.
@@ -192,9 +185,9 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
 
   const onPointerEnter = () => {
     if (!enabled) return
-    // Shown already: cancel the pending hide.
-    if (windowShown.current) {
-      showWindow(pinned)
+    if (windowOpen) {
+      // Shown already: bring it back to the item, which cancels the hide.
+      showWindow(false)
       return
     }
     showTimer.current = window.setTimeout(
@@ -206,21 +199,20 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const onPointerLeave = () => {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
-    if (pinned) return
+    if (!mayShow()) return
+    requested.current = false
     // The service worker waits for the pointer to enter the window.
-    if (windowShown.current) hideHoverWindow().catch(() => {})
+    reportHoverWindowPointer("anchor", false).catch(() => {})
   }
 
   const onClick = () => {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
-    setPinned(true)
     showWindow(true)
   }
 
   return {
     enabled,
-    command: hoverCardCommand,
     windowOpen,
     onClick,
     triggerProps: {

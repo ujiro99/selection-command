@@ -50,6 +50,7 @@ import type {
   ShowHoverWindowProps,
   MoveHoverWindowProps,
   HoverWindowPointerProps,
+  HideHoverWindowProps,
   PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
@@ -484,11 +485,11 @@ const commandFuncs = {
     return true
   },
   [ServiceWorkerCommand.hideHoverWindow]: (
-    param: { force?: boolean } | undefined,
+    param: HideHoverWindowProps,
     _: Sender,
     response: (res: unknown) => void,
   ): boolean => {
-    hideHoverWindow(param?.force)
+    hideHoverWindow(param.ownerId)
       .catch((e) => console.error("Failed to hide the hover window", e))
       .finally(() => response(true))
     return true
@@ -508,10 +509,9 @@ const commandFuncs = {
     _: Sender,
     response: (res: unknown) => void,
   ): boolean => {
-    onHoverWindowPointer(param.inside)
-      .catch(console.error)
-      .finally(() => response(true))
-    return true
+    onHoverWindowPointer(param.target, param.inside)
+    response(true)
+    return false
   },
   [ServiceWorkerCommand.promoteHoverWindow]: (
     param: PromoteHoverWindowProps,
@@ -579,6 +579,14 @@ const updateWindowSize = async (
   const obj = await enhancedSettings.get()
   const found = obj.commands.find((c) => c.id === commandId)
   if (found) {
+    // Moving a window reports its bounds too, e.g. the hover window that
+    // follows the menu item while the page scrolls: write only a new size.
+    if (
+      found.popupOption?.width === width &&
+      found.popupOption?.height === height
+    ) {
+      return
+    }
     found.popupOption = {
       width,
       height,
@@ -642,8 +650,9 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onBoundsChanged.addListener(async (window) => {
-  // The hover card window keeps its size in the command, as popups do.
-  // A minimized window (e.g. the hover card window in Picture-in-Picture)
+  // The hover card windows (the kept one and the hover window) keep their
+  // size in the command, as popups do.
+  // A minimized window (e.g. the kept window in Picture-in-Picture)
   // does not have the size the user set.
   if (window.state === "minimized") return
   if (window.id != null && window.width && window.height) {

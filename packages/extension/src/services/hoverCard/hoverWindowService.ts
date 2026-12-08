@@ -1,10 +1,4 @@
-import {
-  adjustWindowPosition,
-  closeWindow,
-  windowExists,
-} from "@/services/chrome"
-import { getScreenSize } from "@/services/screen"
-import { POPUP_TYPE } from "@/const"
+import { closeWindow, windowExists } from "@/services/chrome"
 import {
   HOVER_CARD_WINDOW_PATH,
   HOVER_CARD_WINDOW_WIDTH,
@@ -16,9 +10,12 @@ import {
   HOVER_WINDOW_MODE_PARAM,
   HOVER_WINDOW_MODE_HOVER,
   HoverWindowStore,
+  type HoverWindowPointerTarget,
+  type HoverWindowState,
   type MoveHoverWindowProps,
   type ShowHoverWindowProps,
 } from "./hoverWindow"
+import { createStoredWindow, placeWithinScreen } from "./storedWindow"
 
 /*
  * Service worker side of the window opened on hover.
@@ -27,6 +24,10 @@ import {
  * behind the browser window on macOS, and extensions cannot keep a window
  * on top otherwise. The page loses the focus, but keeps the selection, and
  * the menu stays open while the window is shown (holdOpen).
+ *
+ * The window hides once the pointer has left both the menu item and the
+ * window for a grace period, unless it is pinned. The two report
+ * separately, in any order, through different messages.
  */
 
 // Serializes the operations, so that quick hovers never create two windows.
@@ -37,49 +38,73 @@ const enqueue = <T>(fn: () => Promise<T>): Promise<T> => {
   return next
 }
 
-let hideTimer: ReturnType<typeof setTimeout> | undefined
+/** Where the pointer is, as the menu item and the window report it. */
+const pointer: Record<HoverWindowPointerTarget, boolean> = {
+  anchor: false,
+  window: false,
+}
+const pointerOnWindowOrAnchor = () => pointer.anchor || pointer.window
 
-/**
- * Whether the pointer is on the window, as the window page reports.
- * The messages from the page and the window travel separately, so "left the
- * menu item" may arrive after "entered the window", and must not hide it.
- */
-let pointerInside = false
+let hideTimer: ReturnType<typeof setTimeout> | undefined
 
 const cancelHide = () => {
   clearTimeout(hideTimer)
   hideTimer = undefined
 }
 
-async function placeWithinScreen(
-  top: number,
-  left: number,
-  width: number,
-  height: number,
-) {
-  const screen = await getScreenSize({ top, left })
-  return adjustWindowPosition(top, left, width, height, screen)
+/** Forgets the window and its pointer; the caller closes the window. */
+const forget = async () => {
+  cancelHide()
+  pointer.anchor = false
+  pointer.window = false
+  await HoverWindowStore.set(null)
 }
 
-export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
+const close = async (state: HoverWindowState) => {
+  await forget()
+  if (state.windowId != null) {
+    await closeWindow(state.windowId, "Failed to close the hover window")
+  }
+}
+
+/** The pointer entered or left the menu item or the window. */
+export function onHoverWindowPointer(
+  target: HoverWindowPointerTarget,
+  inside: boolean,
+): void {
+  pointer[target] = inside
   cancelHide()
-  // The pointer is on the menu item, not on the window.
-  pointerInside = false
+  if (pointerOnWindowOrAnchor()) return
+  hideTimer = setTimeout(() => {
+    hideTimer = undefined
+    enqueue(async () => {
+      // The pointer may have come back while the close was queued.
+      if (pointerOnWindowOrAnchor()) return
+      const state = await HoverWindowStore.get()
+      if (state != null && !state.pinned) await close(state)
+    }).catch(console.error)
+  }, HOVER_WINDOW_HIDE_DELAY_MS)
+}
+
+/**
+ * Shows the window for the hovered menu item, or moves the one shown, and
+ * brings it to the front. A pin is kept until the window closes.
+ */
+export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
+  // A show comes from the pointer on the menu item.
+  pointer.window = false
+  onHoverWindowPointer("anchor", true)
   return enqueue(async () => {
     const { top, left, width, height, ...input } = param
-    const [position, current] = await Promise.all([
-      placeWithinScreen(top, left, width, height),
-      HoverWindowStore.get(),
-    ])
+    const current = await HoverWindowStore.get()
 
     if (
       current?.windowId != null &&
       (await windowExists(current.windowId)).exists
     ) {
-      // Keep the pin once set, until the window closes.
       const pinned = current.pinned || input.pinned
+      const position = await placeWithinScreen(top, left, width, height)
       await HoverWindowStore.set({ ...current, ...input, pinned })
-      // Bring it to the front too: the page may have the focus again.
       await chrome.windows.update(current.windowId, {
         ...position,
         focused: true,
@@ -87,62 +112,25 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       return
     }
 
-    await HoverWindowStore.set({ ...input, windowId: null })
     const url = new URL(chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH))
     url.searchParams.set(HOVER_WINDOW_MODE_PARAM, HOVER_WINDOW_MODE_HOVER)
-    try {
-      const created = await chrome.windows.create({
-        url: url.toString(),
-        type: POPUP_TYPE.POPUP,
-        width,
-        height,
-        ...position,
-      })
-      const state = await HoverWindowStore.get()
-      if (state != null && created?.id != null) {
-        await HoverWindowStore.set({ ...state, windowId: created.id })
-      }
-    } catch (e) {
-      await HoverWindowStore.set(null)
-      throw e
-    }
+    await createStoredWindow(
+      HoverWindowStore,
+      { ...input, windowId: null },
+      { url: url.toString(), top, left, width, height },
+    )
   })
 }
 
-const closeHoverWindow = () =>
-  enqueue(async () => {
-    const state = await HoverWindowStore.get()
-    if (state == null) return
-    pointerInside = false
-    await HoverWindowStore.set(null)
-    if (state.windowId != null) {
-      await closeWindow(state.windowId, "Failed to close the hover window")
-    }
-  })
-
 /**
- * Hides the window after a grace period, unless it is pinned or the pointer
- * comes back (showHoverWindow, or the pointer entering the window).
- * @param force - Closes it at once, even when pinned, e.g. when the
- *   selection changes or the menu closes.
+ * Closes the window at once, even when pinned, e.g. when the selection
+ * changes or the menu closes. Only the menu item showing it closes it.
  */
-export async function hideHoverWindow(force = false): Promise<void> {
-  cancelHide()
-  if (force) {
-    await closeHoverWindow()
-    return
-  }
-  if (pointerInside) return
-  const state = await HoverWindowStore.get()
-  // The pointer may have entered the window while the state was read.
-  if (state == null || state.pinned || pointerInside) return
-  // Another call may have set a timer meanwhile. Entering the window or
-  // the menu item again cancels this one.
-  cancelHide()
-  hideTimer = setTimeout(() => {
-    hideTimer = undefined
-    closeHoverWindow().catch(console.error)
-  }, HOVER_WINDOW_HIDE_DELAY_MS)
+export function hideHoverWindow(ownerId: string): Promise<void> {
+  return enqueue(async () => {
+    const state = await HoverWindowStore.get()
+    if (state?.ownerId === ownerId) await close(state)
+  })
 }
 
 // The latest position not moved to yet. Moves come every frame while the
@@ -172,38 +160,28 @@ export function moveHoverWindow(param: MoveHoverWindowProps): Promise<void> {
   })
 }
 
-/** The pointer entered or left the window. */
-export async function onHoverWindowPointer(inside: boolean): Promise<void> {
-  pointerInside = inside
-  if (inside) {
-    cancelHide()
-    return
-  }
-  await hideHoverWindow()
-}
-
 /**
  * Turns the hover window into the kept window ("Keep"): it then follows the
  * selection, and the next hover opens a new window.
  * The kept window open before, if any, is closed, as only one exists.
  */
 export function promoteHoverWindow(windowId: number): Promise<void> {
-  cancelHide()
-  pointerInside = false
   return enqueue(async () => {
     const state = await HoverWindowStore.get()
     if (state == null || state.windowId !== windowId) return
     const { commandId, option, title, text, pageLang } = state
     const previous = await HoverCardWindowStore.get()
-    await HoverCardWindowStore.set({
-      windowId,
-      commandId,
-      option,
-      title,
-      text,
-      pageLang,
-    })
-    await HoverWindowStore.set(null)
+    await Promise.all([
+      HoverCardWindowStore.set({
+        windowId,
+        commandId,
+        option,
+        title,
+        text,
+        pageLang,
+      }),
+      forget(),
+    ])
     if (previous?.windowId != null && previous.windowId !== windowId) {
       await closeWindow(previous.windowId, "Failed to close the kept window")
     }
@@ -211,11 +189,9 @@ export function promoteHoverWindow(windowId: number): Promise<void> {
 }
 
 /** Forgets the window once the user closed it. */
-export async function onHoverWindowRemoved(windowId: number): Promise<void> {
-  const state = await HoverWindowStore.get()
-  if (state?.windowId === windowId) {
-    cancelHide()
-    pointerInside = false
-    await HoverWindowStore.set(null)
-  }
+export function onHoverWindowRemoved(windowId: number): Promise<void> {
+  return enqueue(async () => {
+    const state = await HoverWindowStore.get()
+    if (state?.windowId === windowId) await forget()
+  })
 }

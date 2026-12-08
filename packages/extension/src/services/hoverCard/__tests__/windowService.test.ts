@@ -2,6 +2,12 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import type { HoverCardWindowState } from "../window"
 
 let stored: HoverCardWindowState | null = null
+let hoverStored: { windowId: number | null; commandId: string } | null = null
+
+vi.mock("../hoverWindow", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HoverWindowStore: { get: vi.fn(async () => hoverStored) },
+}))
 
 vi.mock("../window", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../window")>()
@@ -167,8 +173,18 @@ describe("getHoverCardWindowCommandId", () => {
     expect(await getHoverCardWindowCommandId(8)).toBeNull()
   })
 
+  it("HC-W-11: returns the command id of the hover window too", async () => {
+    // Its size is kept in the command, as the kept window's is.
+    stored = { ...props, windowId: 7 }
+    hoverStored = { windowId: 9, commandId: "cmd-2" }
+
+    expect(await getHoverCardWindowCommandId(9)).toBe("cmd-2")
+    expect(await getHoverCardWindowCommandId(7)).toBe("cmd-1")
+  })
+
   it("HC-W-09: returns null when no window is open", async () => {
     stored = null
+    hoverStored = null
 
     expect(await getHoverCardWindowCommandId(7)).toBeNull()
   })

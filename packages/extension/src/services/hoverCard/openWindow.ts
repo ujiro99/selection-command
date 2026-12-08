@@ -6,6 +6,9 @@ import {
 } from "./window"
 import {
   HOVER_WINDOW_GAP,
+  type HideHoverWindowProps,
+  type HoverWindowPointerProps,
+  type HoverWindowPointerTarget,
   type MoveHoverWindowProps,
   type ShowHoverWindowProps,
 } from "./hoverWindow"
@@ -69,34 +72,13 @@ const pageTop = (): number =>
 function hoverWindowPosition(
   anchor: DOMRect,
   height: number,
-): { top: number; left: number; above: boolean } {
-  const top = pageTop() + anchor.top - HOVER_WINDOW_GAP - height
-  const above = top >= screenTop()
+): { top: number; left: number } {
+  const above = pageTop() + anchor.top - HOVER_WINDOW_GAP - height
+  const top =
+    above >= screenTop() ? above : pageTop() + anchor.bottom + HOVER_WINDOW_GAP
   return {
-    top: Math.floor(above ? top : pageTop() + anchor.bottom + HOVER_WINDOW_GAP),
+    top: Math.floor(top),
     left: Math.floor(window.screenX + anchor.left),
-    above,
-  }
-}
-
-/**
- * The strip of the page between the anchor and the window, in client
- * coordinates. The pointer crosses it on the way to the window, so it
- * counts as the anchor (HoverWindowBridge).
- */
-export function hoverWindowGapRect(
-  anchor: DOMRect,
-  command: HoverCardCommand,
-): { top: number; left: number; width: number; height: number } {
-  const { width, height } = hoverWindowSize(command)
-  const { above } = hoverWindowPosition(anchor, height)
-  // A pixel more on each side, so that no line is left between them.
-  const gap = HOVER_WINDOW_GAP + 2
-  return {
-    top: above ? anchor.top - gap + 1 : anchor.bottom - 1,
-    left: anchor.left,
-    width: Math.max(anchor.width, width),
-    height: gap,
   }
 }
 
@@ -105,11 +87,15 @@ const hoverWindowSize = (command: HoverCardCommand) => ({
   height: command.popupOption?.height ?? HOVER_CARD_WINDOW_HEIGHT,
 })
 
+/**
+ * Shows the window for the menu item (the anchor), placed next to it.
+ * @param ownerId - Identifies the menu item; see HoverWindowState.
+ */
 export function showHoverWindow(
   command: HoverCardCommand,
   text: string,
   anchor: DOMRect,
-  pinned: boolean,
+  opts: { pinned: boolean; ownerId: string },
 ) {
   const size = hoverWindowSize(command)
   const { top, left } = hoverWindowPosition(anchor, size.height)
@@ -119,15 +105,29 @@ export function showHoverWindow(
     title: command.title,
     text,
     pageLang: document.documentElement.lang,
-    pinned,
+    ...opts,
     ...size,
     top,
     left,
   })
 }
 
-export function hideHoverWindow(force = false) {
-  return Ipc.send(ServiceWorkerCommand.hideHoverWindow, { force })
+/** Closes the window at once, when the menu item shows it. */
+export function hideHoverWindow(ownerId: string) {
+  return Ipc.send<HideHoverWindowProps>(ServiceWorkerCommand.hideHoverWindow, {
+    ownerId,
+  })
+}
+
+/** The pointer entered or left the menu item or the window. */
+export function reportHoverWindowPointer(
+  target: HoverWindowPointerTarget,
+  inside: boolean,
+) {
+  return Ipc.send<HoverWindowPointerProps>(
+    ServiceWorkerCommand.hoverWindowPointer,
+    { target, inside },
+  )
 }
 
 export function moveHoverWindow(command: HoverCardCommand, anchor: DOMRect) {

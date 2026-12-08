@@ -1,10 +1,4 @@
-import {
-  useState,
-  useEffect,
-  useCallback,
-  forwardRef,
-  type CSSProperties,
-} from "react"
+import { useState, useEffect, forwardRef, type CSSProperties } from "react"
 import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 import { Menu } from "@/components/menu/Menu"
 import { useUserSettings } from "@/hooks/useSettings"
@@ -17,6 +11,7 @@ import { popupContext } from "@/hooks/usePopupContext"
 import { useThemeContext } from "@/hooks/useTheme"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
 import { useHoverGate } from "@/hooks/useHoverGate"
+import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { isMac, onHover, cn } from "@/lib/utils"
 import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
@@ -47,23 +42,11 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [inTransition, setInTransition] = useState(false)
     const [shouldRender, setShouldRender] = useState(false)
     const [isHover, setIsHover] = useState(false)
-    // Keys of what keeps the popup open as if hovered (holdOpen).
-    const [holds, setHolds] = useState<ReadonlySet<string>>(new Set())
-    const held = holds.size > 0
+    const { held, holdOpen } = useHoldOpen()
     const { visible, isContextMenu } = useDetectStartup({
       ...props,
       isHover: isHover || held,
     })
-
-    const holdOpen = useCallback((key: string, hold: boolean) => {
-      setHolds((prev) => {
-        if (prev.has(key) === hold) return prev
-        const next = new Set(prev)
-        if (hold) next.add(key)
-        else next.delete(key)
-        return next
-      })
-    }, [])
 
     const isPreview = props.isPreview === true
     const placement = userSettings?.popupPlacement

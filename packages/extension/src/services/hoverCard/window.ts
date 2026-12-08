@@ -1,5 +1,5 @@
-import { BaseStorage } from "@/services/storage/index"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
+import { createSessionStore } from "./sessionStore"
 import type { HoverCardOption } from "@/types"
 
 /**
@@ -51,16 +51,10 @@ export type OpenHoverCardWindowProps = HoverCardWindowInput & {
   height?: number
 }
 
-const KEY = SESSION_STORAGE_KEY.HOVER_CARD_WINDOW
-
 export const HoverCardWindowStore = {
-  get: () => BaseStorage.get<HoverCardWindowState | null>(KEY),
-  set: (state: HoverCardWindowState | null) => BaseStorage.set(KEY, state),
-  subscribe: (cb: (state: HoverCardWindowState | null) => void) =>
-    BaseStorage.addListener<HoverCardWindowState | null>(
-      KEY,
-      (v: HoverCardWindowState | null) => cb(v ?? null),
-    ),
+  ...createSessionStore<HoverCardWindowState>(
+    SESSION_STORAGE_KEY.HOVER_CARD_WINDOW,
+  ),
 
   /**
    * Replace the input text of the open window.

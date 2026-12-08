@@ -26,6 +26,7 @@ import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
 import { messageClass } from "./styles"
 import { usePictureInPicture } from "./usePictureInPicture"
+import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
 
 /**
  * The command's current option, so that a change in the settings (e.g.
@@ -67,9 +68,7 @@ function useHoverWindowPointer(enabled: boolean) {
     const send = (inside: boolean) => () => {
       if (reported === inside) return
       reported = inside
-      Ipc.send(ServiceWorkerCommand.hoverWindowPointer, { inside }).catch(
-        () => {},
-      )
+      reportHoverWindowPointer("window", inside).catch(() => {})
     }
     const onEnter = send(true)
     const onLeave = send(false)

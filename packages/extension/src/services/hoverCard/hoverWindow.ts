@@ -1,5 +1,5 @@
-import { BaseStorage } from "@/services/storage/index"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
+import { createSessionStore } from "./sessionStore"
 import type { HoverCardWindowInput } from "./window"
 
 /*
@@ -32,6 +32,11 @@ export type HoverWindowState = HoverCardWindowInput & {
   windowId: number | null
   /** Stays open when the pointer leaves, after a click on the menu item. */
   pinned: boolean
+  /**
+   * The menu item that shows the window, unique across tabs. The item reads
+   * from this whether it shows the window, and closes only its own.
+   */
+  ownerId: string
 }
 
 export type ShowHoverWindowProps = Omit<HoverWindowState, "windowId"> & {
@@ -43,21 +48,24 @@ export type ShowHoverWindowProps = Omit<HoverWindowState, "windowId"> & {
 
 export type MoveHoverWindowProps = { top: number; left: number }
 
-export type HoverWindowPointerProps = { inside: boolean }
+/**
+ * Where the pointer is reported from: the menu item, or the window. The
+ * window hides once the pointer has left both.
+ */
+export type HoverWindowPointerTarget = "anchor" | "window"
+
+export type HoverWindowPointerProps = {
+  target: HoverWindowPointerTarget
+  inside: boolean
+}
+
+export type HideHoverWindowProps = { ownerId: string }
 
 export type PromoteHoverWindowProps = { windowId: number }
 
-const KEY = SESSION_STORAGE_KEY.HOVER_CARD_HOVER_WINDOW
-
-export const HoverWindowStore = {
-  get: () => BaseStorage.get<HoverWindowState | null>(KEY),
-  set: (state: HoverWindowState | null) => BaseStorage.set(KEY, state),
-  subscribe: (cb: (state: HoverWindowState | null) => void) =>
-    BaseStorage.addListener<HoverWindowState | null>(
-      KEY,
-      (v: HoverWindowState | null) => cb(v ?? null),
-    ),
-}
+export const HoverWindowStore = createSessionStore<HoverWindowState>(
+  SESSION_STORAGE_KEY.HOVER_CARD_HOVER_WINDOW,
+)
 
 /** Whether the window page was opened on hover. */
 export const isHoverWindowPage = () =>

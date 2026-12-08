@@ -14,6 +14,17 @@ vi.mock("@/services/hoverCard/window", async (importOriginal) => ({
   },
 }))
 
+let hoverMode = false
+let hoverState: Record<string, unknown> | null = null
+vi.mock("@/services/hoverCard/hoverWindow", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isHoverWindowPage: () => hoverMode,
+  HoverWindowStore: {
+    get: async () => hoverState,
+    subscribe: () => () => {},
+  },
+}))
+
 let commands: unknown[] | null = null
 vi.mock("@/hooks/useSettings", () => ({
   useSection: () => ({ data: commands }),
@@ -62,6 +73,7 @@ describe("HoverCardWindow", () => {
       pageLang: "en",
     }
     commands = null
+    hoverMode = false
   })
 
   it("HCW-01: uses the option the window was opened with until commands load", async () => {
@@ -199,6 +211,115 @@ describe("HoverCardWindow", () => {
 
       await waitFor(() => expect(close).toHaveBeenCalled())
       close.mockRestore()
+    })
+  })
+
+  describe("hover mode", () => {
+    type PipWindow = Window & { documentPictureInPicture?: unknown }
+
+    beforeEach(() => {
+      hoverMode = true
+      hoverState = {
+        windowId: 9,
+        commandId: "cmd-1",
+        option: { provider: "translate", targetLanguage: "ja" },
+        title: "Translate",
+        text: "hovered",
+        pageLang: "en",
+        pinned: false,
+        ownerId: "item-1",
+      }
+      send.mockImplementation(async (name: string) =>
+        name === "promoteHoverWindow" ? true : undefined,
+      )
+      setPictureInPicture.mockClear()
+      chrome.windows.getCurrent = vi.fn(async () => ({
+        id: 9,
+      })) as unknown as typeof chrome.windows.getCurrent
+      chrome.windows.update = vi.fn(
+        async () => ({}),
+      ) as unknown as typeof chrome.windows.update
+    })
+
+    afterEach(() => {
+      delete (window as PipWindow).documentPictureInPicture
+    })
+
+    const keep = async () =>
+      fireEvent.click(
+        await screen.findByRole("button", { name: "HoverCard_keep" }),
+      )
+
+    it("HCW-09: shows the hovered item's result, without the selection", async () => {
+      render(<HoverCardWindow />)
+      await screen.findByText("result")
+      expect(loadHoverCard.mock.calls.at(-1)?.[1]).toBe("hovered")
+      expect(screen.queryByText("HoverCard_selectedText")).toBeNull()
+    })
+
+    it("HCW-10: tells the service worker when the pointer enters or leaves", async () => {
+      render(<HoverCardWindow />)
+      await screen.findByText("result")
+      fireEvent.mouseEnter(document.documentElement)
+      // A move inside tells it too, but only once.
+      fireEvent.mouseMove(document)
+      fireEvent.mouseLeave(document.documentElement)
+      const pointer = send.mock.calls.filter(
+        ([name]) => name === "hoverWindowPointer",
+      )
+      expect(pointer.map(([, p]) => p)).toEqual([
+        { target: "window", inside: true },
+        { target: "window", inside: false },
+      ])
+    })
+
+    it("HCW-11: keeps the window and moves it into picture-in-picture", async () => {
+      const pipDocument = document.implementation.createHTMLDocument("pip")
+      ;(window as PipWindow).documentPictureInPicture = {
+        requestWindow: vi.fn(async () => ({
+          document: pipDocument,
+          close: vi.fn(),
+          addEventListener: vi.fn(),
+        })),
+      }
+      render(<HoverCardWindow />)
+      await keep()
+
+      await waitFor(() =>
+        expect(pipDocument.body.textContent).toContain("result"),
+      )
+      expect(send).toHaveBeenCalledWith("promoteHoverWindow", { windowId: 9 })
+      expect(setPictureInPicture).toHaveBeenCalledWith(true)
+      // The kept window shows the selection.
+      expect(pipDocument.body.textContent).toContain("HoverCard_selectedText")
+    })
+
+    it("HCW-12: stays as the kept window without picture-in-picture", async () => {
+      render(<HoverCardWindow />)
+      await keep()
+      await waitFor(() =>
+        expect(chrome.windows.update).toHaveBeenCalledWith(9, {
+          focused: true,
+        }),
+      )
+      expect(
+        screen.queryByRole("button", { name: "HoverCard_keep" }),
+      ).toBeNull()
+    })
+
+    it("HCW-13: stays in hover mode when the service worker refuses", async () => {
+      send.mockResolvedValue(false)
+      render(<HoverCardWindow />)
+      await keep()
+      await waitFor(() =>
+        expect(send).toHaveBeenCalledWith("promoteHoverWindow", {
+          windowId: 9,
+        }),
+      )
+      expect(
+        screen.getByRole("button", { name: "HoverCard_keep" }),
+      ).toBeTruthy()
+      expect(chrome.windows.update).not.toHaveBeenCalled()
     })
   })
 })

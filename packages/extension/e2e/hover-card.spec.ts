@@ -1,0 +1,99 @@
+import type { BrowserContext, Page } from "@playwright/test"
+import { test, expect } from "./fixtures"
+import { TestPage } from "./pages/TestPage"
+import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
+
+/** The hover card command defined in hover-card-settings.json. */
+const HOVER_CARD_COMMAND_ID = "hc-translate"
+const HOVER_WINDOW_URL = "hover_card_window.html?mode=hover"
+
+// The menu item's show delay (700ms) and the hide grace period (500ms),
+// with room for the window to open and close.
+const SHOW_TIMEOUT = 5_000
+const HIDE_TIMEOUT = 5_000
+
+const waitForHoverWindow = (context: BrowserContext): Promise<Page> =>
+  context.waitForEvent("page", {
+    predicate: (p) => p.url().includes(HOVER_WINDOW_URL),
+    timeout: SHOW_TIMEOUT,
+  })
+
+test.describe("Hover card window", () => {
+  test.beforeEach(async ({ context, extensionId, getCommands }) => {
+    const optionsPage = new OptionsPage(context, extensionId, getCommands)
+    await optionsPage.open()
+    await optionsPage.importSettings(HOVER_CARD_SETTINGS_PATH)
+    await optionsPage.close()
+  })
+
+  const openMenu = async (page: Page) => {
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.selectText()
+    const menubar = await testPage.getMenuBar()
+    await expect(menubar).toBeVisible()
+    return {
+      testPage,
+      menubar,
+      item: menubar.locator(`[data-command-id="${HOVER_CARD_COMMAND_ID}"]`),
+    }
+  }
+
+  /**
+   * E2E-127: Hovering a hover card command opens its window, and the menu
+   * stays open while the window is shown.
+   */
+  test("E2E-127: hovering the item opens the hover window", async ({
+    context,
+    page,
+  }) => {
+    const { menubar, item } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+
+    await expect(hoverWindow.locator("main")).toBeVisible()
+    await expect(menubar).toBeVisible()
+  })
+
+  /**
+   * E2E-128: The window hides once the pointer leaves the item, unless the
+   * pointer enters the window.
+   */
+  test("E2E-128: leaving the item hides the hover window", async ({
+    context,
+    page,
+  }) => {
+    const { item } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    await page.mouse.move(1, 1)
+    await closed
+  })
+
+  /**
+   * E2E-129: A click pins the window: it stays when the pointer leaves the
+   * item, and closes when the selection changes.
+   */
+  test("E2E-129: a click pins the hover window until the selection changes", async ({
+    context,
+    page,
+  }) => {
+    const { testPage, item } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.click()
+    const hoverWindow = await opened
+
+    await page.mouse.move(1, 1)
+    // Longer than the hide grace period.
+    await page.waitForTimeout(1_500)
+    expect(hoverWindow.isClosed()).toBe(false)
+
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    await testPage.selectText("p", false)
+    await closed
+  })
+})
