@@ -1,4 +1,3 @@
-import { adjustWindowPosition } from "@/services/chrome"
 import { getScreenSize } from "@/services/screen"
 import { POPUP_TYPE } from "@/const"
 import type { SessionStore } from "./sessionStore"
@@ -8,7 +7,12 @@ import type { SessionStore } from "./sessionStore"
  * and the kept window. Runs in the service worker.
  */
 
-/** Moves the window into the screen that has the point. */
+/**
+ * Keeps the window within the screen that has the point, or the current
+ * window's screen when no screen has it, along the edge it went past:
+ * Chrome refuses bounds mostly off the screen, e.g. a hover window
+ * following its menu item scrolled out of view.
+ */
 export async function placeWithinScreen(
   top: number,
   left: number,
@@ -16,7 +20,13 @@ export async function placeWithinScreen(
   height: number,
 ) {
   const screen = await getScreenSize({ top, left })
-  return adjustWindowPosition(top, left, width, height, screen)
+  const clamp = (value: number, start: number, room: number) =>
+    // A window larger than the screen starts at its edge.
+    Math.max(start, Math.min(value, start + room))
+  return {
+    top: clamp(top, screen.top, screen.height - height),
+    left: clamp(left, screen.left, screen.width - width),
+  }
 }
 
 /**
