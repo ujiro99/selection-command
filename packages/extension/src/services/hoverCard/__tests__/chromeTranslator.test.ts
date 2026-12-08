@@ -77,6 +77,23 @@ describe("chromeTranslatorBackend", () => {
     })
   })
 
+  it("HC-T-14: needs a click to download, naming the pair", async () => {
+    mockCandidates(["fr"])
+    availability = { "fr>ja": "downloadable" }
+    create.mockRejectedValue(
+      new DOMException("Requires a user gesture", "NotAllowedError"),
+    )
+    const error = await chromeTranslatorBackend
+      .run({ text: "Bonjour tout le monde" }, { signal, ctx })
+      .catch((e) => e)
+    expect(error).toBeInstanceOf(HoverCardError)
+    expect(error).toMatchObject({
+      kind: "needsActivation",
+      sourceLanguage: "fr",
+      targetLanguage: "ja",
+    })
+  })
+
   it("HC-T-05: is unsupported when the detected language cannot be translated", async () => {
     // e.g. CLD reliably detected Icelandic, which the Translator API lacks.
     vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([

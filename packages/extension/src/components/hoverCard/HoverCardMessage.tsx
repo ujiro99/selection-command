@@ -1,7 +1,8 @@
-import { LoaderCircle } from "lucide-react"
+import { Download, LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { t } from "@/services/i18n"
+import { t, getUILanguage } from "@/services/i18n"
 import type { HoverCardErrorKind } from "@/services/hoverCard"
+import { languageName } from "@/services/hoverCard/language"
 import { messageClass } from "./styles"
 
 const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
@@ -16,38 +17,69 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
 
 type ErrorProps = {
   kind: HoverCardErrorKind
+  /** The pair whose language pack a click downloads, when known. */
+  languages?: { source: string; target: string }
   /** Loads again with the click as a user activation, e.g. to download. */
   onActivate?: () => void
 }
 
-export function HoverCardError({ kind, onActivate }: ErrorProps) {
-  if (kind === "needsActivation" && onActivate) {
-    // The message says "click", so the message itself is what to click.
-    return (
-      <button
-        type="button"
-        className={cn(
-          messageClass,
-          "text-primary text-left underline-offset-2 hover:underline",
-        )}
-        onClick={(e) => {
-          e.stopPropagation()
-          onActivate()
-        }}
-      >
-        {t(ERROR_KEYS[kind])}
-      </button>
-    )
+export function HoverCardError({ kind, languages, onActivate }: ErrorProps) {
+  if (kind === "needsActivation") {
+    return <LanguagePackDownload languages={languages} onClick={onActivate} />
   }
+  return <p className={messageClass}>{t(ERROR_KEYS[kind])}</p>
+}
+
+/**
+ * Asks for a click to download the language pack, which the browser needs
+ * before a download: which languages, and about how large it is.
+ */
+function LanguagePackDownload({
+  languages,
+  onClick,
+}: {
+  languages?: { source: string; target: string }
+  onClick?: () => void
+}) {
+  const label = (
+    <>
+      <Download className="size-3.5 shrink-0" aria-hidden />
+      {t("HoverCard_needsActivation")}
+    </>
+  )
+  const ui = getUILanguage()
+  const pair =
+    languages &&
+    `${languageName(languages.source, ui)} → ${languageName(languages.target, ui)}`
   return (
-    <p
-      className={cn(
-        messageClass,
-        kind === "needsActivation" && "text-primary",
+    <div className="flex flex-col items-start gap-1">
+      {onClick ? (
+        // The message says "click", so the message itself is what to click.
+        <button
+          type="button"
+          className={cn(
+            messageClass,
+            "text-primary flex items-center gap-1.5 text-left underline-offset-2 hover:underline",
+          )}
+          onClick={(e) => {
+            e.stopPropagation()
+            onClick()
+          }}
+        >
+          {label}
+        </button>
+      ) : (
+        <p
+          className={cn(messageClass, "text-primary flex items-center gap-1.5")}
+        >
+          {label}
+        </p>
       )}
-    >
-      {t(ERROR_KEYS[kind])}
-    </p>
+      <p className="text-muted-foreground pl-5 text-xs">
+        {pair && <span className="block">{pair}</span>}
+        {t("HoverCard_languagePackSize")}
+      </p>
+    </div>
   )
 }
 

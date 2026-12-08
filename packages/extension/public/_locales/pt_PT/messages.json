@@ -1670,7 +1670,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Clique para preparar a tradução"
+    "message": "Clique para transferir o pacote de idioma"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "Cerca de 80 MB por pacote de idioma"
   },
   "HoverCard_unavailable": {
     "message": "A tradução não está disponível neste navegador"

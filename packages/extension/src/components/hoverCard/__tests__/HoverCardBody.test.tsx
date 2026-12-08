@@ -48,6 +48,29 @@ describe("HoverCardBody", () => {
     expect(onActivate).toHaveBeenCalledTimes(1)
   })
 
+  it("HCP-07: tells the languages and the size of the language pack", () => {
+    render(
+      <HoverCardBody
+        state={{
+          status: "error",
+          kind: "needsActivation",
+          languages: { source: "fr", target: "ja" },
+        }}
+      />,
+    )
+    // chrome.i18n.getUILanguage is mocked to return "en".
+    expect(screen.getByText("French → Japanese")).toBeInTheDocument()
+    expect(screen.getByText("HoverCard_languagePackSize")).toBeInTheDocument()
+  })
+
+  it("HCP-08: tells the size without the languages when they are unknown", () => {
+    render(
+      <HoverCardBody state={{ status: "error", kind: "needsActivation" }} />,
+    )
+    expect(screen.queryByText(/→/)).toBeNull()
+    expect(screen.getByText("HoverCard_languagePackSize")).toBeInTheDocument()
+  })
+
   it("HCP-06: shows other errors as text even with onActivate", () => {
     render(
       <HoverCardBody

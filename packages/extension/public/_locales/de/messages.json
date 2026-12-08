@@ -1667,7 +1667,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Klicken, um die Übersetzung einzurichten"
+    "message": "Klicken, um das Sprachpaket herunterzuladen"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "Etwa 80 MB pro Sprachpaket"
   },
   "HoverCard_unavailable": {
     "message": "Übersetzung ist in diesem Browser nicht verfügbar"

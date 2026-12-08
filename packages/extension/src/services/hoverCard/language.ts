@@ -27,6 +27,18 @@ export function toTranslatorLanguage(tag: string): string {
 /** Value of the target language setting that follows the UI language. */
 export const HOVER_CARD_SYSTEM_LANGUAGE = "system"
 
+/** Name of a language, in the display language; the code if unknown. */
+export function languageName(code: string, displayLanguage: string): string {
+  try {
+    return (
+      new Intl.DisplayNames([displayLanguage], { type: "language" }).of(code) ??
+      code
+    )
+  } catch {
+    return code
+  }
+}
+
 /**
  * Languages offered as the translation target: those the Translator API
  * supports, as listed in

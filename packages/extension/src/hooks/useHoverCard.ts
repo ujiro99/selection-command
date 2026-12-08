@@ -31,7 +31,12 @@ export type HoverCardState =
   | { status: "loading"; progress?: number }
   | { status: "success"; content: React.ReactNode }
   | { status: "empty" }
-  | { status: "error"; kind: HoverCardErrorKind }
+  | {
+      status: "error"
+      kind: HoverCardErrorKind
+      /** The pair whose language pack a click downloads, when known. */
+      languages?: { source: string; target: string }
+    }
 
 /**
  * Runs a hover card provider and tracks its state.
@@ -81,8 +86,19 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         )
       } catch (e) {
         if (ac.signal.aborted) return
-        const kind = e instanceof HoverCardError ? e.kind : "failed"
-        setState({ status: "error", kind })
+        if (!(e instanceof HoverCardError)) {
+          setState({ status: "error", kind: "failed" })
+          return
+        }
+        const { kind, sourceLanguage, targetLanguage } = e
+        setState({
+          status: "error",
+          kind,
+          languages:
+            sourceLanguage && targetLanguage
+              ? { source: sourceLanguage, target: targetLanguage }
+              : undefined,
+        })
       }
     },
     [provider, targetLanguage, wordLookup],

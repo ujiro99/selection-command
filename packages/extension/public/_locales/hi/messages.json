@@ -1667,7 +1667,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "अनुवाद तैयार करने के लिए क्लिक करें"
+    "message": "भाषा पैक डाउनलोड करने के लिए क्लिक करें"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "प्रति भाषा पैक लगभग 80 MB"
   },
   "HoverCard_unavailable": {
     "message": "इस ब्राउज़र में अनुवाद उपलब्ध नहीं है"

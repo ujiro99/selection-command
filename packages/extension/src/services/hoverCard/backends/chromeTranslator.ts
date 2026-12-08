@@ -119,7 +119,7 @@ export async function translateTexts(
     sourceLanguage,
     targetLanguage,
   }).catch((e) => {
-    throw toCreateError(e)
+    throw toCreateError(e, sourceLanguage, targetLanguage)
   })
   logHoverCard("availability:", `${sourceLanguage}>${targetLanguage}`, {
     availability,
@@ -137,13 +137,22 @@ export async function translateTexts(
 
 /**
  * An error of the Translator API as HoverCardError: "needsActivation" when
- * the download needs a user gesture, "failed" otherwise.
+ * the download needs a user gesture, with the pair to download, "failed"
+ * otherwise.
  */
-function toCreateError(e: unknown): HoverCardError {
+function toCreateError(
+  e: unknown,
+  sourceLanguage: string,
+  targetLanguage: string,
+): HoverCardError {
   logHoverCard("create() failed:", e)
   if (e instanceof HoverCardError) return e
   if (isNotAllowed(e)) {
-    return new HoverCardError("needsActivation", String(e), { cause: e })
+    return new HoverCardError("needsActivation", String(e), {
+      cause: e,
+      sourceLanguage,
+      targetLanguage,
+    })
   }
   return new HoverCardError("failed", String(e), { cause: e })
 }
@@ -154,7 +163,7 @@ const createTranslator = (
   onProgress?: (fraction: number) => void,
 ): Promise<AITranslator> =>
   getTranslator(sourceLanguage, targetLanguage, onProgress).catch((e) => {
-    throw toCreateError(e)
+    throw toCreateError(e, sourceLanguage, targetLanguage)
   })
 
 // Words in the text; a name or a short phrase often stays the same.

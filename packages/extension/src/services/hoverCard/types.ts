@@ -23,15 +23,25 @@ export type HoverCardErrorKind =
 export class HoverCardError extends Error {
   /** The source language, when known; e.g. one that is not supported. */
   readonly sourceLanguage?: string
+  /**
+   * The target language, when known; with the source, the pair whose
+   * language pack a click downloads ("needsActivation").
+   */
+  readonly targetLanguage?: string
 
   constructor(
     readonly kind: HoverCardErrorKind,
     message?: string,
-    options?: { cause?: unknown; sourceLanguage?: string },
+    options?: {
+      cause?: unknown
+      sourceLanguage?: string
+      targetLanguage?: string
+    },
   ) {
     super(message ?? kind, options)
     this.name = "HoverCardError"
     this.sourceLanguage = options?.sourceLanguage
+    this.targetLanguage = options?.targetLanguage
   }
 }
 

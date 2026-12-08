@@ -24,7 +24,13 @@ function HoverCardContent({ state, onActivate }: BodyProps) {
     case "success":
       return <>{state.content}</>
     case "error":
-      return <HoverCardError kind={state.kind} onActivate={onActivate} />
+      return (
+        <HoverCardError
+          kind={state.kind}
+          languages={state.languages}
+          onActivate={onActivate}
+        />
+      )
     case "loading":
       return <HoverCardLoading progress={state.progress} />
     default:

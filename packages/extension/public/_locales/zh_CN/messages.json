@@ -1667,7 +1667,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "点击以准备翻译"
+    "message": "点击下载语言包"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "每个语言包约 80 MB"
   },
   "HoverCard_unavailable": {
     "message": "此浏览器无法使用翻译"

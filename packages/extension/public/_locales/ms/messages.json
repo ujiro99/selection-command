@@ -1670,7 +1670,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Klik untuk menyediakan terjemahan"
+    "message": "Klik untuk memuat turun pek bahasa"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "Kira-kira 80 MB setiap pek bahasa"
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia dalam pelayar ini"

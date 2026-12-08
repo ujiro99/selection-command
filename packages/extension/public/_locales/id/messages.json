@@ -1670,7 +1670,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Klik untuk menyiapkan terjemahan"
+    "message": "Klik untuk mengunduh paket bahasa"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "Sekitar 80 MB per paket bahasa"
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia di browser ini"

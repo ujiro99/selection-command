@@ -1667,7 +1667,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "클릭하여 번역 준비"
+    "message": "클릭하여 언어 팩 다운로드"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "언어 팩당 약 80MB"
   },
   "HoverCard_unavailable": {
     "message": "이 브라우저에서는 번역을 사용할 수 없습니다"

@@ -1,6 +1,6 @@
 import { wiktionaryBackend } from "../backends/wiktionary"
 import { wordTranslationBackend } from "../backends/wordTranslation"
-import { toTranslatorLanguage } from "../language"
+import { toTranslatorLanguage, languageName } from "../language"
 import { isSingleWord, normalizeWord } from "../word"
 import { WIKTIONARY_LICENSE_URL } from "../wiktionaryApi"
 import type { HoverCardProvider } from "../types"
@@ -19,17 +19,6 @@ import { cn } from "@/lib/utils"
 const BACKEND_LABELS: Record<string, () => string> = {
   wiktionary: () => "Wiktionary",
   wordTranslation: () => t("HoverCard_source_chromeTranslator"),
-}
-
-const languageName = (code: string, displayLanguage: string): string => {
-  try {
-    return (
-      new Intl.DisplayNames([displayLanguage], { type: "language" }).of(code) ??
-      code
-    )
-  } catch {
-    return code
-  }
 }
 
 /**

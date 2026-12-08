@@ -1733,8 +1733,12 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Click to set up translation",
-    "description": "Shown when the on-device translation model must be downloaded. Browsers require a click before the download starts."
+    "message": "Click to download the language pack",
+    "description": "Shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
+  },
+  "HoverCard_languagePackSize": {
+    "message": "About 80 MB per language pack",
+    "description": "Shown under the download prompt of a language pack, with the pair of languages it translates."
   },
   "HoverCard_unavailable": {
     "message": "Translation isn't available in this browser",

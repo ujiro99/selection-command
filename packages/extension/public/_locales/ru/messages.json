@@ -1667,7 +1667,10 @@
     }
   },
   "HoverCard_needsActivation": {
-    "message": "Нажмите, чтобы подготовить перевод"
+    "message": "Нажмите, чтобы скачать языковой пакет"
+  },
+  "HoverCard_languagePackSize": {
+    "message": "Около 80 МБ на языковой пакет"
   },
   "HoverCard_unavailable": {
     "message": "Перевод недоступен в этом браузере"
