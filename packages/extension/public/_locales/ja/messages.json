@@ -1670,7 +1670,7 @@
     "message": "言語パックをダウンロード"
   },
   "HoverCard_languagePackTitle": {
-    "message": "初回の翻訳には、言語パックのダウンロードが必要です"
+    "message": "初回の翻訳には言語パックが必要です"
   },
   "HoverCard_languagePackNote": {
     "message": "ダウンロードサイズはブラウザや言語によって異なります。\nダウンロード後はオフラインでも翻訳できます。"

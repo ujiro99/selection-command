@@ -68,7 +68,7 @@ function LanguagePackDownload({
   const ui = getUILanguage()
   return (
     <div className="flex flex-col items-start gap-2.5">
-      <p className="text-foreground text-sm font-medium leading-snug">
+      <p className="text-foreground text-xs font-medium leading-snug">
         {t("HoverCard_languagePackTitle")}
       </p>
       {languages && (
