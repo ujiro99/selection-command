@@ -87,6 +87,10 @@ describe("useHoverCard", () => {
   const ownerOf = () =>
     (showHoverWindow.mock.calls.at(-1)?.[3] as { ownerId: string }).ownerId
 
+  /** The leave of the item, with the pointer at the screen point. */
+  const leaveAt = (screenX: number, screenY: number) =>
+    ({ screenX, screenY }) as React.MouseEvent
+
   /** Hovers the item, and the service worker shows its window. */
   const hover = (result: ReturnType<typeof render>["result"]) => {
     act(() => result.current.triggerProps.onMouseEnter())
@@ -104,7 +108,7 @@ describe("useHoverCard", () => {
 
     // The pointer leaves the item for the window: the menu stays, and the
     // service worker is told.
-    act(() => result.current.triggerProps.onMouseLeave())
+    act(() => result.current.triggerProps.onMouseLeave(leaveAt(0, 0)))
     expect(holdOpen).not.toHaveBeenCalledWith("cmd-1", false)
     expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
   })
@@ -143,7 +147,7 @@ describe("useHoverCard", () => {
   it("HC-HWH-06: does not show the window when the pointer leaves first", () => {
     const { result } = render()
     act(() => result.current.triggerProps.onMouseEnter())
-    act(() => result.current.triggerProps.onMouseLeave())
+    act(() => result.current.triggerProps.onMouseLeave(leaveAt(0, 0)))
     act(() => {
       vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
     })
@@ -173,7 +177,7 @@ describe("useHoverCard", () => {
     // The window keeps its place, and the page keeps the focus.
     const { result } = render()
     hover(result)
-    act(() => result.current.triggerProps.onMouseLeave())
+    act(() => result.current.triggerProps.onMouseLeave(leaveAt(0, 0)))
     act(() => result.current.triggerProps.onMouseEnter())
     expect(showHoverWindow).toHaveBeenCalledTimes(1)
     expect(reportHoverWindowPointer).toHaveBeenLastCalledWith("anchor", true)
@@ -186,7 +190,7 @@ describe("useHoverCard", () => {
     act(() => {
       vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
     })
-    act(() => result.current.triggerProps.onMouseLeave())
+    act(() => result.current.triggerProps.onMouseLeave(leaveAt(0, 0)))
     expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
   })
 
@@ -224,6 +228,22 @@ describe("useHoverCard", () => {
       leavePage()
       move(document.body, 900, 900)
       expect(told()).toHaveLength(2)
+    })
+
+    it("HC-HWH-13: takes the pointer as on the window shown under it", () => {
+      // e.g. the window over the item, which takes the pointer from the page.
+      const result = shownWithBounds()
+      act(() => result.current.triggerProps.onMouseLeave(leaveAt(300, 200)))
+      expect(reportHoverWindowPointer.mock.calls.slice(-2)).toEqual([
+        ["anchor", false],
+        ["window", true],
+      ])
+    })
+
+    it("HC-HWH-14: does not take the pointer as on the window off it", () => {
+      const result = shownWithBounds()
+      act(() => result.current.triggerProps.onMouseLeave(leaveAt(900, 900)))
+      expect(told()).toEqual([])
     })
 
     it("HC-HWH-12: ignores moves on the item and near the window", () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 const send = vi.fn()
 const getZoom = vi.fn(async () => 1)
@@ -162,6 +162,27 @@ describe("hover window position", () => {
       expect(send.mock.calls[0][1]).toMatchObject({
         left: 100 + 200 * 1.5,
         top: pageTop + 300 * 1.5 - 28,
+      })
+    })
+  })
+
+  describe("with the page pinch zoomed", () => {
+    // The visual viewport shows the layout viewport from (100, 200), at 2x.
+    beforeEach(() => {
+      vi.stubGlobal("visualViewport", {
+        scale: 2,
+        offsetLeft: 100,
+        offsetTop: 200,
+      })
+    })
+    afterEach(() => {
+      vi.stubGlobal("visualViewport", undefined)
+    })
+
+    it("HC-OW-12: places the window by the item's place on the screen", async () => {
+      expect(await show(anchorAt(600))).toMatchObject({
+        top: pageTop + (600 - 200) * 2 - HOVER_WINDOW_GAP - 400,
+        left: 100 + (40 - 100) * 2,
       })
     })
   })

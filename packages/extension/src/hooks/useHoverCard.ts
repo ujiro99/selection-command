@@ -181,12 +181,18 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
         if (anchor) moveHoverWindow(hoverCardCommand, anchor).catch(() => {})
       })
     }
+    // The visual viewport moves on its own in a pinch zoom.
+    const vv = window.visualViewport
     window.addEventListener("scroll", onMove, true)
     window.addEventListener("resize", onMove)
+    vv?.addEventListener("scroll", onMove)
+    vv?.addEventListener("resize", onMove)
     return () => {
       window.cancelAnimationFrame(frame)
       window.removeEventListener("scroll", onMove, true)
       window.removeEventListener("resize", onMove)
+      vv?.removeEventListener("scroll", onMove)
+      vv?.removeEventListener("resize", onMove)
     }
   }, [windowOpen, hoverCardCommand, anchorRef])
 
@@ -205,13 +211,20 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     )
   }
 
-  const onPointerLeave = () => {
+  const onPointerLeave = (e: React.MouseEvent) => {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
     if (!mayShow()) return
     requested.current = false
     // The service worker waits for the pointer to enter the window.
     reportHoverWindowPointer("anchor", false).catch(() => {})
+    // The window shown over the item, under the pointer, takes it from the
+    // page: the pointer is on the window, which reports it only once the
+    // pointer moves there.
+    const bounds = boundsRef.current
+    if (bounds && isNearWindow(bounds, e.screenX, e.screenY, 0)) {
+      reportHoverWindowPointer("window", true).catch(() => {})
+    }
   }
 
   const onClick = () => {

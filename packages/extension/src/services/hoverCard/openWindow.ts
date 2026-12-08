@@ -24,10 +24,12 @@ const WINDOW_TITLE_BAR_HEIGHT = 28
 
 /*
  * The page's client coordinates (e.g. getBoundingClientRect, innerHeight)
- * are in CSS pixels, which the browser zoom scales on the screen; the
- * window's own coordinates (screenX, outerHeight) and the window bounds are
- * in screen pixels. The zoom comes from the service worker: the page cannot
- * tell it from the display scale.
+ * are in CSS pixels of the layout viewport; the window's own coordinates
+ * (screenX, outerHeight) and the window bounds are in screen pixels.
+ * - The browser zoom scales CSS pixels on the screen. It comes from the
+ *   service worker: the page cannot tell it from the display scale.
+ * - A pinch zoom scales and moves the visual viewport over the layout
+ *   viewport, which the browser zoom does not tell.
  */
 let zoom = 1
 
@@ -47,10 +49,14 @@ const pageTop = (): number =>
   window.screenY + window.outerHeight - window.innerHeight * zoom
 
 /** Screen point of a point in the page's client coordinates. */
-const toScreen = (x: number, y: number) => ({
-  x: window.screenX + x * zoom,
-  y: pageTop() + y * zoom,
-})
+const toScreen = (x: number, y: number) => {
+  const vv = window.visualViewport
+  const scale = zoom * (vv?.scale ?? 1)
+  return {
+    x: window.screenX + (x - (vv?.offsetLeft ?? 0)) * scale,
+    y: pageTop() + (y - (vv?.offsetTop ?? 0)) * scale,
+  }
+}
 
 /** What the window shows, for the command and the selected text. */
 const toWindowInput = (command: HoverCardCommand, text: string) => ({
@@ -141,8 +147,9 @@ export function isNearWindow(
   bounds: WindowBounds,
   screenX: number,
   screenY: number,
+  margin = HOVER_WINDOW_MARGIN,
 ): boolean {
-  const m = HOVER_WINDOW_MARGIN
+  const m = margin
   return (
     screenX >= bounds.left - m &&
     screenX <= bounds.left + bounds.width + m &&
