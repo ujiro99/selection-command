@@ -19,6 +19,7 @@ import {
   HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
   type HoverCardWindowInput,
   type HoverCardWindowState,
+  type SavePictureInPictureSizeProps,
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardBody"
 import { WordLookupHint } from "./WordLookupHint"
@@ -47,6 +48,22 @@ function useLiveHoverCardOption(
       : null
   }, [commands, commandId])
   return live ?? input?.option ?? null
+}
+
+/** The size of the content in Picture-in-Picture saved in the command. */
+function usePictureInPictureSize(commandId: string | undefined) {
+  const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
+  const command = commands?.find((c) => c.id === commandId)
+  const size =
+    command && isHoverCardCommand(command)
+      ? command.pictureInPictureOption
+      : undefined
+  const width = size?.width
+  const height = size?.height
+  return useMemo(
+    () => (width && height ? { width, height } : undefined),
+    [width, height],
+  )
 }
 
 /**
@@ -138,7 +155,14 @@ function useHoverWindowPointer(enabled: boolean) {
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
   const { windowId, mode, input } = useWindowInput()
-  const pip = usePictureInPicture(input?.title)
+  const pipSize = usePictureInPictureSize(input?.commandId)
+  const pip = usePictureInPicture(input?.title, pipSize, (size) => {
+    if (input?.commandId == null) return
+    Ipc.send<SavePictureInPictureSizeProps>(
+      ServiceWorkerCommand.savePictureInPictureSize,
+      { commandId: input.commandId, ...size },
+    ).catch(console.error)
+  })
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
   const option = useLiveHoverCardOption(input)

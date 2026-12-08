@@ -136,16 +136,26 @@ describe("HoverCardWindow", () => {
     type PipWindow = Window & { documentPictureInPicture?: unknown }
     let pipDocument: Document
     let pipClose: ReturnType<typeof vi.fn>
+    let pipTarget: EventTarget
+    let pipWindow: {
+      document: Document
+      innerWidth: number
+      innerHeight: number
+    }
 
     beforeEach(() => {
       pipDocument = document.implementation.createHTMLDocument("pip")
       const target = new EventTarget()
+      pipTarget = target
       pipClose = vi.fn(() => target.dispatchEvent(new Event("pagehide")))
-      const pipWindow = {
+      pipWindow = {
         document: pipDocument,
+        innerWidth: 0,
+        innerHeight: 0,
         close: pipClose,
         addEventListener: target.addEventListener.bind(target),
-      }
+        removeEventListener: target.removeEventListener.bind(target),
+      } as typeof pipWindow
       ;(window as PipWindow).documentPictureInPicture = {
         requestWindow: vi.fn(async () => pipWindow),
       }
@@ -207,6 +217,51 @@ describe("HoverCardWindow", () => {
           focused: true,
         }),
       )
+    })
+
+    it("HCW-14: opens with the saved size and saves the size the user sets", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true })
+      send.mockResolvedValue(true)
+      commands = [
+        {
+          ...command(),
+          pictureInPictureOption: { width: 500, height: 280 },
+        },
+      ]
+      render(<HoverCardWindow />)
+      fireEvent.click(
+        await screen.findByRole("button", {
+          name: "HoverCard_pictureInPicture",
+        }),
+      )
+      await screen.findByText("HoverCard_pictureInPictureActive")
+      const api = (window as PipWindow).documentPictureInPicture as {
+        requestWindow: ReturnType<typeof vi.fn>
+      }
+      expect(api.requestWindow).toHaveBeenCalledWith(
+        expect.objectContaining({ width: 500, height: 280 }),
+      )
+
+      // The user resizes the PiP window.
+      pipWindow.innerWidth = 640
+      pipWindow.innerHeight = 360
+      act(() => {
+        pipTarget.dispatchEvent(new Event("resize"))
+        pipTarget.dispatchEvent(new Event("resize"))
+      })
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(600)
+      })
+      const saves = send.mock.calls.filter(
+        ([name]) => name === "savePictureInPictureSize",
+      )
+      expect(saves).toEqual([
+        [
+          "savePictureInPictureSize",
+          { commandId: "cmd-1", width: 640, height: 360 },
+        ],
+      ])
+      vi.useRealTimers()
     })
 
     it("HCW-08: closes this window when the PiP window is closed", async () => {
@@ -299,6 +354,7 @@ describe("HoverCardWindow", () => {
           document: pipDocument,
           close: vi.fn(),
           addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
         })),
       }
       render(<HoverCardWindow />)

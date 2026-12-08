@@ -23,6 +23,15 @@ vi.mock("../window", async (importOriginal) => {
   }
 })
 
+let commands: unknown[] = []
+const updateCommands = vi.fn(async (_: unknown[]) => true)
+vi.mock("@/services/settings/enhancedSettings", () => ({
+  enhancedSettings: { get: async () => ({ commands }) },
+}))
+vi.mock("@/services/settings/settings", () => ({
+  Settings: { updateCommands: (c: unknown[]) => updateCommands(c) },
+}))
+
 vi.mock("@/services/screen", () => ({
   getScreenSize: vi.fn(async () => ({
     width: 1920,
@@ -36,6 +45,7 @@ import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
   getHoverCardWindowCommandId,
+  savePictureInPictureSize,
 } from "../windowService"
 
 const props = {
@@ -185,5 +195,57 @@ describe("getHoverCardWindowCommandId", () => {
     hoverStored = null
 
     expect(await getHoverCardWindowCommandId(7)).toBeNull()
+  })
+})
+
+describe("savePictureInPictureSize", () => {
+  const hoverCard = {
+    id: "cmd-1",
+    title: "Translate",
+    openMode: "hoverCard",
+    hoverCardOption: { provider: "translate" },
+  }
+
+  beforeEach(() => {
+    updateCommands.mockClear()
+  })
+
+  it("HC-W-12: saves the size in the command", async () => {
+    commands = [hoverCard]
+    await savePictureInPictureSize({
+      commandId: "cmd-1",
+      width: 500,
+      height: 300,
+    })
+    expect(updateCommands).toHaveBeenCalledWith([
+      { ...hoverCard, pictureInPictureOption: { width: 500, height: 300 } },
+    ])
+  })
+
+  it("HC-W-13: does not write the same size again", async () => {
+    commands = [
+      { ...hoverCard, pictureInPictureOption: { width: 500, height: 300 } },
+    ]
+    await savePictureInPictureSize({
+      commandId: "cmd-1",
+      width: 500,
+      height: 300,
+    })
+    expect(updateCommands).not.toHaveBeenCalled()
+  })
+
+  it("HC-W-14: ignores a command that is not a hover card", async () => {
+    commands = [{ ...hoverCard, openMode: "popup" }]
+    await savePictureInPictureSize({
+      commandId: "cmd-1",
+      width: 500,
+      height: 300,
+    })
+    await savePictureInPictureSize({
+      commandId: "cmd-2",
+      width: 500,
+      height: 300,
+    })
+    expect(updateCommands).not.toHaveBeenCalled()
   })
 })

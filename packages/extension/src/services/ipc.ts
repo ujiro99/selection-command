@@ -87,6 +87,7 @@ export enum ServiceWorkerCommand {
   moveHoverWindow = "moveHoverWindow",
   hoverWindowPointer = "hoverWindowPointer",
   promoteHoverWindow = "promoteHoverWindow",
+  savePictureInPictureSize = "savePictureInPictureSize",
   fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   // Hub
   shareCommandToHub = "shareCommandToHub",

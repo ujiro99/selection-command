@@ -200,6 +200,14 @@ const hoverCardSchema = z.object({
       height: z.number().min(1),
     })
     .optional(),
+  // Size of the content in Picture-in-Picture, saved when the user resizes
+  // the PiP window.
+  pictureInPictureOption: z
+    .object({
+      width: z.number().min(1),
+      height: z.number().min(1),
+    })
+    .optional(),
 })
 
 const PageActionStartSchema = z.object({

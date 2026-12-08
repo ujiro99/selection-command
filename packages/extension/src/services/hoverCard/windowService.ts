@@ -1,10 +1,14 @@
 import { windowExists } from "@/services/chrome"
+import { Settings } from "@/services/settings/settings"
+import { enhancedSettings } from "@/services/settings/enhancedSettings"
+import { isHoverCardCommand } from "@/lib/commandGuards"
 import {
   HOVER_CARD_WINDOW_PATH,
   HOVER_CARD_WINDOW_WIDTH,
   HOVER_CARD_WINDOW_HEIGHT,
   HoverCardWindowStore,
   type OpenHoverCardWindowProps,
+  type SavePictureInPictureSizeProps,
 } from "./window"
 import { createStoredWindow } from "./storedWindow"
 import { HoverWindowStore } from "./hoverWindow"
@@ -66,4 +70,23 @@ export async function getHoverCardWindowCommandId(
   ])
   const state = [kept, hover].find((s) => s?.windowId === windowId)
   return state?.commandId ?? null
+}
+
+/**
+ * Keeps the size the user set for the content in Picture-in-Picture, so
+ * that the next PiP window opens with it.
+ */
+export async function savePictureInPictureSize({
+  commandId,
+  width,
+  height,
+}: SavePictureInPictureSizeProps): Promise<void> {
+  const { commands } = await enhancedSettings.get()
+  const command = commands.find((c) => c.id === commandId)
+  if (command == null || !isHoverCardCommand(command)) return
+  const saved = command.pictureInPictureOption
+  if (saved?.width === width && saved?.height === height) return
+  await Settings.updateCommands([
+    { ...command, pictureInPictureOption: { width, height } },
+  ])
 }

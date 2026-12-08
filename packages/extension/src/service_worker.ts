@@ -36,6 +36,7 @@ import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
   getHoverCardWindowCommandId,
+  savePictureInPictureSize,
 } from "@/services/hoverCard/windowService"
 import {
   showHoverWindow,
@@ -492,6 +493,10 @@ const commandFuncs = {
     async (param: HoverWindowPointerProps) =>
       onHoverWindowPointer(param.target, param.inside),
     "Failed to report the pointer on the hover window",
+  ),
+  [ServiceWorkerCommand.savePictureInPictureSize]: hoverCardHandler(
+    savePictureInPictureSize,
+    "Failed to save the picture-in-picture size",
   ),
   [ServiceWorkerCommand.promoteHoverWindow]: hoverCardHandler(
     (param: PromoteHoverWindowProps) => promoteHoverWindow(param.windowId),

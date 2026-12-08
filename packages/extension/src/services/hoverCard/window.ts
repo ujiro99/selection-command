@@ -43,6 +43,13 @@ export type OpenHoverCardWindowProps = HoverCardWindowInput & {
   height?: number
 }
 
+/** The size of the content in Picture-in-Picture, to save in the command. */
+export type SavePictureInPictureSizeProps = {
+  commandId: string
+  width: number
+  height: number
+}
+
 export const HoverCardWindowStore = {
   ...createSessionStore<HoverCardWindowState>(
     SESSION_STORAGE_KEY.HOVER_CARD_WINDOW,
