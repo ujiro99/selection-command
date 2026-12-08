@@ -1696,9 +1696,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "Nessuna voce trovata nel dizionario. Viene mostrata solo la traduzione."
   },
-  "HoverCard_selectedText": {
-    "message": "Testo selezionato"
-  },
   "HoverCard_pictureInPicture": {
     "message": "Mantieni in primo piano"
   },

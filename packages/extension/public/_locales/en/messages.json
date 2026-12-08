@@ -1767,10 +1767,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "No dictionary entry found. Showing the translation only."
   },
-  "HoverCard_selectedText": {
-    "message": "Selected text",
-    "description": "Label above the selected text in the hover card window."
-  },
   "HoverCard_pictureInPicture": {
     "message": "Keep on top",
     "description": "Button in the hover card window. Moves the window into an always-on-top picture-in-picture window."

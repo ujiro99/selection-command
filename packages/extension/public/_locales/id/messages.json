@@ -1699,9 +1699,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "Entri kamus tidak ditemukan. Hanya terjemahan yang ditampilkan."
   },
-  "HoverCard_selectedText": {
-    "message": "Teks yang dipilih"
-  },
   "HoverCard_pictureInPicture": {
     "message": "Selalu di atas"
   },

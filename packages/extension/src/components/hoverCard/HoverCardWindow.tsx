@@ -258,9 +258,8 @@ export function HoverCardWindow() {
   const content = (
     <>
       {/*
-       * Only the result scrolls, so the page never has a second scrollbar
-       * and the source text stays visible. The paddings match the card's,
-       * so that the content stays where the card was.
+       * Only the result, without the selected text, to save the space. Only
+       * the result scrolls, so the page never has a second scrollbar.
        */}
       <main
         className={cn(
@@ -269,26 +268,6 @@ export function HoverCardWindow() {
         )}
         style={windowStyle}
       >
-        {/* Not in Picture-in-Picture, where the result takes the space. */}
-        {text && mode === "keep" && !pip.pipWindow && (
-          <section className="shrink-0 border-b pb-2.5">
-            {/*
-             * The button's px-1.5 plus pr-1 equals the scroll area's
-             * padding, as on the card.
-             */}
-            <div className="mb-1 flex items-center justify-between gap-2 pr-1">
-              <h2 className="text-foreground/70 text-xs font-semibold">
-                {t("HoverCard_selectedText")}
-              </h2>
-              {pipButton}
-            </div>
-            <HoverCardScroll viewportClassName="max-h-30">
-              <p className="text-foreground whitespace-pre-wrap wrap-anywhere">
-                {text}
-              </p>
-            </HoverCardScroll>
-          </section>
-        )}
         <HoverCardScroll className="min-h-0 flex-1">
           {state.status === "empty" ? (
             <p className={messageClass}>{t("HoverCard_empty")}</p>
@@ -301,8 +280,8 @@ export function HoverCardWindow() {
             </div>
           )}
         </HoverCardScroll>
-        {mode === "hover" && (
-          <div className="flex shrink-0 items-center justify-end gap-2 pr-1">
+        {mode === "hover" ? (
+          <div className={toolbarClass}>
             <button
               type="button"
               className={toolbarButtonClass}
@@ -316,6 +295,10 @@ export function HoverCardWindow() {
               {t("HoverCard_keep")}
             </button>
           </div>
+        ) : (
+          // Not in Picture-in-Picture, where the result takes the space.
+          pipButton &&
+          !pip.pipWindow && <div className={toolbarClass}>{pipButton}</div>
         )}
       </main>
     </>
@@ -345,6 +328,8 @@ export function HoverCardWindow() {
     </themeContext.Provider>
   )
 }
+
+const toolbarClass = "flex shrink-0 items-center justify-end gap-2 pr-1"
 
 const toolbarButtonClass =
   "text-foreground/70 hover:bg-hover hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium"

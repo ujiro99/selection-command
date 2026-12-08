@@ -1693,9 +1693,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "辞書に項目がないため、訳語のみ表示しています。"
   },
-  "HoverCard_selectedText": {
-    "message": "選択中のテキスト"
-  },
   "HoverCard_pictureInPicture": {
     "message": "最前面に表示"
   },

@@ -24,7 +24,7 @@ import type { Command, HoverCardOption, SelectionCommand } from "@/types"
 
 // Delay before showing the window on hover; shorter delays cause false
 // triggers.
-export const HOVER_CARD_SHOW_DELAY_MS = 700
+export const HOVER_CARD_SHOW_DELAY_MS = 400
 
 export type HoverCardState =
   | { status: "idle" }

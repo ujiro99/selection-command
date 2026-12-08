@@ -1696,9 +1696,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "Kein Wörterbucheintrag gefunden. Nur die Übersetzung wird angezeigt."
   },
-  "HoverCard_selectedText": {
-    "message": "Ausgewählter Text"
-  },
   "HoverCard_pictureInPicture": {
     "message": "Im Vordergrund halten"
   },

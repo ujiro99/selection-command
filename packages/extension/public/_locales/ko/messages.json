@@ -1696,9 +1696,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "사전 항목이 없어 번역만 표시합니다."
   },
-  "HoverCard_selectedText": {
-    "message": "선택한 텍스트"
-  },
   "HoverCard_pictureInPicture": {
     "message": "항상 위에 표시"
   },

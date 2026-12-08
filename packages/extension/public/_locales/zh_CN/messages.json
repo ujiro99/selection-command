@@ -1696,9 +1696,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "未找到词典条目，仅显示译文。"
   },
-  "HoverCard_selectedText": {
-    "message": "所选文本"
-  },
   "HoverCard_pictureInPicture": {
     "message": "置顶显示"
   },

@@ -1696,9 +1696,6 @@
   "HoverCard_wordTranslationOnly": {
     "message": "शब्दकोश में कोई प्रविष्टि नहीं मिली। केवल अनुवाद दिखाया जा रहा है।"
   },
-  "HoverCard_selectedText": {
-    "message": "चयनित टेक्स्ट"
-  },
   "HoverCard_pictureInPicture": {
     "message": "सबसे ऊपर रखें"
   },

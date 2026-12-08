@@ -105,6 +105,14 @@ describe("HoverCardWindow", () => {
     expect(loadedOption().wordLookup).toBeUndefined()
   })
 
+  it("HCW-16: shows the result only, without the selection", async () => {
+    // e.g. opened from the context menu.
+    render(<HoverCardWindow />)
+    await screen.findByText("result")
+    expect(loadHoverCard.mock.calls.at(-1)?.[1]).toBe("running")
+    expect(screen.queryByText("running")).toBeNull()
+  })
+
   it("HCW-02: follows the command's current option", async () => {
     commands = [command(true)]
     render(<HoverCardWindow />)
@@ -189,10 +197,7 @@ describe("HoverCardWindow", () => {
       await waitFor(() =>
         expect(pipDocument.body.textContent).toContain("result"),
       )
-      // Only the result, without the selection or the exit button.
-      expect(pipDocument.body.textContent).not.toContain(
-        "HoverCard_selectedText",
-      )
+      // Only the result, without the buttons.
       expect(pipDocument.body.textContent).not.toContain(
         "HoverCard_pictureInPictureExit",
       )
@@ -334,7 +339,7 @@ describe("HoverCardWindow", () => {
       render(<HoverCardWindow />)
       await screen.findByText("result")
       expect(loadHoverCard.mock.calls.at(-1)?.[1]).toBe("hovered")
-      expect(screen.queryByText("HoverCard_selectedText")).toBeNull()
+      expect(screen.queryByText("hovered")).toBeNull()
     })
 
     it("HCW-10: tells the service worker the pointer entered, once per visit", async () => {
