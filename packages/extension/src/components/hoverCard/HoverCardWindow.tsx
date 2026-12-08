@@ -97,25 +97,28 @@ function useWindowInput() {
 }
 
 /**
- * Tells the service worker when the pointer enters or leaves
- * the hover window, so that it is not hidden while the pointer is on it.
+ * Tells the service worker when the pointer enters the hover window, so
+ * that it is not hidden while the pointer is on it. Leaving it is told by
+ * the page the menu is on, once the pointer moves there: off this page,
+ * e.g. on the window's frame while resizing it, it still counts as here.
  */
 function useHoverWindowPointer(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     const root = document.documentElement
-    // Report only changes; mousemove fires often.
-    let reported: boolean | null = null
-    const send = (inside: boolean) => () => {
-      if (reported === inside) return
-      reported = inside
-      reportHoverWindowPointer("window", inside).catch(() => {})
+    // Tell it once per visit; mousemove fires often.
+    let told = false
+    const onEnter = () => {
+      if (told) return
+      told = true
+      reportHoverWindowPointer("window", true).catch(() => {})
     }
-    const onEnter = send(true)
-    const onLeave = send(false)
+    const onLeave = () => {
+      told = false
+    }
     root.addEventListener("mouseenter", onEnter)
     // mouseenter may not fire, e.g. when the window opened under the
-    // pointer or the window was inactive; any move inside tells it too.
+    // pointer; any move inside tells it too.
     document.addEventListener("mousemove", onEnter, { passive: true })
     root.addEventListener("mouseleave", onLeave)
     return () => {

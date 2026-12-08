@@ -10,8 +10,14 @@ import {
   hideHoverWindow,
   moveHoverWindow,
   reportHoverWindowPointer,
+  hoverWindowBounds,
+  isNearWindow,
 } from "@/services/hoverCard/openWindow"
-import { HoverWindowStore } from "@/services/hoverCard/hoverWindow"
+import {
+  HoverWindowStore,
+  type HoverWindowState,
+  type WindowBounds,
+} from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
 import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { Command, HoverCardOption, SelectionCommand } from "@/types"
@@ -98,9 +104,11 @@ type Params = {
  * Inert for other commands, so it can be called unconditionally.
  *
  * - Hover: shows the window after a delay. The service worker hides it once
- *   the pointer has left both the item and the window. Coming back to the
- *   item while its window is shown only cancels the hide; another item
- *   shows its own content in the window.
+ *   the pointer is on neither the item nor the window: this page tells it
+ *   when the pointer moves on the page again after the window. Off the
+ *   page, e.g. on the window's frame while resizing it, the window stays.
+ *   Coming back to the item while its window is shown only cancels the
+ *   hide; another item shows its own content in the window.
  * - Click (or Enter on the item): shows it at once and pins it, so that it
  *   stays when the pointer leaves.
  * - The menu stays open while the window is shown: the pointer leaves the
@@ -114,13 +122,15 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const enabled = hoverCardCommand?.hoverCardOption != null
   const [ownerId] = useState(() => crypto.randomUUID())
 
-  const [windowOpen, setWindowOpen] = useState(false)
+  // The window's state, while this item shows it.
+  const [shown, setShown] = useState<HoverWindowState | null>(null)
   useEffect(() => {
     if (!enabled) return
     return HoverWindowStore.subscribe((s) =>
-      setWindowOpen(s?.ownerId === ownerId),
+      setShown(s?.ownerId === ownerId ? s : null),
     )
   }, [enabled, ownerId])
+  const windowOpen = shown != null
 
   // Set from the show until the pointer leaves the item; the state may not
   // tell yet that the window is shown.
@@ -150,7 +160,7 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     window.clearTimeout(showTimer.current)
     if (!windowOpenRef.current && !requested.current) return
     requested.current = false
-    hideHoverWindow(ownerId).catch(() => {})
+    hideHoverWindow(ownerId, "selection changed or menu closed").catch(() => {})
   }, [ownerId])
 
   const provider = hoverCardCommand?.hoverCardOption?.provider
@@ -164,6 +174,46 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     holdOpen?.(commandId, true)
     return () => holdOpen?.(commandId, false)
   }, [windowOpen, commandId, holdOpen])
+
+  // Tell the service worker the pointer is back on the page, off the window,
+  // once per visit to the window: when the pointer leaves the page (for the
+  // window, or anywhere), the next move on the page tells it again.
+  // Moves on the item, or near the window (its resize handles, the gap on
+  // the way to it), do not count.
+  const boundsRef = useRef<WindowBounds | null>(null)
+  boundsRef.current =
+    shown?.bounds ??
+    (shown && hoverCardCommand && anchorRef.current
+      ? hoverWindowBounds(
+          hoverCardCommand,
+          anchorRef.current.getBoundingClientRect(),
+        )
+      : null)
+  useEffect(() => {
+    if (!windowOpen) return
+    let told = false
+    const onMove = (e: MouseEvent) => {
+      if (told) return
+      const anchor = anchorRef.current
+      // The item is in a shadow root: the event's target is its host here.
+      if (anchor && e.composedPath().includes(anchor)) return
+      const bounds = boundsRef.current
+      if (bounds && isNearWindow(bounds, e.screenX, e.screenY)) return
+      told = true
+      reportHoverWindowPointer("window", false).catch(() => {})
+    }
+    const onOut = (e: MouseEvent) => {
+      // Left the page.
+      if (e.relatedTarget == null) told = false
+    }
+    const options = { capture: true, passive: true } as const
+    document.addEventListener("mousemove", onMove, options)
+    document.addEventListener("mouseout", onOut, options)
+    return () => {
+      document.removeEventListener("mousemove", onMove, options)
+      document.removeEventListener("mouseout", onOut, options)
+    }
+  }, [windowOpen, anchorRef])
 
   // The window follows the menu item, e.g. while scrolling.
   useEffect(() => {

@@ -274,20 +274,22 @@ describe("HoverCardWindow", () => {
       expect(screen.queryByText("HoverCard_selectedText")).toBeNull()
     })
 
-    it("HCW-10: tells the service worker when the pointer enters or leaves", async () => {
+    it("HCW-10: tells the service worker the pointer entered, once per visit", async () => {
       render(<HoverCardWindow />)
       await screen.findByText("result")
+      const told = () =>
+        send.mock.calls
+          .filter(([name]) => name === "hoverWindowPointer")
+          .map(([, p]) => p)
       fireEvent.mouseEnter(document.documentElement)
-      // A move inside tells it too, but only once.
       fireEvent.mouseMove(document)
+      // Leaving is told by the page with the menu, not by this window:
+      // the pointer may be on the window's frame, e.g. resizing it.
       fireEvent.mouseLeave(document.documentElement)
-      const pointer = send.mock.calls.filter(
-        ([name]) => name === "hoverWindowPointer",
-      )
-      expect(pointer.map(([, p]) => p)).toEqual([
-        { target: "window", inside: true },
-        { target: "window", inside: false },
-      ])
+      expect(told()).toEqual([{ target: "window", inside: true }])
+
+      fireEvent.mouseMove(document)
+      expect(told()).toHaveLength(2)
     })
 
     it("HCW-11: keeps the window and moves it into picture-in-picture", async () => {

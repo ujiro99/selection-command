@@ -23,6 +23,7 @@ export async function placeWithinScreen(
  * Creates a popup window for the state, and records its id in the store.
  * The state is written before the window is created, so the page can read
  * it on load; its windowId is null until then.
+ * @returns The created window.
  */
 export async function createStoredWindow<T extends { windowId: number | null }>(
   store: SessionStore<T>,
@@ -34,7 +35,7 @@ export async function createStoredWindow<T extends { windowId: number | null }>(
     width: number
     height: number
   },
-): Promise<void> {
+): Promise<chrome.windows.Window | undefined> {
   await store.set({ ...state, windowId: null })
   try {
     const position = await placeWithinScreen(
@@ -55,6 +56,7 @@ export async function createStoredWindow<T extends { windowId: number | null }>(
     if (current != null && created?.id != null) {
       await store.set({ ...current, windowId: created.id })
     }
+    return created
   } catch (e) {
     await store.set(null)
     throw e

@@ -160,9 +160,9 @@ describe("hoverWindowService", () => {
 
   it("HC-HW-09: closes at once for the item that shows it only", async () => {
     hover = { ...shown, pinned: true }
-    await svc.hideHoverWindow("item-2")
+    await svc.hideHoverWindow("item-2", "test")
     expect(chrome.windows.remove).not.toHaveBeenCalled()
-    await svc.hideHoverWindow("item-1")
+    await svc.hideHoverWindow("item-1", "test")
     expect(chrome.windows.remove).toHaveBeenCalledWith(7)
     expect(hover).toBeNull()
   })
@@ -200,6 +200,30 @@ describe("hoverWindowService", () => {
     svc.onHoverWindowPointer("window", false)
     await pastDelay()
     expect(chrome.windows.remove).toHaveBeenCalledTimes(1)
+  })
+
+  it("HC-HW-12: hides after the window when the pointer goes back to the item and leaves", async () => {
+    // On the window, then back on the item: the pointer is off the window.
+    hover = shown
+    svc.onHoverWindowPointer("anchor", false)
+    svc.onHoverWindowPointer("window", true)
+    svc.onHoverWindowPointer("anchor", true)
+    svc.onHoverWindowPointer("anchor", false)
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-13: records where the window is, once it changes", async () => {
+    hover = shown
+    const bounds = { top: 10, left: 20, width: 400, height: 300 }
+    await svc.onHoverWindowBoundsChanged({ id: 7, ...bounds } as never)
+    expect(hover).toMatchObject({ bounds })
+
+    const set = vi.mocked((await import("../hoverWindow")).HoverWindowStore.set)
+    set.mockClear()
+    await svc.onHoverWindowBoundsChanged({ id: 7, ...bounds } as never)
+    await svc.onHoverWindowBoundsChanged({ id: 8, ...bounds } as never)
+    expect(set).not.toHaveBeenCalled()
   })
 
   it("HC-HW-10: forgets the window the user closed", async () => {

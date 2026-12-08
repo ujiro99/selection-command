@@ -44,6 +44,7 @@ import {
   onHoverWindowPointer,
   promoteHoverWindow,
   onHoverWindowRemoved,
+  onHoverWindowBoundsChanged,
 } from "@/services/hoverCard/hoverWindowService"
 import type {
   HoverWindowPointerProps,
@@ -479,7 +480,8 @@ const commandFuncs = {
     "Failed to show the hover window",
   ),
   [ServiceWorkerCommand.hideHoverWindow]: hoverCardHandler(
-    (param: HideHoverWindowProps) => hideHoverWindow(param.ownerId),
+    (param: HideHoverWindowProps) =>
+      hideHoverWindow(param.ownerId, param.reason),
     "Failed to hide the hover window",
   ),
   [ServiceWorkerCommand.moveHoverWindow]: hoverCardHandler(
@@ -624,6 +626,10 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
   // A minimized window (e.g. the kept window in Picture-in-Picture)
   // does not have the size the user set.
   if (window.state === "minimized") return
+  // The page uses it to tell the pointer on the window's edge.
+  onHoverWindowBoundsChanged(window).catch((e) =>
+    console.error("Failed to record the hover window bounds", e),
+  )
   if (window.id != null && window.width && window.height) {
     const hoverCardCommandId = await getHoverCardWindowCommandId(
       window.id,

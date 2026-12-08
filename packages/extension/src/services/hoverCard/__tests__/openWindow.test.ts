@@ -14,8 +14,9 @@ import {
   openHoverCardWindow,
   showHoverWindow,
   moveHoverWindow,
+  isNearWindow,
 } from "../openWindow"
-import { HOVER_WINDOW_GAP } from "../hoverWindow"
+import { HOVER_WINDOW_GAP, HOVER_WINDOW_MARGIN } from "../hoverWindow"
 import { HOVER_CARD_WINDOW_HEIGHT, HOVER_CARD_WINDOW_WIDTH } from "../window"
 import { HoverCard } from "@/action/hoverCard"
 import { OPEN_MODE } from "@/const"
@@ -121,5 +122,21 @@ describe("hover window position", () => {
       "moveHoverWindow",
       { top: pageTop + 600 - HOVER_WINDOW_GAP - 400, left: 140 },
     ])
+  })
+})
+
+describe("isNearWindow", () => {
+  const bounds = { top: 100, left: 200, width: 400, height: 300 }
+  const m = HOVER_WINDOW_MARGIN
+
+  it("HC-OW-07: counts the window and the margin around it", () => {
+    expect(isNearWindow(bounds, 300, 200)).toBe(true)
+    expect(isNearWindow(bounds, 200 - m, 100 - m)).toBe(true)
+    expect(isNearWindow(bounds, 600 + m, 400 + m)).toBe(true)
+  })
+
+  it("HC-OW-08: does not count the page beyond the margin", () => {
+    expect(isNearWindow(bounds, 200 - m - 1, 200)).toBe(false)
+    expect(isNearWindow(bounds, 300, 400 + m + 1)).toBe(false)
   })
 })

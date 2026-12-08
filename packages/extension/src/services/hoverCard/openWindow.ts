@@ -6,6 +6,8 @@ import {
 } from "./window"
 import {
   HOVER_WINDOW_GAP,
+  HOVER_WINDOW_MARGIN,
+  type WindowBounds,
   type HideHoverWindowProps,
   type HoverWindowPointerProps,
   type HoverWindowPointerTarget,
@@ -88,6 +90,36 @@ const hoverWindowSize = (command: HoverCardCommand) => ({
 })
 
 /**
+ * Screen bounds where the window is placed for the anchor, before the
+ * service worker reports where it actually is.
+ */
+export function hoverWindowBounds(
+  command: HoverCardCommand,
+  anchor: DOMRect,
+): WindowBounds {
+  const size = hoverWindowSize(command)
+  return { ...size, ...hoverWindowPosition(anchor, size.height) }
+}
+
+/**
+ * Whether a point on the screen is on the window or near it, within
+ * HOVER_WINDOW_MARGIN.
+ */
+export function isNearWindow(
+  bounds: WindowBounds,
+  screenX: number,
+  screenY: number,
+): boolean {
+  const m = HOVER_WINDOW_MARGIN
+  return (
+    screenX >= bounds.left - m &&
+    screenX <= bounds.left + bounds.width + m &&
+    screenY >= bounds.top - m &&
+    screenY <= bounds.top + bounds.height + m
+  )
+}
+
+/**
  * Shows the window for the menu item (the anchor), placed next to it.
  * @param ownerId - Identifies the menu item; see HoverWindowState.
  */
@@ -112,10 +144,14 @@ export function showHoverWindow(
   })
 }
 
-/** Closes the window at once, when the menu item shows it. */
-export function hideHoverWindow(ownerId: string) {
+/**
+ * Closes the window at once, when the menu item shows it.
+ * @param reason - Why it closes, for the debug log.
+ */
+export function hideHoverWindow(ownerId: string, reason: string) {
   return Ipc.send<HideHoverWindowProps>(ServiceWorkerCommand.hideHoverWindow, {
     ownerId,
+    reason,
   })
 }
 

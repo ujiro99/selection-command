@@ -22,7 +22,9 @@ vi.mock("@/services/hoverCard/hoverWindow", async (importOriginal) => ({
 const showHoverWindow = vi.fn(async (..._: unknown[]) => true)
 const hideHoverWindow = vi.fn(async (..._: unknown[]) => true)
 const reportHoverWindowPointer = vi.fn(async (..._: unknown[]) => true)
-vi.mock("@/services/hoverCard/openWindow", () => ({
+vi.mock("@/services/hoverCard/openWindow", async (importOriginal) => ({
+  // The placement and its margin are real.
+  ...(await importOriginal<object>()),
   showHoverWindow: (...args: unknown[]) => showHoverWindow(...args),
   hideHoverWindow: (...args: unknown[]) => hideHoverWindow(...args),
   reportHoverWindowPointer: (...args: unknown[]) =>
@@ -60,8 +62,11 @@ describe("useHoverCard", () => {
     vi.useRealTimers()
   })
 
+  let anchor: HTMLButtonElement
+
   const render = (cmd: object = command) => {
-    const anchor = document.createElement("button")
+    anchor = document.createElement("button")
+    document.body.replaceChildren(anchor)
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <popupContext.Provider value={{ holdOpen } as unknown as ContextType}>
         {children}
@@ -124,7 +129,7 @@ describe("useHoverCard", () => {
     hover(result)
     const ownerId = ownerOf()
     unmount()
-    expect(hideHoverWindow).toHaveBeenCalledWith(ownerId)
+    expect(hideHoverWindow).toHaveBeenCalledWith(ownerId, expect.any(String))
     expect(holdOpen).toHaveBeenLastCalledWith("cmd-1", false)
   })
 
@@ -150,7 +155,7 @@ describe("useHoverCard", () => {
     const { result, rerender } = render()
     hover(result)
     rerender({ text: "Merci" })
-    expect(hideHoverWindow).toHaveBeenCalledWith(ownerOf())
+    expect(hideHoverWindow).toHaveBeenCalledWith(ownerOf(), expect.any(String))
   })
 
   it("HC-HWH-08: is inert for other commands", () => {
@@ -183,5 +188,51 @@ describe("useHoverCard", () => {
     })
     act(() => result.current.triggerProps.onMouseLeave())
     expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
+  })
+
+  describe("the pointer back on the page", () => {
+    const bounds = { top: 100, left: 100, width: 400, height: 300 }
+    const told = () =>
+      reportHoverWindowPointer.mock.calls.filter(([t]) => t === "window")
+    const move = (target: EventTarget, screenX: number, screenY: number) =>
+      act(() => {
+        target.dispatchEvent(
+          new MouseEvent("mousemove", { bubbles: true, screenX, screenY }),
+        )
+      })
+    const leavePage = () =>
+      act(() => {
+        document.body.dispatchEvent(
+          new MouseEvent("mouseout", { bubbles: true, relatedTarget: null }),
+        )
+      })
+
+    const shownWithBounds = () => {
+      const { result } = render()
+      hover(result)
+      act(() => publish({ ownerId: ownerOf(), commandId: "cmd-1", bounds }))
+      return result
+    }
+
+    it("HC-HWH-11: tells the pointer left the window, once per visit to it", () => {
+      shownWithBounds()
+      move(document.body, 900, 900)
+      move(document.body, 910, 900)
+      expect(told()).toEqual([["window", false]])
+
+      // The pointer went to the window, and came back.
+      leavePage()
+      move(document.body, 900, 900)
+      expect(told()).toHaveLength(2)
+    })
+
+    it("HC-HWH-12: ignores moves on the item and near the window", () => {
+      // e.g. the resize handles that reach outside the window.
+      shownWithBounds()
+      move(anchor, 900, 900)
+      move(document.body, 100 + 400 + 10, 200)
+      move(document.body, 300, 100 - 10)
+      expect(told()).toEqual([])
+    })
   })
 })
