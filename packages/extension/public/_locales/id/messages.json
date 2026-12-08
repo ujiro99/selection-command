@@ -1672,8 +1672,8 @@
   "HoverCard_needsActivation": {
     "message": "Klik untuk mengunduh paket bahasa"
   },
-  "HoverCard_languagePackSize": {
-    "message": "Sekitar 80 MB per paket bahasa"
+  "HoverCard_languagePackNote": {
+    "message": "Terjemahan pertama memerlukan unduhan model terjemahan. Ukuran unduhan berbeda menurut browser dan bahasa. Setelah diunduh, Anda dapat menerjemahkan meski sedang offline."
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia di browser ini"

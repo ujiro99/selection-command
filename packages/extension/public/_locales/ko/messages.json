@@ -1669,8 +1669,8 @@
   "HoverCard_needsActivation": {
     "message": "클릭하여 언어 팩 다운로드"
   },
-  "HoverCard_languagePackSize": {
-    "message": "언어 팩당 약 80MB"
+  "HoverCard_languagePackNote": {
+    "message": "처음 번역할 때는 번역 모델을 다운로드해야 합니다. 다운로드 용량은 브라우저와 언어에 따라 다릅니다. 다운로드한 후에는 오프라인에서도 번역할 수 있습니다."
   },
   "HoverCard_unavailable": {
     "message": "이 브라우저에서는 번역을 사용할 수 없습니다"

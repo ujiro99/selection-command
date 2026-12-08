@@ -1669,8 +1669,8 @@
   "HoverCard_needsActivation": {
     "message": "भाषा पैक डाउनलोड करने के लिए क्लिक करें"
   },
-  "HoverCard_languagePackSize": {
-    "message": "प्रति भाषा पैक लगभग 80 MB"
+  "HoverCard_languagePackNote": {
+    "message": "पहले अनुवाद के लिए अनुवाद मॉडल डाउनलोड करना ज़रूरी है। डाउनलोड का आकार ब्राउज़र और भाषाओं के अनुसार अलग होता है। डाउनलोड के बाद ऑफ़लाइन भी अनुवाद कर सकते हैं।"
   },
   "HoverCard_unavailable": {
     "message": "इस ब्राउज़र में अनुवाद उपलब्ध नहीं है"

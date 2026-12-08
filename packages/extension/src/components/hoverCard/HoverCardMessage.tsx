@@ -32,7 +32,7 @@ export function HoverCardError({ kind, languages, onActivate }: ErrorProps) {
 
 /**
  * Asks for a click to download the language pack, which the browser needs
- * before a download: which languages, and about how large it is.
+ * before a download: which languages, and what the download is.
  */
 function LanguagePackDownload({
   languages,
@@ -75,10 +75,10 @@ function LanguagePackDownload({
           {label}
         </p>
       )}
-      <p className="text-muted-foreground pl-5 text-xs">
-        {pair && <span className="block">{pair}</span>}
-        {t("HoverCard_languagePackSize")}
-      </p>
+      <div className="text-muted-foreground flex flex-col gap-1 pl-5 text-xs">
+        {pair && <p>{pair}</p>}
+        <p>{t("HoverCard_languagePackNote")}</p>
+      </div>
     </div>
   )
 }

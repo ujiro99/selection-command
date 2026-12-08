@@ -1672,8 +1672,8 @@
   "HoverCard_needsActivation": {
     "message": "Klik untuk memuat turun pek bahasa"
   },
-  "HoverCard_languagePackSize": {
-    "message": "Kira-kira 80 MB setiap pek bahasa"
+  "HoverCard_languagePackNote": {
+    "message": "Terjemahan pertama memerlukan muat turun model terjemahan. Saiz muat turun berbeza mengikut pelayar dan bahasa. Selepas dimuat turun, anda boleh menterjemah walaupun di luar talian."
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia dalam pelayar ini"

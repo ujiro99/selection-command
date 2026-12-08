@@ -1666,8 +1666,8 @@
   "HoverCard_needsActivation": {
     "message": "クリックして言語パックをダウンロード"
   },
-  "HoverCard_languagePackSize": {
-    "message": "1言語パックあたり約80 MB"
+  "HoverCard_languagePackNote": {
+    "message": "初回の翻訳には、翻訳モデルのダウンロードが必要です。ダウンロード容量はブラウザや言語によって異なります。ダウンロード後はオフラインでも翻訳できます。"
   },
   "HoverCard_unavailable": {
     "message": "このブラウザでは翻訳を利用できません"

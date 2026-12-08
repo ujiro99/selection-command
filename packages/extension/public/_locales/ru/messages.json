@@ -1669,8 +1669,8 @@
   "HoverCard_needsActivation": {
     "message": "Нажмите, чтобы скачать языковой пакет"
   },
-  "HoverCard_languagePackSize": {
-    "message": "Около 80 МБ на языковой пакет"
+  "HoverCard_languagePackNote": {
+    "message": "Для первого перевода нужно скачать модель перевода. Размер загрузки зависит от браузера и языков. После загрузки перевод работает и без интернета."
   },
   "HoverCard_unavailable": {
     "message": "Перевод недоступен в этом браузере"

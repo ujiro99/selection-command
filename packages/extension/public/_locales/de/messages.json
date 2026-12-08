@@ -1669,8 +1669,8 @@
   "HoverCard_needsActivation": {
     "message": "Klicken, um das Sprachpaket herunterzuladen"
   },
-  "HoverCard_languagePackSize": {
-    "message": "Etwa 80 MB pro Sprachpaket"
+  "HoverCard_languagePackNote": {
+    "message": "Für die erste Übersetzung muss das Übersetzungsmodell heruntergeladen werden. Die Downloadgröße hängt vom Browser und von den Sprachen ab. Nach dem Download funktioniert die Übersetzung auch offline."
   },
   "HoverCard_unavailable": {
     "message": "Übersetzung ist in diesem Browser nicht verfügbar"

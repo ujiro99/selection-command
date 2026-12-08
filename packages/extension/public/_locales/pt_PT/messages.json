@@ -1672,8 +1672,8 @@
   "HoverCard_needsActivation": {
     "message": "Clique para transferir o pacote de idioma"
   },
-  "HoverCard_languagePackSize": {
-    "message": "Cerca de 80 MB por pacote de idioma"
+  "HoverCard_languagePackNote": {
+    "message": "A primeira tradução requer a transferência do modelo de tradução. O tamanho da transferência varia consoante o navegador e os idiomas. Depois de transferido, é possível traduzir mesmo offline."
   },
   "HoverCard_unavailable": {
     "message": "A tradução não está disponível neste navegador"
