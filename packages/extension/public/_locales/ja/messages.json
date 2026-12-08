@@ -1655,7 +1655,7 @@
     "message": "翻訳中…"
   },
   "HoverCard_downloading": {
-    "message": "翻訳モデルをダウンロード中… $percent$%",
+    "message": "言語パックをダウンロード中… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1667,7 +1667,7 @@
     "message": "言語パックをダウンロード"
   },
   "HoverCard_languagePackNote": {
-    "message": "初回の翻訳には、翻訳モデルのダウンロードが必要です。\nダウンロード容量はブラウザや言語によって異なります。\nダウンロード後はオフラインでも翻訳できます。"
+    "message": "初回の翻訳には、言語パックのダウンロードが必要です。\nダウンロードサイズはブラウザや言語によって異なります。\nダウンロード後はオフラインでも翻訳できます。"
   },
   "HoverCard_unavailable": {
     "message": "このブラウザでは翻訳を利用できません"
@@ -1675,17 +1675,23 @@
   "HoverCard_unsupported": {
     "message": "この言語には対応していません"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$からの翻訳には対応していません",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "辞書に見つかりませんでした"
   },
   "HoverCard_notApplicable": {
-    "message": "すでにお使いの言語です"
+    "message": "すでに翻訳先の言語です"
   },
   "HoverCard_failed": {
-    "message": "翻訳できませんでした"
-  },
-  "HoverCard_keep": {
-    "message": "最前面"
+    "message": "翻訳できませんでした。もう一度お試しください"
   },
   "HoverCard_empty": {
     "message": "この選択範囲には表示できる結果がありません"
@@ -1700,10 +1706,10 @@
     "message": "最前面に表示"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "ほかのウィンドウの手前（ピクチャー イン ピクチャー）に表示しています。"
+    "message": "最前面のウィンドウに表示しています。閉じると、このウィンドウも閉じます。"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary の語義を、Chrome Translator API で$lang$に翻訳しています。",
+    "message": "Wiktionary の語義を、Chrome の組み込み翻訳で$lang$に訳しています。",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1733,7 +1739,7 @@
     "message": "Chrome 組み込み翻訳"
   },
   "HoverCard_translateSite_message": {
-    "message": "このテキストはブラウザ内で翻訳できません。"
+    "message": "このテキストは端末内では翻訳できません。Google 翻訳で表示できます（テキストが Google に送信されます）。"
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Google 翻訳で見る"
@@ -1745,7 +1751,7 @@
     "message": "おすすめ・Wiktionaryを使って単語の意味や品詞が分かります"
   },
   "HoverCard_wordLookupHint": {
-    "message": "辞書で調べる"
+    "message": "辞書表示をオンにする"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "コマンドの設定を開いて、1単語を辞書で調べるようにします"
@@ -1754,7 +1760,7 @@
     "message": "テキストが長すぎるため翻訳できません"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "テキストが長すぎるため、ブラウザ内では翻訳できません（$max$文字まで）。",
+    "message": "テキストが長すぎるため、端末内では翻訳できません（$max$文字まで）。",
     "placeholders": {
       "max": {
         "content": "$1",

@@ -1658,7 +1658,7 @@
     "message": "अनुवाद हो रहा है…"
   },
   "HoverCard_downloading": {
-    "message": "अनुवाद मॉडल डाउनलोड हो रहा है… $percent$%",
+    "message": "भाषा पैक डाउनलोड हो रहा है… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1670,7 +1670,7 @@
     "message": "भाषा पैक डाउनलोड करें"
   },
   "HoverCard_languagePackNote": {
-    "message": "पहले अनुवाद के लिए अनुवाद मॉडल डाउनलोड करना ज़रूरी है।\nडाउनलोड का आकार ब्राउज़र और भाषाओं के अनुसार अलग होता है।\nडाउनलोड के बाद ऑफ़लाइन भी अनुवाद कर सकते हैं।"
+    "message": "पहली बार अनुवाद करने पर भाषा पैक डाउनलोड होता है।\nडाउनलोड का आकार ब्राउज़र और भाषाओं के अनुसार अलग होता है।\nउसके बाद ऑफ़लाइन भी अनुवाद होता है।"
   },
   "HoverCard_unavailable": {
     "message": "इस ब्राउज़र में अनुवाद उपलब्ध नहीं है"
@@ -1678,17 +1678,23 @@
   "HoverCard_unsupported": {
     "message": "यह भाषा समर्थित नहीं है"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$ से अनुवाद समर्थित नहीं है",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "शब्दकोश में नहीं मिला"
   },
   "HoverCard_notApplicable": {
-    "message": "पहले से आपकी भाषा में है"
+    "message": "पहले से लक्ष्य भाषा में है"
   },
   "HoverCard_failed": {
-    "message": "अनुवाद नहीं हो सका"
-  },
-  "HoverCard_keep": {
-    "message": "सबसे ऊपर"
+    "message": "अनुवाद नहीं हो सका। कृपया फिर से कोशिश करें"
   },
   "HoverCard_empty": {
     "message": "इस चयन के लिए दिखाने को कुछ नहीं है"
@@ -1703,10 +1709,10 @@
     "message": "सबसे ऊपर रखें"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "अन्य विंडो के ऊपर पिक्चर-इन-पिक्चर विंडो में दिखाया जा रहा है।"
+    "message": "दूसरी विंडो के ऊपर एक विंडो में दिखाया जा रहा है। उसे बंद करने पर यह विंडो भी बंद हो जाएगी।"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary की परिभाषाओं का Chrome Translator API से $lang$ में अनुवाद किया गया है।",
+    "message": "Wiktionary की परिभाषाओं का Chrome के बिल्ट-इन अनुवादक से $lang$ में अनुवाद किया गया है।",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1736,7 +1742,7 @@
     "message": "Chrome का बिल्ट-इन अनुवादक"
   },
   "HoverCard_translateSite_message": {
-    "message": "इस टेक्स्ट का ब्राउज़र में अनुवाद नहीं किया जा सकता।"
+    "message": "इस टेक्स्ट का इस डिवाइस पर अनुवाद नहीं हो सकता। आप इसे Google Translate में देख सकते हैं (टेक्स्ट Google को भेजा जाता है)।"
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Google अनुवाद में देखें"
@@ -1748,7 +1754,7 @@
     "message": "सुझाव · Wiktionary से शब्द का अर्थ और शब्द-भेद दिखाता है"
   },
   "HoverCard_wordLookupHint": {
-    "message": "शब्दकोश में देखें"
+    "message": "शब्दकोश चालू करें"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "एक शब्द को शब्दकोश में देखने के लिए कमांड की सेटिंग खोलता है"
@@ -1757,7 +1763,7 @@
     "message": "यह टेक्स्ट अनुवाद के लिए बहुत लंबा है"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "यह टेक्स्ट ब्राउज़र में अनुवाद के लिए बहुत लंबा है ($max$ वर्णों तक)।",
+    "message": "टेक्स्ट बहुत लंबा है, इसलिए इस डिवाइस पर अनुवाद नहीं हो सकता ($max$ वर्णों तक)।",
     "placeholders": {
       "max": {
         "content": "$1",

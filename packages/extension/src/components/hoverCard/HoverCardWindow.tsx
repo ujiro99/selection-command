@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { PictureInPicture2, Pin } from "lucide-react"
+import { PictureInPicture2 } from "lucide-react"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   HoverWindowStore,
@@ -291,8 +291,8 @@ export function HoverCardWindow() {
                 )
               }}
             >
-              <Pin className="size-3.5 rotate-45" aria-hidden />
-              {t("HoverCard_keep")}
+              <PictureInPicture2 className="size-3.5" aria-hidden />
+              {t("HoverCard_pictureInPicture")}
             </button>
           </div>
         ) : (

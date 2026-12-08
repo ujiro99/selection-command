@@ -36,6 +36,8 @@ export type HoverCardState =
       kind: HoverCardErrorKind
       /** The pair whose language pack a click downloads, when known. */
       languages?: { source: string; target: string }
+      /** The source language, when known, e.g. one that is not supported. */
+      sourceLanguage?: string
     }
 
 /**
@@ -94,6 +96,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         setState({
           status: "error",
           kind,
+          sourceLanguage,
           languages:
             sourceLanguage && targetLanguage
               ? { source: sourceLanguage, target: targetLanguage }

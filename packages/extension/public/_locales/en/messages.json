@@ -1724,7 +1724,7 @@
     "message": "Translating…"
   },
   "HoverCard_downloading": {
-    "message": "Downloading translation model… $percent$%",
+    "message": "Downloading language pack… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1737,7 +1737,7 @@
     "description": "Button shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
   },
   "HoverCard_languagePackNote": {
-    "message": "The first translation needs a download of the translation model.\nIts size depends on the browser and the languages.\nOnce downloaded, it translates even offline.",
+    "message": "Translating for the first time downloads a language pack.\nIts size depends on the browser and the languages.\nAfter that, translation works offline.",
     "description": "Shown above the button that downloads the on-device translation model. One sentence per line."
   },
   "HoverCard_unavailable": {
@@ -1747,19 +1747,25 @@
   "HoverCard_unsupported": {
     "message": "This language isn't supported"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Translation from $lang$ isn't supported",
+    "description": "Shown when the on-device translation cannot translate from the detected language. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "No dictionary entry found"
   },
   "HoverCard_notApplicable": {
-    "message": "Already in your language",
-    "description": "Shown when the selected text is already in the user's language."
+    "message": "Already in the target language",
+    "description": "Shown when the selected text is already in the language to translate into."
   },
   "HoverCard_failed": {
-    "message": "Couldn't translate"
-  },
-  "HoverCard_keep": {
-    "message": "On top",
-    "description": "Button in the hover window. Keeps the window open, following the selection, and shows it on top of other windows (picture-in-picture)."
+    "message": "Couldn't translate. Please try again"
   },
   "HoverCard_empty": {
     "message": "Nothing to show for this selection",
@@ -1773,14 +1779,14 @@
   },
   "HoverCard_pictureInPicture": {
     "message": "Keep on top",
-    "description": "Button in the hover card window. Moves the window into an always-on-top picture-in-picture window."
+    "description": "Button in the hover card window. Keeps the window open and moves it into an always-on-top picture-in-picture window."
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "Shown in a picture-in-picture window on top of other windows.",
+    "message": "Shown in a window on top of the others. Closing it closes this window too.",
     "description": "Message in the minimized hover card window while its content is shown in picture-in-picture."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definitions from Wiktionary are translated into $lang$ with the Chrome Translator API.",
+    "message": "Definitions from Wiktionary are translated into $lang$ with Chrome's built-in translator.",
     "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
     "placeholders": {
       "lang": {
@@ -1813,7 +1819,7 @@
     "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
   },
   "HoverCard_translateSite_message": {
-    "message": "This text can't be translated in the browser.",
+    "message": "This text can't be translated on this device. You can view it in Google Translate (the text is sent to Google).",
     "description": "Shown in the hover card when the browser's built-in translator cannot translate the text (not supported in this browser or for this language), above the link to Google Translate."
   },
   "HoverCard_openGoogleTranslate": {
@@ -1829,7 +1835,7 @@
     "description": "Badge under the \"Dictionary for a single word\" switch while it is off. Encourages turning it on."
   },
   "HoverCard_wordLookupHint": {
-    "message": "Look up in the dictionary",
+    "message": "Turn on dictionary lookup",
     "description": "Button in the hover card under the translation of a single word, while the dictionary is off. Opens the command's edit dialog."
   },
   "HoverCard_wordLookupHint_title": {
@@ -1841,7 +1847,7 @@
     "description": "Shown in the hover card when the selected text is too long even for the translation site."
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "This text is too long to translate in the browser (up to $max$ characters).",
+    "message": "This text is too long to translate on this device (up to $max$ characters).",
     "description": "Shown in the hover card when the selected text is longer than the browser's built-in translator handles, above the link to Google Translate. $max$ is the character limit, e.g. 2,000.",
     "placeholders": {
       "max": {

@@ -20,13 +20,29 @@ type ErrorProps = {
   kind: HoverCardErrorKind
   /** The pair whose language pack a click downloads, when known. */
   languages?: { source: string; target: string }
+  /** The source language, when known; named when it is not supported. */
+  sourceLanguage?: string
   /** Loads again with the click as a user activation, e.g. to download. */
   onActivate?: () => void
 }
 
-export function HoverCardError({ kind, languages, onActivate }: ErrorProps) {
+export function HoverCardError({
+  kind,
+  languages,
+  sourceLanguage,
+  onActivate,
+}: ErrorProps) {
   if (kind === "needsActivation") {
     return <LanguagePackDownload languages={languages} onClick={onActivate} />
+  }
+  if (kind === "unsupported" && sourceLanguage) {
+    return (
+      <p className={messageClass}>
+        {t("HoverCard_unsupportedLanguage", [
+          languageName(sourceLanguage, getUILanguage()),
+        ])}
+      </p>
+    )
   }
   return <p className={messageClass}>{t(ERROR_KEYS[kind])}</p>
 }

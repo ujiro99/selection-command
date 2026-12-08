@@ -1658,7 +1658,7 @@
     "message": "번역 중…"
   },
   "HoverCard_downloading": {
-    "message": "번역 모델 다운로드 중… $percent$%",
+    "message": "언어 팩 다운로드 중… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1670,7 +1670,7 @@
     "message": "언어 팩 다운로드"
   },
   "HoverCard_languagePackNote": {
-    "message": "처음 번역할 때는 번역 모델을 다운로드해야 합니다.\n다운로드 용량은 브라우저와 언어에 따라 다릅니다.\n다운로드한 후에는 오프라인에서도 번역할 수 있습니다."
+    "message": "처음 번역할 때 언어 팩을 다운로드합니다.\n다운로드 크기는 브라우저와 언어에 따라 다릅니다.\n그 후에는 오프라인에서도 번역할 수 있습니다."
   },
   "HoverCard_unavailable": {
     "message": "이 브라우저에서는 번역을 사용할 수 없습니다"
@@ -1678,17 +1678,23 @@
   "HoverCard_unsupported": {
     "message": "지원되지 않는 언어입니다"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$에서의 번역은 지원되지 않습니다",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "사전에서 찾을 수 없습니다"
   },
   "HoverCard_notApplicable": {
-    "message": "이미 사용 중인 언어입니다"
+    "message": "이미 번역할 언어입니다"
   },
   "HoverCard_failed": {
-    "message": "번역하지 못했습니다"
-  },
-  "HoverCard_keep": {
-    "message": "항상 위"
+    "message": "번역하지 못했습니다. 다시 시도해 주세요"
   },
   "HoverCard_empty": {
     "message": "이 선택 항목에 표시할 결과가 없습니다"
@@ -1703,10 +1709,10 @@
     "message": "항상 위에 표시"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "다른 창 위에 PIP 창으로 표시 중입니다."
+    "message": "다른 창 위의 창에 표시하고 있습니다. 그 창을 닫으면 이 창도 닫힙니다."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary의 뜻풀이를 Chrome Translator API로 $lang$(으)로 번역했습니다.",
+    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기로 $lang$(으)로 번역했습니다.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1736,7 +1742,7 @@
     "message": "Chrome 내장 번역기"
   },
   "HoverCard_translateSite_message": {
-    "message": "이 텍스트는 브라우저에서 번역할 수 없습니다."
+    "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. Google 번역에서 볼 수 있습니다(텍스트가 Google로 전송됩니다)."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Google 번역에서 보기"
@@ -1748,7 +1754,7 @@
     "message": "추천 · Wiktionary로 단어의 뜻과 품사를 알 수 있습니다"
   },
   "HoverCard_wordLookupHint": {
-    "message": "사전에서 찾기"
+    "message": "사전 표시 켜기"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "명령 설정을 열어 단어 하나를 사전에서 찾도록 합니다"
@@ -1757,7 +1763,7 @@
     "message": "텍스트가 너무 길어 번역할 수 없습니다"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "텍스트가 너무 길어 브라우저에서 번역할 수 없습니다(최대 $max$자).",
+    "message": "텍스트가 너무 길어 이 기기에서 번역할 수 없습니다(최대 $max$자).",
     "placeholders": {
       "max": {
         "content": "$1",

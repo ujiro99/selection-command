@@ -332,7 +332,9 @@ describe("HoverCardWindow", () => {
 
     const keep = async () =>
       fireEvent.click(
-        await screen.findByRole("button", { name: "HoverCard_keep" }),
+        await screen.findByRole("button", {
+          name: "HoverCard_pictureInPicture",
+        }),
       )
 
     it("HCW-09: shows the hovered item's result, without the selection", async () => {
@@ -388,7 +390,7 @@ describe("HoverCardWindow", () => {
         }),
       )
       expect(
-        screen.queryByRole("button", { name: "HoverCard_keep" }),
+        screen.queryByRole("button", { name: "HoverCard_pictureInPicture" }),
       ).toBeNull()
     })
 
@@ -402,7 +404,7 @@ describe("HoverCardWindow", () => {
         }),
       )
       expect(
-        screen.getByRole("button", { name: "HoverCard_keep" }),
+        screen.getByRole("button", { name: "HoverCard_pictureInPicture" }),
       ).toBeTruthy()
       expect(chrome.windows.update).not.toHaveBeenCalled()
     })

@@ -1658,7 +1658,7 @@
     "message": "Перевод…"
   },
   "HoverCard_downloading": {
-    "message": "Загрузка модели перевода… $percent$%",
+    "message": "Скачивание языкового пакета… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1670,7 +1670,7 @@
     "message": "Скачать языковой пакет"
   },
   "HoverCard_languagePackNote": {
-    "message": "Для первого перевода нужно скачать модель перевода.\nРазмер загрузки зависит от браузера и языков.\nПосле загрузки перевод работает и без интернета."
+    "message": "При первом переводе скачивается языковой пакет.\nРазмер загрузки зависит от браузера и языков.\nПосле этого перевод работает и без интернета."
   },
   "HoverCard_unavailable": {
     "message": "Перевод недоступен в этом браузере"
@@ -1678,17 +1678,23 @@
   "HoverCard_unsupported": {
     "message": "Этот язык не поддерживается"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Перевод с этого языка ($lang$) не поддерживается",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "Не найдено в словаре"
   },
   "HoverCard_notApplicable": {
-    "message": "Уже на вашем языке"
+    "message": "Уже на языке перевода"
   },
   "HoverCard_failed": {
-    "message": "Не удалось перевести"
-  },
-  "HoverCard_keep": {
-    "message": "Поверх окон"
+    "message": "Не удалось перевести. Попробуйте ещё раз"
   },
   "HoverCard_empty": {
     "message": "Для этого выделения нечего показать"
@@ -1703,10 +1709,10 @@
     "message": "Поверх других окон"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "Показано в окне «картинка в картинке» поверх других окон."
+    "message": "Показано в окне поверх других. Если закрыть его, это окно тоже закроется."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Определения из Wiktionary переведены на $lang$ с помощью Chrome Translator API.",
+    "message": "Определения из Wiktionary переведены ($lang$) встроенным переводчиком Chrome.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1736,7 +1742,7 @@
     "message": "Встроенный переводчик Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Этот текст нельзя перевести в браузере."
+    "message": "Этот текст нельзя перевести на этом устройстве. Его можно открыть в Google Переводчике (текст отправляется в Google)."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Открыть в Google Переводчике"
@@ -1748,7 +1754,7 @@
     "message": "Рекомендуем · Показывает значение и часть речи слова с помощью Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Найти в словаре"
+    "message": "Включить словарь"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Открывает настройки команды, чтобы искать одно слово в словаре"
@@ -1757,7 +1763,7 @@
     "message": "Этот текст слишком длинный для перевода"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Этот текст слишком длинный для перевода в браузере (до $max$ символов).",
+    "message": "Текст слишком длинный для перевода на этом устройстве (до $max$ символов).",
     "placeholders": {
       "max": {
         "content": "$1",

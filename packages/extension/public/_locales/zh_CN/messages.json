@@ -1658,7 +1658,7 @@
     "message": "正在翻译…"
   },
   "HoverCard_downloading": {
-    "message": "正在下载翻译模型… $percent$%",
+    "message": "正在下载语言包… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1670,7 +1670,7 @@
     "message": "下载语言包"
   },
   "HoverCard_languagePackNote": {
-    "message": "首次翻译需要下载翻译模型。\n下载大小因浏览器和语言而异。\n下载后即使离线也可以翻译。"
+    "message": "首次翻译时会下载语言包。\n下载大小因浏览器和语言而异。\n下载后即使离线也可以翻译。"
   },
   "HoverCard_unavailable": {
     "message": "此浏览器无法使用翻译"
@@ -1678,17 +1678,23 @@
   "HoverCard_unsupported": {
     "message": "不支持此语言"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "不支持从$lang$翻译",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "词典中未找到"
   },
   "HoverCard_notApplicable": {
-    "message": "已是您使用的语言"
+    "message": "已经是目标语言"
   },
   "HoverCard_failed": {
-    "message": "无法翻译"
-  },
-  "HoverCard_keep": {
-    "message": "置顶"
+    "message": "无法翻译。请重试"
   },
   "HoverCard_empty": {
     "message": "此选中内容没有可显示的结果"
@@ -1703,10 +1709,10 @@
     "message": "置顶显示"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "正在其他窗口上方以画中画窗口显示。"
+    "message": "正在置顶窗口中显示。关闭它也会关闭此窗口。"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary 的释义已通过 Chrome Translator API 翻译为$lang$。",
+    "message": "Wiktionary 的释义已通过 Chrome 内置翻译翻译为$lang$。",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1736,7 +1742,7 @@
     "message": "Chrome 内置翻译"
   },
   "HoverCard_translateSite_message": {
-    "message": "无法在浏览器中翻译此文本。"
+    "message": "此文本无法在本设备上翻译。可以在 Google 翻译中查看（文本会发送给 Google）。"
   },
   "HoverCard_openGoogleTranslate": {
     "message": "在 Google 翻译中查看"
@@ -1748,7 +1754,7 @@
     "message": "推荐 · 使用 Wiktionary 查看单词的含义和词性"
   },
   "HoverCard_wordLookupHint": {
-    "message": "在词典中查找"
+    "message": "开启词典显示"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "打开命令设置，使单个词在词典中查找"
@@ -1757,7 +1763,7 @@
     "message": "文本过长，无法翻译"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "文本过长，无法在浏览器中翻译（最多 $max$ 个字符）。",
+    "message": "文本太长，无法在本设备上翻译（最多 $max$ 个字符）。",
     "placeholders": {
       "max": {
         "content": "$1",

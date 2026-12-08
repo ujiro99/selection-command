@@ -1658,7 +1658,7 @@
     "message": "Wird übersetzt…"
   },
   "HoverCard_downloading": {
-    "message": "Übersetzungsmodell wird heruntergeladen… $percent$%",
+    "message": "Sprachpaket wird heruntergeladen… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1670,7 +1670,7 @@
     "message": "Sprachpaket herunterladen"
   },
   "HoverCard_languagePackNote": {
-    "message": "Für die erste Übersetzung muss das Übersetzungsmodell heruntergeladen werden.\nDie Downloadgröße hängt vom Browser und von den Sprachen ab.\nNach dem Download funktioniert die Übersetzung auch offline."
+    "message": "Für die erste Übersetzung wird ein Sprachpaket heruntergeladen.\nDie Downloadgröße hängt vom Browser und von den Sprachen ab.\nDanach funktioniert die Übersetzung auch offline."
   },
   "HoverCard_unavailable": {
     "message": "Übersetzung ist in diesem Browser nicht verfügbar"
@@ -1678,17 +1678,23 @@
   "HoverCard_unsupported": {
     "message": "Diese Sprache wird nicht unterstützt"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Übersetzung aus dieser Sprache ($lang$) wird nicht unterstützt",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "Kein Wörterbucheintrag gefunden"
   },
   "HoverCard_notApplicable": {
-    "message": "Bereits in Ihrer Sprache"
+    "message": "Bereits in der Zielsprache"
   },
   "HoverCard_failed": {
-    "message": "Übersetzung nicht möglich"
-  },
-  "HoverCard_keep": {
-    "message": "Vordergrund"
+    "message": "Übersetzung fehlgeschlagen. Bitte versuche es erneut"
   },
   "HoverCard_empty": {
     "message": "Für diese Auswahl gibt es nichts anzuzeigen"
@@ -1703,10 +1709,10 @@
     "message": "Im Vordergrund halten"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "Wird in einem Bild-im-Bild-Fenster über anderen Fenstern angezeigt."
+    "message": "Wird in einem Fenster im Vordergrund angezeigt. Wenn du es schließt, wird auch dieses Fenster geschlossen."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Die Definitionen aus Wiktionary werden mit der Chrome Translator API ins $lang$ übersetzt.",
+    "message": "Die Definitionen aus Wiktionary werden mit dem integrierten Übersetzer von Chrome übersetzt ($lang$).",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1736,7 +1742,7 @@
     "message": "Integrierter Chrome-Übersetzer"
   },
   "HoverCard_translateSite_message": {
-    "message": "Dieser Text kann nicht im Browser übersetzt werden."
+    "message": "Dieser Text kann nicht auf diesem Gerät übersetzt werden. Du kannst ihn in Google Übersetzer ansehen (der Text wird an Google gesendet)."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "In Google Übersetzer ansehen"
@@ -1748,7 +1754,7 @@
     "message": "Empfohlen · Zeigt mit Wiktionary Bedeutung und Wortart eines Wortes"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Im Wörterbuch nachschlagen"
+    "message": "Wörterbuch aktivieren"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Öffnet die Befehlseinstellungen, um einzelne Wörter im Wörterbuch nachzuschlagen"
@@ -1757,7 +1763,7 @@
     "message": "Dieser Text ist zu lang zum Übersetzen"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Dieser Text ist zu lang, um ihn im Browser zu übersetzen (bis zu $max$ Zeichen).",
+    "message": "Der Text ist zu lang, um auf diesem Gerät übersetzt zu werden (bis zu $max$ Zeichen).",
     "placeholders": {
       "max": {
         "content": "$1",

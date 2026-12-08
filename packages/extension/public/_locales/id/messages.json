@@ -1661,7 +1661,7 @@
     "message": "Menerjemahkan…"
   },
   "HoverCard_downloading": {
-    "message": "Mengunduh model terjemahan… $percent$%",
+    "message": "Mengunduh paket bahasa… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1673,7 +1673,7 @@
     "message": "Unduh paket bahasa"
   },
   "HoverCard_languagePackNote": {
-    "message": "Terjemahan pertama memerlukan unduhan model terjemahan.\nUkuran unduhan berbeda menurut browser dan bahasa.\nSetelah diunduh, Anda dapat menerjemahkan meski sedang offline."
+    "message": "Terjemahan pertama mengunduh paket bahasa.\nUkuran unduhan berbeda menurut browser dan bahasa.\nSetelah itu, terjemahan berfungsi meski offline."
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia di browser ini"
@@ -1681,17 +1681,23 @@
   "HoverCard_unsupported": {
     "message": "Bahasa ini tidak didukung"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Terjemahan dari $lang$ tidak didukung",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "Tidak ditemukan di kamus"
   },
   "HoverCard_notApplicable": {
-    "message": "Sudah dalam bahasa Anda"
+    "message": "Sudah dalam bahasa tujuan"
   },
   "HoverCard_failed": {
-    "message": "Tidak dapat menerjemahkan"
-  },
-  "HoverCard_keep": {
-    "message": "Di atas"
+    "message": "Tidak dapat menerjemahkan. Coba lagi"
   },
   "HoverCard_empty": {
     "message": "Tidak ada yang dapat ditampilkan untuk pilihan ini"
@@ -1706,10 +1712,10 @@
     "message": "Selalu di atas"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "Ditampilkan di jendela gambar-dalam-gambar di atas jendela lain."
+    "message": "Ditampilkan di jendela di atas jendela lain. Menutupnya juga menutup jendela ini."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan Chrome Translator API.",
+    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan Chrome.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1739,7 +1745,7 @@
     "message": "Penerjemah bawaan Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Teks ini tidak dapat diterjemahkan di browser."
+    "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Anda dapat melihatnya di Google Terjemahan (teks dikirim ke Google)."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat di Google Terjemahan"
@@ -1751,7 +1757,7 @@
     "message": "Disarankan · Menampilkan arti dan kelas kata dengan Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Cari di kamus"
+    "message": "Aktifkan kamus"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Membuka pengaturan perintah untuk mencari satu kata di kamus"
@@ -1760,7 +1766,7 @@
     "message": "Teks ini terlalu panjang untuk diterjemahkan"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Teks ini terlalu panjang untuk diterjemahkan di browser (hingga $max$ karakter).",
+    "message": "Teks terlalu panjang untuk diterjemahkan di perangkat ini (hingga $max$ karakter).",
     "placeholders": {
       "max": {
         "content": "$1",

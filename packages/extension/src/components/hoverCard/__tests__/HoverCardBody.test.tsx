@@ -72,6 +72,27 @@ describe("HoverCardBody", () => {
     expect(screen.getByText("HoverCard_languagePackNote")).toBeInTheDocument()
   })
 
+  it("HCP-09: names the language that is not supported", () => {
+    render(
+      <HoverCardBody
+        state={{ status: "error", kind: "unsupported", sourceLanguage: "is" }}
+      />,
+    )
+    expect(
+      screen.getByText("HoverCard_unsupportedLanguage"),
+    ).toBeInTheDocument()
+    // chrome.i18n.getUILanguage is mocked to return "en".
+    expect(chrome.i18n.getMessage).toHaveBeenCalledWith(
+      "HoverCard_unsupportedLanguage",
+      ["Icelandic"],
+    )
+  })
+
+  it("HCP-10: says the language is not supported without its name", () => {
+    render(<HoverCardBody state={{ status: "error", kind: "unsupported" }} />)
+    expect(screen.getByText("HoverCard_unsupported")).toBeInTheDocument()
+  })
+
   it("HCP-06: shows other errors as text even with onActivate", () => {
     render(
       <HoverCardBody

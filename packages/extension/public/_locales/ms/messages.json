@@ -1661,7 +1661,7 @@
     "message": "Menterjemah…"
   },
   "HoverCard_downloading": {
-    "message": "Memuat turun model terjemahan… $percent$%",
+    "message": "Memuat turun pek bahasa… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1673,7 +1673,7 @@
     "message": "Muat turun pek bahasa"
   },
   "HoverCard_languagePackNote": {
-    "message": "Terjemahan pertama memerlukan muat turun model terjemahan.\nSaiz muat turun berbeza mengikut pelayar dan bahasa.\nSelepas dimuat turun, anda boleh menterjemah walaupun di luar talian."
+    "message": "Terjemahan pertama memuat turun pek bahasa.\nSaiz muat turun berbeza mengikut pelayar dan bahasa.\nSelepas itu, terjemahan berfungsi walaupun di luar talian."
   },
   "HoverCard_unavailable": {
     "message": "Terjemahan tidak tersedia dalam pelayar ini"
@@ -1681,17 +1681,23 @@
   "HoverCard_unsupported": {
     "message": "Bahasa ini tidak disokong"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Terjemahan daripada $lang$ tidak disokong",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "Tidak ditemui dalam kamus"
   },
   "HoverCard_notApplicable": {
-    "message": "Sudah dalam bahasa anda"
+    "message": "Sudah dalam bahasa sasaran"
   },
   "HoverCard_failed": {
-    "message": "Tidak dapat menterjemah"
-  },
-  "HoverCard_keep": {
-    "message": "Di atas"
+    "message": "Tidak dapat menterjemah. Sila cuba lagi"
   },
   "HoverCard_empty": {
     "message": "Tiada apa untuk dipaparkan bagi pilihan ini"
@@ -1706,10 +1712,10 @@
     "message": "Kekal di atas"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "Dipaparkan dalam tetingkap gambar dalam gambar di atas tetingkap lain."
+    "message": "Dipaparkan dalam tetingkap di atas tetingkap lain. Menutupnya turut menutup tetingkap ini."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan Chrome Translator API.",
+    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan penterjemah terbina dalam Chrome.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1739,7 +1745,7 @@
     "message": "Penterjemah terbina dalam Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Teks ini tidak dapat diterjemahkan dalam penyemak imbas."
+    "message": "Teks ini tidak dapat diterjemahkan pada peranti ini. Anda boleh melihatnya dalam Google Terjemah (teks dihantar kepada Google)."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat dalam Google Terjemah"
@@ -1751,7 +1757,7 @@
     "message": "Disyorkan · Memaparkan maksud dan golongan kata dengan Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Cari dalam kamus"
+    "message": "Hidupkan kamus"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Membuka tetapan arahan untuk mencari satu perkataan dalam kamus"
@@ -1760,7 +1766,7 @@
     "message": "Teks ini terlalu panjang untuk diterjemah"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Teks ini terlalu panjang untuk diterjemah dalam pelayar (sehingga $max$ aksara).",
+    "message": "Teks terlalu panjang untuk diterjemahkan pada peranti ini (sehingga $max$ aksara).",
     "placeholders": {
       "max": {
         "content": "$1",

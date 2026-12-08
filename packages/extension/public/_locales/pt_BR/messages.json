@@ -1661,7 +1661,7 @@
     "message": "Traduzindo…"
   },
   "HoverCard_downloading": {
-    "message": "Baixando o modelo de tradução… $percent$%",
+    "message": "Baixando pacote de idioma… $percent$%",
     "placeholders": {
       "percent": {
         "content": "$1",
@@ -1673,7 +1673,7 @@
     "message": "Baixar pacote de idioma"
   },
   "HoverCard_languagePackNote": {
-    "message": "A primeira tradução exige o download do modelo de tradução.\nO tamanho do download varia conforme o navegador e os idiomas.\nDepois do download, é possível traduzir mesmo off-line."
+    "message": "A primeira tradução baixa um pacote de idioma.\nO tamanho do download varia conforme o navegador e os idiomas.\nDepois disso, a tradução funciona mesmo off-line."
   },
   "HoverCard_unavailable": {
     "message": "A tradução não está disponível neste navegador"
@@ -1681,17 +1681,23 @@
   "HoverCard_unsupported": {
     "message": "Este idioma não é compatível"
   },
+  "HoverCard_unsupportedLanguage": {
+    "message": "A tradução a partir deste idioma ($lang$) não é compatível",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
   "HoverCard_notFound": {
     "message": "Não encontrado no dicionário"
   },
   "HoverCard_notApplicable": {
-    "message": "Já está no seu idioma"
+    "message": "Já está no idioma de destino"
   },
   "HoverCard_failed": {
-    "message": "Não foi possível traduzir"
-  },
-  "HoverCard_keep": {
-    "message": "Primeiro plano"
+    "message": "Não foi possível traduzir. Tente novamente"
   },
   "HoverCard_empty": {
     "message": "Nada para mostrar nesta seleção"
@@ -1706,10 +1712,10 @@
     "message": "Manter em primeiro plano"
   },
   "HoverCard_pictureInPictureActive": {
-    "message": "Exibido em uma janela picture-in-picture sobre as outras janelas."
+    "message": "Exibido em uma janela acima das outras. Fechá-la também fecha esta janela."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "As definições do Wiktionary são traduzidas para $lang$ com o Chrome Translator API.",
+    "message": "As definições do Wiktionary são traduzidas para $lang$ com o tradutor integrado do Chrome.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1739,7 +1745,7 @@
     "message": "Tradutor integrado do Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Este texto não pode ser traduzido no navegador."
+    "message": "Este texto não pode ser traduzido neste dispositivo. Você pode vê-lo no Google Tradutor (o texto é enviado ao Google)."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Ver no Google Tradutor"
@@ -1751,7 +1757,7 @@
     "message": "Recomendado · Mostra o significado e a classe gramatical com o Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Procurar no dicionário"
+    "message": "Ativar o dicionário"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Abre as configurações do comando para procurar uma única palavra no dicionário"
@@ -1760,7 +1766,7 @@
     "message": "Este texto é longo demais para traduzir"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Este texto é longo demais para traduzir no navegador (até $max$ caracteres).",
+    "message": "O texto é longo demais para ser traduzido neste dispositivo (até $max$ caracteres).",
     "placeholders": {
       "max": {
         "content": "$1",

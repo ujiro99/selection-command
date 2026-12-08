@@ -28,6 +28,7 @@ function HoverCardContent({ state, onActivate }: BodyProps) {
         <HoverCardError
           kind={state.kind}
           languages={state.languages}
+          sourceLanguage={state.sourceLanguage}
           onActivate={onActivate}
         />
       )
