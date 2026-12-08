@@ -53,13 +53,13 @@ describe("usePageActionRunner", () => {
     renderHook(() => usePageActionRunner())
   })
 
-  it("PAR-01: waits for the DOM to settle before a step by default", async () => {
+  it("PAR-01: 正常系: 既定ではステップ実行前に DOM の安定を待つ", async () => {
     const res = await runStep(startStep(false))
     expect(debounceDOMChange).toHaveBeenCalledWith(PAGE_ACTION_CONTROL.start)
     expect(res).toEqual({ result: true, message: undefined })
   })
 
-  it("PAR-02: skips the DOM-settle wait when the step sets skipRenderWait", async () => {
+  it("PAR-02: 正常系: skipRenderWait が true のステップは DOM の安定待ちを省略する", async () => {
     const res = await runStep(startStep(true))
     expect(debounceDOMChange).not.toHaveBeenCalled()
     expect(res).toEqual({ result: true, message: undefined })
