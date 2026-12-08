@@ -1682,7 +1682,7 @@
     "message": "翻訳できませんでした"
   },
   "HoverCard_keep": {
-    "message": "固定"
+    "message": "最前面"
   },
   "HoverCard_empty": {
     "message": "この選択範囲には表示できる結果がありません"

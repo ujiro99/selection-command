@@ -1754,8 +1754,8 @@
     "message": "Couldn't translate"
   },
   "HoverCard_keep": {
-    "message": "Keep",
-    "description": "Button on the hover card. Reopens the result in a separate window that stays open and follows the selection."
+    "message": "On top",
+    "description": "Button in the hover window. Keeps the window open, following the selection, and shows it on top of other windows (picture-in-picture)."
   },
   "HoverCard_empty": {
     "message": "Nothing to show for this selection",

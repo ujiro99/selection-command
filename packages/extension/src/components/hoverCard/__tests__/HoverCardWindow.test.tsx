@@ -188,6 +188,13 @@ describe("HoverCardWindow", () => {
       await waitFor(() =>
         expect(pipDocument.body.textContent).toContain("result"),
       )
+      // Only the result, without the selection or the exit button.
+      expect(pipDocument.body.textContent).not.toContain(
+        "HoverCard_selectedText",
+      )
+      expect(pipDocument.body.textContent).not.toContain(
+        "HoverCard_pictureInPictureExit",
+      )
       expect(screen.getByText("HoverCard_pictureInPictureActive")).toBeTruthy()
       await waitFor(() =>
         expect(chrome.windows.update).toHaveBeenCalledWith(1, {
@@ -364,8 +371,6 @@ describe("HoverCardWindow", () => {
         expect(pipDocument.body.textContent).toContain("result"),
       )
       expect(send).toHaveBeenCalledWith("promoteHoverWindow", { windowId: 9 })
-      // The kept window shows the selection.
-      expect(pipDocument.body.textContent).toContain("HoverCard_selectedText")
     })
 
     it("HCW-12: stays as the kept window without picture-in-picture", async () => {

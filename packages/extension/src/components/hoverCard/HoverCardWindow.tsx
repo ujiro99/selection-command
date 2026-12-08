@@ -242,9 +242,7 @@ export function HoverCardWindow() {
     </button>
   )
 
-  const pipButton = pip.pipWindow ? (
-    exitPipButton
-  ) : pip.supported ? (
+  const pipButton = pip.supported ? (
     <button
       type="button"
       className={toolbarButtonClass}
@@ -263,7 +261,8 @@ export function HoverCardWindow() {
        * so that the content stays where the card was.
        */}
       <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 py-3 pr-1.5 pl-4 text-sm leading-normal">
-        {text && mode === "keep" && (
+        {/* Not in Picture-in-Picture, where the result takes the space. */}
+        {text && mode === "keep" && !pip.pipWindow && (
           <section className="shrink-0 border-b pb-2.5">
             {/*
              * The button's px-1.5 plus pr-1 equals the scroll area's
