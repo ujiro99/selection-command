@@ -15,7 +15,7 @@ const MAX_PARAM_LENGTH = 100
  * Compact form of the backends tried, in order,
  * e.g. "chromeTranslator:unsupported>translateSite:ok".
  */
-export const summarizeAttempts = (attempts: HoverCardAttempt[]): string =>
+const summarizeAttempts = (attempts: HoverCardAttempt[]): string =>
   attempts
     .map((a) => {
       const outcome =
@@ -60,4 +60,9 @@ export function reportHoverCardAction(action: HoverCardAction) {
   void sendEvent(ANALYTICS_EVENTS.HOVER_CARD_ACTION, {
     event_label: action,
   })
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  summarizeAttempts,
 }

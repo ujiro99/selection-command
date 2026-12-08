@@ -1,15 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import {
-  chromeTranslatorBackend,
-  CREATE_STALL_TIMEOUT_MS,
-  getTranslator,
-  MAX_TRANSLATORS,
-  releaseTranslators,
-} from "../backends/chromeTranslator"
+import { chromeTranslatorBackend, __test } from "../backends/chromeTranslator"
 import { HoverCardError } from "../types"
 import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
 import type { DetectedLanguage } from "../language"
+
+const {
+  CREATE_STALL_TIMEOUT_MS,
+  getTranslator,
+  MAX_TRANSLATORS,
+  releaseTranslators,
+} = __test
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
 

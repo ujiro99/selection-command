@@ -2,8 +2,8 @@ import { toTranslatorLanguage } from "./language"
 import type { WiktionaryRawEntry, WiktionaryResponse } from "./wiktionaryApi"
 
 // Keep the card short; the full entry is one click away.
-export const MAX_PARTS_OF_SPEECH = 3
-export const MAX_SENSES = 3
+const MAX_PARTS_OF_SPEECH = 3
+const MAX_SENSES = 3
 
 // Not a word sense, e.g. "run" has a Symbol entry (an ISO 639 code).
 const SKIPPED_PARTS_OF_SPEECH = new Set(["Symbol"])
@@ -36,14 +36,14 @@ const REMOVED_ELEMENTS = "ol, ul, dl, sup, style, .HQToggle"
  * Convert a definition (HTML) to plain text.
  * DOMParser creates an inert document, so no script or resource is loaded.
  */
-export function htmlToText(html: string): string {
+function htmlToText(html: string): string {
   const doc = new DOMParser().parseFromString(html, "text/html")
   doc.body.querySelectorAll(REMOVED_ELEMENTS).forEach((e) => e.remove())
   return (doc.body.textContent ?? "").replace(/\s+/g, " ").trim()
 }
 
 /** The lemma of a "form of" definition, or null for a regular definition. */
-export function formOfLemma(html: string): string | null {
+function formOfLemma(html: string): string | null {
   const doc = new DOMParser().parseFromString(html, "text/html")
   if (!doc.querySelector(".form-of-definition")) return null
   const link = doc.querySelector(".form-of-definition-link")
@@ -116,4 +116,10 @@ export function parseEntries(entries: WiktionaryRawEntry[]): ParsedLookup {
     }
   }
   return result
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  htmlToText,
+  formOfLemma,
 }

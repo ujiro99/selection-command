@@ -42,7 +42,7 @@ export function resolveTargetLanguage(option: HoverCardOption): string {
 }
 
 /** The provider and its input for the selection, or null if none applies. */
-export function resolveHoverCardProvider(
+function resolveHoverCardProvider(
   option: HoverCardOption,
   selectionText: string,
   ctx: HoverCardContext,
@@ -147,4 +147,9 @@ export async function loadHoverCard(
     }
     throw e
   }
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  resolveHoverCardProvider,
 }

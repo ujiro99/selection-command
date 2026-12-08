@@ -14,7 +14,7 @@ import {
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
-export const MAX_TRANSLATORS = 3
+const MAX_TRANSLATORS = 3
 type TranslatorEntry = {
   promise: Promise<AITranslator>
   /**
@@ -34,7 +34,7 @@ const release = ({ promise }: TranslatorEntry) => {
 }
 
 /** Release every translator, e.g. when the page goes away. */
-export function releaseTranslators() {
+function releaseTranslators() {
   for (const entry of translators.values()) release(entry)
   translators.clear()
 }
@@ -48,9 +48,9 @@ const isNotAllowed = (e: unknown): boolean =>
   e instanceof DOMException && e.name === "NotAllowedError"
 
 // Fail when the download makes no progress, instead of loading forever.
-export const CREATE_STALL_TIMEOUT_MS = 15_000
+const CREATE_STALL_TIMEOUT_MS = 15_000
 
-export async function getTranslator(
+async function getTranslator(
   sourceLanguage: string,
   targetLanguage: string,
   onProgress?: (fraction: number) => void,
@@ -325,4 +325,12 @@ export const chromeTranslatorBackend: HoverCardBackend<
         : `No supported pair to ${targetLanguage}`,
     )
   },
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  MAX_TRANSLATORS,
+  CREATE_STALL_TIMEOUT_MS,
+  releaseTranslators,
+  getTranslator,
 }

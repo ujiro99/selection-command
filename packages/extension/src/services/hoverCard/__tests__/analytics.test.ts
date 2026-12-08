@@ -15,7 +15,9 @@ vi.mock("../runWithFallback", () => ({
 }))
 
 import { loadHoverCard, HoverCardError } from ".."
-import { reportHoverCardAction, summarizeAttempts } from "../analytics"
+import { reportHoverCardAction, __test } from "../analytics"
+
+const { summarizeAttempts } = __test
 
 const ctx = { targetLanguage: "ja", pageLang: "fr" }
 const opts = () => ({ signal: new AbortController().signal, ctx })

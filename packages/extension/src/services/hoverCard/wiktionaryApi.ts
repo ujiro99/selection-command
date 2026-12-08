@@ -5,7 +5,7 @@
  * Content is CC BY-SA 4.0; the card shows the source.
  */
 
-export const WIKTIONARY_ORIGIN = "https://en.wiktionary.org"
+const WIKTIONARY_ORIGIN = "https://en.wiktionary.org"
 
 /** License of Wiktionary content, which the card must show. */
 export const WIKTIONARY_LICENSE_URL =
@@ -34,7 +34,7 @@ export type FetchWiktionaryResult =
   | { status: "error"; message: string }
 
 // Give up on a stalled request so that the card can fall back.
-export const WIKTIONARY_FETCH_TIMEOUT_MS = 10_000
+const WIKTIONARY_FETCH_TIMEOUT_MS = 10_000
 
 // MediaWiki section ids use underscores for spaces, e.g. "#Old_English".
 export const wiktionaryPageUrl = (word: string, languageName?: string) =>

@@ -1,9 +1,11 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
 import {
-  copyDocumentStyles,
   isPictureInPictureSupported,
   openPictureInPicture,
+  __test,
 } from "../pictureInPicture"
+
+const { copyDocumentStyles } = __test
 
 const newDocument = () => document.implementation.createHTMLDocument("pip")
 

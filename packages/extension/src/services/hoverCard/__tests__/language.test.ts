@@ -2,9 +2,11 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import {
   toTranslatorLanguage,
   detectLanguageCandidates,
-  isScriptCompatible,
   isDetected,
+  __test,
 } from "../language"
+
+const { isScriptCompatible } = __test
 
 describe("toTranslatorLanguage", () => {
   it.each([

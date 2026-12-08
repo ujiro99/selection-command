@@ -1,9 +1,7 @@
 import { describe, it, expect } from "vitest"
-import {
-  resolveHoverCardProvider,
-  resolveTargetLanguage,
-  suggestsWordLookup,
-} from ".."
+import { resolveTargetLanguage, suggestsWordLookup, __test } from ".."
+
+const { resolveHoverCardProvider } = __test
 
 describe("resolveHoverCardProvider", () => {
   const ctx = { targetLanguage: "ja", pageLang: "en" }

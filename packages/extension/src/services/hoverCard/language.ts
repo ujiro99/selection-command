@@ -130,7 +130,7 @@ type I18nDetection = { language: string; reliable: boolean }
  * Note that `percentage` is the share of the text in that language,
  * not a confidence, so it is 100 for almost any short text.
  */
-export const SHORT_TEXT_LENGTH = 25
+const SHORT_TEXT_LENGTH = 25
 
 // Minimum confidence to accept LanguageDetector's top result.
 const LANGUAGE_DETECTOR_MIN_CONFIDENCE = 0.5
@@ -189,7 +189,7 @@ const LETTER = /\p{L}/u
  * Rejects e.g. "ja" for "hello" and "en" for "こんにちは".
  * Text without letters (numbers, symbols) is compatible with any language.
  */
-export function isScriptCompatible(language: string, text: string): boolean {
+function isScriptCompatible(language: string, text: string): boolean {
   if (!LETTER.test(text)) return true
   const base = language.replace("_", "-").split("-")[0].toLowerCase()
   return (LANGUAGE_SCRIPTS[base] ?? LATIN).test(text)
@@ -314,4 +314,9 @@ export async function detectLanguageCandidates(
 
   logHoverCard("language candidates:", JSON.stringify(candidates))
   return candidates
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  isScriptCompatible,
 }

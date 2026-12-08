@@ -19,7 +19,7 @@ import type { Command, SelectionCommand } from "@/types"
 
 // Delay before showing the window on hover; shorter delays cause false
 // triggers.
-export const HOVER_CARD_SHOW_DELAY_MS = 400
+const HOVER_CARD_SHOW_DELAY_MS = 400
 
 type Params = {
   command: Command | SelectionCommand
@@ -246,4 +246,9 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
       onMouseLeave: onPointerLeave,
     },
   }
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  HOVER_CARD_SHOW_DELAY_MS,
 }

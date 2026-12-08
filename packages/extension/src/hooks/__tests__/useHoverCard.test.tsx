@@ -37,7 +37,9 @@ vi.mock("@/services/analytics", () => ({
   sendEvent: vi.fn(),
 }))
 
-import { useHoverCard, HOVER_CARD_SHOW_DELAY_MS } from "../useHoverCard"
+import { useHoverCard, __test } from "../useHoverCard"
+
+const { HOVER_CARD_SHOW_DELAY_MS } = __test
 
 const command = {
   id: "cmd-1",

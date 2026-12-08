@@ -32,7 +32,7 @@ export const isPictureInPictureSupported = (): boolean => getApi() != null
  * document, so the PiP document renders the same as the window page.
  * Both <style> (dev server) and <link rel="stylesheet"> (build) are cloned.
  */
-export function copyDocumentStyles(source: Document, target: Document) {
+function copyDocumentStyles(source: Document, target: Document) {
   source.head
     .querySelectorAll<HTMLElement>('style, link[rel="stylesheet"]')
     .forEach((node) => {
@@ -66,4 +66,9 @@ export async function openPictureInPicture(
   copyDocumentStyles(document, pip.document)
   pip.document.title = title
   return pip
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  copyDocumentStyles,
 }

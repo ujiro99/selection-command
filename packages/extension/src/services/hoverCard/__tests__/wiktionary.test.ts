@@ -1,12 +1,9 @@
 import { describe, it, expect } from "vitest"
-import {
-  formOfLemma,
-  htmlToText,
-  parseEntries,
-  selectLanguage,
-} from "../wiktionary"
+import { parseEntries, selectLanguage, __test } from "../wiktionary"
 import type { WiktionaryResponse } from "../wiktionaryApi"
 import fixtures from "./fixtures/wiktionary.json"
+
+const { formOfLemma, htmlToText } = __test
 
 // Trimmed responses of the English Wiktionary definition API.
 const responses = fixtures as Record<string, WiktionaryResponse>
