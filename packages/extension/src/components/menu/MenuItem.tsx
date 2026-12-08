@@ -6,6 +6,7 @@ import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
 import { HoverCardPanel } from "@/components/hoverCard/HoverCardPanel"
 import { WordLookupHint } from "@/components/hoverCard/WordLookupHint"
+import { HoverWindowBridge } from "@/components/hoverCard/HoverWindowBridge"
 import { useHoverCard } from "@/hooks/useHoverCard"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
@@ -118,6 +119,9 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           preserveOriginalColor={preserveOriginalColor}
         />
         {!onlyIcon && <span className={css.itemTitle}>{title}</span>}
+        {hoverCard.windowOpen && hoverCard.command && (
+          <HoverWindowBridge anchorRef={buttonRef} command={hoverCard.command} />
+        )}
       </button>
       <Tooltip
         text={message}

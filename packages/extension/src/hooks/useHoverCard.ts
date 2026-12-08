@@ -288,6 +288,9 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
 
   return {
     enabled,
+    /** EXPERIMENT: the command, and whether its window opened on hover. */
+    command: hoverCardCommand,
+    windowOpen,
     wordLookupHint,
     open: enabled && open && state.status !== "empty",
     pinned,

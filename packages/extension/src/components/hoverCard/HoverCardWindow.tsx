@@ -67,16 +67,25 @@ function useHoverWindowPointer(enabled: boolean) {
   useEffect(() => {
     if (!enabled) return
     const root = document.documentElement
-    const send = (inside: boolean) => () =>
+    // Report only changes; mousemove fires often.
+    let reported: boolean | null = null
+    const send = (inside: boolean) => () => {
+      if (reported === inside) return
+      reported = inside
       Ipc.send(ServiceWorkerCommand.hoverWindowPointer, { inside }).catch(
         () => {},
       )
+    }
     const onEnter = send(true)
     const onLeave = send(false)
     root.addEventListener("mouseenter", onEnter)
+    // mouseenter may not fire, e.g. when the window opened under the
+    // pointer or the window was inactive; any move inside tells it too.
+    document.addEventListener("mousemove", onEnter, { passive: true })
     root.addEventListener("mouseleave", onLeave)
     return () => {
       root.removeEventListener("mouseenter", onEnter)
+      document.removeEventListener("mousemove", onEnter)
       root.removeEventListener("mouseleave", onLeave)
     }
   }, [enabled])

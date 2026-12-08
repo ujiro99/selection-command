@@ -33,6 +33,14 @@ const enqueue = <T>(fn: () => Promise<T>): Promise<T> => {
 
 let hideTimer: ReturnType<typeof setTimeout> | undefined
 
+/**
+ * Whether the pointer is on the window, as the window page reports.
+ * Checked again when the hide timer fires: the messages from the page and
+ * the window travel separately, so "left the menu item" may arrive after
+ * "entered the window", and must not hide it then.
+ */
+let pointerInside = false
+
 const cancelHide = () => {
   clearTimeout(hideTimer)
   hideTimer = undefined
@@ -56,6 +64,8 @@ async function placeWithinScreen(
 
 export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
   cancelHide()
+  // The pointer is on the menu item, not on the window.
+  pointerInside = false
   return enqueue(async () => {
     const { top, left, width: w, height: h, ...input } = param
     const width = w ?? HOVER_CARD_WINDOW_WIDTH
@@ -99,6 +109,7 @@ const closeHoverWindow = () =>
   enqueue(async () => {
     const state = await HoverWindowStore.get()
     if (state == null) return
+    pointerInside = false
     await HoverWindowStore.set(null)
     if (state.windowId != null) {
       await chrome.windows.remove(state.windowId).catch(() => {})
@@ -117,10 +128,14 @@ export async function hideHoverWindow(force = false): Promise<void> {
     await closeHoverWindow()
     return
   }
+  if (pointerInside) return
   const state = await HoverWindowStore.get()
-  if (state == null || state.pinned) return
+  // The pointer may have entered the window while the state was read.
+  if (state == null || state.pinned || pointerInside) return
+  cancelHide()
   hideTimer = setTimeout(() => {
     hideTimer = undefined
+    if (pointerInside) return
     closeHoverWindow().catch(console.error)
   }, HOVER_WINDOW_HIDE_DELAY_MS)
 }
@@ -144,6 +159,7 @@ export function moveHoverWindow(param: MoveHoverWindowProps): Promise<void> {
 
 /** The pointer entered or left the window. */
 export async function onHoverWindowPointer(inside: boolean): Promise<void> {
+  pointerInside = inside
   if (inside) {
     cancelHide()
     return
@@ -158,6 +174,7 @@ export async function onHoverWindowPointer(inside: boolean): Promise<void> {
  */
 export function promoteHoverWindow(windowId: number): Promise<void> {
   cancelHide()
+  pointerInside = false
   return enqueue(async () => {
     const state = await HoverWindowStore.get()
     if (state == null || state.windowId !== windowId) return
@@ -183,6 +200,7 @@ export async function onHoverWindowRemoved(windowId: number): Promise<void> {
   const state = await HoverWindowStore.get()
   if (state?.windowId === windowId) {
     cancelHide()
+    pointerInside = false
     await HoverWindowStore.set(null)
   }
 }

@@ -122,6 +122,28 @@ describe("hoverWindowService", () => {
     expect(hover).toBeNull()
   })
 
+  it("HC-HW-06: does not hide when the pointer entered while the hide was on its way", async () => {
+    // "Left the menu item" (from the page) is still reading the state when
+    // "entered the window" (from the window page) arrives.
+    hover = { ...props, windowId: 7 }
+    const hiding = hideHoverWindow()
+    await onHoverWindowPointer(true)
+    await hiding
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+  })
+
+  it("HC-HW-07: does not hide while the pointer is on the window", async () => {
+    hover = { ...props, windowId: 7 }
+    await onHoverWindowPointer(true)
+    await hideHoverWindow()
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    // A forced hide, e.g. when the menu closes, still closes it.
+    await hideHoverWindow(true)
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
   it("HC-HW-04: keeps a pinned window unless forced", async () => {
     hover = { ...props, pinned: true, windowId: 7 }
     await hideHoverWindow()

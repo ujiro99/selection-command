@@ -84,6 +84,29 @@ function hoverWindowPosition(
   }
 }
 
+/**
+ * The strip of the page between the anchor and the window, in client
+ * coordinates. The pointer crosses it on the way to the window, so it
+ * counts as the anchor (HoverWindowBridge).
+ */
+export function hoverWindowGapRect(
+  anchor: DOMRect,
+  command: HoverCardCommand,
+): { top: number; left: number; width: number; height: number } {
+  const { width, height } = hoverWindowSize(command)
+  const { top } = hoverWindowPosition(anchor, height)
+  const pageTop = window.screenY + (window.outerHeight - window.innerHeight)
+  const above = top < pageTop + anchor.top
+  // A pixel more on each side, so that no line is left between them.
+  const gap = HOVER_WINDOW_GAP + 2
+  return {
+    top: above ? anchor.top - gap + 1 : anchor.bottom - 1,
+    left: anchor.left,
+    width: Math.max(anchor.width, width),
+    height: gap,
+  }
+}
+
 const hoverWindowSize = (command: HoverCardCommand) => ({
   width: command.popupOption?.width ?? DEFAULT_HOVER_WINDOW_SIZE.width,
   height: command.popupOption?.height ?? DEFAULT_HOVER_WINDOW_SIZE.height,

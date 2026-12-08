@@ -17,8 +17,12 @@ export const HOVER_CARD_WINDOW_ON_HOVER = true
 export const HOVER_WINDOW_MODE_PARAM = "mode"
 export const HOVER_WINDOW_MODE_HOVER = "hover"
 
-/** Grace period to move the pointer from the menu item to the window. */
-export const HOVER_WINDOW_HIDE_DELAY_MS = 300
+/**
+ * Grace period to move the pointer from the menu item to the window.
+ * Longer than the card's: the window reports the pointer through the
+ * service worker, which takes a few messages.
+ */
+export const HOVER_WINDOW_HIDE_DELAY_MS = 500
 
 /** Gap between the menu item and the window. */
 export const HOVER_WINDOW_GAP = 4
