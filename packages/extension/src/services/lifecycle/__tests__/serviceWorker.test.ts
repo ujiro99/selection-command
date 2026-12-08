@@ -3,6 +3,8 @@ import { Settings } from "@/services/settings/settings"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
 import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
+import { isAnalyticsEnabled } from "@/services/analytics"
+import { Storage } from "@/services/storage"
 import { registerLifecycleListeners } from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
@@ -18,6 +20,9 @@ vi.mock("@/services/analytics", () => ({
   ANALYTICS_EVENTS: {},
   sendEvent: vi.fn(),
   getOrCreateClientId: vi.fn().mockResolvedValue("client-id"),
+  isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+  isAnalyticsAllowedIn: (s?: { analyticsEnabled?: boolean }) =>
+    s?.analyticsEnabled !== false,
   getBrowserEnvironmentParams: vi.fn(() => ({})),
   toErrorMessageParam: vi.fn(() => "error"),
 }))
@@ -32,6 +37,10 @@ vi.mock("@/services/whatsNew", () => ({
 }))
 vi.mock("@/services/hub/serviceWorker", () => ({
   removeLegacyAuthSession: vi.fn().mockResolvedValue(undefined),
+}))
+vi.mock("@/services/storage", () => ({
+  Storage: { addListener: vi.fn() },
+  STORAGE_KEY: { USER: 0 },
 }))
 vi.mock("@/services/storage/backupCheck", () => ({
   checkAndPerformDailyBackup: vi.fn(),
@@ -115,5 +124,78 @@ describe("onInstalled", () => {
     })
 
     expect(removeLegacyAuthSession).not.toHaveBeenCalled()
+  })
+})
+
+describe("uninstall URL", () => {
+  type SettingsListener = (
+    newVal: { analyticsEnabled?: boolean } | undefined,
+    oldVal: { analyticsEnabled?: boolean } | undefined,
+  ) => void
+
+  // Register the listeners and return the user settings change handler.
+  const getSettingsListener = (): SettingsListener => {
+    vi.mocked(Storage.addListener).mockClear()
+    registerLifecycleListeners()
+    return vi.mocked(Storage.addListener).mock.calls[0][1] as SettingsListener
+  }
+
+  const lastUninstallUrl = () =>
+    vi.mocked(chrome.runtime.setUninstallURL).mock.calls.at(-1)?.[0]
+
+  // Let the fire-and-forget update settle.
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  beforeEach(() => {
+    vi.mocked(chrome.runtime.setUninstallURL).mockClear()
+    vi.mocked(isAnalyticsEnabled).mockResolvedValue(true)
+  })
+
+  it("LC-07: 利用状況の送信が許可されていればインストールIDとバージョンを付ける", async () => {
+    await getOnInstalled()({
+      reason: "install" as chrome.runtime.OnInstalledReason,
+    })
+
+    expect(lastUninstallUrl()).toMatch(/\/uninstall\?client_id=client-id&v=/)
+  })
+
+  it("LC-08: 利用状況の送信がオフならインストールIDを付けない", async () => {
+    vi.mocked(isAnalyticsEnabled).mockResolvedValue(false)
+
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+
+    expect(lastUninstallUrl()).toMatch(/\/uninstall$/)
+  })
+
+  it("LC-09: 送信設定をオフにするとアンインストールURLからインストールIDを外す", async () => {
+    const onChanged = getSettingsListener()
+    vi.mocked(isAnalyticsEnabled).mockResolvedValue(false)
+
+    onChanged({ analyticsEnabled: false }, { analyticsEnabled: true })
+    await flush()
+
+    expect(lastUninstallUrl()).toMatch(/\/uninstall$/)
+  })
+
+  it("LC-10: 送信設定をオンに戻すとアンインストールURLにインストールIDを付ける", async () => {
+    const onChanged = getSettingsListener()
+
+    onChanged({ analyticsEnabled: true }, { analyticsEnabled: false })
+    await flush()
+
+    expect(lastUninstallUrl()).toMatch(/\?client_id=client-id&v=/)
+  })
+
+  it("LC-11: 送信設定が変わらない設定変更ではアンインストールURLを更新しない", async () => {
+    const onChanged = getSettingsListener()
+
+    onChanged({ analyticsEnabled: true }, {})
+    onChanged({}, undefined)
+    await flush()
+
+    expect(chrome.runtime.setUninstallURL).not.toHaveBeenCalled()
   })
 })

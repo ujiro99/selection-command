@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Quando ativado, o menu pop-up aumenta e diminui com o zoom da página. Se definir o zoom por site, o tamanho do menu pop-up varia de site para site. Quando desativado, o menu pop-up mantém sempre o mesmo tamanho, independentemente do zoom."
   },
+  "Option_privacy": {
+    "message": "Privacidade"
+  },
+  "Option_privacy_desc": {
+    "message": "Escolha se os dados de utilização são enviados."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Enviar dados de utilização"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Envia as funcionalidades que utiliza, para ajudar a melhorar a extensão."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Envia eventos como o tipo de comando executado e a versão da extensão, com um ID de instalação que não está associado à sua conta. O texto selecionado, os URLs das páginas e o conteúdo dos comandos nunca são enviados. Quando desativado, nada é enviado ao Google Analytics e o inquérito de desinstalação não recebe o ID de instalação."
+  },
   "Option_userStyles_add": {
     "message": "Editar Estilo do Utilizador"
   },

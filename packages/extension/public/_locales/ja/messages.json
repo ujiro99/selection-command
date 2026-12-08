@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "オンにすると、ページのズーム倍率に合わせてポップアップメニューも拡大・縮小されます。サイトごとにズームを設定している場合は、サイトによってポップアップメニューの大きさが変わります。オフにすると、ズーム倍率に関係なく常に同じ大きさで表示します。"
   },
+  "Option_privacy": {
+    "message": "プライバシー"
+  },
+  "Option_privacy_desc": {
+    "message": "利用状況データの送信を設定できます。"
+  },
+  "Option_analyticsEnabled": {
+    "message": "利用状況を送信"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "拡張機能の改善のため、使った機能などの利用状況を送信します。"
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "実行したコマンドの種類や拡張機能のバージョンなどを、アカウントと紐づかないインストールIDとともに送信します。選択したテキスト、ページのURL、コマンドの内容は送信しません。オフにすると Google Analytics への送信を止め、アンインストール時のアンケートにもインストールIDを渡しません。"
+  },
   "Option_userStyles_add": {
     "message": "ユーザースタイル編集"
   },

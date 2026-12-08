@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Se attivato, il menu a comparsa si ingrandisce e si riduce con lo zoom della pagina. Se imposti lo zoom per sito, la dimensione del menu a comparsa varia da sito a sito. Se disattivato, il menu a comparsa mantiene sempre la stessa dimensione indipendentemente dallo zoom."
   },
+  "Option_privacy": {
+    "message": "Privacy"
+  },
+  "Option_privacy_desc": {
+    "message": "Scegli se inviare i dati di utilizzo."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Invia dati di utilizzo"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Invia quali funzioni utilizzi, per aiutare a migliorare l'estensione."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Invia eventi come il tipo di comando eseguito e la versione dell'estensione, insieme a un ID di installazione non collegato al tuo account. Il testo selezionato, gli URL delle pagine e il contenuto dei comandi non vengono mai inviati. Se disattivato, non viene inviato nulla a Google Analytics e il sondaggio di disinstallazione non riceve l'ID di installazione."
+  },
   "Option_userStyles_add": {
     "message": "Modifica stile utente"
   },

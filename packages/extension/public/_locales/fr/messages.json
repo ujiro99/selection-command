@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Si activé, le menu contextuel s'agrandit et se réduit avec le zoom de la page. Si vous définissez le zoom par site, la taille du menu contextuel varie selon le site. Si désactivé, le menu contextuel conserve toujours la même taille quel que soit le zoom."
   },
+  "Option_privacy": {
+    "message": "Confidentialité"
+  },
+  "Option_privacy_desc": {
+    "message": "Choisissez d'envoyer ou non les données d'utilisation."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Envoyer les données d'utilisation"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Envoie les fonctionnalités que vous utilisez, pour aider à améliorer l'extension."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Envoie des événements tels que le type de commande exécutée et la version de l'extension, avec un identifiant d'installation qui n'est pas lié à votre compte. Le texte sélectionné, les URL des pages et le contenu des commandes ne sont jamais envoyés. Si désactivé, rien n'est envoyé à Google Analytics et l'enquête de désinstallation ne reçoit pas l'identifiant d'installation."
+  },
   "Option_userStyles_add": {
     "message": "Modifier le Style Utilisateur"
   },

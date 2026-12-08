@@ -1,4 +1,9 @@
-import { Storage, LOCAL_STORAGE_KEY, SESSION_STORAGE_KEY } from "./storage"
+import {
+  Storage,
+  STORAGE_KEY,
+  LOCAL_STORAGE_KEY,
+  SESSION_STORAGE_KEY,
+} from "./storage"
 import {
   isDebug,
   isE2E,
@@ -9,7 +14,7 @@ import {
   OPEN_MODE_TYPE_MAP,
   COMMAND_TYPE,
 } from "@/const"
-import { SessionData, HubUser } from "@/types"
+import { SessionData, HubUser, UserSettings } from "@/types"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -141,6 +146,32 @@ export const getCommandCreateEvent = createCategoryEventGetter(
 
 export const getHubAddEvent = createCategoryEventGetter(HUB_ADD_EVENTS)
 
+/**
+ * Whether the given settings allow sending usage data
+ * (selection-command-hub#393). Settings saved before the option existed lack
+ * it, which counts as allowed.
+ */
+export const isAnalyticsAllowedIn = (
+  settings: Pick<UserSettings, "analyticsEnabled"> | null | undefined,
+): boolean => settings?.analyticsEnabled !== false
+
+/**
+ * Whether the user allows sending usage data. Read on every call, so a
+ * change applies to the next event in any context.
+ */
+export async function isAnalyticsEnabled(): Promise<boolean> {
+  try {
+    const settings = await Storage.get<UserSettings | undefined>(
+      STORAGE_KEY.USER,
+    )
+    return isAnalyticsAllowedIn(settings)
+  } catch (e) {
+    // Fail closed: send nothing unless the setting can be read.
+    console.warn("[analytics] Failed to read the analytics setting:", e)
+    return false
+  }
+}
+
 // https://developer.chrome.com/docs/extensions/how-to/integrate/google-analytics-4
 
 export async function sendEvent(
@@ -152,6 +183,11 @@ export async function sendEvent(
 
   // Do not send analytics data if running in CI or e2e build.
   if (DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET) {
+    return
+  }
+
+  // Respect the user's choice to stop sending usage data.
+  if (!(await isAnalyticsEnabled())) {
     return
   }
 

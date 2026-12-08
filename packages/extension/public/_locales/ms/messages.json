@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Apabila dihidupkan, menu pop timbul membesar dan mengecil mengikut zum halaman. Jika anda menetapkan zum bagi setiap tapak, saiz menu pop timbul berbeza mengikut tapak. Apabila dimatikan, menu pop timbul sentiasa kekal pada saiz yang sama tanpa mengira zum."
   },
+  "Option_privacy": {
+    "message": "Privasi"
+  },
+  "Option_privacy_desc": {
+    "message": "Pilih sama ada data penggunaan dihantar."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Hantar data penggunaan"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Menghantar ciri yang anda gunakan untuk membantu menambah baik sambungan."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Menghantar peristiwa seperti jenis arahan yang anda jalankan dan versi sambungan, bersama ID pemasangan yang tidak dipautkan kepada akaun anda. Teks yang dipilih, URL halaman dan kandungan arahan tidak pernah dihantar. Jika dimatikan, tiada apa-apa dihantar ke Google Analytics dan tinjauan nyahpasang tidak menerima ID pemasangan."
+  },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"
   },

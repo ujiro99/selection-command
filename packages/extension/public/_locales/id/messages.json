@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Jika diaktifkan, menu pop-up membesar dan mengecil mengikuti zoom halaman. Jika Anda mengatur zoom per situs, ukuran menu pop-up berbeda di setiap situs. Jika dinonaktifkan, menu pop-up selalu berukuran sama berapa pun zoom-nya."
   },
+  "Option_privacy": {
+    "message": "Privasi"
+  },
+  "Option_privacy_desc": {
+    "message": "Pilih apakah data penggunaan dikirim."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Kirim data penggunaan"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Mengirim fitur yang Anda gunakan untuk membantu meningkatkan ekstensi."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Mengirim peristiwa seperti jenis perintah yang Anda jalankan dan versi ekstensi, bersama ID instalasi yang tidak terhubung dengan akun Anda. Teks yang dipilih, URL halaman, dan isi perintah tidak pernah dikirim. Jika dimatikan, tidak ada yang dikirim ke Google Analytics, dan survei pencopotan tidak menerima ID instalasi."
+  },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"
   },

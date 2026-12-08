@@ -388,6 +388,7 @@ describe("Service Worker Migration", () => {
         addListener: vi.fn(),
         get: vi.fn(),
       },
+      STORAGE_KEY: { USER: 0 },
       SESSION_STORAGE_KEY: {},
       LOCAL_STORAGE_KEY: {
         CLIENT_ID: "clientId",
@@ -623,6 +624,7 @@ describe("Popup Auto-Close Delay", () => {
         addListener: vi.fn(),
         set: mockStorageSet,
       },
+      STORAGE_KEY: { USER: 0 },
       SESSION_STORAGE_KEY: {},
     }))
 
@@ -686,6 +688,7 @@ describe("Popup Auto-Close Delay", () => {
         addListener: vi.fn(),
         set: mockStorageSet,
       },
+      STORAGE_KEY: { USER: 0 },
       SESSION_STORAGE_KEY: {},
     }))
 
@@ -752,6 +755,7 @@ describe("Popup Auto-Close Delay", () => {
         addListener: vi.fn(),
         set: mockStorageSet,
       },
+      STORAGE_KEY: { USER: 0 },
       SESSION_STORAGE_KEY: {},
     }))
 
@@ -808,6 +812,8 @@ describe("onInstalled: installed analytics event", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: mockSendEvent,
       getOrCreateClientId: vi.fn().mockResolvedValue("test-client-id"),
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()
@@ -846,6 +852,8 @@ describe("onInstalled: installed analytics event", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: mockSendEvent,
       getOrCreateClientId: vi.fn().mockResolvedValue("test-client-id"),
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()
@@ -873,6 +881,8 @@ describe("onInstalled: installed analytics event", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: vi.fn(),
       getOrCreateClientId: vi.fn().mockResolvedValue("test-client-id"),
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()
@@ -898,6 +908,8 @@ describe("onInstalled: installed analytics event", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: vi.fn(),
       getOrCreateClientId: vi.fn().mockResolvedValue("test-client-id"),
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()
@@ -947,6 +959,8 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
       getOrCreateClientId:
         mocks.getOrCreateClientId ??
         vi.fn().mockResolvedValue("test-client-id"),
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
     vi.resetModules()
     await beforeImport?.()
@@ -1137,6 +1151,8 @@ describe("Uninstall URL (onInstalled)", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: vi.fn(),
       getOrCreateClientId: mockGetOrCreateClientId,
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()
@@ -1171,6 +1187,8 @@ describe("Uninstall URL (onInstalled)", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: vi.fn(),
       getOrCreateClientId: mockGetOrCreateClientId,
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()
@@ -1209,6 +1227,8 @@ describe("Uninstall URL (onInstalled)", () => {
       toErrorMessageParam: (error: unknown) => String(error),
       sendEvent: vi.fn(),
       getOrCreateClientId: mockGetOrCreateClientId,
+      isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
+      isAnalyticsAllowedIn: () => true,
     }))
 
     vi.resetModules()

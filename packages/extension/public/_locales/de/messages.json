@@ -779,6 +779,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Wenn aktiviert, wird das Pop-up-Menü mit dem Zoom der Seite vergrößert und verkleinert. Wenn Sie den Zoom pro Website festlegen, ist das Pop-up-Menü je nach Website unterschiedlich groß. Wenn deaktiviert, behält das Pop-up-Menü unabhängig vom Zoom immer dieselbe Größe."
   },
+  "Option_privacy": {
+    "message": "Datenschutz"
+  },
+  "Option_privacy_desc": {
+    "message": "Legen Sie fest, ob Nutzungsdaten gesendet werden."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Nutzungsdaten senden"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Sendet, welche Funktionen Sie verwenden, um die Erweiterung zu verbessern."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Sendet Ereignisse wie die Art des ausgeführten Befehls und die Version der Erweiterung, zusammen mit einer Installations-ID, die nicht mit Ihrem Konto verknüpft ist. Der markierte Text, Seiten-URLs und Befehlsinhalte werden nie gesendet. Wenn deaktiviert, wird nichts an Google Analytics gesendet und die Deinstallationsumfrage erhält die Installations-ID nicht."
+  },
   "Option_userStyles_add": {
     "message": "Benutzerstil bearbeiten"
   },

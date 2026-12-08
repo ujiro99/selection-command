@@ -783,6 +783,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "When on, the pop-up menu grows and shrinks with the zoom level of the page. If you set the zoom per site, the pop-up menu size differs from site to site. When off, the pop-up menu always keeps the same size regardless of the zoom."
   },
+  "Option_privacy": {
+    "message": "Privacy"
+  },
+  "Option_privacy_desc": {
+    "message": "Choose whether to send usage data."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Send usage data"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Sends which features you use, to help improve the extension."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Sends events such as the type of command you run and the extension version, with an install ID that is not linked to your account. The selected text, page URLs and command contents are never sent. When off, nothing is sent to Google Analytics, and the uninstall survey is not given the install ID."
+  },
   "Option_userStyles_add": {
     "message": "Edit User Style"
   },

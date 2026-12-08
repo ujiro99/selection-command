@@ -228,6 +228,11 @@ export type UserSettings = {
   theme?: THEME
   /** Popup menu follows the browser zoom. Missing in older settings (= true). */
   followBrowserZoom?: boolean
+  /**
+   * Send usage data (Google Analytics events) and the install ID on the
+   * uninstall URL. Missing in older settings (= true).
+   */
+  analyticsEnabled?: boolean
   userStyles: Array<StyleVariable>
   shortcuts: ShortcutSettings
   windowOption: WindowOption
