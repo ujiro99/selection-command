@@ -183,9 +183,35 @@ describe("chromeTranslatorBackend", () => {
     expect(output.text).toBe("Barack Obama")
   })
 
-  it("HC-T-02: is not applicable when the top candidate is the user's language", async () => {
-    mockCandidates(["ja", "en"])
+  it("HC-T-02: is not applicable when the text is detected in the user's language", async () => {
+    mockCandidates([{ language: "ja", source: "chrome.i18n" }, "en"])
     availability = { "en>ja": "available" }
+
+    await expect(
+      chromeTranslatorBackend.run({ text: "翻訳" }, { signal, ctx }),
+    ).rejects.toMatchObject({ kind: "notApplicable" })
+  })
+
+  it("HC-T-16: 正常系: 推測した言語が翻訳先と同じでも、次の候補で翻訳する", async () => {
+    // A short French phrase on a Japanese page: CLD only guesses it.
+    mockCandidates([
+      { language: "ja", source: "pageLang" },
+      { language: "fr", source: "chrome.i18nGuess" },
+    ])
+    availability = { "fr>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "bon appétit" },
+      { signal, ctx },
+    )
+    expect(output.sourceLanguage).toBe("fr")
+  })
+
+  it("HC-T-17: 異常系: 推測した言語が翻訳先と同じで、ほかの候補で訳せないときは翻訳不要とする", async () => {
+    mockCandidates([
+      { language: "ja", source: "pageLang" },
+      { language: "ky", source: "chrome.i18nGuess" },
+    ])
 
     await expect(
       chromeTranslatorBackend.run({ text: "翻訳" }, { signal, ctx }),

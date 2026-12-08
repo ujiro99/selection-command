@@ -3,6 +3,7 @@ import {
   detectLanguageCandidates,
   isDetected,
   toTranslatorLanguage,
+  type DetectedLanguage,
 } from "../language"
 import { logHoverCard } from "../log"
 import {
@@ -236,10 +237,17 @@ export const chromeTranslatorBackend: HoverCardBackend<
     // detected from the text is not replaced by a guess: translating
     // Icelandic as English would return the text as it is.
     let unchanged: string | null = null
+    // A guess of the user's language, e.g. from the page's language, which
+    // a short foreign phrase on the page is not in.
+    let guessedTarget: DetectedLanguage | null = null
     for (const candidate of candidates) {
       signal.throwIfAborted()
       const source = toTranslatorLanguage(candidate.language)
       if (source === targetLanguage) {
+        if (!isDetected(candidate)) {
+          guessedTarget ??= candidate
+          continue
+        }
         // A wrong guess for text that did not translate is not a reason to
         // say that it is already in the user's language.
         if (unchanged != null) continue
@@ -295,6 +303,13 @@ export const chromeTranslatorBackend: HoverCardBackend<
         return { text, sourceLanguage: source, targetLanguage }
       }
       unchanged = source
+    }
+    // No other language translated it: it is likely in the user's language.
+    if (guessedTarget != null) {
+      throw new HoverCardError(
+        "notApplicable",
+        `Already in user's language (${guessedTarget.source})`,
+      )
     }
     if (unchanged != null) {
       throw new HoverCardError(
