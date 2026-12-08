@@ -9,10 +9,6 @@ import type { HoverCardWindowInput } from "./window"
  * page, so it can move into Picture-in-Picture with a single click.
  */
 
-/** Query of the window page in hover mode. */
-export const HOVER_WINDOW_MODE_PARAM = "mode"
-export const HOVER_WINDOW_MODE_HOVER = "hover"
-
 /**
  * Grace period to move the pointer from the menu item to the window.
  * The window reports the pointer through the service worker, which takes a
@@ -66,8 +62,3 @@ export type PromoteHoverWindowProps = { windowId: number }
 export const HoverWindowStore = createSessionStore<HoverWindowState>(
   SESSION_STORAGE_KEY.HOVER_CARD_HOVER_WINDOW,
 )
-
-/** Whether the window page was opened on hover. */
-export const isHoverWindowPage = () =>
-  new URLSearchParams(location.search).get(HOVER_WINDOW_MODE_PARAM) ===
-  HOVER_WINDOW_MODE_HOVER

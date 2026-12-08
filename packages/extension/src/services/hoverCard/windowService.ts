@@ -20,15 +20,14 @@ export async function openHoverCardWindow(
   const { top, left, width: savedWidth, height: savedHeight, ...input } = param
   const current = await HoverCardWindowStore.get()
 
-  if (
-    current?.windowId != null &&
-    (await windowExists(current.windowId)).exists
-  ) {
+  const windowId = current?.windowId
+  const found = windowId != null ? await windowExists(windowId) : null
+  if (current != null && windowId != null && found?.exists) {
     await HoverCardWindowStore.set({ ...current, ...input })
-    // In Picture-in-Picture, the content is already shown on top, and
-    // restoring the minimized window would only show an empty page.
-    if (!current.pictureInPicture) {
-      await chrome.windows.update(current.windowId, { focused: true })
+    // A minimized window is in Picture-in-Picture, which shows the content
+    // on top already: restoring it would only show an empty page.
+    if (found.window.state !== "minimized") {
+      await chrome.windows.update(windowId, { focused: true })
     }
     return
   }

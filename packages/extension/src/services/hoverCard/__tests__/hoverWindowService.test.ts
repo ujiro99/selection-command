@@ -86,11 +86,11 @@ describe("hoverWindowService", () => {
   const pastDelay = () =>
     vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
 
-  it("HC-HW-01: opens a window in hover mode in front", async () => {
+  it("HC-HW-01: opens the window in front", async () => {
     await svc.showHoverWindow(props)
     expect(chrome.windows.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        url: "chrome-extension://id/src/hover_card_window.html?mode=hover",
+        url: "chrome-extension://id/src/hover_card_window.html",
         type: "popup",
         top: 100,
         left: 200,

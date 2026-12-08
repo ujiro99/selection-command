@@ -5,7 +5,7 @@ import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
 
 /** The hover card command defined in hover-card-settings.json. */
 const HOVER_CARD_COMMAND_ID = "hc-translate"
-const HOVER_WINDOW_URL = "hover_card_window.html?mode=hover"
+const HOVER_WINDOW_URL = "hover_card_window.html"
 
 // The menu item's show delay (700ms) and the hide grace period (500ms),
 // with room for the window to open and close.

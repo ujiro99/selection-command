@@ -98,7 +98,9 @@ type Params = {
  * Inert for other commands, so it can be called unconditionally.
  *
  * - Hover: shows the window after a delay. The service worker hides it once
- *   the pointer has left both the item and the window.
+ *   the pointer has left both the item and the window. Coming back to the
+ *   item while its window is shown only cancels the hide; another item
+ *   shows its own content in the window.
  * - Click (or Enter on the item): shows it at once and pins it, so that it
  *   stays when the pointer leaves.
  * - The menu stays open while the window is shown: the pointer leaves the
@@ -143,15 +145,16 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
 
   // Closes the window of this item, if any, e.g. when the selection changes
   // or the menu closes.
-  const closeWindow = () => {
+  // Only refs are read, so it is the same function for the item's lifetime.
+  const closeWindow = useCallback(() => {
     window.clearTimeout(showTimer.current)
-    if (!mayShow()) return
+    if (!windowOpenRef.current && !requested.current) return
     requested.current = false
     hideHoverWindow(ownerId).catch(() => {})
-  }
+  }, [ownerId])
 
   const provider = hoverCardCommand?.hoverCardOption?.provider
-  useEffect(() => closeWindow, [selectionText, provider])
+  useEffect(() => closeWindow, [selectionText, provider, closeWindow])
 
   // Hold the menu open while the window is shown.
   const { holdOpen } = usePopupContext()
@@ -186,8 +189,10 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const onPointerEnter = () => {
     if (!enabled) return
     if (windowOpen) {
-      // Shown already: bring it back to the item, which cancels the hide.
-      showWindow(false)
+      // Shown already for this item: only cancel the hide. The window keeps
+      // its content and place, and the page keeps the focus.
+      requested.current = true
+      reportHoverWindowPointer("anchor", true).catch(() => {})
       return
     }
     showTimer.current = window.setTimeout(

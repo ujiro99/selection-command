@@ -37,7 +37,6 @@ import {
   onHoverCardWindowRemoved,
   getHoverCardWindowCommandId,
 } from "@/services/hoverCard/windowService"
-import type { OpenHoverCardWindowProps } from "@/services/hoverCard/window"
 import {
   showHoverWindow,
   hideHoverWindow,
@@ -47,8 +46,6 @@ import {
   onHoverWindowRemoved,
 } from "@/services/hoverCard/hoverWindowService"
 import type {
-  ShowHoverWindowProps,
-  MoveHoverWindowProps,
   HoverWindowPointerProps,
   HideHoverWindowProps,
   PromoteHoverWindowProps,
@@ -207,6 +204,22 @@ const findTabTargetWindowId = async (
     .catch(() => undefined)
   return (windows.find((w) => w.id === lastFocused?.id) ?? windows[0])?.id
 }
+
+/**
+ * A message handler for the hover card windows: runs the action and
+ * responds whether it succeeded, logging the failure.
+ */
+const hoverCardHandler =
+  <P>(action: (param: P) => Promise<void>, failure: string) =>
+  (param: P, _: Sender, response: (res: unknown) => void): boolean => {
+    action(param)
+      .then(() => response(true))
+      .catch((e) => {
+        console.error(failure, e)
+        response(false)
+      })
+    return true
+  }
 
 const commandFuncs = {
   [ServiceWorkerCommand.openPopup]: ActionHelper.openPopup,
@@ -456,76 +469,32 @@ const commandFuncs = {
   [ServiceWorkerCommand.resolveIconColors]:
     IconColorServiceWorker.resolveIconColors,
 
-  [ServiceWorkerCommand.openHoverCardWindow]: (
-    param: OpenHoverCardWindowProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    openHoverCardWindow(param)
-      .then(() => response(true))
-      .catch((e) => {
-        console.error("Failed to open the hover card window", e)
-        response(false)
-      })
-    return true
-  },
-
-  // The hover card shown in a window from the hover.
-  [ServiceWorkerCommand.showHoverWindow]: (
-    param: ShowHoverWindowProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    showHoverWindow(param)
-      .then(() => response(true))
-      .catch((e) => {
-        console.error("Failed to show the hover window", e)
-        response(false)
-      })
-    return true
-  },
-  [ServiceWorkerCommand.hideHoverWindow]: (
-    param: HideHoverWindowProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    hideHoverWindow(param.ownerId)
-      .catch((e) => console.error("Failed to hide the hover window", e))
-      .finally(() => response(true))
-    return true
-  },
-  [ServiceWorkerCommand.moveHoverWindow]: (
-    param: MoveHoverWindowProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    moveHoverWindow(param)
-      .catch((e) => console.error("Failed to move the hover window", e))
-      .finally(() => response(true))
-    return true
-  },
-  [ServiceWorkerCommand.hoverWindowPointer]: (
-    param: HoverWindowPointerProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    onHoverWindowPointer(param.target, param.inside)
-    response(true)
-    return false
-  },
-  [ServiceWorkerCommand.promoteHoverWindow]: (
-    param: PromoteHoverWindowProps,
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    promoteHoverWindow(param.windowId)
-      .then(() => response(true))
-      .catch((e) => {
-        console.error("Failed to keep the hover window", e)
-        response(false)
-      })
-    return true
-  },
+  // The hover card windows: the kept one, and the one shown on hover.
+  [ServiceWorkerCommand.openHoverCardWindow]: hoverCardHandler(
+    openHoverCardWindow,
+    "Failed to open the hover card window",
+  ),
+  [ServiceWorkerCommand.showHoverWindow]: hoverCardHandler(
+    showHoverWindow,
+    "Failed to show the hover window",
+  ),
+  [ServiceWorkerCommand.hideHoverWindow]: hoverCardHandler(
+    (param: HideHoverWindowProps) => hideHoverWindow(param.ownerId),
+    "Failed to hide the hover window",
+  ),
+  [ServiceWorkerCommand.moveHoverWindow]: hoverCardHandler(
+    moveHoverWindow,
+    "Failed to move the hover window",
+  ),
+  [ServiceWorkerCommand.hoverWindowPointer]: hoverCardHandler(
+    async (param: HoverWindowPointerProps) =>
+      onHoverWindowPointer(param.target, param.inside),
+    "Failed to report the pointer on the hover window",
+  ),
+  [ServiceWorkerCommand.promoteHoverWindow]: hoverCardHandler(
+    (param: PromoteHoverWindowProps) => promoteHoverWindow(param.windowId),
+    "Failed to keep the hover window",
+  ),
 
   [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
     param: FetchWiktionaryProps,

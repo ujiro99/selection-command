@@ -4,7 +4,7 @@ import { PictureInPicture2, PictureInPicture, Pin } from "lucide-react"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   HoverWindowStore,
-  isHoverWindowPage,
+  type HoverWindowState,
   type PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { useSection } from "@/hooks/useSettings"
@@ -18,6 +18,7 @@ import {
   HoverCardWindowStore,
   HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
   type HoverCardWindowInput,
+  type HoverCardWindowState,
 } from "@/services/hoverCard/window"
 import { HoverCardBody } from "./HoverCardBody"
 import { WordLookupHint } from "./WordLookupHint"
@@ -54,6 +55,46 @@ function useLiveHoverCardOption(
  *   kept window.
  */
 type WindowMode = "keep" | "hover"
+
+/**
+ * Which window this page is, and its input: the state that names this
+ * window's id tells it. "Keep" moves the window from the hover state to the
+ * kept state, which switches the mode.
+ * The last mode and input stay while the state is cleared, e.g. while the
+ * window closes.
+ */
+function useWindowInput() {
+  const [windowId, setWindowId] = useState<number | null>(null)
+  const [hover, setHover] = useState<HoverWindowState | null>(null)
+  const [kept, setKept] = useState<HoverCardWindowState | null>(null)
+
+  useEffect(() => {
+    chrome.windows
+      .getCurrent()
+      .then((w) => setWindowId(w.id ?? null))
+      .catch(console.error)
+    HoverWindowStore.get().then(setHover).catch(console.error)
+    HoverCardWindowStore.get().then(setKept).catch(console.error)
+    const unsubscribes = [
+      HoverWindowStore.subscribe(setHover),
+      HoverCardWindowStore.subscribe(setKept),
+    ]
+    return () => unsubscribes.forEach((unsubscribe) => unsubscribe())
+  }, [])
+
+  const [shown, setShown] = useState<{
+    mode: WindowMode
+    input: HoverCardWindowInput
+  } | null>(null)
+  useEffect(() => {
+    if (windowId == null) return
+    if (kept?.windowId === windowId) setShown({ mode: "keep", input: kept })
+    else if (hover?.windowId === windowId)
+      setShown({ mode: "hover", input: hover })
+  }, [windowId, hover, kept])
+
+  return { windowId, mode: shown?.mode, input: shown?.input ?? null }
+}
 
 /**
  * Tells the service worker when the pointer enters or leaves
@@ -93,30 +134,13 @@ function useHoverWindowPointer(enabled: boolean) {
  */
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
-  const [mode, setMode] = useState<WindowMode>(() =>
-    isHoverWindowPage() ? "hover" : "keep",
-  )
-  const [input, setInput] = useState<HoverCardWindowInput | null>(null)
+  const { windowId, mode, input } = useWindowInput()
   const pip = usePictureInPicture(input?.title)
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
   const option = useLiveHoverCardOption(input)
   const { state, load } = useHoverCardLoader(option)
   const loadedOnce = useRef(false)
-
-  useEffect(() => {
-    const store: {
-      get: () => Promise<HoverCardWindowInput | null>
-      subscribe: (cb: (s: HoverCardWindowInput | null) => void) => () => void
-    } = mode === "hover" ? HoverWindowStore : HoverCardWindowStore
-    store.get().then((s) => {
-      if (s != null || mode === "keep") setInput(s)
-    })
-    return store.subscribe((s) => {
-      // Keep showing the last result while the state is being cleared.
-      if (s != null) setInput(s)
-    })
-  }, [mode])
 
   useHoverWindowPointer(mode === "hover")
 
@@ -167,15 +191,14 @@ export function HoverCardWindow() {
    * of this page, so it can open the PiP window at once.
    */
   const keepHoverWindow = async () => {
+    if (windowId == null) return
     reportHoverCardAction("keep")
-    const current = await chrome.windows.getCurrent()
-    if (current.id == null) return
+    // The service worker moves this window to the kept state.
     const kept = await Ipc.send<PromoteHoverWindowProps, boolean>(
       ServiceWorkerCommand.promoteHoverWindow,
-      { windowId: current.id },
+      { windowId },
     )
     if (!kept) return
-    setMode("keep")
     if (pip.supported) {
       try {
         await pip.enter()
@@ -186,7 +209,7 @@ export function HoverCardWindow() {
       }
     }
     // Stay as the normal kept window.
-    await chrome.windows.update(current.id, { focused: true })
+    await chrome.windows.update(windowId, { focused: true })
   }
 
   const exitPipButton = (

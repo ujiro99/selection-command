@@ -164,12 +164,14 @@ describe("useHoverCard", () => {
     expect(showHoverWindow).not.toHaveBeenCalled()
   })
 
-  it("HC-HWH-09: brings the shown window back on hover, without the delay", () => {
+  it("HC-HWH-09: only cancels the hide when the pointer comes back", () => {
+    // The window keeps its place, and the page keeps the focus.
     const { result } = render()
     hover(result)
     act(() => result.current.triggerProps.onMouseLeave())
     act(() => result.current.triggerProps.onMouseEnter())
-    expect(showHoverWindow).toHaveBeenCalledTimes(2)
+    expect(showHoverWindow).toHaveBeenCalledTimes(1)
+    expect(reportHoverWindowPointer).toHaveBeenLastCalledWith("anchor", true)
   })
 
   it("HC-HWH-10: tells the leave of a window not shown yet", () => {

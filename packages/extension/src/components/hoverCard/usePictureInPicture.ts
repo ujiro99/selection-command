@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { HoverCardWindowStore } from "@/services/hoverCard/window"
 import {
   isPictureInPictureSupported,
   openPictureInPicture,
@@ -37,7 +36,6 @@ export function usePictureInPicture(title: string | undefined) {
       () => {
         setPipWindow(null)
         if (returning.current) {
-          HoverCardWindowStore.setPictureInPicture(false).catch(console.error)
           updateCurrentWindow({ state: "normal", focused: true }).catch(
             console.error,
           )
@@ -48,10 +46,7 @@ export function usePictureInPicture(title: string | undefined) {
       { once: true },
     )
     setPipWindow(pip)
-    await Promise.all([
-      HoverCardWindowStore.setPictureInPicture(true),
-      updateCurrentWindow({ state: "minimized" }),
-    ])
+    await updateCurrentWindow({ state: "minimized" })
   }, [pipWindow, title])
 
   const exit = useCallback(() => {

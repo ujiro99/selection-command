@@ -7,8 +7,6 @@ import {
 } from "./window"
 import {
   HOVER_WINDOW_HIDE_DELAY_MS,
-  HOVER_WINDOW_MODE_PARAM,
-  HOVER_WINDOW_MODE_HOVER,
   HoverWindowStore,
   type HoverWindowPointerTarget,
   type HoverWindowState,
@@ -112,12 +110,16 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       return
     }
 
-    const url = new URL(chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH))
-    url.searchParams.set(HOVER_WINDOW_MODE_PARAM, HOVER_WINDOW_MODE_HOVER)
     await createStoredWindow(
       HoverWindowStore,
       { ...input, windowId: null },
-      { url: url.toString(), top, left, width, height },
+      {
+        url: chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH),
+        top,
+        left,
+        width,
+        height,
+      },
     )
   })
 }

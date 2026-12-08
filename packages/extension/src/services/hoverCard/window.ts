@@ -31,17 +31,9 @@ export type HoverCardWindowState = {
   text: string
   /** Language of the page the text was selected on. */
   pageLang?: string
-  /**
-   * True while the window shows its content in a Picture-in-Picture window
-   * and is minimized. Opening the window again then must not restore it.
-   */
-  pictureInPicture?: boolean
 }
 
-export type HoverCardWindowInput = Omit<
-  HoverCardWindowState,
-  "windowId" | "pictureInPicture"
->
+export type HoverCardWindowInput = Omit<HoverCardWindowState, "windowId">
 
 export type OpenHoverCardWindowProps = HoverCardWindowInput & {
   top: number
@@ -68,11 +60,5 @@ export const HoverCardWindowStore = {
     if (state == null || state.windowId == null) return
     if (state.text === text && state.pageLang === pageLang) return
     await HoverCardWindowStore.set({ ...state, text, pageLang })
-  },
-  /** Records whether the window is shown in Picture-in-Picture. */
-  async setPictureInPicture(pictureInPicture: boolean): Promise<void> {
-    const state = await HoverCardWindowStore.get()
-    if (state == null || !!state.pictureInPicture === pictureInPicture) return
-    await HoverCardWindowStore.set({ ...state, pictureInPicture })
   },
 }
