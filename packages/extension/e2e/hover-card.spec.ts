@@ -93,7 +93,7 @@ test.describe("Hover card window", () => {
     expect(hoverWindow.isClosed()).toBe(false)
 
     const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
-    await testPage.selectText("p", false)
+    await testPage.selectText("h3", false)
     await closed
   })
 })
