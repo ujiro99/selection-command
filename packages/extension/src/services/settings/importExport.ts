@@ -91,6 +91,9 @@ export async function buildExportData(): Promise<UserSettings> {
   const data = await Storage.get<UserSettings>(STORAGE_KEY.USER)
   data.commands = await Storage.getCommands()
   data.shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
+  // The choice on sending usage data is the user's own consent, not part of
+  // a shareable configuration, so it is left out (#618).
+  delete data.analyticsEnabled
 
   // for back compatibility
   // cache key to image data url
@@ -156,15 +159,14 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
     hasShownOnboarding = false,
     analyticsEnabled,
   } = await enhancedSettings.get()
+  // The choice on sending usage data is the user's own consent, so it is never
+  // taken from a file, which may come from someone else (#618). The current
+  // choice is kept instead.
+  const importData = { ...importJson }
+  delete importData.analyticsEnabled
   const data = await migrate({
-    ...importJson,
-    // A file exported before the usage data option existed lacks it. Keep
-    // the current choice then, so an import never turns sending back on
-    // silently (selection-command-hub#393).
-    ...(importJson.analyticsEnabled === undefined &&
-    analyticsEnabled !== undefined
-      ? { analyticsEnabled }
-      : {}),
+    ...importData,
+    ...(analyticsEnabled === undefined ? {} : { analyticsEnabled }),
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,
