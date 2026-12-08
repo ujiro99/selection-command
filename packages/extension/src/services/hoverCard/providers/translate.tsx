@@ -26,7 +26,6 @@ export const translateProvider: HoverCardProvider<
   TranslateOutput | TranslateSiteOutput
 > = {
   id: "translate",
-  trigger: "hover",
 
   match(selectionText) {
     const text = selectionText.trim()

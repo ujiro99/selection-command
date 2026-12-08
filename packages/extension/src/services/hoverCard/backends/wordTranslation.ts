@@ -1,5 +1,4 @@
 import { HoverCardError, type HoverCardBackend } from "../types"
-import { normalizeWord } from "../word"
 import { chromeTranslatorBackend } from "./chromeTranslator"
 import type {
   DictionaryInput,
@@ -19,7 +18,7 @@ export const wordTranslationBackend: HoverCardBackend<
   isAvailable: (ctx) => chromeTranslatorBackend.isAvailable(ctx),
 
   async run(input, opts) {
-    const word = normalizeWord(input.word)
+    const word = input.word
     const output = await chromeTranslatorBackend.run({ text: word }, opts)
     if (output.text.trim().toLowerCase() === word.toLowerCase()) {
       // The translator returned the word as is, e.g. a proper noun.

@@ -18,8 +18,6 @@ export type TranslateOutput = {
 export type TranslateSiteOutput = {
   /** The page that shows the translation. */
   siteUrl: string
-  text: string
-  targetLanguage: string
   /** Why the text was not translated here, when it is not unsupported. */
   reason?: "tooLong"
 }

@@ -19,20 +19,27 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
 type ErrorProps = {
   kind: HoverCardErrorKind
   /** The pair whose language pack a click downloads, when known. */
-  languages?: { source: string; target: string }
-  /** The source language, when known; named when it is not supported. */
+  /**
+   * The languages, when known: the pair a click downloads the language
+   * pack of, or the source language that is not supported.
+   */
   sourceLanguage?: string
+  targetLanguage?: string
   /** Loads again with the click as a user activation, e.g. to download. */
   onActivate?: () => void
 }
 
 export function HoverCardError({
   kind,
-  languages,
   sourceLanguage,
+  targetLanguage,
   onActivate,
 }: ErrorProps) {
   if (kind === "needsActivation") {
+    const languages =
+      sourceLanguage && targetLanguage
+        ? { source: sourceLanguage, target: targetLanguage }
+        : undefined
     return <LanguagePackDownload languages={languages} onClick={onActivate} />
   }
   if (kind === "unsupported" && sourceLanguage) {

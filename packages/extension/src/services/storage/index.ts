@@ -109,6 +109,7 @@ const DEFAULTS = {
   [SESSION_STORAGE_KEY.SIDE_PANEL_HOST_TABS]: [],
   [SESSION_STORAGE_KEY.DEV_TOOLS_ENABLED]: false,
   [SESSION_STORAGE_KEY.HOVER_CARD_WINDOW]: null,
+  [SESSION_STORAGE_KEY.HOVER_CARD_HOVER_WINDOW]: null,
 } as const
 
 const isContextInvalidated = (error: unknown): boolean =>

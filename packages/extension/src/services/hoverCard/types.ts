@@ -89,8 +89,6 @@ export interface HoverCardProvider<I, O> {
    * a command's provider delegates to (e.g. "dictionary" for "translate").
    */
   id: string
-  /** "hover": fetch after a hover delay. "immediate": fetch when the menu opens. */
-  trigger: "hover" | "immediate"
   /** Parse the selection. Returns null when the selection is not applicable. */
   match(selectionText: string, ctx: HoverCardContext): I | null
   /** Backends tried in order until one succeeds. */

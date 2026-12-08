@@ -30,8 +30,6 @@ export const translateSiteBackend: HoverCardBackend<
     }
     return {
       siteUrl: googleTranslateUrl(input.text, ctx.targetLanguage),
-      text: input.text,
-      targetLanguage: ctx.targetLanguage,
       ...(input.text.length > TRANSLATE_MAX_LENGTH
         ? { reason: "tooLong" as const }
         : {}),

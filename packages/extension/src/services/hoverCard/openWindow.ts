@@ -52,6 +52,15 @@ const toScreen = (x: number, y: number) => ({
   y: pageTop() + y * zoom,
 })
 
+/** What the window shows, for the command and the selected text. */
+const toWindowInput = (command: HoverCardCommand, text: string) => ({
+  commandId: command.id,
+  option: command.hoverCardOption,
+  title: command.title,
+  text,
+  pageLang: document.documentElement.lang,
+})
+
 /**
  * Open the hover card window that stays open and follows the selection.
  * Runs in the content script.
@@ -68,11 +77,7 @@ export async function openHoverCardWindow(
   return Ipc.send<OpenHoverCardWindowProps>(
     ServiceWorkerCommand.openHoverCardWindow,
     {
-      commandId: command.id,
-      option: command.hoverCardOption,
-      title: command.title,
-      text,
-      pageLang: document.documentElement.lang,
+      ...toWindowInput(command, text),
       top: Math.floor(screenAt.y - WINDOW_TITLE_BAR_HEIGHT),
       left: Math.floor(screenAt.x),
       // Restore the size the user set last time, as search popups do.
@@ -157,18 +162,10 @@ export async function showHoverWindow(
   opts: { pinned: boolean; ownerId: string },
 ) {
   await updateZoom()
-  const size = hoverWindowSize(command)
-  const { top, left } = hoverWindowPosition(anchor, size.height)
   return Ipc.send<ShowHoverWindowProps>(ServiceWorkerCommand.showHoverWindow, {
-    commandId: command.id,
-    option: command.hoverCardOption,
-    title: command.title,
-    text,
-    pageLang: document.documentElement.lang,
+    ...toWindowInput(command, text),
     ...opts,
-    ...size,
-    top,
-    left,
+    ...hoverWindowBounds(command, anchor),
   })
 }
 

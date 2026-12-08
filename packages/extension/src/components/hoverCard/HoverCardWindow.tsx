@@ -16,7 +16,7 @@ import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { HoverCardOption } from "@/types"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
-import { useHoverCardLoader } from "@/hooks/useHoverCard"
+import { useHoverCardLoader } from "@/hooks/useHoverCardLoader"
 import {
   HoverCardWindowStore,
   HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
@@ -34,39 +34,32 @@ import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
 
 /**
- * The command's current option, so that a change in the settings (e.g.
- * turning on the dictionary) applies while the window is open. Falls back
- * to the option the window was opened with, e.g. until the commands load
- * or when the command was deleted.
+ * The command's current settings, so that a change (e.g. turning on the
+ * dictionary) applies while the window is open:
+ * - option: falls back to the option the window was opened with, e.g. until
+ *   the commands load or when the command was deleted.
+ * - pipSize: the size of the content in Picture-in-Picture.
  */
-function useLiveHoverCardOption(
-  input: HoverCardWindowInput | null,
-): HoverCardOption | null {
+function useLiveCommand(input: HoverCardWindowInput | null): {
+  option: HoverCardOption | null
+  pipSize: { width: number; height: number } | undefined
+} {
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
   const commandId = input?.commandId
-  const live = useMemo(() => {
-    const command = commands?.find((c) => c.id === commandId)
-    return command && isHoverCardCommand(command)
-      ? command.hoverCardOption
-      : null
+  const command = useMemo(() => {
+    const c = commands?.find((c) => c.id === commandId)
+    return c && isHoverCardCommand(c) ? c : null
   }, [commands, commandId])
-  return live ?? input?.option ?? null
-}
-
-/** The size of the content in Picture-in-Picture saved in the command. */
-function usePictureInPictureSize(commandId: string | undefined) {
-  const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
-  const command = commands?.find((c) => c.id === commandId)
-  const size =
-    command && isHoverCardCommand(command)
-      ? command.pictureInPictureOption
-      : undefined
-  const width = size?.width
-  const height = size?.height
-  return useMemo(
+  const width = command?.pictureInPictureOption?.width
+  const height = command?.pictureInPictureOption?.height
+  const pipSize = useMemo(
     () => (width && height ? { width, height } : undefined),
     [width, height],
   )
+  return {
+    option: command?.hoverCardOption ?? input?.option ?? null,
+    pipSize,
+  }
 }
 
 /**
@@ -164,7 +157,7 @@ export function HoverCardWindow() {
     [userSettings?.userStyles],
   )
   const { windowId, mode, input } = useWindowInput()
-  const pipSize = usePictureInPictureSize(input?.commandId)
+  const { option, pipSize } = useLiveCommand(input)
   const pip = usePictureInPicture(input?.title, pipSize, (size) => {
     if (input?.commandId == null) return
     Ipc.send<SavePictureInPictureSizeProps>(
@@ -174,7 +167,6 @@ export function HoverCardWindow() {
   })
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
-  const option = useLiveHoverCardOption(input)
   const { state, load } = useHoverCardLoader(option)
   const loadedOnce = useRef(false)
 
@@ -210,49 +202,32 @@ export function HoverCardWindow() {
   // A click in this window is a user activation, which allows a model download.
   const activate = () => load(text, pageLang)
 
-  const enterPictureInPicture = () => {
-    pip
-      .enter()
-      .then(() => reportHoverCardAction("picture_in_picture"))
-      .catch((e) =>
-        console.error("Failed to open the picture-in-picture window", e),
-      )
-  }
-
   /**
-   * "Keep on top" in the hover window, shown only where Picture-in-Picture
-   * is supported. The click is a user activation of this page, so it can
-   * open the PiP window at once.
+   * "Keep on top", shown only where Picture-in-Picture is supported. The
+   * click is a user activation of this page, so it can open the PiP window
+   * at once. The hover window is first moved to the kept state.
    */
-  const keepHoverWindow = async () => {
-    if (windowId == null) return
-    // The service worker moves this window to the kept state.
-    const kept = await Ipc.send<PromoteHoverWindowProps, boolean>(
-      ServiceWorkerCommand.promoteHoverWindow,
-      { windowId },
-    )
-    if (!kept) return
+  const keepOnTop = async () => {
+    const fromHover = mode === "hover"
+    if (fromHover) {
+      if (windowId == null) return
+      const kept = await Ipc.send<PromoteHoverWindowProps, boolean>(
+        ServiceWorkerCommand.promoteHoverWindow,
+        { windowId },
+      )
+      if (!kept) return
+    }
     try {
       await pip.enter()
       reportHoverCardAction("picture_in_picture")
-      return
     } catch (e) {
       console.error("Failed to open the picture-in-picture window", e)
+      // The hover window stays as the normal kept window, in front.
+      if (fromHover && windowId != null) {
+        await chrome.windows.update(windowId, { focused: true })
+      }
     }
-    // Stay as the normal kept window.
-    await chrome.windows.update(windowId, { focused: true })
   }
-
-  const pipButton = pip.supported ? (
-    <button
-      type="button"
-      className={toolbarButtonClass}
-      onClick={enterPictureInPicture}
-    >
-      <PictureInPicture2 className="size-3.5" aria-hidden />
-      {t("HoverCard_pictureInPicture")}
-    </button>
-  ) : null
 
   const content = (
     <>
@@ -279,26 +254,23 @@ export function HoverCardWindow() {
             </div>
           )}
         </HoverCardScroll>
-        {mode === "hover"
-          ? pip.supported && (
-              <div className={toolbarClass}>
-                <button
-                  type="button"
-                  className={toolbarButtonClass}
-                  onClick={() => {
-                    keepHoverWindow().catch((e) =>
-                      console.error("Failed to keep the hover window", e),
-                    )
-                  }}
-                >
-                  <PictureInPicture2 className="size-3.5" aria-hidden />
-                  {t("HoverCard_pictureInPicture")}
-                </button>
-              </div>
-            )
-          : // Not in Picture-in-Picture, where the result takes the space.
-            pipButton &&
-            !pip.pipWindow && <div className={toolbarClass}>{pipButton}</div>}
+        {/* Not in Picture-in-Picture, where the result takes the space. */}
+        {pip.supported && !pip.pipWindow && (
+          <div className={toolbarClass}>
+            <button
+              type="button"
+              className={toolbarButtonClass}
+              onClick={() => {
+                keepOnTop().catch((e) =>
+                  console.error("Failed to keep the window on top", e),
+                )
+              }}
+            >
+              <PictureInPicture2 className="size-3.5" aria-hidden />
+              {t("HoverCard_pictureInPicture")}
+            </button>
+          </div>
+        )}
       </main>
     </>
   )

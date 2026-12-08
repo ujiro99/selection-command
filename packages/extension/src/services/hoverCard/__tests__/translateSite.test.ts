@@ -36,7 +36,6 @@ describe("translateSiteBackend", () => {
         ctx: { targetLanguage: "fr" },
       },
     )
-    expect(output.targetLanguage).toBe("fr")
     expect(new URL(output.siteUrl).searchParams.get("tl")).toBe("fr")
   })
 

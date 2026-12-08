@@ -31,7 +31,6 @@ export const dictionaryProvider: HoverCardProvider<
   DictionaryOutput
 > = {
   id: "dictionary",
-  trigger: "hover",
 
   match(selectionText, ctx) {
     if (!isSingleWord(selectionText, ctx.pageLang)) return null

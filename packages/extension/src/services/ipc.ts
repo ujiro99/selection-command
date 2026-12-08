@@ -125,12 +125,12 @@ export enum TabCommand {
   checkAiSelectors = "checkAiSelectors",
 }
 
-/** Asks the user whether to overwrite a locally edited command. */
 export type OpenOptionProps = {
   /** Opens the edit dialog of this command. */
   editCommandId?: string
 }
 
+/** Asks the user whether to overwrite a locally edited command. */
 export type ConfirmCommandUpdateProps = {
   title: string
 }

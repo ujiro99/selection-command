@@ -54,7 +54,8 @@ describe("HoverCardBody", () => {
         state={{
           status: "error",
           kind: "needsActivation",
-          languages: { source: "fr", target: "ja" },
+          sourceLanguage: "fr",
+          targetLanguage: "ja",
         }}
         onActivate={vi.fn()}
       />,

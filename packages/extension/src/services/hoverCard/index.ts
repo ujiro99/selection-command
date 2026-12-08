@@ -21,10 +21,6 @@ const providers: Record<HoverCardProviderId, HoverCardProvider<any, any>> = {
   translate: translateProvider,
 }
 
-export function getHoverCardProvider(id: HoverCardProviderId) {
-  return providers[id]
-}
-
 /**
  * Providers that a command's provider delegates to, tried in order.
  * The first one that matches the selection is used instead.

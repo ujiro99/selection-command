@@ -1,4 +1,4 @@
-import type { HoverCardState } from "@/hooks/useHoverCard"
+import type { HoverCardState } from "@/hooks/useHoverCardLoader"
 import { HoverCardError, HoverCardLoading } from "./HoverCardMessage"
 
 /**
@@ -27,8 +27,8 @@ function HoverCardContent({ state, onActivate }: BodyProps) {
       return (
         <HoverCardError
           kind={state.kind}
-          languages={state.languages}
           sourceLanguage={state.sourceLanguage}
+          targetLanguage={state.targetLanguage}
           onActivate={onActivate}
         />
       )

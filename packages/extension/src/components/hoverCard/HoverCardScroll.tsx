@@ -6,8 +6,6 @@ import { cn } from "@/lib/utils"
 type Props = {
   children: React.ReactNode
   className?: string
-  /** Sizes the scrolling area, e.g. a max height. */
-  viewportClassName?: string
 }
 
 type Edges = { scrollable: boolean; top: boolean; bottom: boolean }
@@ -20,11 +18,7 @@ const fadeClass =
  * The edges where more content is hidden fade into the background, so that
  * the cut-off text does not end abruptly.
  */
-export function HoverCardScroll({
-  children,
-  className,
-  viewportClassName,
-}: Props) {
+export function HoverCardScroll({ children, className }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null)
   const [edges, setEdges] = useState<Edges>({
     scrollable: false,
@@ -70,7 +64,7 @@ export function HoverCardScroll({
         ref={viewportRef}
         // Radix lays the content out as a table, which keeps long words
         // from wrapping; a block wraps them within the width.
-        className={cn("size-full [&>div]:!block", viewportClassName)}
+        className={"size-full [&>div]:!block"}
       >
         {/*
          * With a scrollbar, the right padding leaves a gap between the text

@@ -19,29 +19,16 @@ import { RecommendBadge } from "@/components/RecommendBadge"
 import {
   HOVER_CARD_SYSTEM_LANGUAGE,
   HOVER_CARD_TARGET_LANGUAGES,
+  displayCode,
+  languageName,
 } from "@/services/hoverCard/language"
 import { getUILanguage, t as _t } from "@/services/i18n"
 import { TEST_IDS } from "@/testIds"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
-// Codes that Intl.DisplayNames does not name as expected.
-const DISPLAY_CODES: Record<string, string> = {
-  // "zh" alone is named "Chinese"; the Translator API means Simplified.
-  zh: "zh-Hans",
-}
-
-const displayNames = (locale: string): Intl.DisplayNames | null => {
-  try {
-    return new Intl.DisplayNames([locale], { type: "language" })
-  } catch {
-    return null
-  }
-}
-
-/** Name of the language in the given language, e.g. "français". */
-const languageName = (code: string, locale: string): string => {
-  const display = DISPLAY_CODES[code] ?? code
-  const name = displayNames(locale)?.of(display) ?? code
+/** Name of the language in the given language, as a label: "Français". */
+const languageLabel = (code: string, locale: string): string => {
+  const name = languageName(code, locale)
   // Some languages write their own name in lowercase.
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
 }
@@ -54,8 +41,8 @@ type LanguageOption = { value: string; label: string; sortKey: string }
  */
 const buildLanguageOptions = (uiLanguage: string): LanguageOption[] =>
   HOVER_CARD_TARGET_LANGUAGES.map((code) => {
-    const native = languageName(code, DISPLAY_CODES[code] ?? code)
-    const local = languageName(code, uiLanguage)
+    const native = languageLabel(code, displayCode(code))
+    const local = languageLabel(code, uiLanguage)
     return {
       value: code as string,
       label: native === local ? native : `${native} (${local})`,
@@ -75,7 +62,7 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
     [uiLanguage],
   )
   const systemLabel = t("hoverCardTargetLanguage_system", [
-    languageName(uiLanguage, uiLanguage),
+    languageLabel(uiLanguage, uiLanguage),
   ])
 
   return (
@@ -140,7 +127,9 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
         fallbackValue={false}
         addon={(checked) =>
           !checked && (
-            <RecommendBadge>{t("hoverCardWordLookup_recommend")}</RecommendBadge>
+            <RecommendBadge>
+              {t("hoverCardWordLookup_recommend")}
+            </RecommendBadge>
           )
         }
       />

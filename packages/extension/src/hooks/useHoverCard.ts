@@ -1,11 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
-  loadHoverCard,
-  resolveTargetLanguage,
-  HoverCardError,
-  type HoverCardErrorKind,
-} from "@/services/hoverCard"
-import {
   showHoverWindow,
   hideHoverWindow,
   moveHoverWindow,
@@ -20,95 +14,11 @@ import {
 } from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
 import { isHoverCardCommand } from "@/lib/commandGuards"
-import type { Command, HoverCardOption, SelectionCommand } from "@/types"
+import type { Command, SelectionCommand } from "@/types"
 
 // Delay before showing the window on hover; shorter delays cause false
 // triggers.
 export const HOVER_CARD_SHOW_DELAY_MS = 400
-
-export type HoverCardState =
-  | { status: "idle" }
-  | { status: "loading"; progress?: number }
-  | { status: "success"; content: React.ReactNode }
-  | { status: "empty" }
-  | {
-      status: "error"
-      kind: HoverCardErrorKind
-      /** The pair whose language pack a click downloads, when known. */
-      languages?: { source: string; target: string }
-      /** The source language, when known, e.g. one that is not supported. */
-      sourceLanguage?: string
-    }
-
-/**
- * Runs a hover card provider and tracks its state.
- * Starting a new load cancels the previous one.
- */
-export function useHoverCardLoader(option: HoverCardOption | null) {
-  const [state, setState] = useState<HoverCardState>({ status: "idle" })
-  const controller = useRef<AbortController>()
-
-  useEffect(() => () => controller.current?.abort(), [])
-
-  const reset = useCallback(() => {
-    controller.current?.abort()
-    setState({ status: "idle" })
-  }, [])
-
-  // Depend on the values, as the option object is recreated on every read.
-  const provider = option?.provider
-  const targetLanguage = option?.targetLanguage
-  const wordLookup = option?.wordLookup
-
-  const load = useCallback(
-    async (text: string, pageLang?: string) => {
-      if (!provider) return
-      const opt: HoverCardOption = { provider, targetLanguage, wordLookup }
-      controller.current?.abort()
-      const ac = new AbortController()
-      controller.current = ac
-
-      setState({ status: "loading" })
-      try {
-        const content = await loadHoverCard(opt, text, {
-          signal: ac.signal,
-          ctx: {
-            targetLanguage: resolveTargetLanguage(opt),
-            pageLang,
-            onProgress: (progress) => {
-              if (!ac.signal.aborted) setState({ status: "loading", progress })
-            },
-          },
-        })
-        if (ac.signal.aborted) return
-        setState(
-          content == null
-            ? { status: "empty" }
-            : { status: "success", content },
-        )
-      } catch (e) {
-        if (ac.signal.aborted) return
-        if (!(e instanceof HoverCardError)) {
-          setState({ status: "error", kind: "failed" })
-          return
-        }
-        const { kind, sourceLanguage, targetLanguage } = e
-        setState({
-          status: "error",
-          kind,
-          sourceLanguage,
-          languages:
-            sourceLanguage && targetLanguage
-              ? { source: sourceLanguage, target: targetLanguage }
-              : undefined,
-        })
-      }
-    },
-    [provider, targetLanguage, wordLookup],
-  )
-
-  return { state, load, reset }
-}
 
 type Params = {
   command: Command | SelectionCommand
@@ -138,7 +48,7 @@ type Params = {
  */
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const hoverCardCommand = isHoverCardCommand(command) ? command : null
-  const enabled = hoverCardCommand?.hoverCardOption != null
+  const enabled = hoverCardCommand != null
   const [ownerId] = useState(() => crypto.randomUUID())
 
   // The window's state, while this item shows it.
@@ -170,17 +80,20 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   // unmount sees the latest values.
   const windowOpenRef = useRef(windowOpen)
   windowOpenRef.current = windowOpen
-  const mayShow = () => windowOpenRef.current || requested.current
+  const mayShow = useCallback(
+    () => windowOpenRef.current || requested.current,
+    [],
+  )
 
   // Closes the window of this item, if any, e.g. when the selection changes
   // or the menu closes.
   // Only refs are read, so it is the same function for the item's lifetime.
   const closeWindow = useCallback(() => {
     window.clearTimeout(showTimer.current)
-    if (!windowOpenRef.current && !requested.current) return
+    if (!mayShow()) return
     requested.current = false
     hideHoverWindow(ownerId, "selection changed or menu closed").catch(() => {})
-  }, [ownerId])
+  }, [ownerId, mayShow])
 
   const provider = hoverCardCommand?.hoverCardOption?.provider
   useEffect(() => closeWindow, [selectionText, provider, closeWindow])

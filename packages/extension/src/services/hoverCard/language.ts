@@ -27,12 +27,24 @@ export function toTranslatorLanguage(tag: string): string {
 /** Value of the target language setting that follows the UI language. */
 export const HOVER_CARD_SYSTEM_LANGUAGE = "system"
 
+// Codes that Intl.DisplayNames does not name as the Translator API means.
+const DISPLAY_CODES: Record<string, string> = {
+  // "zh" alone is named "Chinese"; the Translator API means Simplified.
+  zh: "zh-Hans",
+}
+
+/** The code to name a language by, or to name it in its own language. */
+export function displayCode(code: string): string {
+  return DISPLAY_CODES[code] ?? code
+}
+
 /** Name of a language, in the display language; the code if unknown. */
 export function languageName(code: string, displayLanguage: string): string {
   try {
     return (
-      new Intl.DisplayNames([displayLanguage], { type: "language" }).of(code) ??
-      code
+      new Intl.DisplayNames([displayLanguage], { type: "language" }).of(
+        displayCode(code),
+      ) ?? code
     )
   } catch {
     return code
@@ -201,6 +213,32 @@ const detectWithI18n = (text: string): Promise<I18nDetection | null> =>
     })
   })
 
+// One detector is reused for the page, as creating one loads its model.
+let detector: Promise<AILanguageDetector> | null = null
+
+const getDetector = (factory: NonNullable<typeof LanguageDetector>) => {
+  if (detector == null) {
+    // Not cancelled with a load's signal, as later loads share it.
+    const created = factory.create()
+    created.catch(() => {
+      if (detector === created) detector = null
+    })
+    detector = created
+  }
+  return detector
+}
+
+if (typeof window !== "undefined") {
+  // A page restored from the back/forward cache creates it again on use.
+  window.addEventListener("pagehide", () => {
+    detector?.then(
+      (d) => d.destroy(),
+      () => {},
+    )
+    detector = null
+  })
+}
+
 const detectWithBuiltinAi = async (
   text: string,
   signal: AbortSignal,
@@ -208,17 +246,14 @@ const detectWithBuiltinAi = async (
   if (typeof LanguageDetector === "undefined") return null
   // Only use it when ready; creating it otherwise may need a user gesture.
   if ((await LanguageDetector.availability()) !== "available") return null
-  const detector = await LanguageDetector.create({ signal })
-  try {
-    const [top] = await detector.detect(text, { signal })
-    logHoverCard("LanguageDetector:", JSON.stringify(top))
-    if (!top || top.detectedLanguage === "und") return null
-    return top.confidence >= LANGUAGE_DETECTOR_MIN_CONFIDENCE
-      ? top.detectedLanguage
-      : null
-  } finally {
-    detector.destroy()
-  }
+  const [top] = await (
+    await getDetector(LanguageDetector)
+  ).detect(text, { signal })
+  logHoverCard("LanguageDetector:", JSON.stringify(top))
+  if (!top || top.detectedLanguage === "und") return null
+  return top.confidence >= LANGUAGE_DETECTOR_MIN_CONFIDENCE
+    ? top.detectedLanguage
+    : null
 }
 
 const userLanguages = (): string[] =>

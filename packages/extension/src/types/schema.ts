@@ -68,6 +68,12 @@ const commandSourceSchema = {
   contentHash: z.string().optional(),
 }
 
+/** The size of a window opened by a command. */
+const windowSizeSchema = z.object({
+  width: z.number().min(1),
+  height: z.number().min(1),
+})
+
 const searchSchema = z.object({
   openMode: z.enum(SEARCH_OPEN_MODE),
   id: z.string(),
@@ -81,12 +87,7 @@ const searchSchema = z.object({
   openModeSecondary: z.enum(SEARCH_OPEN_MODE),
   spaceEncoding: z.nativeEnum(SPACE_ENCODING),
   ...commandSourceSchema,
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   windowState: z.nativeEnum(WINDOW_STATE).optional(),
 })
 
@@ -125,10 +126,7 @@ const linkPopupSchema = z.object({
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
     .default(LINK_POPUP_ICON_URL),
-  popupOption: z.object({
-    width: z.number().min(1),
-    height: z.number().min(1),
-  }),
+  popupOption: windowSizeSchema,
   windowState: z.nativeEnum(WINDOW_STATE).optional(),
   linkPopupOption: z
     .object({
@@ -194,20 +192,10 @@ const hoverCardSchema = z.object({
     .default({ provider: "translate" }),
   // Size of the hover window and the kept window, saved when the user
   // resizes either.
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   // Size of the content in Picture-in-Picture, saved when the user resizes
   // the PiP window.
-  pictureInPictureOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  pictureInPictureOption: windowSizeSchema.optional(),
 })
 
 const PageActionStartSchema = z.object({
@@ -371,12 +359,7 @@ const pageActionSchema = z.object({
     .string()
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   pageActionOption: PageActionOption,
 })
 
@@ -406,12 +389,7 @@ const aiPromptSchema = z.object({
     .string()
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   aiPromptOption: AiPromptOptionSchema,
 })
 

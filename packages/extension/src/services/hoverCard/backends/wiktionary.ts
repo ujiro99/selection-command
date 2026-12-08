@@ -1,7 +1,6 @@
 import { HoverCardError, type HoverCardBackend } from "../types"
 import { detectLanguageCandidates, toTranslatorLanguage } from "../language"
 import { logHoverCard } from "../log"
-import { normalizeWord } from "../word"
 import { parseEntries, selectLanguage } from "../wiktionary"
 import {
   wiktionaryPageUrl,
@@ -75,13 +74,12 @@ export const wiktionaryBackend: HoverCardBackend<
 > = {
   id: "wiktionary",
 
-  // TODO: Enable only when the user opted in to online services.
   async isAvailable() {
     return true
   },
 
   async run(input, { signal, ctx }) {
-    const word = normalizeWord(input.word)
+    const word = input.word
     const targetLanguage = toTranslatorLanguage(ctx.targetLanguage)
     const candidates = await detectLanguageCandidates(
       word,
