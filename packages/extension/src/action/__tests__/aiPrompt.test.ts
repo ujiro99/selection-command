@@ -201,7 +201,7 @@ describe("AiPrompt.execute", () => {
       })
     })
 
-    it("AP-01g: start and submit skip the DOM-settle wait, and submit only waits a short settle time", async () => {
+    it("AP-01g: every step keeps the DOM-settle wait, and submit has no fixed delay", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeDomService())
 
       await AiPrompt.execute({
@@ -220,15 +220,14 @@ describe("AiPrompt.execute", () => {
       const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
       const byType = (type: string) =>
         sentArgs.steps.find((s: any) => s.param.type === type)
-      expect(byType(PAGE_ACTION_CONTROL.start).skipRenderWait).toBe(true)
-      // The input step still waits for the page to settle before typing.
+      expect(byType(PAGE_ACTION_CONTROL.start).skipRenderWait).toBe(false)
       expect(byType(PAGE_ACTION_EVENT.input).skipRenderWait).toBe(false)
       const clickStep = byType(PAGE_ACTION_EVENT.click)
-      expect(clickStep.skipRenderWait).toBe(true)
-      expect(clickStep.delayMs).toBe(50)
+      expect(clickStep.skipRenderWait).toBe(false)
+      expect(clickStep.delayMs).toBe(0)
     })
 
-    it("AP-01h: submit keeps the DOM-settle wait and the original delay when an HTML file is attached", async () => {
+    it("AP-01h: submit keeps the original fixed delay when an HTML file is attached", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeDomService())
 
       await AiPrompt.execute({

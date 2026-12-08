@@ -59,23 +59,12 @@ const createStep = (
   param,
 })
 
-// Settle time before clicking Submit right after the prompt was typed. The
-// clickable condition already waits for the button itself; this only leaves
-// the page's framework a moment to process the input event, so a button that
-// depends on the input state (e.g. send vs. mic) reflects the typed prompt.
-const SUBMIT_SETTLE_MS = 50
-
-// The Start step does nothing, so the DOM-settle wait before it is skipped:
-// the first step that touches the page waits for rendering on its own.
 const createStartStep = (): PageActionStep =>
-  createStep(
-    {
-      type: PAGE_ACTION_CONTROL.start,
-      label: "Start",
-      mode: "aiPrompt",
-    },
-    { skipRenderWait: true },
-  )
+  createStep({
+    type: PAGE_ACTION_CONTROL.start,
+    label: "Start",
+    mode: "aiPrompt",
+  })
 
 const createEndStep = (): PageActionStep =>
   createStep({ type: PAGE_ACTION_CONTROL.end, label: "End" })
@@ -420,15 +409,15 @@ const buildDomInputSteps = (
           timeout: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
         },
       },
-      // The clickable condition is what tells that the service is ready to
-      // send, so the DOM-settle wait (up to 1s on busy pages) is skipped.
+      // No fixed delay: the DOM-settle wait before the step ends shortly
+      // after the page has re-rendered for the typed prompt (e.g. Gemini's
+      // mic button turning into the send button), and the clickable
+      // condition then waits for the button itself.
       // With a file attachment the send button may already be enabled while
-      // the upload is still in progress, so the original margin is kept.
-      // Checks the built steps rather than needFilePaste: outside a page
+      // the upload is still in progress, so the fixed margin is kept. This
+      // checks the built steps rather than needFilePaste: outside a page
       // context the placeholders are detected but nothing is attached.
-      filePasteSteps.length > 0
-        ? { delayMs: 200 }
-        : { delayMs: SUBMIT_SETTLE_MS, skipRenderWait: true },
+      { delayMs: filePasteSteps.length > 0 ? 200 : 0 },
     ),
     createEndStep(),
   ]
