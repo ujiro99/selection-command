@@ -228,6 +228,31 @@ describe("AiPrompt.execute", () => {
       expect(clickStep.delayMs).toBe(50)
     })
 
+    it("AP-01h: submit keeps the DOM-settle wait and the original delay when an HTML file is attached", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeDomService())
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+            prompt: `Summarize ${toInsertTemplate(INSERT.PAGE_HTML)}`,
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.skipRenderWait).toBe(false)
+      expect(clickStep.delayMs).toBe(200)
+    })
+
     it("AP-01b: should strip every occurrence of a repeated HTML placeholder from the input value", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeDomService())
 

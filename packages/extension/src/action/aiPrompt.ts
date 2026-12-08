@@ -422,7 +422,11 @@ const buildDomInputSteps = (
       },
       // The clickable condition is what tells that the service is ready to
       // send, so the DOM-settle wait (up to 1s on busy pages) is skipped.
-      { delayMs: SUBMIT_SETTLE_MS, skipRenderWait: true },
+      // With a file attachment the send button may already be enabled while
+      // the upload is still in progress, so the original margin is kept.
+      needFilePaste
+        ? { delayMs: 200 }
+        : { delayMs: SUBMIT_SETTLE_MS, skipRenderWait: true },
     ),
     createEndStep(),
   ]
