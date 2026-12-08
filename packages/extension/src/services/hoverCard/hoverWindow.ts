@@ -46,8 +46,8 @@ export type HoverWindowState = HoverCardWindowInput & {
 export type ShowHoverWindowProps = Omit<HoverWindowState, "windowId"> & {
   top: number
   left: number
-  width?: number
-  height?: number
+  width: number
+  height: number
 }
 
 export type MoveHoverWindowProps = { top: number; left: number }
@@ -69,6 +69,6 @@ export const HoverWindowStore = {
 }
 
 /** Whether the window page was opened on hover. */
-export const isHoverWindowPage = (search: string = location.search) =>
-  new URLSearchParams(search).get(HOVER_WINDOW_MODE_PARAM) ===
+export const isHoverWindowPage = () =>
+  new URLSearchParams(location.search).get(HOVER_WINDOW_MODE_PARAM) ===
   HOVER_WINDOW_MODE_HOVER

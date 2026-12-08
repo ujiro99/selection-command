@@ -121,18 +121,13 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       }
     }, [visible, props.positionElm, setDetectSelectionEnabled])
 
-    const handleOnHover = (hover: boolean) => {
-      setIsHover(hover)
-      // While held, the selection must stay as it is, as on hover.
-      setDetectSelectionEnabled(!(hover || held))
-    }
-
-    // Released: detect the selection again, unless the pointer is back.
+    // While hovered or held, the selection must stay as it is.
+    const hoverOrHeld = isHover || held
     useEffect(() => {
-      if (!held && !isHover) setDetectSelectionEnabled(true)
-      if (held) setDetectSelectionEnabled(false)
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [held])
+      setDetectSelectionEnabled(!hoverOrHeld)
+    }, [hoverOrHeld, setDetectSelectionEnabled])
+
+    const handleOnHover = (hover: boolean) => setIsHover(hover)
 
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they

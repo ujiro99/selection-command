@@ -53,15 +53,14 @@ export function openHoverCardWindow(
  * EXPERIMENT: the window opened on hover (see hoverWindow.ts).
  */
 
-const DEFAULT_HOVER_WINDOW_SIZE = {
-  width: HOVER_CARD_WINDOW_WIDTH,
-  height: HOVER_CARD_WINDOW_HEIGHT,
-}
-
 // Top of the screen's available area. Chrome has it, though it is not in
 // TypeScript's DOM library.
 const screenTop = (): number =>
   (window.screen as Screen & { availTop?: number }).availTop ?? 0
+
+// Screen y of the page's top edge: the browser UI is above it.
+const pageTop = (): number =>
+  window.screenY + (window.outerHeight - window.innerHeight)
 
 /**
  * Screen position of a window placed above the anchor, like the card,
@@ -70,17 +69,13 @@ const screenTop = (): number =>
 function hoverWindowPosition(
   anchor: DOMRect,
   height: number,
-): { top: number; left: number } {
-  const toolbarHeight = window.outerHeight - window.innerHeight
-  const pageTop = window.screenY + toolbarHeight
-  const above = pageTop + anchor.top - HOVER_WINDOW_GAP - height
-  const top =
-    above >= screenTop()
-      ? above
-      : pageTop + anchor.bottom + HOVER_WINDOW_GAP
+): { top: number; left: number; above: boolean } {
+  const top = pageTop() + anchor.top - HOVER_WINDOW_GAP - height
+  const above = top >= screenTop()
   return {
-    top: Math.floor(top),
+    top: Math.floor(above ? top : pageTop() + anchor.bottom + HOVER_WINDOW_GAP),
     left: Math.floor(window.screenX + anchor.left),
+    above,
   }
 }
 
@@ -94,9 +89,7 @@ export function hoverWindowGapRect(
   command: HoverCardCommand,
 ): { top: number; left: number; width: number; height: number } {
   const { width, height } = hoverWindowSize(command)
-  const { top } = hoverWindowPosition(anchor, height)
-  const pageTop = window.screenY + (window.outerHeight - window.innerHeight)
-  const above = top < pageTop + anchor.top
+  const { above } = hoverWindowPosition(anchor, height)
   // A pixel more on each side, so that no line is left between them.
   const gap = HOVER_WINDOW_GAP + 2
   return {
@@ -108,8 +101,8 @@ export function hoverWindowGapRect(
 }
 
 const hoverWindowSize = (command: HoverCardCommand) => ({
-  width: command.popupOption?.width ?? DEFAULT_HOVER_WINDOW_SIZE.width,
-  height: command.popupOption?.height ?? DEFAULT_HOVER_WINDOW_SIZE.height,
+  width: command.popupOption?.width ?? HOVER_CARD_WINDOW_WIDTH,
+  height: command.popupOption?.height ?? HOVER_CARD_WINDOW_HEIGHT,
 })
 
 export function showHoverWindow(
@@ -119,6 +112,7 @@ export function showHoverWindow(
   pinned: boolean,
 ) {
   const size = hoverWindowSize(command)
+  const { top, left } = hoverWindowPosition(anchor, size.height)
   return Ipc.send<ShowHoverWindowProps>(ServiceWorkerCommand.showHoverWindow, {
     commandId: command.id,
     option: command.hoverCardOption,
@@ -128,7 +122,8 @@ export function showHoverWindow(
     pinned,
     requestedAt: Date.now(),
     ...size,
-    ...hoverWindowPosition(anchor, size.height),
+    top,
+    left,
   })
 }
 
@@ -137,8 +132,12 @@ export function hideHoverWindow(force = false) {
 }
 
 export function moveHoverWindow(command: HoverCardCommand, anchor: DOMRect) {
-  return Ipc.send<MoveHoverWindowProps>(
-    ServiceWorkerCommand.moveHoverWindow,
-    hoverWindowPosition(anchor, hoverWindowSize(command).height),
+  const { top, left } = hoverWindowPosition(
+    anchor,
+    hoverWindowSize(command).height,
   )
+  return Ipc.send<MoveHoverWindowProps>(ServiceWorkerCommand.moveHoverWindow, {
+    top,
+    left,
+  })
 }

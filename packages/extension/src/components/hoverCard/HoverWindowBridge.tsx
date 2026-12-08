@@ -22,14 +22,24 @@ export function HoverWindowBridge({ anchorRef, command }: Props) {
 
   useEffect(() => {
     if (!anchor) return
-    const update = () =>
+    const measure = () =>
       setRect(hoverWindowGapRect(anchor.getBoundingClientRect(), command))
-    update()
-    // The area is fixed to the viewport, so follow the item on scroll.
+    measure()
+    // The area is fixed to the viewport, so follow the item on scroll,
+    // once a frame.
+    let frame = 0
+    const update = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(() => {
+        frame = 0
+        measure()
+      })
+    }
     const options = { capture: true, passive: true } as const
     window.addEventListener("scroll", update, options)
     window.addEventListener("resize", update)
     return () => {
+      window.cancelAnimationFrame(frame)
       window.removeEventListener("scroll", update, options)
       window.removeEventListener("resize", update)
     }

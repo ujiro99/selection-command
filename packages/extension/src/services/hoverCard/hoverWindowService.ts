@@ -1,4 +1,8 @@
-import { adjustWindowPosition } from "@/services/chrome"
+import {
+  adjustWindowPosition,
+  closeWindow,
+  windowExists,
+} from "@/services/chrome"
 import { getScreenSize } from "@/services/screen"
 import { POPUP_TYPE } from "@/const"
 import {
@@ -37,9 +41,8 @@ let hideTimer: ReturnType<typeof setTimeout> | undefined
 
 /**
  * Whether the pointer is on the window, as the window page reports.
- * Checked again when the hide timer fires: the messages from the page and
- * the window travel separately, so "left the menu item" may arrive after
- * "entered the window", and must not hide it then.
+ * The messages from the page and the window travel separately, so "left the
+ * menu item" may arrive after "entered the window", and must not hide it.
  */
 let pointerInside = false
 
@@ -47,12 +50,6 @@ const cancelHide = () => {
   clearTimeout(hideTimer)
   hideTimer = undefined
 }
-
-const windowExists = (windowId: number): Promise<boolean> =>
-  chrome.windows.get(windowId).then(
-    () => true,
-    () => false,
-  )
 
 async function placeWithinScreen(
   top: number,
@@ -69,13 +66,16 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
   // The pointer is on the menu item, not on the window.
   pointerInside = false
   return enqueue(async () => {
-    const { top, left, width: w, height: h, ...input } = param
-    const width = w ?? HOVER_CARD_WINDOW_WIDTH
-    const height = h ?? HOVER_CARD_WINDOW_HEIGHT
-    const position = await placeWithinScreen(top, left, width, height)
-    const current = await HoverWindowStore.get()
+    const { top, left, width, height, ...input } = param
+    const [position, current] = await Promise.all([
+      placeWithinScreen(top, left, width, height),
+      HoverWindowStore.get(),
+    ])
 
-    if (current?.windowId != null && (await windowExists(current.windowId))) {
+    if (
+      current?.windowId != null &&
+      (await windowExists(current.windowId)).exists
+    ) {
       // Keep the pin once set, until the window closes.
       const pinned = current.pinned || input.pinned
       await HoverWindowStore.set({ ...current, ...input, pinned })
@@ -116,7 +116,7 @@ const closeHoverWindow = () =>
     pointerInside = false
     await HoverWindowStore.set(null)
     if (state.windowId != null) {
-      await chrome.windows.remove(state.windowId).catch(() => {})
+      await closeWindow(state.windowId, "Failed to close the hover window")
     }
   })
 
@@ -136,26 +136,37 @@ export async function hideHoverWindow(force = false): Promise<void> {
   const state = await HoverWindowStore.get()
   // The pointer may have entered the window while the state was read.
   if (state == null || state.pinned || pointerInside) return
+  // Another call may have set a timer meanwhile. Entering the window or
+  // the menu item again cancels this one.
   cancelHide()
   hideTimer = setTimeout(() => {
     hideTimer = undefined
-    if (pointerInside) return
     closeHoverWindow().catch(console.error)
   }, HOVER_WINDOW_HIDE_DELAY_MS)
 }
 
+// The latest position not moved to yet. Moves come every frame while the
+// page scrolls; only the latest one matters.
+let pendingMove: MoveHoverWindowProps | null = null
+
 /** Follows the menu item, e.g. while the page scrolls. */
 export function moveHoverWindow(param: MoveHoverWindowProps): Promise<void> {
+  const queued = pendingMove != null
+  pendingMove = param
+  if (queued) return Promise.resolve()
   return enqueue(async () => {
+    const move = pendingMove
+    pendingMove = null
+    if (move == null) return
     const state = await HoverWindowStore.get()
     if (state?.windowId == null) return
-    const w = await chrome.windows.get(state.windowId).catch(() => null)
-    if (w == null) return
+    const found = await windowExists(state.windowId)
+    if (!found.exists) return
     const position = await placeWithinScreen(
-      param.top,
-      param.left,
-      w.width ?? HOVER_CARD_WINDOW_WIDTH,
-      w.height ?? HOVER_CARD_WINDOW_HEIGHT,
+      move.top,
+      move.left,
+      found.window.width ?? HOVER_CARD_WINDOW_WIDTH,
+      found.window.height ?? HOVER_CARD_WINDOW_HEIGHT,
     )
     await chrome.windows.update(state.windowId, position)
   })
@@ -194,7 +205,7 @@ export function promoteHoverWindow(windowId: number): Promise<void> {
     })
     await HoverWindowStore.set(null)
     if (previous?.windowId != null && previous.windowId !== windowId) {
-      await chrome.windows.remove(previous.windowId).catch(() => {})
+      await closeWindow(previous.windowId, "Failed to close the kept window")
     }
   })
 }

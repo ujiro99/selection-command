@@ -18,16 +18,14 @@ type RequestWindowOptions = {
 // Not in TypeScript's DOM library yet.
 type DocumentPictureInPicture = {
   requestWindow: (options?: RequestWindowOptions) => Promise<Window>
-  readonly window: Window | null
 }
 
-const getApi = (win: Window = window): DocumentPictureInPicture | undefined =>
-  (win as Window & { documentPictureInPicture?: DocumentPictureInPicture })
+const getApi = (): DocumentPictureInPicture | undefined =>
+  (window as Window & { documentPictureInPicture?: DocumentPictureInPicture })
     .documentPictureInPicture
 
 /** Whether this browser supports Document Picture-in-Picture. */
-export const isPictureInPictureSupported = (win: Window = window): boolean =>
-  getApi(win) != null
+export const isPictureInPictureSupported = (): boolean => getApi() != null
 
 /**
  * Copies the stylesheets and the root attributes (theme, lang) of the source

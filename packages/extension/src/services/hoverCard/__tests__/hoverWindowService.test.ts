@@ -41,6 +41,7 @@ import {
   hideHoverWindow,
   onHoverWindowPointer,
   promoteHoverWindow,
+  moveHoverWindow,
 } from "../hoverWindowService"
 import { HOVER_WINDOW_HIDE_DELAY_MS } from "../hoverWindow"
 
@@ -146,6 +147,20 @@ describe("hoverWindowService", () => {
     // A forced hide, e.g. when the menu closes, still closes it.
     await hideHoverWindow(true)
     expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-08: moves only to the latest position while moves pile up", async () => {
+    hover = { ...props, windowId: 7 }
+    await Promise.all([
+      moveHoverWindow({ top: 10, left: 200 }),
+      moveHoverWindow({ top: 20, left: 200 }),
+      moveHoverWindow({ top: 30, left: 200 }),
+    ])
+    expect(chrome.windows.update).toHaveBeenCalledTimes(1)
+    expect(chrome.windows.update).toHaveBeenCalledWith(7, {
+      top: 30,
+      left: 200,
+    })
   })
 
   it("HC-HW-04: keeps a pinned window unless forced", async () => {

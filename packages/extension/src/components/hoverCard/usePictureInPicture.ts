@@ -48,8 +48,10 @@ export function usePictureInPicture(title: string | undefined) {
       { once: true },
     )
     setPipWindow(pip)
-    await HoverCardWindowStore.setPictureInPicture(true)
-    await updateCurrentWindow({ state: "minimized" })
+    await Promise.all([
+      HoverCardWindowStore.setPictureInPicture(true),
+      updateCurrentWindow({ state: "minimized" }),
+    ])
   }, [pipWindow, title])
 
   const exit = useCallback(() => {

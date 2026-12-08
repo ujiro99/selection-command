@@ -202,22 +202,28 @@ export function HoverCardWindow() {
     )
     if (!kept) return
     setMode("keep")
-    try {
-      if (!pip.supported) throw new Error("not supported")
-      await pip.enter()
-      reportHoverCardAction("picture_in_picture")
-    } catch (e) {
-      // Stay as the normal kept window.
-      console.error("Failed to open the picture-in-picture window", e)
-      await chrome.windows.update(current.id, { focused: true })
+    if (pip.supported) {
+      try {
+        await pip.enter()
+        reportHoverCardAction("picture_in_picture")
+        return
+      } catch (e) {
+        console.error("Failed to open the picture-in-picture window", e)
+      }
     }
+    // Stay as the normal kept window.
+    await chrome.windows.update(current.id, { focused: true })
   }
 
-  const pipButton = pip.pipWindow ? (
+  const exitPipButton = (
     <button type="button" className={toolbarButtonClass} onClick={pip.exit}>
       <PictureInPicture className="size-3.5" aria-hidden />
       {t("HoverCard_pictureInPictureExit")}
     </button>
+  )
+
+  const pipButton = pip.pipWindow ? (
+    exitPipButton
   ) : pip.supported ? (
     <button
       type="button"
@@ -301,14 +307,7 @@ export function HoverCardWindow() {
             <p className={messageClass}>
               {t("HoverCard_pictureInPictureActive")}
             </p>
-            <button
-              type="button"
-              className={toolbarButtonClass}
-              onClick={pip.exit}
-            >
-              <PictureInPicture className="size-3.5" aria-hidden />
-              {t("HoverCard_pictureInPictureExit")}
-            </button>
+            {exitPipButton}
           </main>
         </>
       ) : (
