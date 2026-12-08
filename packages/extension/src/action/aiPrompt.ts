@@ -241,17 +241,23 @@ const buildQueryUrlSteps = (
   needClipboard: boolean,
   selectedTextFromClipboard: boolean,
 ): { steps: PageActionStep[]; urlParam: UrlParam; serviceUrl: string } => {
-  // Pre-expand the prompt template with synchronously available variables.
-  // INSERT.CLIPBOARD (and INSERT.SELECTED_TEXT when it falls back to the
-  // clipboard) is intentionally left unresolved here: clipboard text is not
-  // available in the content script context. The service worker reads the
-  // clipboard and resolves the remaining placeholders in toUrl().
+  // Expand the prompt template in a single pass. The clipboard text is not
+  // available in the content script context, so INSERT.CLIPBOARD (and
+  // INSERT.SELECTED_TEXT when it falls back to the clipboard) expand to a
+  // random marker, which the service worker replaces with the clipboard text
+  // in toUrl(). A marker is used instead of leaving the placeholders as they
+  // are, so that "{{Clipboard}}" written in the selected text or the page URL
+  // is not replaced with the clipboard text.
+  const clipboardMarker = `\u0000clipboard-${generateRandomID()}\u0000`
   const variables: Record<string, string> = {
     [InsertSymbol[INSERT.URL]]: pageUrl ?? "",
     [InsertSymbol[INSERT.LANG]]: getUILanguage(),
+    [InsertSymbol[INSERT.SELECTED_TEXT]]: selectedTextFromClipboard
+      ? clipboardMarker
+      : selectionText,
   }
-  if (!selectedTextFromClipboard) {
-    variables[InsertSymbol[INSERT.SELECTED_TEXT]] = selectionText
+  if (needClipboard) {
+    variables[InsertSymbol[INSERT.CLIPBOARD]] = clipboardMarker
   }
   const expandedPrompt = safeInterpolate(aiPromptOption.prompt, variables)
 
@@ -263,7 +269,10 @@ const buildQueryUrlSteps = (
     searchUrl: service.queryUrl!,
     selectionText: finalPrompt,
     clipboardTemplate: needClipboard
-      ? { urlToMarkdown: service.urlToMarkdown ?? false }
+      ? {
+          marker: clipboardMarker,
+          urlToMarkdown: service.urlToMarkdown ?? false,
+        }
       : undefined,
   }
   // Resolve the final URL for cases that require a plain string (e.g. side panel).

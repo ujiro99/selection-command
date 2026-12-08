@@ -384,12 +384,18 @@ export type UrlParam = {
    */
   clipboardForSteps?: boolean
   /**
-   * Set when selectionText is a prompt template (AI prompt query URL) that
-   * still contains {{Clipboard}} / {{SelectedText}} placeholders. They are
-   * resolved with the clipboard text read in the service worker, since the
-   * clipboard is not available when the template is built.
+   * Set when selectionText is an expanded prompt (AI prompt query URL) that
+   * still needs the clipboard text. The clipboard is not available when the
+   * prompt is built, so the places it goes are left as `marker` and filled in
+   * with the clipboard text read in the service worker.
    */
   clipboardTemplate?: {
+    /**
+     * Random token standing in for the clipboard text. Unlike a
+     * {{Clipboard}} placeholder it can't be produced by the selected text or
+     * page URL already expanded into the prompt.
+     */
+    marker: string
     urlToMarkdown?: boolean
   }
 }

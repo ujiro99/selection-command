@@ -14,7 +14,7 @@ import {
   SelectorType,
 } from "@/const"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
-import { needsClipboard } from "@/lib/url"
+import { needsClipboard, toUrl } from "@/lib/url"
 import type { AiService } from "@/types"
 
 vi.mock("@/services/ipc", () => ({
@@ -670,7 +670,7 @@ describe("AiPrompt.execute", () => {
       expect(sentArgs.url.selectionText).toBe("Explain: hello world")
     })
 
-    it("AP-08: should keep {{Clipboard}} unresolved for the service worker when prompt contains {{Clipboard}}", async () => {
+    it("AP-08: should leave a marker for the clipboard text when prompt contains {{Clipboard}}", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeQueryService())
 
       await AiPrompt.execute({
@@ -691,13 +691,19 @@ describe("AiPrompt.execute", () => {
       const stepTypes = sentArgs.steps.map((s: any) => s.param.type)
       expect(stepTypes).not.toContain(PAGE_ACTION_EVENT.input)
       expect(sentArgs.url.searchUrl).toBe("https://chatgpt.com/?prompt=%s")
-      // {{SelectedText}} is expanded, {{Clipboard}} is left for the service worker
-      expect(sentArgs.url.selectionText).toBe("{{Clipboard}} + hello")
+      // {{SelectedText}} is expanded, {{Clipboard}} becomes a marker the
+      // service worker replaces with the clipboard text
+      const { marker } = sentArgs.url.clipboardTemplate
+      expect(marker).not.toContain("{{")
+      expect(sentArgs.url.selectionText).toBe(`${marker} + hello`)
       expect(needsClipboard(sentArgs.url)).toBe(true)
-      expect(sentArgs.url.clipboardTemplate).toEqual({ urlToMarkdown: false })
+      expect(sentArgs.url.clipboardTemplate).toEqual({
+        marker,
+        urlToMarkdown: false,
+      })
     })
 
-    it("AP-08b: should leave {{SelectedText}} for the clipboard when there is no selection and selectionFromClipboard is true", async () => {
+    it("AP-08b: should leave a clipboard marker for {{SelectedText}} when there is no selection and selectionFromClipboard is true", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeQueryService())
 
       await AiPrompt.execute({
@@ -710,9 +716,13 @@ describe("AiPrompt.execute", () => {
       const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
       const stepTypes = sentArgs.steps.map((s: any) => s.param.type)
       expect(stepTypes).not.toContain(PAGE_ACTION_EVENT.input)
-      expect(sentArgs.url.selectionText).toBe("Explain: {{SelectedText}}")
+      const { marker } = sentArgs.url.clipboardTemplate
+      expect(sentArgs.url.selectionText).toBe(`Explain: ${marker}`)
       expect(needsClipboard(sentArgs.url)).toBe(true)
-      expect(sentArgs.url.clipboardTemplate).toEqual({ urlToMarkdown: false })
+      expect(sentArgs.url.clipboardTemplate).toEqual({
+        marker,
+        urlToMarkdown: false,
+      })
     })
 
     it("AP-08c: should expand the selection and not read the clipboard when selectionFromClipboard is false", async () => {
@@ -770,7 +780,34 @@ describe("AiPrompt.execute", () => {
       })
 
       const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
-      expect(sentArgs.url.clipboardTemplate).toEqual({ urlToMarkdown: true })
+      expect(sentArgs.url.clipboardTemplate).toMatchObject({
+        urlToMarkdown: true,
+      })
+    })
+
+    it("AP-08g: should not put the clipboard text where the selected text contains {{Clipboard}}", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeQueryService())
+
+      await AiPrompt.execute({
+        selectionText: "see {{Clipboard}} and {{SelectedText}}",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            prompt: "{{SelectedText}} / {{Clipboard}}",
+          },
+        } as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      // Resolve the URL as the service worker does after reading the clipboard.
+      const url = toUrl(sentArgs.url, "secret") as string
+      const prompt = decodeURIComponent(
+        url.replace("https://chatgpt.com/?prompt=", "").replaceAll("+", " "),
+      )
+      expect(prompt).toBe("see {{Clipboard}} and {{SelectedText}} / secret")
     })
   })
 
