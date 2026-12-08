@@ -9,7 +9,7 @@ type Props = {
 }
 
 /**
- * EXPERIMENT: invisible area over the gap between the menu item and the
+ * Invisible area over the gap between the menu item and the
  * window opened on hover, like HoverArea for submenus. Rendered as a child
  * of the item, so that React treats the pointer on it as still on the item
  * and does not start hiding the window on the way to it.

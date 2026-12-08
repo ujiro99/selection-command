@@ -4,8 +4,6 @@ import { usePopupContext } from "@/hooks/usePopupContext"
 import { Tooltip } from "../Tooltip"
 import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
-import { HoverCardPanel } from "@/components/hoverCard/HoverCardPanel"
-import { WordLookupHint } from "@/components/hoverCard/WordLookupHint"
 import { HoverWindowBridge } from "@/components/hoverCard/HoverWindowBridge"
 import { useHoverCard } from "@/hooks/useHoverCard"
 import { useSelectContext } from "@/hooks/useSelectContext"
@@ -32,7 +30,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
     useCommandExecutor()
   const onlyIcon = props.onlyIcon
   const { iconUrl, title, preserveOriginalColor } = props.command
-  const { isPreview, inOnboarding, clearHover } = usePopupContext()
+  const { isPreview, inOnboarding } = usePopupContext()
   const { selectionText, target } = useSelectContext()
   // Searching URLs in a large selection is costly, so the result is kept
   // while the command and the selection are unchanged.
@@ -120,13 +118,16 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
         />
         {!onlyIcon && <span className={css.itemTitle}>{title}</span>}
         {hoverCard.windowOpen && hoverCard.command && (
-          <HoverWindowBridge anchorRef={buttonRef} command={hoverCard.command} />
+          <HoverWindowBridge
+            anchorRef={buttonRef}
+            command={hoverCard.command}
+          />
         )}
       </button>
       <Tooltip
         text={message}
         positionElm={buttonRef.current}
-        // A hover card command shows its card on hover instead.
+        // A hover card command shows its window on hover instead.
         disabled={isEmpty(message) || hoverCard.enabled}
         // Show beside a vertical item so as not to cover the adjacent items.
         side={onlyIcon ? undefined : SIDE.right}
@@ -138,25 +139,6 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       >
         {result}
       </ResultPopup>
-      {hoverCard.enabled && (
-        <HoverCardPanel
-          open={hoverCard.open}
-          state={hoverCard.state}
-          anchorRef={buttonRef}
-          cardProps={hoverCard.cardProps}
-          hint={
-            hoverCard.wordLookupHint && (
-              <WordLookupHint commandId={props.command.id} />
-            )
-          }
-          onActivate={hoverCard.activate}
-          onKeep={(card) => {
-            hoverCard.keep(card)
-            // The card under the pointer closes without a mouseleave.
-            clearHover?.()
-          }}
-        />
-      )}
     </>
   )
 }

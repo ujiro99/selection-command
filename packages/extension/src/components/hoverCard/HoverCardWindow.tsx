@@ -19,7 +19,7 @@ import {
   HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS,
   type HoverCardWindowInput,
 } from "@/services/hoverCard/window"
-import { HoverCardBody } from "./HoverCardPanel"
+import { HoverCardBody } from "./HoverCardBody"
 import { WordLookupHint } from "./WordLookupHint"
 import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
@@ -34,7 +34,7 @@ import { usePictureInPicture } from "./usePictureInPicture"
  * or when the command was deleted.
  */
 function useLiveHoverCardOption(
-  input: WindowInput | null,
+  input: HoverCardWindowInput | null,
 ): HoverCardOption | null {
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
   const commandId = input?.commandId
@@ -47,20 +47,15 @@ function useLiveHoverCardOption(
   return live ?? input?.option ?? null
 }
 
-type WindowInput = HoverCardWindowInput & {
-  /** EXPERIMENT: when the hover window was requested (hover mode only). */
-  requestedAt?: number
-}
-
 /**
  * - keep: opened by "Keep"; follows the selection.
- * - hover: EXPERIMENT, opened on hover instead of the card. "Keep" turns it
- *   into the kept window.
+ * - hover: opened on hover over the menu item. "Keep" turns it into the
+ *   kept window.
  */
 type WindowMode = "keep" | "hover"
 
 /**
- * EXPERIMENT: tells the service worker when the pointer enters or leaves
+ * Tells the service worker when the pointer enters or leaves
  * the hover window, so that it is not hidden while the pointer is on it.
  */
 function useHoverWindowPointer(enabled: boolean) {
@@ -92,34 +87,17 @@ function useHoverWindowPointer(enabled: boolean) {
 }
 
 /**
- * EXPERIMENT: time from the hover request to the display of its input, to
- * compare the window with the card.
- */
-function useDisplayLatency(requestedAt: number | undefined) {
-  const [latency, setLatency] = useState<number | null>(null)
-  useEffect(() => {
-    if (requestedAt == null) return
-    const frame = window.requestAnimationFrame(() => {
-      const ms = Date.now() - requestedAt
-      setLatency(ms)
-      console.debug(`[HoverCard] hover window shown in ${ms}ms`)
-    })
-    return () => window.cancelAnimationFrame(frame)
-  }, [requestedAt])
-  return latency
-}
-
-/**
- * Page of the hover card window opened by "Keep".
- * Shows the latest selection and its result, and runs the provider again
- * when the selection on a web page changes.
+ * Page of the hover card window.
+ * - hover mode: shows the result for the hovered menu item.
+ * - keep mode: shows the latest selection and its result, and runs the
+ *   provider again when the selection on a web page changes.
  */
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
   const [mode, setMode] = useState<WindowMode>(() =>
     isHoverWindowPage() ? "hover" : "keep",
   )
-  const [input, setInput] = useState<WindowInput | null>(null)
+  const [input, setInput] = useState<HoverCardWindowInput | null>(null)
   const pip = usePictureInPicture(input?.title)
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
@@ -129,8 +107,8 @@ export function HoverCardWindow() {
 
   useEffect(() => {
     const store: {
-      get: () => Promise<WindowInput | null>
-      subscribe: (cb: (s: WindowInput | null) => void) => () => void
+      get: () => Promise<HoverCardWindowInput | null>
+      subscribe: (cb: (s: HoverCardWindowInput | null) => void) => () => void
     } = mode === "hover" ? HoverWindowStore : HoverCardWindowStore
     store.get().then((s) => {
       if (s != null || mode === "keep") setInput(s)
@@ -142,9 +120,6 @@ export function HoverCardWindow() {
   }, [mode])
 
   useHoverWindowPointer(mode === "hover")
-  const latency = useDisplayLatency(
-    mode === "hover" ? input?.requestedAt : undefined,
-  )
 
   useEffect(() => {
     if (input?.title) document.title = input.title
@@ -189,7 +164,7 @@ export function HoverCardWindow() {
   }
 
   /**
-   * EXPERIMENT: "Keep" in the hover window. The click is a user activation
+   * "Keep" in the hover window. The click is a user activation
    * of this page, so it can open the PiP window at once.
    */
   const keepHoverWindow = async () => {
@@ -275,10 +250,7 @@ export function HoverCardWindow() {
           )}
         </HoverCardScroll>
         {mode === "hover" && (
-          <div className="flex shrink-0 items-center justify-between gap-2 pr-1">
-            <span className="text-muted-foreground text-xs">
-              {latency != null && `shown in ${latency}ms`}
-            </span>
+          <div className="flex shrink-0 items-center justify-end gap-2 pr-1">
             <button
               type="button"
               className={toolbarButtonClass}

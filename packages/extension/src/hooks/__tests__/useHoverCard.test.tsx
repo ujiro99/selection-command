@@ -7,7 +7,6 @@ import type { HoverWindowState } from "@/services/hoverCard/hoverWindow"
 let onStore: ((s: HoverWindowState | null) => void) | null = null
 vi.mock("@/services/hoverCard/hoverWindow", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  HOVER_CARD_WINDOW_ON_HOVER: true,
   HoverWindowStore: {
     subscribe: (cb: (s: HoverWindowState | null) => void) => {
       onStore = cb
@@ -21,7 +20,6 @@ vi.mock("@/services/hoverCard/hoverWindow", async (importOriginal) => ({
 const showHoverWindow = vi.fn(async () => true)
 const hideHoverWindow = vi.fn(async () => true)
 vi.mock("@/services/hoverCard/openWindow", () => ({
-  openHoverCardWindow: vi.fn(),
   showHoverWindow: (...args: unknown[]) => showHoverWindow(...(args as [])),
   hideHoverWindow: (...args: unknown[]) => hideHoverWindow(...(args as [])),
   moveHoverWindow: vi.fn(async () => true),
@@ -41,7 +39,7 @@ const command = {
   hoverCardOption: { provider: "translate" },
 }
 
-describe("useHoverCard (window on hover)", () => {
+describe("useHoverCard", () => {
   const holdOpen = vi.fn()
 
   beforeEach(() => {
@@ -55,7 +53,7 @@ describe("useHoverCard (window on hover)", () => {
     vi.useRealTimers()
   })
 
-  const render = () => {
+  const render = (cmd: object = command, selectionText = "Bonjour") => {
     const anchor = document.createElement("button")
     const wrapper = ({ children }: { children: React.ReactNode }) => (
       <popupContext.Provider value={{ holdOpen } as unknown as ContextType}>
@@ -63,13 +61,13 @@ describe("useHoverCard (window on hover)", () => {
       </popupContext.Provider>
     )
     return renderHook(
-      () =>
+      ({ text }) =>
         useHoverCard({
-          command: command as never,
-          selectionText: "Bonjour",
+          command: cmd as never,
+          selectionText: text,
           anchorRef: { current: anchor },
         }),
-      { wrapper },
+      { wrapper, initialProps: { text: selectionText } },
     )
   }
 
@@ -112,5 +110,42 @@ describe("useHoverCard (window on hover)", () => {
     unmount()
     expect(hideHoverWindow).toHaveBeenCalledWith(true)
     expect(holdOpen).toHaveBeenLastCalledWith("cmd-1", false)
+  })
+
+  it("HC-HWH-05: shows the window at once and pins it on click", () => {
+    const { result } = render()
+    act(() => result.current.onClick())
+    expect(showHoverWindow).toHaveBeenCalledTimes(1)
+    expect(showHoverWindow.mock.calls[0]).toContain(true)
+
+    // A pinned window stays when the pointer leaves.
+    act(() => result.current.triggerProps.onMouseLeave())
+    expect(hideHoverWindow).not.toHaveBeenCalled()
+  })
+
+  it("HC-HWH-06: does not show the window when the pointer leaves first", () => {
+    const { result } = render()
+    act(() => result.current.triggerProps.onMouseEnter())
+    act(() => result.current.triggerProps.onMouseLeave())
+    act(() => {
+      vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
+    })
+    expect(showHoverWindow).not.toHaveBeenCalled()
+  })
+
+  it("HC-HWH-07: closes the window when the selection changes", () => {
+    const { result, rerender } = render()
+    hover(result)
+    rerender({ text: "Merci" })
+    expect(hideHoverWindow).toHaveBeenCalledWith(true)
+    expect(result.current.windowOpen).toBe(false)
+  })
+
+  it("HC-HWH-08: is inert for other commands", () => {
+    const { result } = render({ ...command, openMode: "popup" })
+    expect(result.current.enabled).toBe(false)
+    hover(result)
+    act(() => result.current.onClick())
+    expect(showHoverWindow).not.toHaveBeenCalled()
   })
 })

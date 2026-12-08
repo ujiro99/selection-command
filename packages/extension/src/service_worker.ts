@@ -469,7 +469,7 @@ const commandFuncs = {
     return true
   },
 
-  // EXPERIMENT: the hover card shown in a window from the hover.
+  // The hover card shown in a window from the hover.
   [ServiceWorkerCommand.showHoverWindow]: (
     param: ShowHoverWindowProps,
     _: Sender,

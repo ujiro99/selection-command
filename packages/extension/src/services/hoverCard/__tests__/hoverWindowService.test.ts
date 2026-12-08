@@ -52,7 +52,6 @@ const props = {
   text: "Bonjour",
   pageLang: "fr",
   pinned: false,
-  requestedAt: 1,
   top: 100,
   left: 200,
   width: 400,

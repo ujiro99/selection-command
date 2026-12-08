@@ -21,7 +21,7 @@ import {
 } from "./hoverWindow"
 
 /*
- * EXPERIMENT: service worker side of the window opened on hover.
+ * Service worker side of the window opened on hover.
  * Only one such window exists; a hover on another item reuses it.
  * The window opens focused: an inactive window (focused: false) is placed
  * behind the browser window on macOS, and extensions cannot keep a window

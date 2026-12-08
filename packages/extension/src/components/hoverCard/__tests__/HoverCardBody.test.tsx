@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest"
 import { render, screen, fireEvent } from "@testing-library/react"
-import { HoverCardBody } from "../HoverCardPanel"
+import { HoverCardBody } from "../HoverCardBody"
 
 describe("HoverCardBody", () => {
   it("HCP-01: announces the result in a live region", () => {

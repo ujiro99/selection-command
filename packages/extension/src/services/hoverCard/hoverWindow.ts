@@ -3,15 +3,11 @@ import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import type { HoverCardWindowInput } from "./window"
 
 /*
- * EXPERIMENT: show the hover card result in a browser window (chrome.windows)
- * instead of a card on the page, from the moment the menu item is hovered.
+ * The hover window: the hover card result is shown in a browser window
+ * (chrome.windows) next to the menu item, from the moment it is hovered.
  * A click on "Keep" in that window is a user activation of the extension
  * page, so it can move into Picture-in-Picture with a single click.
- * See the PR description for what this experiment measures.
  */
-
-/** Turns the experiment on: hover opens a window instead of the card. */
-export const HOVER_CARD_WINDOW_ON_HOVER = true
 
 /** Query of the window page in hover mode. */
 export const HOVER_WINDOW_MODE_PARAM = "mode"
@@ -19,8 +15,8 @@ export const HOVER_WINDOW_MODE_HOVER = "hover"
 
 /**
  * Grace period to move the pointer from the menu item to the window.
- * Longer than the card's: the window reports the pointer through the
- * service worker, which takes a few messages.
+ * The window reports the pointer through the service worker, which takes a
+ * few messages.
  */
 export const HOVER_WINDOW_HIDE_DELAY_MS = 500
 
@@ -36,11 +32,6 @@ export type HoverWindowState = HoverCardWindowInput & {
   windowId: number | null
   /** Stays open when the pointer leaves, after a click on the menu item. */
   pinned: boolean
-  /**
-   * Date.now() in the content script when the show was requested. The window
-   * shows the time it took to display, to measure the latency.
-   */
-  requestedAt: number
 }
 
 export type ShowHoverWindowProps = Omit<HoverWindowState, "windowId"> & {

@@ -50,7 +50,7 @@ export function openHoverCardWindow(
 }
 
 /*
- * EXPERIMENT: the window opened on hover (see hoverWindow.ts).
+ * The window opened on hover (see hoverWindow.ts).
  */
 
 // Top of the screen's available area. Chrome has it, though it is not in
@@ -120,7 +120,6 @@ export function showHoverWindow(
     text,
     pageLang: document.documentElement.lang,
     pinned,
-    requestedAt: Date.now(),
     ...size,
     top,
     left,
