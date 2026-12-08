@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "Garder au premier plan"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "Revenir à la fenêtre"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "Affiché dans une fenêtre picture-in-picture au-dessus des autres fenêtres."
   },

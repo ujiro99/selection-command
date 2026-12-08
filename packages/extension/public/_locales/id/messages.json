@@ -1705,9 +1705,6 @@
   "HoverCard_pictureInPicture": {
     "message": "Selalu di atas"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "Kembali ke jendela"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "Ditampilkan di jendela gambar-dalam-gambar di atas jendela lain."
   },

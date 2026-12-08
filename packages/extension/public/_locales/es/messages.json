@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "Mantener encima"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "Volver a la ventana"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "Se muestra en una ventana de imagen en imagen sobre las demás ventanas."
   },

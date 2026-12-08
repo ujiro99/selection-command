@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "置顶显示"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "返回窗口"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "正在其他窗口上方以画中画窗口显示。"
   },

@@ -46,9 +46,10 @@ const currentWindow = (id: number) => {
 }
 
 let commands: unknown[] | null = null
+let userStyles: { name: string; value: string }[] | undefined
 vi.mock("@/hooks/useSettings", () => ({
   useSection: () => ({ data: commands }),
-  useUserSettings: () => ({ userSettings: {} }),
+  useUserSettings: () => ({ userSettings: { userStyles } }),
 }))
 
 const loadHoverCard = vi.fn()
@@ -203,7 +204,7 @@ describe("HoverCardWindow", () => {
       )
     })
 
-    it("HCW-07: returns the content and restores this window", async () => {
+    it("HCW-07: has no button to return from picture-in-picture", async () => {
       render(<HoverCardWindow />)
       fireEvent.click(
         await screen.findByRole("button", {
@@ -211,19 +212,19 @@ describe("HoverCardWindow", () => {
         }),
       )
       await screen.findByText("HoverCard_pictureInPictureActive")
+      // In this minimized window; HCW-06 checks the PiP window.
+      expect(screen.queryAllByRole("button")).toHaveLength(0)
+    })
 
-      fireEvent.click(
-        screen.getByRole("button", { name: "HoverCard_pictureInPictureExit" }),
-      )
-
+    it("HCW-15: takes the background color of the user styles, as the menu", async () => {
+      userStyles = [{ name: "background-color", value: "#336699" }]
+      render(<HoverCardWindow />)
       await screen.findByText("result")
-      expect(pipClose).toHaveBeenCalled()
-      await waitFor(() =>
-        expect(chrome.windows.update).toHaveBeenCalledWith(1, {
-          state: "normal",
-          focused: true,
-        }),
+      const main = document.querySelector("main")!
+      expect(main.style.getPropertyValue("--sc-background-color-h")).not.toBe(
+        "",
       )
+      userStyles = undefined
     })
 
     it("HCW-14: opens with the saved size and saves the size the user sets", async () => {

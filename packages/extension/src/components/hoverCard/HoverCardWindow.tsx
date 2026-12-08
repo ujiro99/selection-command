@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
-import { PictureInPicture2, PictureInPicture, Pin } from "lucide-react"
+import { PictureInPicture2, Pin } from "lucide-react"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   HoverWindowStore,
   type HoverWindowState,
   type PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
-import { useSection } from "@/hooks/useSettings"
+import { useSection, useUserSettings } from "@/hooks/useSettings"
+import { toCssVariables } from "@/services/option/userStyles"
+import { cn } from "@/lib/utils"
+import css from "./HoverCardWindow.module.css"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isHoverCardCommand } from "@/lib/commandGuards"
 import type { HoverCardOption } from "@/types"
@@ -154,6 +157,12 @@ function useHoverWindowPointer(enabled: boolean) {
  */
 export function HoverCardWindow() {
   const theme = useTheme(document.documentElement)
+  // The colors set in the user styles, as on the popup menu.
+  const { userSettings } = useUserSettings()
+  const windowStyle = useMemo(
+    () => toCssVariables(userSettings?.userStyles),
+    [userSettings?.userStyles],
+  )
   const { windowId, mode, input } = useWindowInput()
   const pipSize = usePictureInPictureSize(input?.commandId)
   const pip = usePictureInPicture(input?.title, pipSize, (size) => {
@@ -235,13 +244,6 @@ export function HoverCardWindow() {
     await chrome.windows.update(windowId, { focused: true })
   }
 
-  const exitPipButton = (
-    <button type="button" className={toolbarButtonClass} onClick={pip.exit}>
-      <PictureInPicture className="size-3.5" aria-hidden />
-      {t("HoverCard_pictureInPictureExit")}
-    </button>
-  )
-
   const pipButton = pip.supported ? (
     <button
       type="button"
@@ -260,7 +262,13 @@ export function HoverCardWindow() {
        * and the source text stays visible. The paddings match the card's,
        * so that the content stays where the card was.
        */}
-      <main className="bg-background text-foreground flex h-screen flex-col gap-2.5 py-3 pr-1.5 pl-4 text-sm leading-normal">
+      <main
+        className={cn(
+          css.window,
+          "bg-background text-foreground flex h-screen flex-col gap-2.5 py-3 pr-1.5 pl-4 text-sm leading-normal",
+        )}
+        style={windowStyle}
+      >
         {/* Not in Picture-in-Picture, where the result takes the space. */}
         {text && mode === "keep" && !pip.pipWindow && (
           <section className="shrink-0 border-b pb-2.5">
@@ -319,11 +327,16 @@ export function HoverCardWindow() {
         <>
           {createPortal(content, pip.pipWindow.document.body)}
           {/* Shown when the user restores this minimized window. */}
-          <main className="bg-background text-foreground flex h-screen flex-col items-center justify-center gap-3 p-4 text-sm">
+          <main
+            className={cn(
+              css.window,
+              "bg-background text-foreground flex h-screen flex-col items-center justify-center gap-3 p-4 text-sm",
+            )}
+            style={windowStyle}
+          >
             <p className={messageClass}>
               {t("HoverCard_pictureInPictureActive")}
             </p>
-            {exitPipButton}
           </main>
         </>
       ) : (

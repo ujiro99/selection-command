@@ -1,0 +1,16 @@
+@reference "../global.css";
+
+/*
+ * The background of the popup menu (see Popup.module.css), with the color
+ * set in the user styles, so that the hover window and the
+ * Picture-in-Picture window look like the menu they come from.
+ */
+.window {
+  --background: var(--sc-background-color-h, 0deg)
+    var(--sc-background-color-s, 0%) var(--sc-background-color-l, 100%);
+
+  @variant dark {
+    --background: var(--sc-background-color-h, 222deg)
+      var(--sc-background-color-s, 14%) var(--sc-background-color-l, 16%);
+  }
+}

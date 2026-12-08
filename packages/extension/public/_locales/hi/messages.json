@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "सबसे ऊपर रखें"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "विंडो पर वापस जाएँ"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "अन्य विंडो के ऊपर पिक्चर-इन-पिक्चर विंडो में दिखाया जा रहा है।"
   },

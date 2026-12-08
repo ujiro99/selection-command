@@ -1705,9 +1705,6 @@
   "HoverCard_pictureInPicture": {
     "message": "Manter em primeiro plano"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "Voltar à janela"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "Apresentado numa janela picture-in-picture por cima das outras janelas."
   },

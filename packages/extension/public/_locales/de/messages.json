@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "Im Vordergrund halten"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "Zurück zum Fenster"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "Wird in einem Bild-im-Bild-Fenster über anderen Fenstern angezeigt."
   },

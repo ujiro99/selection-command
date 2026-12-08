@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "Поверх других окон"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "Вернуть в окно"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "Показано в окне «картинка в картинке» поверх других окон."
   },

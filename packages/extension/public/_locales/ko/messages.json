@@ -1702,9 +1702,6 @@
   "HoverCard_pictureInPicture": {
     "message": "항상 위에 표시"
   },
-  "HoverCard_pictureInPictureExit": {
-    "message": "창으로 돌아가기"
-  },
   "HoverCard_pictureInPictureActive": {
     "message": "다른 창 위에 PIP 창으로 표시 중입니다."
   },
