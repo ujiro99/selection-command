@@ -8,6 +8,7 @@ import type {
 import type { PageAction } from "@/services/pageAction"
 import {
   PAGE_ACTION_TIMEOUT as TIMEOUT,
+  PAGE_ACTION_RENDER_WAIT_MAX,
   PAGE_ACTION_CONTROL,
   PAGE_ACTION_EVENT,
   PAGE_ACTION_CONDITION_ACTION,
@@ -33,6 +34,24 @@ export const getStepTimeout = (step: PageActionStep): number => {
     return base
   }
   return base + (condition.timeout ?? TIMEOUT)
+}
+
+const TYPING_TYPES: string[] = [
+  PAGE_ACTION_EVENT.input,
+  PAGE_ACTION_EVENT.filePaste,
+]
+
+/**
+ * How long to wait for the page's reply to a step before giving up on it.
+ * getStepTimeout() only covers the step's own waits (it also sizes the
+ * progress shown to the user), but before them the page first waits for DOM
+ * updates to settle, and typing or pasting the value itself takes time too
+ * (one line at a time, or a file of up to ~1MB). Without this margin a step
+ * that is still running is cut off, e.g. when the input appears late.
+ */
+export const getStepReplyTimeout = (step: PageActionStep): number => {
+  const typing = TYPING_TYPES.includes(step.param.type) ? TIMEOUT : 0
+  return getStepTimeout(step) + PAGE_ACTION_RENDER_WAIT_MAX + typing
 }
 
 /**

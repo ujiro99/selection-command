@@ -7,6 +7,7 @@ import type {
 import { PAGE_ACTION_EXEC_STATE as EXEC_STATE } from "@/const"
 import {
   PAGE_ACTION_TIMEOUT as TIMEOUT,
+  PAGE_ACTION_RENDER_WAIT_MAX as RENDER_WAIT_MAX,
   PAGE_ACTION_EVENT,
   PAGE_ACTION_CONDITION_ACTION,
   PAGE_ACTION_CONDITION_TYPE,
@@ -36,7 +37,7 @@ const mockConsole = {
 }
 
 // Import modules after mocking
-import { RunningStatus, getStepTimeout } from "../status"
+import { RunningStatus, getStepTimeout, getStepReplyTimeout } from "../status"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 
 // Get reference to mocked Storage
@@ -506,5 +507,41 @@ describe("getStepTimeout", () => {
       },
     })
     expect(getStepTimeout(step)).toBe(TIMEOUT)
+  })
+})
+
+describe("getStepReplyTimeout", () => {
+  const step = (param: Record<string, unknown>, delayMs = 0): PageActionStep =>
+    ({
+      id: "step",
+      delayMs,
+      skipRenderWait: false,
+      param: {
+        label: "Step",
+        selector: "#a",
+        selectorType: SelectorType.css,
+        ...param,
+      },
+    }) as PageActionStep
+
+  it("GSR-01: 正常系: クリックはステップの待ち時間に DOM 安定待ちの上限を加える", () => {
+    const click = step({ type: PAGE_ACTION_EVENT.click }, 200)
+    expect(getStepReplyTimeout(click)).toBe(
+      getStepTimeout(click) + RENDER_WAIT_MAX,
+    )
+  })
+
+  it("GSR-02: 正常系: 入力はさらに入力処理の時間を見込む", () => {
+    const input = step({ type: PAGE_ACTION_EVENT.input, value: "hello" })
+    expect(getStepReplyTimeout(input)).toBe(
+      getStepTimeout(input) + RENDER_WAIT_MAX + TIMEOUT,
+    )
+  })
+
+  it("GSR-03: 正常系: ファイル貼り付けもさらに入力処理の時間を見込む", () => {
+    const paste = step({ type: PAGE_ACTION_EVENT.filePaste, value: "" })
+    expect(getStepReplyTimeout(paste)).toBe(
+      getStepTimeout(paste) + RENDER_WAIT_MAX + TIMEOUT,
+    )
   })
 })

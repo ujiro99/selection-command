@@ -14,7 +14,7 @@ import {
 } from "@/const"
 import { generateRandomID, sleep } from "@/lib/utils"
 import type { PageActionStep } from "@/types"
-import { getStepTimeout } from "./status"
+import { getStepReplyTimeout } from "./status"
 
 /**
  * Run page action steps through a long-lived port connection.
@@ -77,7 +77,7 @@ export const runViaPort = (
           port.onMessage.removeListener(onMsg)
           reject(new Error(`Timeout executing step: ${step.id}`))
         },
-        getStepTimeout(step),
+        getStepReplyTimeout(step),
       )
 
       const onMsg = (msg: Record<string, unknown>) => {
