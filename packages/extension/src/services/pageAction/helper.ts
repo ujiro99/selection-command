@@ -173,6 +173,37 @@ export function resolveActionVariables(
   return safeInterpolate(value, variables)
 }
 
+/**
+ * Pastes the expanded HTML of a filePaste step into the element as a file
+ * attachment, via a synthetic paste event.
+ * This doesn't depend on the tab being visible or focused, so the foreground
+ * and background tab dispatchers share it.
+ */
+export function pasteFileInto(
+  element: HTMLElement,
+  param: PageAction.FilePasteExec,
+): void {
+  const { pageHtml, selectionHtml, fileName, fileType } = param
+  const content = safeInterpolate(param.value, {
+    [InsertSymbol[INSERT.PAGE_HTML]]: pageHtml ?? "",
+    [InsertSymbol[INSERT.SELECTION_HTML]]: selectionHtml ?? "",
+  })
+
+  const blob = new Blob([content], { type: fileType })
+  const file = new File([blob], fileName, { type: fileType })
+  const dt = new DataTransfer()
+  dt.items.add(file)
+
+  element.focus()
+  element.dispatchEvent(
+    new ClipboardEvent("paste", {
+      clipboardData: dt,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
 export const paramToStr = (param: PageAction.Parameter): string => {
   switch (param.type) {
     case PAGE_ACTION_CONTROL.start:

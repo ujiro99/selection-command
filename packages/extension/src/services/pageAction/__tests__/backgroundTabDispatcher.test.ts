@@ -34,6 +34,8 @@ vi.mock("@/services/pageAction", () => ({
     URL: "url",
     CLIPBOARD: "clipboard",
     LANG: "lang",
+    PAGE_HTML: "pageHtml",
+    SELECTION_HTML: "selectionHtml",
     PROMPT: "prompt",
   },
   InsertSymbol: {
@@ -41,6 +43,8 @@ vi.mock("@/services/pageAction", () => ({
     url: "{{url}}",
     clipboard: "{{clipboard}}",
     lang: "{{lang}}",
+    pageHtml: "{{pageHtml}}",
+    selectionHtml: "{{selectionHtml}}",
     prompt: "{{prompt}}",
   },
 }))
@@ -139,6 +143,45 @@ const mockElements = {
     div.dispatchEvent = vi.fn()
     return div
   })(),
+  filePasteTarget: (() => {
+    const div = document.createElement("div")
+    div.dispatchEvent = vi.fn()
+    div.focus = vi.fn()
+    return div
+  })(),
+}
+
+// jsdom does not implement DataTransfer/ClipboardEvent, so filePaste's use
+// of `new DataTransfer()` / `new ClipboardEvent("paste", ...)` needs a
+// minimal stand-in to run under test.
+class MockDataTransfer {
+  files: File[] = []
+  items = {
+    add: (file: File) => {
+      this.files.push(file)
+    },
+  }
+}
+
+class MockClipboardEvent extends Event {
+  clipboardData: MockDataTransfer | null
+  constructor(
+    type: string,
+    init?: EventInit & { clipboardData?: MockDataTransfer },
+  ) {
+    super(type, init)
+    this.clipboardData = init?.clipboardData ?? null
+  }
+}
+
+// jsdom's File/Blob don't implement `.text()`, so read via FileReader instead.
+function readFileAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsText(file)
+  })
 }
 
 // Mock global objects
@@ -180,6 +223,8 @@ describe("backgroundTabDispatcher", () => {
     // Setup global mocks
     global.document = mockDocument as any
     global.window = mockWindow as any
+    global.DataTransfer = MockDataTransfer as any
+    global.ClipboardEvent = MockClipboardEvent as any
     mockDocument.querySelector.mockReturnValue(null)
 
     // Reset element mocks
@@ -190,6 +235,8 @@ describe("backgroundTabDispatcher", () => {
     mockElements.textarea.dispatchEvent = vi.fn()
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
+    mockElements.filePasteTarget.dispatchEvent = vi.fn()
+    mockElements.filePasteTarget.focus = vi.fn()
   })
 
   afterEach(() => {
@@ -1669,6 +1716,89 @@ describe("backgroundTabDispatcher", () => {
           "{{lang}}": "zh-CN",
         }),
       )
+    })
+  })
+
+  describe("BackgroundTabPageActionDispatcher.filePaste", () => {
+    const baseParam = {
+      type: PAGE_ACTION_EVENT.filePaste,
+      selector: ".chat-input",
+      selectorType: SelectorType.css,
+      label: "Paste page HTML",
+      value: "{{pageHtml}}",
+      fileName: "my-page.html",
+      fileType: "text/html",
+    }
+
+    it("BDF-01: Should return error when element not found", async () => {
+      mockDocument.querySelector.mockReturnValue(null)
+
+      const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        selector: ".not-found",
+      } as any)
+      vi.advanceTimersByTime(1100)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([false, "Element not found: Paste page HTML"])
+      expect(mockConsole.warn).toHaveBeenCalledWith(
+        "Element not found for: .not-found",
+      )
+    })
+
+    it("BDF-02: Should paste the expanded HTML as a File without requestAnimationFrame", async () => {
+      const mockElement = mockElements.filePasteTarget
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockSafeInterpolate.mockImplementation(
+        (template: string, vars: Record<string, string>) =>
+          Object.entries(vars).reduce(
+            (acc, [key, value]) => acc.split(key).join(value),
+            template,
+          ),
+      )
+      // requestAnimationFrame doesn't run in a hidden tab.
+      const raf = vi.fn()
+      vi.stubGlobal("requestAnimationFrame", raf)
+
+      const result = await BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        value: "{{pageHtml}}{{selectionHtml}}",
+        pageHtml: "<h1>Page</h1>",
+        selectionHtml: "<b>Selection</b>",
+      } as any)
+
+      vi.unstubAllGlobals()
+      expect(result).toEqual([true])
+      expect(raf).not.toHaveBeenCalled()
+      expect(mockElement.focus).toHaveBeenCalled()
+      expect(mockElement.dispatchEvent).toHaveBeenCalledTimes(1)
+
+      const event = (mockElement.dispatchEvent as any).mock.calls[0][0]
+      expect(event.type).toBe("paste")
+      expect(event.bubbles).toBe(true)
+      expect(event.cancelable).toBe(true)
+      const file = event.clipboardData.files[0]
+      expect(file.name).toBe("my-page.html")
+      expect(file.type).toBe("text/html")
+      expect(await readFileAsText(file)).toBe("<h1>Page</h1><b>Selection</b>")
+    })
+
+    it("BDF-03: Should wait for the element to appear", async () => {
+      const mockElement = mockElements.filePasteTarget
+      mockDocument.querySelector.mockReturnValue(null)
+
+      const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        pageHtml: "<p>late</p>",
+      } as any)
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.advanceTimersByTime(150)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([true])
+      expect(mockElement.dispatchEvent).toHaveBeenCalledTimes(1)
     })
   })
 

@@ -9,7 +9,7 @@ import { PageAction, ActionReturn } from "./dispatcher"
 import { queryElement } from "./queryElement"
 import { SelectorType, PAGE_ACTION_TIMEOUT as TIMEOUT } from "@/const"
 import { resolveClickTarget, BACKGROUND_TAB_POLL } from "./elementWait"
-import { resolveActionVariables } from "./helper"
+import { resolveActionVariables, pasteFileInto } from "./helper"
 
 /**
  * Wait for an element to appear in the DOM for background tab execution.
@@ -228,12 +228,17 @@ export const BackgroundTabPageActionDispatcher = {
     return [true]
   },
 
-  filePaste: async (_param: PageAction.FilePasteExec): ActionReturn => {
-    // File paste via ClipboardEvent is not supported in background tabs.
-    console.warn(
-      "[BackgroundDispatcher] filePaste is not supported in background tab mode.",
-    )
-    return [false, "filePaste is not supported in background tab mode"]
+  filePaste: async (param: PageAction.FilePasteExec): ActionReturn => {
+    const { selector, selectorType } = param
+    // A synthetic paste event reaches a hidden tab as well; only the element
+    // wait must avoid requestAnimationFrame, which doesn't run there.
+    const element = await waitForElementInBackgroundTab(selector, selectorType)
+    if (!element) {
+      console.warn(`Element not found for: ${selector}`)
+      return [false, `Element not found: ${param.label}`]
+    }
+    pasteFileInto(element, param)
+    return [true]
   },
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {

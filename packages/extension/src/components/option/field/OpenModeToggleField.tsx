@@ -56,10 +56,6 @@ type OpenModeToggleFieldProps = {
   formLabel: string
   description?: string
   type: "search" | "pageAction"
-  /** Modes that should be shown but not selectable (e.g. incompatible with the current prompt). */
-  disabledModes?: string[]
-  /** Tooltip text shown on a disabled mode instead of its usual description. */
-  disabledReason?: string
 }
 
 export const OpenModeToggleField = ({
@@ -68,8 +64,6 @@ export const OpenModeToggleField = ({
   formLabel,
   description,
   type,
-  disabledModes,
-  disabledReason,
 }: OpenModeToggleFieldProps) => {
   return (
     <FormField
@@ -108,9 +102,7 @@ export const OpenModeToggleField = ({
                     const checked = mode === field.value
                     const sidePanelUnsupported =
                       isSidePanelMode(mode) && !sidePanelAvailable
-                    const disabled =
-                      sidePanelUnsupported ||
-                      (disabledModes?.includes(mode) ?? false)
+                    const disabled = sidePanelUnsupported
                     return (
                       <OpenModeItem
                         key={mode}
@@ -121,7 +113,7 @@ export const OpenModeToggleField = ({
                         disabledReason={
                           sidePanelUnsupported
                             ? t("openMode_sidePanel_unsupported_desc")
-                            : disabledReason
+                            : undefined
                         }
                       />
                     )
