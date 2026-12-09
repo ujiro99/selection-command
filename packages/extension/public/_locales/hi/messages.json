@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "चयनित टेक्स्ट की स्टाइल जानकारी प्राप्त करें"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "अनुवाद"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "मेनू विकल्प पर कर्सर ले जाने पर चुने गए टेक्स्ट का अनुवाद होता है"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -424,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "वेब पेज लॉन्चर्स"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "होवर कार्ड"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "एकल फ़ंक्शन"
@@ -1458,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "इस पेज पर नहीं चला सकते (पृष्ठ URL मेल नहीं खाता)"
   },
+  "Menu_disabled_incognito": {
+    "message": "गुप्त विंडो में उपलब्ध नहीं है"
+  },
   "Menu_disabled_notUrl": {
     "message": "चयन में कोई URL नहीं मिला"
   },
@@ -1647,5 +1659,125 @@
   },
   "onboarding_closeButton": {
     "message": "बंद करें और आज़माएं"
+  },
+  "HoverCard_loading": {
+    "message": "अनुवाद हो रहा है…"
+  },
+  "HoverCard_downloading": {
+    "message": "भाषा पैक डाउनलोड हो रहा है… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "भाषा पैक डाउनलोड करें"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "पहली बार अनुवाद करने पर भाषा पैक डाउनलोड होता है"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "डाउनलोड का आकार ब्राउज़र और भाषाओं के अनुसार अलग होता है।\nउसके बाद ऑफ़लाइन भी अनुवाद होता है।"
+  },
+  "HoverCard_unavailable": {
+    "message": "इस ब्राउज़र में अनुवाद उपलब्ध नहीं है"
+  },
+  "HoverCard_unsupported": {
+    "message": "यह भाषा समर्थित नहीं है"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$ से अनुवाद समर्थित नहीं है",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "शब्दकोश में नहीं मिला"
+  },
+  "HoverCard_notApplicable": {
+    "message": "पहले से लक्ष्य भाषा में है"
+  },
+  "HoverCard_failed": {
+    "message": "अनुवाद नहीं हो सका। कृपया फिर से कोशिश करें"
+  },
+  "HoverCard_empty": {
+    "message": "इस चयन के लिए दिखाने को कुछ नहीं है"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary में खोलें"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "शब्दकोश में कोई प्रविष्टि नहीं मिली। केवल अनुवाद दिखाया जा रहा है।"
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "सबसे ऊपर रखें"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "दूसरी विंडो के ऊपर एक विंडो में दिखाया जा रहा है। उसे बंद करने पर यह विंडो भी बंद हो जाएगी।"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary की परिभाषाओं का Chrome के बिल्ट-इन अनुवादक से $lang$ में अनुवाद किया गया है।",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "इसमें अनुवाद करें"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "ब्राउज़र की डिसप्ले भाषा ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "एक शब्द के लिए शब्दकोश"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "केवल एक शब्द होने पर उसे शब्दकोश में देखता है।"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome का बिल्ट-इन अनुवादक"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "इस डिवाइस पर इस टेक्स्ट का अनुवाद नहीं किया जा सकता। लिंक खोलने पर चुना गया टेक्स्ट Google को भेजा जाएगा।"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google Translate में देखें"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "सुझाव · Wiktionary से शब्द का अर्थ और शब्द-भेद दिखाता है"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "शब्दकोश की सेटिंग खोलें"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "एक शब्द को शब्दकोश में देखने के लिए कमांड की सेटिंग खोलता है"
+  },
+  "HoverCard_tooLong": {
+    "message": "यह टेक्स्ट अनुवाद के लिए बहुत लंबा है"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "इस डिवाइस पर ज़्यादा से ज़्यादा $max$ वर्णों का अनुवाद किया जा सकता है। लिंक खोलने पर चुना गया टेक्स्ट Google को भेजा जाएगा।",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

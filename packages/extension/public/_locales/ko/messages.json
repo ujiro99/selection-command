@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "선택한 텍스트의 스타일 정보를 가져옵니다"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "번역"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "메뉴 항목에 마우스를 올리면 선택한 텍스트를 번역합니다"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -424,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "웹 페이지 런처"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "호버 카드"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "단일 기능"
@@ -1458,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "이 페이지에서 실행할 수 없습니다 (페이지 URL이 일치하지 않습니다)"
   },
+  "Menu_disabled_incognito": {
+    "message": "시크릿 창에서는 사용할 수 없습니다"
+  },
   "Menu_disabled_notUrl": {
     "message": "선택 영역에서 URL을 찾을 수 없습니다"
   },
@@ -1647,5 +1659,125 @@
   },
   "onboarding_closeButton": {
     "message": "닫고 사용해보기"
+  },
+  "HoverCard_loading": {
+    "message": "번역 중…"
+  },
+  "HoverCard_downloading": {
+    "message": "언어 팩 다운로드 중… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "언어 팩 다운로드"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "처음 번역할 때 언어 팩을 다운로드합니다"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "다운로드 크기는 브라우저와 언어에 따라 다릅니다.\n그 후에는 오프라인에서도 번역할 수 있습니다."
+  },
+  "HoverCard_unavailable": {
+    "message": "이 브라우저에서는 번역을 사용할 수 없습니다"
+  },
+  "HoverCard_unsupported": {
+    "message": "지원되지 않는 언어입니다"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$에서의 번역은 지원되지 않습니다",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "사전에서 찾을 수 없습니다"
+  },
+  "HoverCard_notApplicable": {
+    "message": "선택한 텍스트가 이미 번역 대상 언어로 되어 있습니다"
+  },
+  "HoverCard_failed": {
+    "message": "번역하지 못했습니다. 다시 시도해 주세요"
+  },
+  "HoverCard_empty": {
+    "message": "이 선택 항목에 표시할 결과가 없습니다"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary에서 보기"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "사전 항목이 없어 번역만 표시합니다."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "항상 위에 표시"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "다른 창 위의 창에 표시하고 있습니다. 그 창을 닫으면 이 창도 닫힙니다."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기로 $lang$(으)로 번역했습니다.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "번역할 언어"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "브라우저 표시 언어($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "단어 하나는 사전으로 표시"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "단어 하나만 있으면 사전에서 찾습니다."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 내장 번역기"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google 번역에서 보기"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "단어 하나를 선택하면 번역 대신 Wiktionary 사전 항목을 표시합니다. 단어는 Wiktionary로 전송됩니다."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "추천 · Wiktionary로 단어의 뜻과 품사를 알 수 있습니다"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "사전 설정 열기"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "명령 설정을 열어 단어 하나를 사전에서 찾도록 합니다"
+  },
+  "HoverCard_tooLong": {
+    "message": "텍스트가 너무 길어 번역할 수 없습니다"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "이 기기에서는 최대 $max$자까지 번역할 수 있습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

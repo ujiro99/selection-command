@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Obtenir les informations de style du texte sélectionné"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Traduire"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Traduit le texte sélectionné lorsque vous survolez l’option du menu"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -424,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Lanceurs de Page Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Carte au survol"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Fonctions Individuelles"
@@ -1458,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Impossible d'exécuter sur cette page (l'URL de la page ne correspond pas)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Non disponible dans les fenêtres de navigation privée"
+  },
   "Menu_disabled_notUrl": {
     "message": "Aucune URL trouvée dans la sélection"
   },
@@ -1647,5 +1659,125 @@
   },
   "onboarding_closeButton": {
     "message": "Fermer et essayer"
+  },
+  "HoverCard_loading": {
+    "message": "Traduction…"
+  },
+  "HoverCard_downloading": {
+    "message": "Téléchargement du pack de langue… $percent$ %",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Télécharger le pack de langue"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "Un pack de langue est nécessaire pour la première traduction"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "La taille du téléchargement varie selon le navigateur et les langues.\nEnsuite, la traduction fonctionne même hors ligne."
+  },
+  "HoverCard_unavailable": {
+    "message": "La traduction n'est pas disponible dans ce navigateur"
+  },
+  "HoverCard_unsupported": {
+    "message": "Cette langue n'est pas prise en charge"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "La traduction depuis cette langue ($lang$) n'est pas prise en charge",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Introuvable dans le dictionnaire"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Déjà dans la langue cible"
+  },
+  "HoverCard_failed": {
+    "message": "Traduction impossible. Veuillez réessayer"
+  },
+  "HoverCard_empty": {
+    "message": "Rien à afficher pour cette sélection"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Ouvrir dans le Wiktionnaire"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Aucune entrée de dictionnaire trouvée. Seule la traduction est affichée."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Garder au premier plan"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Affiché dans une fenêtre au premier plan. La fermer ferme aussi cette fenêtre."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Les définitions de Wiktionary sont traduites ($lang$) avec le traducteur intégré de Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Traduire en"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Langue d’affichage du navigateur ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Dictionnaire pour un seul mot"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Un mot seul est recherché dans le dictionnaire."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Traducteur intégré de Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Ce texte ne peut pas être traduit sur cet appareil. Si vous ouvrez le lien, le texte sélectionné sera envoyé à Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Voir dans Google Traduction"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Lorsqu'un seul mot est sélectionné, son entrée du dictionnaire Wiktionary s'affiche au lieu d'une traduction. Le mot est envoyé à Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Recommandé · Affiche le sens et la nature d'un mot avec Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Ouvrir les paramètres du dictionnaire"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Ouvre les paramètres de la commande pour chercher un mot seul dans le dictionnaire"
+  },
+  "HoverCard_tooLong": {
+    "message": "Ce texte est trop long pour être traduit"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "La traduction sur cet appareil est limitée à $max$ caractères. Si vous ouvrez le lien, le texte sélectionné sera envoyé à Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

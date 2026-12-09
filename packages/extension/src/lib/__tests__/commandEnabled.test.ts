@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { getCommandEnabled } from "../commandEnabled"
 import { OPEN_MODE, PAGE_ACTION_OPEN_MODE } from "@/const"
 import type {
@@ -288,6 +288,31 @@ describe("getCommandEnabled", () => {
       const command = { ...baseCommand, openMode: OPEN_MODE.POPUP }
       const result = getCommandEnabled(command, "https://any.com")
       expect(result.enabled).toBe(true)
+    })
+  })
+
+  describe("HOVER_CARD", () => {
+    const command = { ...baseCommand, openMode: OPEN_MODE.HOVER_CARD }
+    const setIncognito = (incognito: boolean) =>
+      vi.stubGlobal("chrome", {
+        ...chrome,
+        extension: { inIncognitoContext: incognito },
+      })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it("GCE-23: 正常系: 通常のウィンドウでは有効", () => {
+      setIncognito(false)
+      expect(getCommandEnabled(command).enabled).toBe(true)
+    })
+
+    it("GCE-24: 異常系: シークレット ウィンドウでは理由とともに無効", () => {
+      setIncognito(true)
+      const result = getCommandEnabled(command)
+      expect(result.enabled).toBe(false)
+      expect(result.detail).toBe("Menu_disabled_incognito")
     })
   })
 })

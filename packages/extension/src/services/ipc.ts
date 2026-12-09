@@ -81,6 +81,14 @@ export enum ServiceWorkerCommand {
   getZoom = "getZoom",
   closeTab = "closeTab",
   resolveIconColors = "resolveIconColors",
+  openHoverCardWindow = "openHoverCardWindow",
+  showHoverWindow = "showHoverWindow",
+  hideHoverWindow = "hideHoverWindow",
+  moveHoverWindow = "moveHoverWindow",
+  hoverWindowPointer = "hoverWindowPointer",
+  promoteHoverWindow = "promoteHoverWindow",
+  savePictureInPictureSize = "savePictureInPictureSize",
+  fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
@@ -115,6 +123,11 @@ export enum TabCommand {
   execPageAction = "execPageAction",
   // Developer tools
   checkAiSelectors = "checkAiSelectors",
+}
+
+export type OpenOptionProps = {
+  /** Opens the edit dialog of this command. */
+  editCommandId?: string
 }
 
 /** Asks the user whether to overwrite a locally edited command. */

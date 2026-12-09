@@ -5,7 +5,11 @@ import {
   TabCommand,
   CONNECTION_APP,
 } from "@/services/ipc"
-import type { IpcCallback, ZoomChangedProps } from "@/services/ipc"
+import type {
+  IpcCallback,
+  OpenOptionProps,
+  ZoomChangedProps,
+} from "@/services/ipc"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
@@ -28,6 +32,32 @@ import { getSidePanelEvent } from "@/services/sidePanelSupport"
 import { initSidePanelUrlMode } from "@/services/sidePanelUrl"
 import { registerLifecycleListeners } from "@/services/lifecycle/serviceWorker"
 import { registerShortcutListeners } from "@/services/shortcut/serviceWorker"
+import {
+  openHoverCardWindow,
+  onHoverCardWindowRemoved,
+  getHoverCardWindowCommandId,
+  isHoverCardWindow,
+  savePictureInPictureSize,
+} from "@/services/hoverCard/windowService"
+import {
+  showHoverWindow,
+  hideHoverWindow,
+  moveHoverWindow,
+  onHoverWindowPointer,
+  promoteHoverWindow,
+  onHoverWindowRemoved,
+  onHoverWindowBoundsChanged,
+} from "@/services/hoverCard/hoverWindowService"
+import type {
+  HoverWindowPointerProps,
+  HideHoverWindowProps,
+  PromoteHoverWindowProps,
+} from "@/services/hoverCard/hoverWindow"
+import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
+import {
+  fetchWiktionaryDefinition,
+  type FetchWiktionaryProps,
+} from "@/services/hoverCard/wiktionaryApi"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -178,6 +208,30 @@ const findTabTargetWindowId = async (
   return (windows.find((w) => w.id === lastFocused?.id) ?? windows[0])?.id
 }
 
+/**
+ * A message handler for the hover card windows: runs the action and
+ * responds whether it succeeded, logging the failure. An action that
+ * resolves to false did nothing, which is not a success either.
+ */
+const hoverCardHandler =
+  <P>(action: (param: P) => Promise<unknown>, failure: string) =>
+  (param: P, sender: Sender, response: (res: unknown) => void): boolean => {
+    // The windows are extension pages, which cannot open in incognito in
+    // the "spanning" mode: they would open as normal windows showing the
+    // selection of the incognito tab.
+    if (sender.tab?.incognito) {
+      response(false)
+      return false
+    }
+    action(param)
+      .then((result) => response(result !== false))
+      .catch((e) => {
+        console.error(failure, e)
+        response(false)
+      })
+    return true
+  }
+
 const commandFuncs = {
   [ServiceWorkerCommand.openPopup]: ActionHelper.openPopup,
   [ServiceWorkerCommand.openPopups]: ActionHelper.openPopups,
@@ -210,8 +264,12 @@ const commandFuncs = {
     ActionHelper.registerSidePanelHostTab,
   [ServiceWorkerCommand.execApi]: ActionHelper.execApi,
 
-  [ServiceWorkerCommand.openOption]: (): boolean => {
-    openOptionPage().catch((e) =>
+  [ServiceWorkerCommand.openOption]: (param?: OpenOptionProps): boolean => {
+    const id = param?.editCommandId
+    const path = id
+      ? `${OPTION_PAGE_PATH}?editCommand=${encodeURIComponent(id)}#commands`
+      : undefined
+    openOptionPage(path).catch((e) =>
       console.error("Failed to open option page", e),
     )
     return false
@@ -422,6 +480,60 @@ const commandFuncs = {
   [ServiceWorkerCommand.resolveIconColors]:
     IconColorServiceWorker.resolveIconColors,
 
+  // The hover card windows: the kept one, and the one shown on hover.
+  [ServiceWorkerCommand.openHoverCardWindow]: hoverCardHandler(
+    openHoverCardWindow,
+    "Failed to open the hover card window",
+  ),
+  [ServiceWorkerCommand.showHoverWindow]: hoverCardHandler(
+    showHoverWindow,
+    "Failed to show the hover window",
+  ),
+  [ServiceWorkerCommand.hideHoverWindow]: hoverCardHandler(
+    (param: HideHoverWindowProps) =>
+      hideHoverWindow(param.ownerId, param.reason),
+    "Failed to hide the hover window",
+  ),
+  [ServiceWorkerCommand.moveHoverWindow]: hoverCardHandler(
+    moveHoverWindow,
+    "Failed to move the hover window",
+  ),
+  [ServiceWorkerCommand.hoverWindowPointer]: hoverCardHandler(
+    async (param: HoverWindowPointerProps) =>
+      onHoverWindowPointer(param.target, param.inside),
+    "Failed to report the pointer on the hover window",
+  ),
+  [ServiceWorkerCommand.savePictureInPictureSize]: hoverCardHandler(
+    savePictureInPictureSize,
+    "Failed to save the picture-in-picture size",
+  ),
+  [ServiceWorkerCommand.promoteHoverWindow]: hoverCardHandler(
+    (param: PromoteHoverWindowProps) => promoteHoverWindow(param.windowId),
+    "Failed to keep the hover window",
+  ),
+
+  [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
+    param: FetchWiktionaryProps,
+    sender: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    // Words selected in incognito are kept from Wikimedia by not opening the
+    // hover card windows, the only callers, from incognito (hoverCardHandler):
+    // they are extension pages in normal windows, so this sender is never
+    // incognito. This only rejects a direct call from an incognito tab's
+    // content script.
+    if (sender.tab?.incognito) {
+      response({ status: "error", message: "Not in incognito" })
+      return false
+    }
+    // It returns its failures; this is in case it throws, so that the
+    // caller does not wait forever.
+    fetchWiktionaryDefinition(param)
+      .then(response)
+      .catch((e) => response({ status: "error", message: String(e) }))
+    return true
+  },
+
   //
   // Hub
   //
@@ -460,9 +572,19 @@ const updateWindowSize = async (
   width: number,
   height: number,
 ) => {
+  // Not a saved command; the popup keeps the default size.
+  if (commandId === TRANSLATE_SITE_POPUP_ID) return
   const obj = await enhancedSettings.get()
   const found = obj.commands.find((c) => c.id === commandId)
   if (found) {
+    // Moving a window reports its bounds too, e.g. the hover window that
+    // follows the menu item while the page scrolls: write only a new size.
+    if (
+      found.popupOption?.width === width &&
+      found.popupOption?.height === height
+    ) {
+      return
+    }
     found.popupOption = {
       width,
       height,
@@ -490,6 +612,15 @@ chrome.action.onClicked.addListener(() => {
 chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
 
+  // The hover card windows take the focus when shown, e.g. on hover over a
+  // menu item: that must not close the popups, including the one the menu
+  // is in, nor make the window the active tab.
+  const hoverCardWindow = await isHoverCardWindow(windowId).catch((e) => {
+    console.error("Failed to check the hover card window", e)
+    return false
+  })
+  if (hoverCardWindow) return
+
   // Update active tab ID
   await updateActiveTabId()
 
@@ -501,6 +632,14 @@ chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onRemoved.addListener(async (windowId: number) => {
+  // Stop following the selection once the hover card window is closed.
+  onHoverCardWindowRemoved(windowId).catch((e) =>
+    console.error("Failed to clear the hover card window state", e),
+  )
+  onHoverWindowRemoved(windowId).catch((e) =>
+    console.error("Failed to clear the hover window state", e),
+  )
+
   // Wait for the persisted state so we never write back the empty default.
   await ServiceWorkerData.ready()
 
@@ -518,6 +657,32 @@ chrome.windows.onRemoved.addListener(async (windowId: number) => {
 })
 
 chrome.windows.onBoundsChanged.addListener(async (window) => {
+  // The hover card windows (the kept one and the hover window) keep their
+  // size in the command, as popups do.
+  // A minimized window (e.g. the kept window in Picture-in-Picture)
+  // does not have the size the user set.
+  const minimized = window.state === "minimized"
+  if (!minimized) {
+    // The page uses it to tell the pointer on the window's edge.
+    onHoverWindowBoundsChanged(window).catch((e) =>
+      console.error("Failed to record the hover window bounds", e),
+    )
+  }
+  if (window.id != null && window.width && window.height) {
+    const hoverCardCommandId = await getHoverCardWindowCommandId(
+      window.id,
+    ).catch((e) => {
+      console.error("Failed to read the hover card window state", e)
+      return null
+    })
+    if (hoverCardCommandId != null) {
+      if (!minimized) {
+        await updateWindowSize(hoverCardCommandId, window.width, window.height)
+      }
+      return
+    }
+  }
+
   await ServiceWorkerData.ready()
   const data = ServiceWorkerData.get()
   const windowStack = await WindowStackManager.getStack()
@@ -533,6 +698,17 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
 })
 
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  // The tab of a hover card window becomes active when the window opens,
+  // e.g. on hover over a menu item: that must not close the menu the window
+  // came from, nor make that tab the active tab.
+  const hoverCardWindow = await isHoverCardWindow(activeInfo.windowId).catch(
+    (e) => {
+      console.error("Failed to check the hover card window", e)
+      return false
+    },
+  )
+  if (hoverCardWindow) return
+
   const settings = await enhancedSettings.getSection(
     CACHE_SECTIONS.USER_SETTINGS,
   )

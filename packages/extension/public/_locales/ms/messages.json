@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Dapatkan maklumat gaya teks yang dipilih"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Terjemah"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Halakan kursor pada item menu untuk menterjemah teks yang dipilih"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -424,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Pelancaran Halaman Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Kad Hover"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Fungsi Tunggal"
@@ -1461,6 +1470,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Tidak boleh dijalankan pada halaman ini (URL Halaman tidak sepadan)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Tidak tersedia dalam tetingkap Inkognito"
+  },
   "Menu_disabled_notUrl": {
     "message": "Tiada URL ditemui dalam pilihan"
   },
@@ -1650,5 +1662,125 @@
   },
   "onboarding_closeButton": {
     "message": "Tutup dan cuba sekarang"
+  },
+  "HoverCard_loading": {
+    "message": "Menterjemah…"
+  },
+  "HoverCard_downloading": {
+    "message": "Memuat turun pek bahasa… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Muat turun pek bahasa"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "Pek bahasa diperlukan untuk terjemahan pertama"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Saiz muat turun berbeza mengikut pelayar dan bahasa.\nSelepas itu, terjemahan berfungsi walaupun di luar talian."
+  },
+  "HoverCard_unavailable": {
+    "message": "Terjemahan tidak tersedia dalam pelayar ini"
+  },
+  "HoverCard_unsupported": {
+    "message": "Bahasa ini tidak disokong"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Terjemahan daripada $lang$ tidak disokong",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Tidak ditemui dalam kamus"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Sudah dalam bahasa sasaran"
+  },
+  "HoverCard_failed": {
+    "message": "Tidak dapat menterjemah. Sila cuba lagi"
+  },
+  "HoverCard_empty": {
+    "message": "Tiada apa untuk dipaparkan bagi pilihan ini"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Buka dalam Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Tiada entri kamus ditemui. Hanya terjemahan dipaparkan."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Kekal di atas"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Dipaparkan dalam tetingkap di atas tetingkap lain. Menutupnya turut menutup tetingkap ini."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan penterjemah terbina dalam Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Terjemah ke"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Bahasa paparan pelayar ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Kamus untuk satu perkataan"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Jika hanya satu perkataan, ia dicari dalam kamus."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Penterjemah terbina dalam Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Teks ini tidak dapat diterjemahkan pada peranti ini. Jika anda membuka pautan, teks yang dipilih akan dihantar kepada Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Lihat dalam Google Terjemah"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Disyorkan · Memaparkan maksud dan golongan kata dengan Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Buka tetapan kamus"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Membuka tetapan arahan untuk mencari satu perkataan dalam kamus"
+  },
+  "HoverCard_tooLong": {
+    "message": "Teks ini terlalu panjang untuk diterjemah"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Terjemahan pada peranti ini terhad kepada $max$ aksara. Jika anda membuka pautan, teks yang dipilih akan dihantar kepada Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }
