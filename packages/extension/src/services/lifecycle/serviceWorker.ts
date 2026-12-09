@@ -155,8 +155,10 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
       // Signals to tell automated installs apart (#550). Never rejects.
       const installEnvironment = getInstallEnvironmentParams()
 
-      // Initialize default settings on install
-      await Settings.reset()
+      // Save the defaults, but keep the settings synced from another device
+      // of the same account (#619). As the synced settings may have turned
+      // usage data off, this runs before the first event is sent.
+      const hasSyncedSettings = await Settings.initForInstall()
       sendEvent(
         ANALYTICS_EVENTS.INSTALLED,
         {
@@ -166,6 +168,9 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
           window_count: await windowCount,
           // "false" means the onboarding page may report under another id.
           client_id_ready: String(clientIdReady),
+          // "true" for an install that took over the settings of another
+          // device, i.e. not the user's first install.
+          has_synced_settings: String(hasSyncedSettings),
         },
         SCREEN.SERVICE_WORKER,
       )

@@ -817,6 +817,9 @@ describe("onInstalled: installed analytics event", () => {
     }))
 
     vi.resetModules()
+    const { Settings: FreshSettings } =
+      await import("@/services/settings/settings")
+    vi.mocked(FreshSettings.initForInstall).mockResolvedValueOnce(false)
     await import("../service_worker")
 
     const listenerCalls = (chrome.runtime.onInstalled.addListener as any).mock
@@ -839,6 +842,7 @@ describe("onInstalled: installed analytics event", () => {
         // chrome.windows.getAll is not mocked, so the count is unknown.
         window_count: -1,
         client_id_ready: "true",
+        has_synced_settings: "false",
       },
       "ServiceWorker",
     )
@@ -1037,7 +1041,7 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     await runInstall({ sendEvent }, async () => {
       const { Settings: FreshSettings } =
         await import("@/services/settings/settings")
-      vi.mocked(FreshSettings.reset).mockRejectedValueOnce(
+      vi.mocked(FreshSettings.initForInstall).mockRejectedValueOnce(
         new Error("Sync quota exceeded"),
       )
     })
@@ -1081,7 +1085,7 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     const { Settings: FreshSettings } =
       await import("@/services/settings/settings")
     expect(FreshSettings.saveForExistingInstall).toHaveBeenCalled()
-    expect(FreshSettings.reset).not.toHaveBeenCalled()
+    expect(FreshSettings.initForInstall).not.toHaveBeenCalled()
   })
 
   it("IN-11: does not treat a new install as an existing install", async () => {
@@ -1090,7 +1094,7 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     const { Settings: FreshSettings } =
       await import("@/services/settings/settings")
     expect(FreshSettings.saveForExistingInstall).not.toHaveBeenCalled()
-    expect(FreshSettings.reset).toHaveBeenCalled()
+    expect(FreshSettings.initForInstall).toHaveBeenCalled()
   })
 
   it("IN-13: syncs the AI prompt favicons on update", async () => {
