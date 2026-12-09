@@ -432,6 +432,14 @@ export type AiService = {
   queryUrl?: string
   /** When true, the service processes the prompt automatically after navigation (no submit click needed). */
   autoSubmit?: boolean
+  /**
+   * With autoSubmit, selectors of an element that is shown only while the
+   * service submits the prompt automatically (e.g. ChatGPT's login button:
+   * it auto-submits only when logged out). Without it, the service is
+   * expected to always auto-submit. Not matched means a submit click is
+   * needed, so the prompt is submitted at once without waiting.
+   */
+  autoSubmitWhen?: string[]
   /** When true, bare URLs in the prompt are converted to Markdown link format [URL](URL) before sending via queryUrl. */
   urlToMarkdown?: boolean
 }

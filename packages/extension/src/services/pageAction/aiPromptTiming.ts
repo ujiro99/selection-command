@@ -51,7 +51,9 @@ export async function startAiPromptProbe(): Promise<void> {
 
   const inputSelector = service.inputSelectors.join(", ")
   const submitSelector = service.submitSelectors.join(", ")
+  const autoSubmitWhen = (service.autoSubmitWhen ?? []).join(", ")
   let hadText: boolean | null = null
+  let hadAutoSubmitSign: boolean | null = null
   let lastClickable: HTMLElement | null | undefined = undefined
 
   logAiPromptTiming("probe start", service.id)
@@ -63,6 +65,16 @@ export async function startAiPromptProbe(): Promise<void> {
     if (hasText !== hadText) {
       logAiPromptTiming(hasText ? "input: has text" : "input: empty")
       hadText = hasText
+    }
+
+    if (autoSubmitWhen) {
+      const hasSign = queryElements(autoSubmitWhen, SelectorType.css).length > 0
+      if (hasSign !== hadAutoSubmitSign) {
+        logAiPromptTiming(
+          hasSign ? "autoSubmitWhen: matched" : "autoSubmitWhen: not matched",
+        )
+        hadAutoSubmitSign = hasSign
+      }
     }
 
     const clickable =

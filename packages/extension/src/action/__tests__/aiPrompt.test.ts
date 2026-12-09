@@ -606,11 +606,47 @@ describe("AiPrompt.execute", () => {
       )
       // The fallback click only fires when the AI service's own auto-submit
       // didn't clear the input, so it must carry a skip-if-empty condition.
+      // Without autoSubmitWhen it always waits for the auto-submit, and
+      // with no fixed delay.
+      expect(clickStep.delayMs).toBe(0)
       expect(clickStep.param.condition).toEqual({
         actionType: PAGE_ACTION_CONDITION_ACTION.skip,
         conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
         selector: "div#ask-input",
         selectorType: SelectorType.css,
+        waitMs: 1000,
+        waitWhen: undefined,
+      })
+      expect(clickStep.param.waitClickableMs).toBe(PAGE_ACTION_TIMEOUT * 2)
+    })
+
+    it("AP-05c: the fallback waits for the auto-submit only while autoSubmitWhen matches", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeAutoSubmitService({
+          autoSubmitWhen: ["button[data-login-button]", "a.login"],
+        }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "perplexity",
+          },
+        } as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.param.condition).toMatchObject({
+        waitMs: 1000,
+        waitWhen: "button[data-login-button], a.login",
       })
     })
 

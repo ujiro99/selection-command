@@ -22,18 +22,22 @@ const CLICK_TYPES: string[] = [
 
 /**
  * Upper bound of how long a step may take to execute, including its delay.
- * A click with a waitUntil condition first polls the condition (up to its own
- * timeout) and then waits for the target element (up to TIMEOUT), so both
- * waits are added together.
+ * A click first resolves its condition (a waitUntil condition polls up to its
+ * own timeout, a skip condition up to its waitMs), then waits up to
+ * waitClickableMs, and finally for the target element (up to TIMEOUT), so
+ * these waits are added together.
  */
 export const getStepTimeout = (step: PageActionStep): number => {
   const base = TIMEOUT + (step.delayMs ?? 0)
   if (!CLICK_TYPES.includes(step.param.type)) return base
-  const condition = (step.param as PageAction.Click).condition
-  if (condition?.actionType !== PAGE_ACTION_CONDITION_ACTION.waitUntil) {
-    return base
+  const { condition, waitClickableMs = 0 } = step.param as PageAction.Click
+  let conditionWait = 0
+  if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.waitUntil) {
+    conditionWait = condition.timeout ?? TIMEOUT
+  } else if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
+    conditionWait = condition.waitMs ?? 0
   }
-  return base + (condition.timeout ?? TIMEOUT)
+  return base + conditionWait + waitClickableMs
 }
 
 const TYPING_TYPES: string[] = [

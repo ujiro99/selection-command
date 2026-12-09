@@ -98,12 +98,44 @@ describe("normalizeServices", () => {
   })
 })
 
+describe("normalizeServices autoSubmitWhen", () => {
+  it("NS-07: 正常系: autoSubmitWhen の配列を引き継ぐ", () => {
+    const result = normalizeServices([
+      {
+        id: "chatgpt",
+        url: "https://chatgpt.com",
+        queryUrl: "https://chatgpt.com/#?q=%s",
+        autoSubmit: true,
+        autoSubmitWhen: ["button[data-login-button]"],
+      },
+    ])
+    expect(result[0].autoSubmitWhen).toEqual(["button[data-login-button]"])
+  })
+
+  it("NS-08: 異常系: 配列でない autoSubmitWhen は無視する", () => {
+    const result = normalizeServices([
+      {
+        id: "chatgpt",
+        url: "https://chatgpt.com",
+        queryUrl: "https://chatgpt.com/#?q=%s",
+        autoSubmitWhen: "button[data-login-button]",
+      },
+    ])
+    expect(result[0].autoSubmitWhen).toBeUndefined()
+  })
+})
+
 describe("AI_SERVICES_FALLBACK", () => {
   it("AF-01: should include chatgpt with queryUrl", () => {
     const chatgpt = AI_SERVICES_FALLBACK.find((s) => s.id === "chatgpt")
     expect(chatgpt).toBeDefined()
     expect(chatgpt?.queryUrl).toBe("https://chatgpt.com/#?q=%s")
     expect(chatgpt?.autoSubmit).toBe(true)
+  })
+
+  it("AF-01b: should include chatgpt with autoSubmitWhen for the login button", () => {
+    const chatgpt = AI_SERVICES_FALLBACK.find((s) => s.id === "chatgpt")
+    expect(chatgpt?.autoSubmitWhen).toEqual(["button[data-login-button]"])
   })
 
   it("AF-02: should include claude with queryUrl", () => {

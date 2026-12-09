@@ -155,6 +155,11 @@ const analyzePromptRequirements = (
   }
 }
 
+// How long the fallback Submit waits for the service's own auto-submit to
+// empty the input. Measured on ChatGPT (logged out), the auto-submit finished
+// up to ~200ms after the Start step; this leaves a wide margin over that.
+const AUTO_SUBMIT_WAIT_MS = 1000
+
 // Builds the (optional) Submit step for the query-URL approach. When
 // autoSubmit is true a fallback click is still added in case the service
 // fails to auto-process the prompt after navigation.
@@ -170,11 +175,19 @@ const buildQueryUrlSubmitStep = (
   }
 
   // When autoSubmit is true (e.g. ChatGPT, Perplexity) the service is
-  // expected to process the prompt automatically after navigation. But
-  // this can silently fail to fire (e.g. while ChatGPT is re-validating
-  // the session right after opening the URL), leaving the prompt sitting
-  // unsent in the input. As a fallback, add a Submit click step that only
-  // fires if the input still contains the unsent prompt.
+  // expected to process the prompt automatically after navigation. But it
+  // may not (ChatGPT only auto-submits while logged out, and it can also
+  // fail while re-validating the session), leaving the prompt sitting unsent
+  // in the input. As a fallback, add a Submit click step that only fires if
+  // the input still contains the unsent prompt:
+  // - Without a fixed delay, it skips as soon as the input is empty, i.e.
+  //   the service has submitted the prompt (and turned the submit button
+  //   into a stop button, which must not be clicked).
+  // - It waits up to AUTO_SUBMIT_WAIT_MS for that. With autoSubmitWhen it
+  //   waits only while the page shows the service will auto-submit (e.g.
+  //   ChatGPT's login button) and otherwise clicks at once; without it, it
+  //   always waits.
+  // - It clicks a match of the submit selectors that is clickable.
   if (
     service.autoSubmit &&
     submitSelector.length > 0 &&
@@ -183,22 +196,23 @@ const buildQueryUrlSubmitStep = (
     console.debug(
       `[AiPrompt] queryUrl mode: autoSubmit is true for "${service.id}". Adding fallback Submit step.`,
     )
+    const autoSubmitWhen = (service.autoSubmitWhen ?? []).join(", ")
     return [
-      createStep(
-        {
-          type: PAGE_ACTION_EVENT.click,
-          label: "Submit (fallback)",
-          selector: submitSelector,
+      createStep({
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: inputSelector,
           selectorType: SelectorType.css,
-          condition: {
-            actionType: PAGE_ACTION_CONDITION_ACTION.skip,
-            conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
-            selector: inputSelector,
-            selectorType: SelectorType.css,
-          },
+          waitMs: AUTO_SUBMIT_WAIT_MS,
+          waitWhen: autoSubmitWhen.length > 0 ? autoSubmitWhen : undefined,
         },
-        { delayMs: 1000 },
-      ),
+        waitClickableMs: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
+      }),
     ]
   }
 

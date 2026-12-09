@@ -9,8 +9,8 @@ import { PageAction, ActionReturn } from "./dispatcher"
 import { queryElement } from "./queryElement"
 import { SelectorType, PAGE_ACTION_TIMEOUT as TIMEOUT } from "@/const"
 import {
-  resolveClickCondition,
-  conditionTarget,
+  resolveClickTarget,
+  hasClickWaits,
   BACKGROUND_TAB_POLL,
 } from "./elementWait"
 import { resolveActionVariables } from "./helper"
@@ -75,15 +75,14 @@ export const BackgroundTabPageActionDispatcher = {
     const { selector, selectorType } = param
 
     let target: HTMLElement | null = null
-    if (param.condition) {
-      const { skip, error, element } = await resolveClickCondition(
-        param.condition,
-        param.label,
+    if (hasClickWaits(param)) {
+      const { skip, error, element } = await resolveClickTarget(
+        param,
         BACKGROUND_TAB_POLL,
       )
       if (skip) return [true]
       if (error) return [false, error]
-      target = conditionTarget(param, element)
+      target = element
     }
 
     // Background tab element resolution (no visibility check)

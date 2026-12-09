@@ -35,6 +35,9 @@ export const normalizeServices = (raw: unknown[]): AiService[] => {
       selectorType: s.selectorType ?? SelectorType.css,
       queryUrl: s.queryUrl,
       autoSubmit: s.autoSubmit,
+      autoSubmitWhen: Array.isArray(s.autoSubmitWhen)
+        ? s.autoSubmitWhen
+        : undefined,
       urlToMarkdown: s.urlToMarkdown,
     })
   }

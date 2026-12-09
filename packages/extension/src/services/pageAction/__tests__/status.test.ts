@@ -510,6 +510,31 @@ describe("getStepTimeout", () => {
   })
 })
 
+describe("getStepTimeout (skip wait and waitClickableMs)", () => {
+  it("GST-05: 正常系: skip 条件の waitMs と waitClickableMs を加える", () => {
+    const step = {
+      id: "click",
+      delayMs: 0,
+      skipRenderWait: false,
+      param: {
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: "button",
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: "textarea",
+          selectorType: SelectorType.css,
+          waitMs: 1000,
+        },
+        waitClickableMs: 10_000,
+      },
+    } as PageActionStep
+    expect(getStepTimeout(step)).toBe(TIMEOUT + 1000 + 10_000)
+  })
+})
+
 describe("getStepReplyTimeout", () => {
   const step = (param: Record<string, unknown>, delayMs = 0): PageActionStep =>
     ({

@@ -241,8 +241,7 @@ export async function resolveClickCondition(
   const { actionType, conditionType, selector, selectorType, timeout } =
     condition
   if (actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
-    const target = queryElement(selector, selectorType)
-    return { skip: evaluateCondition(conditionType, target) }
+    return { skip: await resolveSkipCondition(condition, poll) }
   }
   const { error, element } = await resolveWaitUntilCondition(
     conditionType,
@@ -253,6 +252,80 @@ export async function resolveClickCondition(
     poll,
   )
   return { skip: false, error, element }
+}
+
+// Whether a skip condition holds. It is checked on the first match of the
+// selector, as the condition has always been. With `waitMs` it is checked
+// again until it holds or the time is up, and with `waitWhen` that wait only
+// happens while an element matching `waitWhen` is on the page.
+async function resolveSkipCondition(
+  condition: PageAction.ClickCondition,
+  poll: PollOptions,
+): Promise<boolean> {
+  const { conditionType, selector, selectorType, waitMs, waitWhen } = condition
+  const holds = () =>
+    evaluateCondition(conditionType, queryElement(selector, selectorType))
+  if (holds()) return true
+  if (!waitMs) return false
+  if (waitWhen && !queryElement(waitWhen, selectorType)) return false
+
+  const startTime = Date.now()
+  return new Promise((resolve) => {
+    const check = () => {
+      if (holds()) {
+        clearInterval(interval)
+        resolve(true)
+      } else if (Date.now() - startTime > waitMs) {
+        clearInterval(interval)
+        resolve(false)
+      }
+    }
+    const interval = setInterval(
+      () => (poll.useAnimationFrame ? requestAnimationFrame(check) : check()),
+      poll.intervalMs,
+    )
+  })
+}
+
+// Whether a PageAction.Click waits for anything before clicking. Without
+// waits, callers skip resolveClickTarget() so a plain click looks its target
+// up at once.
+export const hasClickWaits = (param: PageAction.Click): boolean =>
+  param.condition != null || !!param.waitClickableMs
+
+// Resolves everything a PageAction.Click waits for before clicking: its
+// condition, then `waitClickableMs`. Shared by the foreground and
+// background-tab dispatchers. `skip: true` means the click should be skipped
+// entirely; a defined `error` means the click should be treated as failed.
+// `element` is the match to click when the waits already found one;
+// otherwise the caller looks the target up itself.
+export async function resolveClickTarget(
+  param: PageAction.Click,
+  poll: PollOptions = FOREGROUND_TAB_POLL,
+): Promise<{ skip: boolean; error?: string; element: HTMLElement | null }> {
+  let target: HTMLElement | null = null
+  if (param.condition) {
+    const { skip, error, element } = await resolveClickCondition(
+      param.condition,
+      param.label,
+      poll,
+    )
+    if (skip || error) return { skip, error, element: null }
+    target = conditionTarget(param, element)
+  }
+  if (target == null && param.waitClickableMs) {
+    const { error, element } = await resolveWaitUntilCondition(
+      PAGE_ACTION_CONDITION_TYPE.clickable,
+      param.selector,
+      param.selectorType,
+      param.label,
+      param.waitClickableMs,
+      poll,
+    )
+    if (error) return { skip: false, error, element: null }
+    target = element
+  }
+  return { skip: false, element: target }
 }
 
 // The element a click should target when its waitUntil condition already

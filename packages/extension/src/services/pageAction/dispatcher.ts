@@ -9,8 +9,8 @@ import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { INSERT, InsertSymbol } from "@/services/pageAction"
 import {
   waitForElement,
-  resolveClickCondition,
-  conditionTarget,
+  resolveClickTarget,
+  hasClickWaits,
 } from "./elementWait"
 import { resolveActionVariables } from "./helper"
 import { logAiPromptTiming } from "./aiPromptTiming"
@@ -27,19 +27,15 @@ export const PageActionDispatcher = {
   click: async (param: PageAction.Click): ActionReturn => {
     console.debug(`Clicking element: ${param.label} (${param.selector})`)
     let target: HTMLElement | null = null
-    if (param.condition) {
-      const { skip, error, element } = await resolveClickCondition(
-        param.condition,
-        param.label,
-      )
-      logAiPromptTiming(`click "${param.label}": condition resolved`, {
-        actionType: param.condition.actionType,
+    if (hasClickWaits(param)) {
+      const { skip, error, element } = await resolveClickTarget(param)
+      logAiPromptTiming(`click "${param.label}": waits resolved`, {
         skip,
         error,
       })
       if (skip) return [true]
       if (error) return [false, error]
-      target = conditionTarget(param, element)
+      target = element
     }
 
     const element =

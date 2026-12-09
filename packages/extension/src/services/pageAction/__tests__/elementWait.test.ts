@@ -1,10 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
-import { SelectorType, PAGE_ACTION_CONDITION_TYPE } from "@/const"
+import {
+  SelectorType,
+  PAGE_ACTION_CONDITION_TYPE,
+  PAGE_ACTION_CONDITION_ACTION,
+  PAGE_ACTION_EVENT,
+} from "@/const"
 import {
   waitForElement,
   evaluateCondition,
   waitForCondition,
   resolveWaitUntilCondition,
+  resolveClickTarget,
 } from "../elementWait"
 
 vi.mock("@/const", async () => {
@@ -369,6 +375,97 @@ describe("elementWait", () => {
       await vi.advanceTimersByTimeAsync(1100)
 
       expect(await promise).toEqual({ element: null })
+    })
+  })
+
+  describe("resolveClickTarget", () => {
+    // The ChatGPT fallback Submit: skip when the input is empty (the
+    // service auto-submitted), waiting for that only while the login
+    // button is shown; otherwise click a clickable submit button.
+    const fallbackClick = (waitWhen?: string) =>
+      ({
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: ".send, .stop",
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: "#prompt",
+          selectorType: SelectorType.css,
+          waitMs: 1000,
+          waitWhen,
+        },
+        waitClickableMs: 1000,
+      }) as any
+
+    it("RCT-01: 正常系: 入力欄が空なら待たずにスキップする", async () => {
+      document.body.innerHTML = `<input id="prompt" value="" /><button class="stop"></button>`
+      stubSize(document.querySelector(".stop") as HTMLElement)
+
+      const promise = resolveClickTarget(fallbackClick())
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(await promise).toEqual({ skip: true, element: null })
+    })
+
+    it("RCT-02: 正常系: waitWhen が一致する間は、自動送信で入力欄が空になるのを待ってスキップする", async () => {
+      document.body.innerHTML = `<button data-login-button></button><input id="prompt" value="hello" /><button class="send"></button>`
+      const input = document.querySelector("#prompt") as HTMLInputElement
+      stubSize(document.querySelector(".send") as HTMLElement)
+
+      const promise = resolveClickTarget(
+        fallbackClick("button[data-login-button]"),
+      )
+      await vi.advanceTimersByTimeAsync(300)
+      input.value = "" // the service auto-submits
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(await promise).toEqual({ skip: true, element: null })
+    })
+
+    it("RCT-03: 正常系: waitWhen が一致しなければ待たずに押せる送信ボタンを返す", async () => {
+      document.body.innerHTML = `<input id="prompt" value="hello" /><button class="send"></button>`
+      const send = document.querySelector(".send") as HTMLElement
+      stubSize(send)
+
+      const promise = resolveClickTarget(
+        fallbackClick("button[data-login-button]"),
+      )
+      await vi.advanceTimersByTimeAsync(0)
+
+      expect(await promise).toEqual({ skip: false, element: send })
+    })
+
+    it("RCT-04: 正常系: waitWhen が一致しても、入力欄が空にならなければ待った後に送信ボタンを返す", async () => {
+      document.body.innerHTML = `<button data-login-button></button><input id="prompt" value="hello" /><button class="send"></button>`
+      const send = document.querySelector(".send") as HTMLElement
+      stubSize(send)
+
+      const promise = resolveClickTarget(
+        fallbackClick("button[data-login-button]"),
+      )
+      await vi.advanceTimersByTimeAsync(500)
+      expect(await Promise.race([promise, Promise.resolve("pending")])).toBe(
+        "pending",
+      )
+      await vi.advanceTimersByTimeAsync(600)
+
+      expect(await promise).toEqual({ skip: false, element: send })
+    })
+
+    it("RCT-05: 異常系: 送信ボタンが押せる状態にならなければエラーを返す", async () => {
+      document.body.innerHTML = `<input id="prompt" value="hello" /><button class="send" disabled></button>`
+      stubSize(document.querySelector(".send") as HTMLElement)
+
+      const promise = resolveClickTarget(fallbackClick())
+      await vi.advanceTimersByTimeAsync(2200)
+
+      expect(await promise).toEqual({
+        skip: false,
+        error: "Element not clickable (disabled): Submit (fallback)",
+        element: null,
+      })
     })
   })
 })
