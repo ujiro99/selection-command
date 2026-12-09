@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest"
 import { SelectorType } from "@/const"
-import { queryElement } from "../queryElement"
+import { queryElement, queryElements } from "../queryElement"
 
 describe("queryElement", () => {
   afterEach(() => {
@@ -65,5 +65,27 @@ describe("queryElement", () => {
         /Invalid XPath/,
       )
     })
+  })
+})
+
+describe("queryElements", () => {
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  it("QES-01: 正常系: 一致する全要素を、セレクタの優先順・文書順で重複なく返す", () => {
+    document.body.innerHTML = `<button id="b1" class="b"></button><button id="a1" class="a b"></button><button id="a2" class="a"></button>`
+    const ids = queryElements(".a, .b", SelectorType.css).map((e) => e.id)
+    expect(ids).toEqual(["a1", "a2", "b1"])
+  })
+
+  it("QES-02: 正常系: 一致しない場合は空配列を返す", () => {
+    expect(queryElements("#missing", SelectorType.css)).toEqual([])
+  })
+
+  it("QES-03: 正常系: XPath は最初に一致した要素だけを返す", () => {
+    document.body.innerHTML = `<button id="x"></button>`
+    const els = queryElements("//button[@id='x']", SelectorType.xpath)
+    expect(els.map((e) => e.id)).toEqual(["x"])
   })
 })

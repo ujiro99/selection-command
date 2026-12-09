@@ -144,6 +144,11 @@ const mockElements = {
 // Mock global objects
 const mockDocument = {
   querySelector: vi.fn(),
+  // Follows querySelector by default, so a test only has to mock that one.
+  querySelectorAll: vi.fn((selector: string): Element[] => {
+    const el = mockDocument.querySelector(selector)
+    return el ? [el] : []
+  }),
   createRange: vi.fn(() => ({
     selectNodeContents: vi.fn(),
     collapse: vi.fn(),
@@ -498,6 +503,43 @@ describe("backgroundTabDispatcher", () => {
       expect(mockConsole.warn).toHaveBeenCalledWith(
         "Element not found for: .not-found",
       )
+    })
+
+    it("BDC-04b: Should click the match that satisfied the condition, not a hidden first match", async () => {
+      const hidden = realCreateElement("button")
+      hidden.dispatchEvent = vi.fn()
+      const visible = realCreateElement("button")
+      visible.dispatchEvent = vi.fn()
+      visible.getBoundingClientRect = vi.fn(() => ({
+        width: 10,
+        height: 10,
+      })) as any
+      Object.defineProperty(visible, "isConnected", { value: true })
+      mockDocument.querySelector.mockReturnValue(hidden)
+      mockDocument.querySelectorAll.mockReturnValueOnce([hidden, visible])
+
+      const param = {
+        type: PAGE_ACTION_EVENT.click,
+        selector: ".submit",
+        selectorType: SelectorType.css,
+        label: "Submit",
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+          selector: ".submit",
+          selectorType: SelectorType.css,
+        },
+      }
+
+      const resultPromise = BackgroundTabPageActionDispatcher.click(
+        param as any,
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      const result = await resultPromise
+
+      expect(result).toEqual([true])
+      expect(visible.dispatchEvent).toHaveBeenCalled()
+      expect(hidden.dispatchEvent).not.toHaveBeenCalled()
     })
 
     it("BDC-05: Should skip the click when the condition selector's value is empty (actionType=skip)", async () => {

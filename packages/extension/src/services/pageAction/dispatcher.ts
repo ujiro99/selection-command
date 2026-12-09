@@ -7,7 +7,11 @@ import {
 } from "@/services/dom"
 import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { INSERT, InsertSymbol } from "@/services/pageAction"
-import { waitForElement, resolveClickCondition } from "./elementWait"
+import {
+  waitForElement,
+  resolveClickCondition,
+  conditionTarget,
+} from "./elementWait"
 import { resolveActionVariables } from "./helper"
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -21,16 +25,19 @@ export const PageActionDispatcher = {
 
   click: async (param: PageAction.Click): ActionReturn => {
     console.debug(`Clicking element: ${param.label} (${param.selector})`)
+    let target: HTMLElement | null = null
     if (param.condition) {
-      const { skip, error } = await resolveClickCondition(
+      const { skip, error, element } = await resolveClickCondition(
         param.condition,
         param.label,
       )
       if (skip) return [true]
       if (error) return [false, error]
+      target = conditionTarget(param, element)
     }
 
-    const element = await waitForElement(param.selector, param.selectorType)
+    const element =
+      target ?? (await waitForElement(param.selector, param.selectorType))
     if (!element) {
       console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]

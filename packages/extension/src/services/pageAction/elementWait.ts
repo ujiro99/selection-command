@@ -5,7 +5,7 @@ import {
   PAGE_ACTION_CONDITION_TYPE,
   PAGE_ACTION_TIMEOUT as TIMEOUT,
 } from "@/const"
-import { queryElement } from "./queryElement"
+import { queryElement, queryElements } from "./queryElement"
 import type { PageAction } from "./pageActionTypes"
 
 // Polling strategy for the wait loops below. Foreground tabs pair setInterval
@@ -169,9 +169,15 @@ export async function waitForCondition(
         resolve({ satisfied: false, element: null, reasons })
         return
       }
-      const element = queryElement(selector, selectorType)
-      if (element) lastElement = element
-      if (element && evaluateCondition(conditionType, element)) {
+      // Check every match, not only the first: a selector list may also
+      // match an element that is hidden for now (e.g. Claude hides its voice
+      // mode button, matched by the submit selectors, once a prompt is typed).
+      const candidates = queryElements(selector, selectorType)
+      if (candidates.length > 0) lastElement = candidates[0]
+      const element = candidates.find((c) =>
+        evaluateCondition(conditionType, c),
+      )
+      if (element) {
         clearInterval(interval)
         resolve({ satisfied: true, element, reasons: [] })
       }
@@ -200,6 +206,7 @@ export function clickFailureMessage(label: string, reasons: string[]): string {
 // never gets satisfied is treated as a real failure (mirrors the old
 // waitForClickable behavior); other condition types are best-effort here,
 // since the caller proceeds to click regardless of the outcome.
+// `element` is the match that satisfied the condition, if any.
 export async function resolveWaitUntilCondition(
   conditionType: PAGE_ACTION_CONDITION_TYPE,
   selector: string,
@@ -207,8 +214,8 @@ export async function resolveWaitUntilCondition(
   label: string,
   timeout?: number,
   poll: PollOptions = FOREGROUND_TAB_POLL,
-): Promise<string | undefined> {
-  const { satisfied, reasons } = await waitForCondition(
+): Promise<{ error?: string; element: HTMLElement | null }> {
+  const { satisfied, element, reasons } = await waitForCondition(
     conditionType,
     selector,
     selectorType,
@@ -216,27 +223,28 @@ export async function resolveWaitUntilCondition(
     poll,
   )
   if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.clickable) {
-    return clickFailureMessage(label, reasons)
+    return { error: clickFailureMessage(label, reasons), element: null }
   }
-  return undefined
+  return { element: satisfied ? element : null }
 }
 
 // Resolves a PageAction.Click's condition, shared by the foreground and
 // background-tab dispatchers (they only differ in polling strategy, via `poll`).
 // `skip: true` means the click should be skipped entirely; a defined `error`
-// means the click should be treated as failed.
+// means the click should be treated as failed. `element` is the element that
+// satisfied a waitUntil condition, if any.
 export async function resolveClickCondition(
   condition: PageAction.ClickCondition,
   label: string,
   poll: PollOptions = FOREGROUND_TAB_POLL,
-): Promise<{ skip: boolean; error?: string }> {
+): Promise<{ skip: boolean; error?: string; element?: HTMLElement | null }> {
   const { actionType, conditionType, selector, selectorType, timeout } =
     condition
   if (actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
     const target = queryElement(selector, selectorType)
     return { skip: evaluateCondition(conditionType, target) }
   }
-  const error = await resolveWaitUntilCondition(
+  const { error, element } = await resolveWaitUntilCondition(
     conditionType,
     selector,
     selectorType,
@@ -244,5 +252,25 @@ export async function resolveClickCondition(
     timeout,
     poll,
   )
-  return { skip: false, error }
+  return { skip: false, error, element }
+}
+
+// The element a click should target when its waitUntil condition already
+// found one: the condition checks every match of the selector, while a plain
+// lookup returns the first match, which may be a hidden element. Only used
+// when the condition watches the click's own target, and the element is
+// still in the page.
+export function conditionTarget(
+  param: PageAction.Click,
+  element: HTMLElement | null | undefined,
+): HTMLElement | null {
+  const { condition } = param
+  if (!element || !element.isConnected || !condition) return null
+  if (
+    condition.selector !== param.selector ||
+    condition.selectorType !== param.selectorType
+  ) {
+    return null
+  }
+  return element
 }

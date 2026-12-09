@@ -8,7 +8,11 @@ import { isMac, isEmpty } from "@/lib/utils"
 import { PageAction, ActionReturn } from "./dispatcher"
 import { queryElement } from "./queryElement"
 import { SelectorType, PAGE_ACTION_TIMEOUT as TIMEOUT } from "@/const"
-import { resolveClickCondition, BACKGROUND_TAB_POLL } from "./elementWait"
+import {
+  resolveClickCondition,
+  conditionTarget,
+  BACKGROUND_TAB_POLL,
+} from "./elementWait"
 import { resolveActionVariables } from "./helper"
 
 /**
@@ -70,18 +74,21 @@ export const BackgroundTabPageActionDispatcher = {
   click: async (param: PageAction.Click): ActionReturn => {
     const { selector, selectorType } = param
 
+    let target: HTMLElement | null = null
     if (param.condition) {
-      const { skip, error } = await resolveClickCondition(
+      const { skip, error, element } = await resolveClickCondition(
         param.condition,
         param.label,
         BACKGROUND_TAB_POLL,
       )
       if (skip) return [true]
       if (error) return [false, error]
+      target = conditionTarget(param, element)
     }
 
     // Background tab element resolution (no visibility check)
-    const element = await waitForElementInBackgroundTab(selector, selectorType)
+    const element =
+      target ?? (await waitForElementInBackgroundTab(selector, selectorType))
     if (element) {
       // Direct event dispatch instead of userEvent
       const clickEvent = new MouseEvent("click", {

@@ -247,6 +247,26 @@ describe("elementWait", () => {
       clearSpy.mockRestore()
     })
 
+    it("EW-15d: picks the match that satisfies the condition when the first match does not", async () => {
+      // e.g. Claude: the voice mode button matches the submit selectors first
+      // but is hidden once a prompt is typed; the send button is visible.
+      document.body.innerHTML = `<button id="voice" class="brand"></button><button id="send" class="split"></button>`
+      const send = document.querySelector("#send") as HTMLButtonElement
+      stubSize(send)
+
+      const promise = waitForCondition(
+        PAGE_ACTION_CONDITION_TYPE.clickable,
+        ".brand, .split",
+        SelectorType.css,
+        1000,
+      )
+      await vi.advanceTimersByTimeAsync(0)
+
+      const result = await promise
+      expect(result.satisfied).toBe(true)
+      expect(result.element).toBe(send)
+    })
+
     it("EW-16: resolves false after the timeout elapses without the condition being met", async () => {
       document.body.innerHTML = `<input id="a" value="unsent prompt" />`
 
@@ -296,7 +316,7 @@ describe("elementWait", () => {
       button.disabled = false
       await vi.advanceTimersByTimeAsync(60)
 
-      expect(await promise).toBeUndefined()
+      expect(await promise).toEqual({ element: button })
     })
 
     it("EW-20: returns a 'not clickable' error describing why when the element stays disabled, respecting an explicit timeout", async () => {
@@ -315,7 +335,10 @@ describe("elementWait", () => {
       )
       await vi.advanceTimersByTimeAsync(600)
 
-      expect(await promise).toBe("Element not clickable (disabled): Submit")
+      expect(await promise).toEqual({
+        error: "Element not clickable (disabled): Submit",
+        element: null,
+      })
     })
 
     it("EW-21: returns a 'not found' error when the element never appears", async () => {
@@ -328,7 +351,10 @@ describe("elementWait", () => {
       )
       await vi.advanceTimersByTimeAsync(600)
 
-      expect(await promise).toBe("Element not found: Submit")
+      expect(await promise).toEqual({
+        error: "Element not found: Submit",
+        element: null,
+      })
     })
 
     it("EW-21b: never fails for non-clickable condition types, even on timeout", async () => {
@@ -342,7 +368,7 @@ describe("elementWait", () => {
       )
       await vi.advanceTimersByTimeAsync(1100)
 
-      expect(await promise).toBeUndefined()
+      expect(await promise).toEqual({ element: null })
     })
   })
 })

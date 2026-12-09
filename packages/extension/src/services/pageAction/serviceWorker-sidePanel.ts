@@ -72,13 +72,10 @@ export const runViaPort = (
         return
       }
 
-      const timeout = setTimeout(
-        () => {
-          port.onMessage.removeListener(onMsg)
-          reject(new Error(`Timeout executing step: ${step.id}`))
-        },
-        getStepReplyTimeout(step),
-      )
+      const timeout = setTimeout(() => {
+        port.onMessage.removeListener(onMsg)
+        reject(new Error(`Timeout executing step: ${step.id}`))
+      }, getStepReplyTimeout(step))
 
       const onMsg = (msg: Record<string, unknown>) => {
         if (msg?.id !== id) return
