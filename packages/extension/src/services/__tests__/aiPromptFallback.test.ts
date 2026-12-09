@@ -99,7 +99,7 @@ describe("normalizeServices", () => {
 })
 
 describe("normalizeServices autoSubmitWhen", () => {
-  it("NS-07: 正常系: autoSubmitWhen の配列を引き継ぐ", () => {
+  it("NS-07: should keep an autoSubmitWhen array", () => {
     const result = normalizeServices([
       {
         id: "chatgpt",
@@ -112,7 +112,7 @@ describe("normalizeServices autoSubmitWhen", () => {
     expect(result[0].autoSubmitWhen).toEqual(["button[data-login-button]"])
   })
 
-  it("NS-08: 異常系: 配列でない autoSubmitWhen は無視する", () => {
+  it("NS-08: should ignore an autoSubmitWhen that is not an array", () => {
     const result = normalizeServices([
       {
         id: "chatgpt",

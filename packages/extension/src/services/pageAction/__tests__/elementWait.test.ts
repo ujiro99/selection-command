@@ -402,7 +402,7 @@ describe("elementWait", () => {
     // The waits find the target themselves in these cases.
     const noLookup = async () => null
 
-    it("RCT-01: 正常系: 入力欄が空なら待たずにスキップする", async () => {
+    it("RCT-01: skips at once when the input is empty", async () => {
       document.body.innerHTML = `<input id="prompt" value="" /><button class="stop"></button>`
       stubSize(document.querySelector(".stop") as HTMLElement)
 
@@ -412,7 +412,7 @@ describe("elementWait", () => {
       expect(await promise).toEqual({ skip: true, element: null })
     })
 
-    it("RCT-02: 正常系: waitWhen が一致する間は、自動送信で入力欄が空になるのを待ってスキップする", async () => {
+    it("RCT-02: while waitWhen matches, waits for the auto-submit to empty the input and skips", async () => {
       document.body.innerHTML = `<button data-login-button></button><input id="prompt" value="hello" /><button class="send"></button>`
       const input = document.querySelector("#prompt") as HTMLInputElement
       stubSize(document.querySelector(".send") as HTMLElement)
@@ -428,7 +428,7 @@ describe("elementWait", () => {
       expect(await promise).toEqual({ skip: true, element: null })
     })
 
-    it("RCT-03: 正常系: waitWhen が一致しなければ待たずに押せる送信ボタンを返す", async () => {
+    it("RCT-03: returns the clickable submit button at once when waitWhen does not match", async () => {
       document.body.innerHTML = `<input id="prompt" value="hello" /><button class="send"></button>`
       const send = document.querySelector(".send") as HTMLElement
       stubSize(send)
@@ -442,7 +442,7 @@ describe("elementWait", () => {
       expect(await promise).toEqual({ skip: false, element: send })
     })
 
-    it("RCT-04: 正常系: waitWhen が一致しても、入力欄が空にならなければ待った後に送信ボタンを返す", async () => {
+    it("RCT-04: returns the submit button after the wait when waitWhen matches but the input stays filled", async () => {
       document.body.innerHTML = `<button data-login-button></button><input id="prompt" value="hello" /><button class="send"></button>`
       const send = document.querySelector(".send") as HTMLElement
       stubSize(send)
@@ -460,7 +460,7 @@ describe("elementWait", () => {
       expect(await promise).toEqual({ skip: false, element: send })
     })
 
-    it("RCT-05: 異常系: 送信ボタンが押せる状態にならなければエラーを返す", async () => {
+    it("RCT-05: returns an error when the submit button never becomes clickable", async () => {
       document.body.innerHTML = `<input id="prompt" value="hello" /><button class="send" disabled></button>`
       stubSize(document.querySelector(".send") as HTMLElement)
 

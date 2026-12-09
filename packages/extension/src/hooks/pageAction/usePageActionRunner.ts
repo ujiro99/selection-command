@@ -58,7 +58,9 @@ export function usePageActionRunner() {
       (step.param as PageAction.Start).mode === "aiPrompt"
     ) {
       // Not awaited: looking up the service must not delay the step it times.
-      void startAiPromptProbe()
+      startAiPromptProbe().catch((e) =>
+        console.warn("[AiPromptTiming] probe failed", e),
+      )
     }
     logAiPromptTiming(`step "${step.param.label}": received`)
 

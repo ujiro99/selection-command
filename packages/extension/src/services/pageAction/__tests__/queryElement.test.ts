@@ -73,17 +73,17 @@ describe("queryElements", () => {
     document.body.innerHTML = ""
   })
 
-  it("QES-01: 正常系: 一致する全要素を、セレクタの優先順・文書順で重複なく返す", () => {
+  it("QES-01: returns every match without duplicates, in selector-list order then document order", () => {
     document.body.innerHTML = `<button id="b1" class="b"></button><button id="a1" class="a b"></button><button id="a2" class="a"></button>`
     const ids = queryElements(".a, .b", SelectorType.css).map((e) => e.id)
     expect(ids).toEqual(["a1", "a2", "b1"])
   })
 
-  it("QES-02: 正常系: 一致しない場合は空配列を返す", () => {
+  it("QES-02: returns an empty array when no element matches", () => {
     expect(queryElements("#missing", SelectorType.css)).toEqual([])
   })
 
-  it("QES-03: 正常系: XPath は最初に一致した要素だけを返す", () => {
+  it("QES-03: returns only the first match for an XPath", () => {
     document.body.innerHTML = `<button id="x"></button>`
     const els = queryElements("//button[@id='x']", SelectorType.xpath)
     expect(els.map((e) => e.id)).toEqual(["x"])

@@ -511,7 +511,7 @@ describe("getStepTimeout", () => {
 })
 
 describe("getStepTimeout (skip wait and waitClickableMs)", () => {
-  it("GST-05: 正常系: skip 条件の waitMs と waitClickableMs を加える", () => {
+  it("GST-05: adds the skip condition's waitMs and waitClickableMs", () => {
     const step = {
       id: "click",
       delayMs: 0,
@@ -549,21 +549,21 @@ describe("getStepReplyTimeout", () => {
       },
     }) as PageActionStep
 
-  it("GSR-01: 正常系: クリックはステップの待ち時間に DOM 安定待ちの上限を加える", () => {
+  it("GSR-01: adds the DOM-settle wait limit to a click's step timeout", () => {
     const click = step({ type: PAGE_ACTION_EVENT.click }, 200)
     expect(getStepReplyTimeout(click)).toBe(
       getStepTimeout(click) + RENDER_WAIT_MAX,
     )
   })
 
-  it("GSR-02: 正常系: 入力はさらに入力処理の時間を見込む", () => {
+  it("GSR-02: also allows time for typing an input", () => {
     const input = step({ type: PAGE_ACTION_EVENT.input, value: "hello" })
     expect(getStepReplyTimeout(input)).toBe(
       getStepTimeout(input) + RENDER_WAIT_MAX + TIMEOUT,
     )
   })
 
-  it("GSR-03: 正常系: ファイル貼り付けもさらに入力処理の時間を見込む", () => {
+  it("GSR-03: also allows time for pasting a file", () => {
     const paste = step({ type: PAGE_ACTION_EVENT.filePaste, value: "" })
     expect(getStepReplyTimeout(paste)).toBe(
       getStepTimeout(paste) + RENDER_WAIT_MAX + TIMEOUT,
