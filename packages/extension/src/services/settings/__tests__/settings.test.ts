@@ -578,6 +578,63 @@ describe("Settings", () => {
     })
   })
 
+  describe("initForInstall method", () => {
+    beforeEach(() => {
+      setupDefaultMocks()
+    })
+
+    it("ST-37: should save the defaults when nothing is saved yet", async () => {
+      mockStorage.has.mockResolvedValue(false)
+      mockStorage.hasSyncCommands.mockResolvedValue(false)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(false)
+      expect(mockStorage.set).toHaveBeenCalledWith(
+        STORAGE_KEY.USER,
+        DefaultSettings,
+      )
+      expect(mockStorage.setCommands).toHaveBeenCalledWith(
+        getDefaultCommands("en"),
+      )
+      expect(mockStorage.set).toHaveBeenCalledWith(
+        STORAGE_KEY.SHORTCUTS,
+        DefaultSettings.shortcuts,
+      )
+    })
+
+    it("ST-38: should not overwrite the settings synced from another device", async () => {
+      mockStorage.has.mockResolvedValue(true)
+      mockStorage.hasSyncCommands.mockResolvedValue(true)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(true)
+      expect(mockStorage.set).not.toHaveBeenCalled()
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
+    it("ST-39: should save the defaults only for what is not synced", async () => {
+      mockStorage.has.mockImplementation(
+        async (key) => key === STORAGE_KEY.USER,
+      )
+      mockStorage.hasSyncCommands.mockResolvedValue(true)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(true)
+      expect(mockStorage.set).not.toHaveBeenCalledWith(
+        STORAGE_KEY.USER,
+        expect.anything(),
+      )
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+      expect(mockStorage.set).toHaveBeenCalledWith(
+        STORAGE_KEY.SHORTCUTS,
+        DefaultSettings.shortcuts,
+      )
+    })
+  })
+
   describe("callback functionality", () => {
     beforeEach(() => {
       setupDefaultMocks()

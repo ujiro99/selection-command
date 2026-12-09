@@ -60,6 +60,19 @@ export const Storage = {
   },
 
   /**
+   * Whether commands are saved in chrome.storage.sync, in the current format
+   * or the legacy one. Unlike getCommands, it does not fall back to the
+   * default commands.
+   */
+  hasSyncCommands: async (): Promise<boolean> => {
+    const [hasMetadata, hasLegacyCount] = await Promise.all([
+      BaseStorage.has(STORAGE_KEY.SYNC_COMMAND_METADATA),
+      BaseStorage.has(STORAGE_KEY.COMMAND_COUNT),
+    ])
+    return hasMetadata || hasLegacyCount
+  },
+
+  /**
    * Update commands to chrome sync storage.
    *
    * @returns {Promise<boolean>} true if success's

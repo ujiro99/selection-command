@@ -3,12 +3,19 @@ import { Settings } from "@/services/settings/settings"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
 import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
-import { isAnalyticsEnabled, getOrCreateClientId } from "@/services/analytics"
+import {
+  isAnalyticsEnabled,
+  getOrCreateClientId,
+  sendEvent,
+} from "@/services/analytics"
 import { Storage } from "@/services/storage"
 import { registerLifecycleListeners } from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
-  Settings: { reset: vi.fn(), saveForExistingInstall: vi.fn() },
+  Settings: {
+    initForInstall: vi.fn().mockResolvedValue(false),
+    saveForExistingInstall: vi.fn(),
+  },
 }))
 vi.mock("@/services/aiPromptFaviconSync", () => ({
   syncAiPromptFavicons: vi.fn(),
@@ -124,6 +131,34 @@ describe("onInstalled", () => {
     })
 
     expect(removeLegacyAuthSession).not.toHaveBeenCalled()
+  })
+
+  it("LC-13: インストール時は同期済みの設定を残して既定値を保存し、その有無を送る", async () => {
+    vi.mocked(sendEvent).mockClear()
+    vi.mocked(Settings.initForInstall).mockClear()
+    vi.mocked(Settings.initForInstall).mockResolvedValueOnce(true)
+
+    await getOnInstalled()({
+      reason: "install" as chrome.runtime.OnInstalledReason,
+    })
+
+    expect(Settings.initForInstall).toHaveBeenCalledTimes(1)
+    expect(sendEvent).toHaveBeenCalledWith(
+      undefined, // ANALYTICS_EVENTS is mocked as {}
+      expect.objectContaining({ has_synced_settings: "true" }),
+      expect.anything(),
+    )
+  })
+
+  it("LC-14: 更新時は設定を初期化しない", async () => {
+    vi.mocked(Settings.initForInstall).mockClear()
+
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+
+    expect(Settings.initForInstall).not.toHaveBeenCalled()
   })
 })
 

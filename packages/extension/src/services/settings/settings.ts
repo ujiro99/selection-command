@@ -247,6 +247,37 @@ export const Settings = {
     )
   },
 
+  /**
+   * Save the defaults on install, but only for what is not saved yet.
+   * chrome.storage.sync may already hold the settings the same Google
+   * account uses on another device, and the last write wins there: saving
+   * the defaults over them would also reset that other device, including
+   * the user's choice on sending usage data (#619).
+   * Each key is checked on its own, so a partly synced storage keeps what
+   * it has and gets the defaults for the rest.
+   * @returns Whether any settings were found already saved.
+   */
+  initForInstall: async (): Promise<boolean> => {
+    const [hasUser, hasCommands, hasShortcuts] = await Promise.all([
+      Storage.has(STORAGE_KEY.USER),
+      Storage.hasSyncCommands(),
+      Storage.has(STORAGE_KEY.SHORTCUTS),
+    ])
+    if (!hasUser) {
+      await Storage.set(STORAGE_KEY.USER, DefaultSettings)
+    }
+    if (!hasCommands) {
+      await Storage.setCommands(getDefaultCommands(getUILanguage()))
+    }
+    if (!hasShortcuts) {
+      await Storage.set<ShortcutSettings>(
+        STORAGE_KEY.SHORTCUTS,
+        DefaultSettings.shortcuts,
+      )
+    }
+    return hasUser || hasCommands || hasShortcuts
+  },
+
   addChangedListener: (callback: () => void) => {
     callbacks.push(callback)
   },
