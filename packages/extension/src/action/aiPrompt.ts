@@ -91,6 +91,12 @@ const createClickableSubmitStep = (
 // room for a slow connection.
 const UPLOAD_TIMEOUT = PAGE_ACTION_TIMEOUT * 6
 
+// How long the Submit click waits after an attached file when the service has
+// no known upload indicator. A hidden (background) tab runs the service's
+// timers about once a second, so there it waits a few of those ticks instead.
+const ATTACHMENT_SUBMIT_WAIT_MS = 200
+const ATTACHMENT_SUBMIT_WAIT_BACKGROUND_MS = 3000
+
 const createStartStep = (): PageActionStep =>
   createStep({
     type: PAGE_ACTION_CONTROL.start,
@@ -403,12 +409,18 @@ const buildFilePasteSteps = (
 const buildDomInputSubmitStep = (
   submitSelector: string,
   fileAttached: boolean,
-  uploadingSelectors: string[] = [],
+  uploadingSelectors: string[] | undefined,
+  openMode: PAGE_ACTION_OPEN_MODE,
 ): PageActionStep => {
-  if (!fileAttached || uploadingSelectors.length === 0) {
+  if (!fileAttached || !uploadingSelectors?.length) {
     // Without a known upload indicator, give an attached file a little more
     // time as a best effort.
-    return createClickableSubmitStep(submitSelector, fileAttached ? 200 : 0)
+    const delayMs = !fileAttached
+      ? 0
+      : openMode === PAGE_ACTION_OPEN_MODE.BACKGROUND_TAB
+        ? ATTACHMENT_SUBMIT_WAIT_BACKGROUND_MS
+        : ATTACHMENT_SUBMIT_WAIT_MS
+    return createClickableSubmitStep(submitSelector, delayMs)
   }
   // The send button may be enabled while the file is still uploading. The
   // indicator shows as soon as the file is pasted, well before this step.
@@ -438,6 +450,7 @@ const buildDomInputSteps = (
   needPageHtml: boolean,
   needSelectionHtml: boolean,
   needFilePaste: boolean,
+  openMode: PAGE_ACTION_OPEN_MODE,
 ): { steps: PageActionStep[]; urlParam: UrlParam; serviceUrl: string } => {
   const inputSelector = service.inputSelectors.join(", ")
   const submitSelector = service.submitSelectors.join(", ")
@@ -489,6 +502,7 @@ const buildDomInputSteps = (
       // an HTML placeholder, hence filePasteSteps.
       filePasteSteps.length > 0,
       service.uploadingSelectors,
+      openMode,
     ),
     createEndStep(),
   ]
@@ -605,6 +619,7 @@ export const AiPrompt = {
       selectionFromClipboard,
     )
 
+    const openMode = resolveOpenMode(aiPromptOption.openMode, useSecondary)
     const { steps, urlParam, serviceUrl } = useQueryUrl
       ? buildQueryUrlSteps(
           service,
@@ -623,6 +638,7 @@ export const AiPrompt = {
           needPageHtml,
           needSelectionHtml,
           needFilePaste,
+          openMode,
         )
 
     // Handle side panel mode: store pending steps in session storage, then open
@@ -648,7 +664,6 @@ export const AiPrompt = {
       return
     }
 
-    const openMode = resolveOpenMode(aiPromptOption.openMode, useSecondary)
     const windowPosition = await getWindowPosition()
 
     Ipc.send<OpenAndRunProps>(ServiceWorkerCommand.openAndRunPageAction, {

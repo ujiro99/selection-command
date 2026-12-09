@@ -447,6 +447,33 @@ global.ResizeObserver = vi.fn().mockImplementation(() => ({
   disconnect: vi.fn(),
 }))
 
+// jsdom implements neither DataTransfer nor ClipboardEvent. Give the file
+// paste code (pasteFileInto) a minimal stand-in that keeps the pasted files.
+class MockDataTransfer {
+  files: File[] = []
+  items = {
+    add: (file: File) => {
+      this.files.push(file)
+    },
+  }
+}
+class MockClipboardEvent extends Event {
+  clipboardData: MockDataTransfer | null
+  constructor(
+    type: string,
+    init?: EventInit & { clipboardData?: MockDataTransfer },
+  ) {
+    super(type, init)
+    this.clipboardData = init?.clipboardData ?? null
+  }
+}
+if (typeof globalThis.DataTransfer === "undefined") {
+  globalThis.DataTransfer = MockDataTransfer as any
+}
+if (typeof globalThis.ClipboardEvent === "undefined") {
+  globalThis.ClipboardEvent = MockClipboardEvent as any
+}
+
 // Mock requestAnimationFrame
 global.requestAnimationFrame = vi.fn((cb) => setTimeout(cb, 0)) as any
 global.cancelAnimationFrame = vi.fn((id) => clearTimeout(id))

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest"
+import { describe, it, expect, vi } from "vitest"
 import { INSERT, InsertSymbol, toInsertTemplate } from "@/services/pageAction"
 
 vi.mock("@/services/i18n", () => ({
@@ -238,29 +238,6 @@ describe("templateReferencesInsert", () => {
   })
 })
 
-// jsdom does not implement DataTransfer/ClipboardEvent, so pasteFileInto's
-// use of `new DataTransfer()` / `new ClipboardEvent("paste", ...)` needs a
-// minimal stand-in to run under test.
-class MockDataTransfer {
-  files: File[] = []
-  items = {
-    add: (file: File) => {
-      this.files.push(file)
-    },
-  }
-}
-
-class MockClipboardEvent extends Event {
-  clipboardData: MockDataTransfer | null
-  constructor(
-    type: string,
-    init?: EventInit & { clipboardData?: MockDataTransfer },
-  ) {
-    super(type, init)
-    this.clipboardData = init?.clipboardData ?? null
-  }
-}
-
 // jsdom's File/Blob don't implement `.text()`, so read via FileReader instead.
 function readFileAsText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -276,8 +253,6 @@ describe("pasteFileInto", () => {
   const selectionHtml = toInsertTemplate(INSERT.SELECTION_HTML)
 
   const setup = () => {
-    vi.stubGlobal("DataTransfer", MockDataTransfer)
-    vi.stubGlobal("ClipboardEvent", MockClipboardEvent)
     const element = document.createElement("div")
     element.focus = vi.fn()
     element.dispatchEvent = vi.fn()
@@ -288,10 +263,6 @@ describe("pasteFileInto", () => {
     const event = vi.mocked(element.dispatchEvent).mock.calls[0][0] as any
     return event.clipboardData.files[0]
   }
-
-  afterEach(() => {
-    vi.unstubAllGlobals()
-  })
 
   it("PFI-01: expands the HTML placeholders and pastes the result as a File", async () => {
     const element = setup()

@@ -317,6 +317,32 @@ describe("AiPrompt.execute", () => {
       expect(clickStep.delayMs).toBe(200)
     })
 
+    it("AP-01i: submit waits longer after an attached HTML file in a background tab", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeDomService())
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+            prompt: `Summarize ${toInsertTemplate(INSERT.PAGE_HTML)}`,
+            openMode: OPEN_MODE.BACKGROUND_TAB,
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      // Hidden tabs run the service's timers about once a second.
+      expect(clickStep.delayMs).toBe(3000)
+    })
+
     it("AP-01b: should strip every occurrence of a repeated HTML placeholder from the input value", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeDomService())
 

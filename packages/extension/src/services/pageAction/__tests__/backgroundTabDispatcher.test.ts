@@ -63,15 +63,7 @@ vi.mock("@/const", async () => {
 
 // Import modules after mocking
 import { clearInput } from "@/services/dom"
-// filePaste's paste itself is covered by helper.test.ts; here only check
-// that the dispatcher waits for the element and hands it over.
-vi.mock("../helper", async () => {
-  const actual = await vi.importActual<typeof import("../helper")>("../helper")
-  return { ...actual, pasteFileInto: vi.fn() }
-})
-
 import { BackgroundTabPageActionDispatcher } from "../backgroundTabDispatcher"
-import { pasteFileInto } from "../helper"
 import {
   getElementByXPath,
   isValidXPath,
@@ -151,7 +143,21 @@ const mockElements = {
     div.dispatchEvent = vi.fn()
     return div
   })(),
-  filePasteTarget: document.createElement("div"),
+  filePasteTarget: (() => {
+    const div = document.createElement("div")
+    div.dispatchEvent = vi.fn()
+    div.focus = vi.fn()
+    return div
+  })(),
+}
+
+// Returns the file that filePaste pasted into the element with a paste event.
+function pastedFile(element: HTMLElement): File {
+  const dispatch = vi.mocked(element.dispatchEvent)
+  expect(dispatch).toHaveBeenCalledTimes(1)
+  const event = dispatch.mock.calls[0][0] as ClipboardEvent
+  expect(event.type).toBe("paste")
+  return event.clipboardData!.files[0]
 }
 
 // Mock global objects
@@ -203,6 +209,8 @@ describe("backgroundTabDispatcher", () => {
     mockElements.textarea.dispatchEvent = vi.fn()
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
+    mockElements.filePasteTarget.dispatchEvent = vi.fn()
+    mockElements.filePasteTarget.focus = vi.fn()
   })
 
   afterEach(() => {
@@ -1713,27 +1721,31 @@ describe("backgroundTabDispatcher", () => {
       )
     })
 
-    it("BDF-02: Should paste into the found element without requestAnimationFrame", async () => {
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it("BDF-02: Should paste into the found element", async () => {
       const mockElement = mockElements.filePasteTarget
       mockDocument.querySelector.mockReturnValue(mockElement)
-      // requestAnimationFrame doesn't run in a hidden tab.
-      const raf = vi.fn()
-      vi.stubGlobal("requestAnimationFrame", raf)
       const param = { ...baseParam, pageHtml: "<h1>Page</h1>" }
 
       const result = await BackgroundTabPageActionDispatcher.filePaste(
         param as any,
       )
 
-      vi.unstubAllGlobals()
       expect(result).toEqual([true])
-      expect(raf).not.toHaveBeenCalled()
-      expect(pasteFileInto).toHaveBeenCalledWith(mockElement, param)
+      expect(mockElement.focus).toHaveBeenCalled()
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
     })
 
-    it("BDF-03: Should wait for the element to appear", async () => {
+    it("BDF-03: Should wait for the element to appear without requestAnimationFrame", async () => {
       const mockElement = mockElements.filePasteTarget
       mockDocument.querySelector.mockReturnValue(null)
+      // requestAnimationFrame doesn't run in a hidden tab, so the polling
+      // must not depend on it.
+      const raf = vi.fn()
+      vi.stubGlobal("requestAnimationFrame", raf)
 
       const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
         ...baseParam,
@@ -1745,7 +1757,8 @@ describe("backgroundTabDispatcher", () => {
       const result = await resultPromise
 
       expect(result).toEqual([true])
-      expect(pasteFileInto).toHaveBeenCalledWith(mockElement, expect.anything())
+      expect(raf).not.toHaveBeenCalled()
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
     })
   })
 
