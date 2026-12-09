@@ -1721,7 +1721,7 @@
     "message": "Wird in einem Fenster im Vordergrund angezeigt. Wenn du es schließt, wird auch dieses Fenster geschlossen."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Die Definitionen aus Wiktionary werden mit dem integrierten Übersetzer von Chrome übersetzt ($lang$).",
+    "message": "Die Definitionen aus Wiktionary wurden mit dem integrierten Chrome-Übersetzer übersetzt. Zielsprache: $lang$.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1733,7 +1733,7 @@
     "message": "Übersetzen in"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Systemsprache ($lang$)",
+    "message": "Anzeigesprache des Browsers ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1751,7 +1751,7 @@
     "message": "Integrierter Chrome-Übersetzer"
   },
   "HoverCard_translateSite_message": {
-    "message": "Dieser Text kann nicht auf diesem Gerät übersetzt werden. Du kannst ihn in Google Übersetzer ansehen (der Text wird an Google gesendet)."
+    "message": "Dieser Text kann auf diesem Gerät nicht übersetzt werden. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "In Google Übersetzer ansehen"
@@ -1763,7 +1763,7 @@
     "message": "Empfohlen · Zeigt mit Wiktionary Bedeutung und Wortart eines Wortes"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Wörterbuch aktivieren"
+    "message": "Wörterbucheinstellungen öffnen"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Öffnet die Befehlseinstellungen, um einzelne Wörter im Wörterbuch nachzuschlagen"
@@ -1772,7 +1772,7 @@
     "message": "Dieser Text ist zu lang zum Übersetzen"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Der Text ist zu lang, um auf diesem Gerät übersetzt zu werden (bis zu $max$ Zeichen).",
+    "message": "Die Übersetzung auf diesem Gerät ist auf $max$ Zeichen begrenzt. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet.",
     "placeholders": {
       "max": {
         "content": "$1",

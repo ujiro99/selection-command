@@ -420,7 +420,7 @@
     "message": "Terjemah"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Terjemah teks yang dipilih hanya dengan menghalakan kursor ke menu"
+    "message": "Halakan kursor pada item menu untuk menterjemah teks yang dipilih"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1679,7 +1679,7 @@
     "message": "Muat turun pek bahasa"
   },
   "HoverCard_languagePackTitle": {
-    "message": "Terjemahan pertama memuat turun pek bahasa"
+    "message": "Pek bahasa diperlukan untuk terjemahan pertama"
   },
   "HoverCard_languagePackNote": {
     "message": "Saiz muat turun berbeza mengikut pelayar dan bahasa.\nSelepas itu, terjemahan berfungsi walaupun di luar talian."
@@ -1736,7 +1736,7 @@
     "message": "Terjemah ke"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Bahasa sistem ($lang$)",
+    "message": "Bahasa paparan pelayar ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1754,7 +1754,7 @@
     "message": "Penterjemah terbina dalam Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Teks ini tidak dapat diterjemahkan pada peranti ini. Anda boleh melihatnya dalam Google Terjemah (teks dihantar kepada Google)."
+    "message": "Teks ini tidak dapat diterjemahkan pada peranti ini. Jika anda membuka pautan, teks yang dipilih akan dihantar kepada Google."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat dalam Google Terjemah"
@@ -1766,7 +1766,7 @@
     "message": "Disyorkan · Memaparkan maksud dan golongan kata dengan Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Hidupkan kamus"
+    "message": "Buka tetapan kamus"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Membuka tetapan arahan untuk mencari satu perkataan dalam kamus"
@@ -1775,7 +1775,7 @@
     "message": "Teks ini terlalu panjang untuk diterjemah"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Teks terlalu panjang untuk diterjemahkan pada peranti ini (sehingga $max$ aksara).",
+    "message": "Terjemahan pada peranti ini terhad kepada $max$ aksara. Jika anda membuka pautan, teks yang dipilih akan dihantar kepada Google.",
     "placeholders": {
       "max": {
         "content": "$1",

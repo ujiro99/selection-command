@@ -420,7 +420,7 @@
     "message": "Terjemahkan"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Terjemahkan teks yang dipilih cukup dengan mengarahkan kursor ke menu"
+    "message": "Arahkan kursor ke item menu untuk menerjemahkan teks yang dipilih"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1679,7 +1679,7 @@
     "message": "Unduh paket bahasa"
   },
   "HoverCard_languagePackTitle": {
-    "message": "Terjemahan pertama mengunduh paket bahasa"
+    "message": "Paket bahasa diperlukan untuk terjemahan pertama"
   },
   "HoverCard_languagePackNote": {
     "message": "Ukuran unduhan berbeda menurut browser dan bahasa.\nSetelah itu, terjemahan berfungsi meski offline."
@@ -1736,7 +1736,7 @@
     "message": "Terjemahkan ke"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Bahasa sistem ($lang$)",
+    "message": "Bahasa tampilan browser ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1754,7 +1754,7 @@
     "message": "Penerjemah bawaan Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Anda dapat melihatnya di Google Terjemahan (teks dikirim ke Google)."
+    "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat di Google Terjemahan"
@@ -1766,7 +1766,7 @@
     "message": "Disarankan · Menampilkan arti dan kelas kata dengan Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Aktifkan kamus"
+    "message": "Buka setelan kamus"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Membuka pengaturan perintah untuk mencari satu kata di kamus"
@@ -1775,7 +1775,7 @@
     "message": "Teks ini terlalu panjang untuk diterjemahkan"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Teks terlalu panjang untuk diterjemahkan di perangkat ini (hingga $max$ karakter).",
+    "message": "Terjemahan di perangkat ini dibatasi hingga $max$ karakter. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google.",
     "placeholders": {
       "max": {
         "content": "$1",

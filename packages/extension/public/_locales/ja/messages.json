@@ -420,7 +420,7 @@
     "message": "翻訳"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "メニューにホバーするだけで、選択したテキストを翻訳します"
+    "message": "メニュー項目にマウスポインターを合わせると、選択したテキストを翻訳します"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1694,7 +1694,7 @@
     }
   },
   "HoverCard_notFound": {
-    "message": "辞書に見つかりませんでした"
+    "message": "辞書に該当する項目がありません"
   },
   "HoverCard_notApplicable": {
     "message": "すでに翻訳先の言語です"
@@ -1730,7 +1730,7 @@
     "message": "翻訳先の言語"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "システムの言語（$lang$）",
+    "message": "ブラウザの表示言語（$lang$）",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1748,7 +1748,7 @@
     "message": "Chrome 組み込み翻訳"
   },
   "HoverCard_translateSite_message": {
-    "message": "このテキストは端末内では翻訳できません。Google 翻訳で表示できます（テキストが Google に送信されます）。"
+    "message": "このテキストは端末内では翻訳できません。リンクを開くと、選択したテキストが Google に送信されます。"
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Google 翻訳で見る"
@@ -1760,7 +1760,7 @@
     "message": "おすすめ・Wiktionaryを使って単語の意味や品詞が分かります"
   },
   "HoverCard_wordLookupHint": {
-    "message": "辞書表示をオンにする"
+    "message": "辞書の設定を開く"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "コマンドの設定を開いて、1単語を辞書で調べるようにします"
@@ -1769,7 +1769,7 @@
     "message": "テキストが長すぎるため翻訳できません"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "テキストが長すぎるため、端末内では翻訳できません（$max$文字まで）。",
+    "message": "端末内で翻訳できるのは $max$ 文字までです。リンクを開くと、選択したテキストが Google に送信されます。",
     "placeholders": {
       "max": {
         "content": "$1",

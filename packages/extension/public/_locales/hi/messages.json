@@ -420,7 +420,7 @@
     "message": "अनुवाद"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "मेनू पर होवर करते ही चुने गए टेक्स्ट का अनुवाद करें"
+    "message": "मेनू विकल्प पर कर्सर ले जाने पर चुने गए टेक्स्ट का अनुवाद होता है"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1733,7 +1733,7 @@
     "message": "इसमें अनुवाद करें"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "सिस्टम भाषा ($lang$)",
+    "message": "ब्राउज़र की डिसप्ले भाषा ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1751,10 +1751,10 @@
     "message": "Chrome का बिल्ट-इन अनुवादक"
   },
   "HoverCard_translateSite_message": {
-    "message": "इस टेक्स्ट का इस डिवाइस पर अनुवाद नहीं हो सकता। आप इसे Google Translate में देख सकते हैं (टेक्स्ट Google को भेजा जाता है)।"
+    "message": "इस डिवाइस पर इस टेक्स्ट का अनुवाद नहीं किया जा सकता। लिंक खोलने पर चुना गया टेक्स्ट Google को भेजा जाएगा।"
   },
   "HoverCard_openGoogleTranslate": {
-    "message": "Google अनुवाद में देखें"
+    "message": "Google Translate में देखें"
   },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
@@ -1763,7 +1763,7 @@
     "message": "सुझाव · Wiktionary से शब्द का अर्थ और शब्द-भेद दिखाता है"
   },
   "HoverCard_wordLookupHint": {
-    "message": "शब्दकोश चालू करें"
+    "message": "शब्दकोश की सेटिंग खोलें"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "एक शब्द को शब्दकोश में देखने के लिए कमांड की सेटिंग खोलता है"
@@ -1772,7 +1772,7 @@
     "message": "यह टेक्स्ट अनुवाद के लिए बहुत लंबा है"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "टेक्स्ट बहुत लंबा है, इसलिए इस डिवाइस पर अनुवाद नहीं हो सकता ($max$ वर्णों तक)।",
+    "message": "इस डिवाइस पर ज़्यादा से ज़्यादा $max$ वर्णों का अनुवाद किया जा सकता है। लिंक खोलने पर चुना गया टेक्स्ट Google को भेजा जाएगा।",
     "placeholders": {
       "max": {
         "content": "$1",

@@ -420,7 +420,7 @@
     "message": "翻译"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "将鼠标悬停在菜单上即可翻译所选文本"
+    "message": "将鼠标指针悬停在菜单项上，即可翻译选中的文本"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1733,7 +1733,7 @@
     "message": "翻译为"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "系统语言（$lang$）",
+    "message": "浏览器显示语言（$lang$）",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1742,16 +1742,16 @@
     }
   },
   "Option_hoverCardWordLookup": {
-    "message": "单个词显示词典"
+    "message": "查找单词释义"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "仅有一个词时，在词典中查找。"
+    "message": "只选中一个词时，显示该词的词典释义。"
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome 内置翻译"
   },
   "HoverCard_translateSite_message": {
-    "message": "此文本无法在本设备上翻译。可以在 Google 翻译中查看（文本会发送给 Google）。"
+    "message": "此文本无法在本设备上翻译。打开链接后，选中的文本会发送给 Google。"
   },
   "HoverCard_openGoogleTranslate": {
     "message": "在 Google 翻译中查看"
@@ -1763,7 +1763,7 @@
     "message": "推荐 · 使用 Wiktionary 查看单词的含义和词性"
   },
   "HoverCard_wordLookupHint": {
-    "message": "开启词典显示"
+    "message": "打开词典设置"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "打开命令设置，使单个词在词典中查找"
@@ -1772,7 +1772,7 @@
     "message": "文本过长，无法翻译"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "文本太长，无法在本设备上翻译（最多 $max$ 个字符）。",
+    "message": "本设备最多可翻译 $max$ 个字符。打开链接后，选中的文本会发送给 Google。",
     "placeholders": {
       "max": {
         "content": "$1",

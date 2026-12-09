@@ -420,7 +420,7 @@
     "message": "Traduzir"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Traduz o texto selecionado só de passar o rato sobre o menu"
+    "message": "Traduz o texto selecionado ao passar o rato por cima da opção do menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1736,7 +1736,7 @@
     "message": "Traduzir para"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Idioma do sistema ($lang$)",
+    "message": "Idioma de apresentação do navegador ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1754,7 +1754,7 @@
     "message": "Tradutor integrado do Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Este texto não pode ser traduzido neste dispositivo. Pode vê-lo no Google Tradutor (o texto é enviado para a Google)."
+    "message": "Este texto não pode ser traduzido neste dispositivo. Ao abrir a ligação, o texto selecionado será enviado para a Google."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Ver no Google Tradutor"
@@ -1766,7 +1766,7 @@
     "message": "Recomendado · Mostra o significado e a classe gramatical com o Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Ativar o dicionário"
+    "message": "Abrir as definições do dicionário"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Abre as definições do comando para procurar uma única palavra no dicionário"
@@ -1775,7 +1775,7 @@
     "message": "Este texto é demasiado longo para traduzir"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "O texto é demasiado longo para ser traduzido neste dispositivo (até $max$ carateres).",
+    "message": "A tradução neste dispositivo está limitada a $max$ carateres. Ao abrir a ligação, o texto selecionado será enviado para a Google.",
     "placeholders": {
       "max": {
         "content": "$1",

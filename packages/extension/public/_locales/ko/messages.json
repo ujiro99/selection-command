@@ -420,7 +420,7 @@
     "message": "번역"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "메뉴에 마우스를 올리기만 하면 선택한 텍스트를 번역합니다"
+    "message": "메뉴 항목에 마우스를 올리면 선택한 텍스트를 번역합니다"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1700,7 +1700,7 @@
     "message": "사전에서 찾을 수 없습니다"
   },
   "HoverCard_notApplicable": {
-    "message": "이미 번역할 언어입니다"
+    "message": "선택한 텍스트가 이미 번역 대상 언어로 되어 있습니다"
   },
   "HoverCard_failed": {
     "message": "번역하지 못했습니다. 다시 시도해 주세요"
@@ -1733,7 +1733,7 @@
     "message": "번역할 언어"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "시스템 언어($lang$)",
+    "message": "브라우저 표시 언어($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1751,7 +1751,7 @@
     "message": "Chrome 내장 번역기"
   },
   "HoverCard_translateSite_message": {
-    "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. Google 번역에서 볼 수 있습니다(텍스트가 Google로 전송됩니다)."
+    "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Google 번역에서 보기"
@@ -1763,7 +1763,7 @@
     "message": "추천 · Wiktionary로 단어의 뜻과 품사를 알 수 있습니다"
   },
   "HoverCard_wordLookupHint": {
-    "message": "사전 표시 켜기"
+    "message": "사전 설정 열기"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "명령 설정을 열어 단어 하나를 사전에서 찾도록 합니다"
@@ -1772,7 +1772,7 @@
     "message": "텍스트가 너무 길어 번역할 수 없습니다"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "텍스트가 너무 길어 이 기기에서 번역할 수 없습니다(최대 $max$자).",
+    "message": "이 기기에서는 최대 $max$자까지 번역할 수 있습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다.",
     "placeholders": {
       "max": {
         "content": "$1",

@@ -1810,7 +1810,7 @@
     "message": "Translate into"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "System language ($lang$)",
+    "message": "Browser display language ($lang$)",
     "description": "Default choice of the target language. $1 is the name of the browser's UI language.",
     "placeholders": {
       "lang": {
@@ -1820,17 +1820,17 @@
     }
   },
   "Option_hoverCardWordLookup": {
-    "message": "Dictionary for a single word"
+    "message": "Look up single words"
   },
   "Option_hoverCardWordLookup_desc": {
-    "message": "Looks up a single word in the dictionary."
+    "message": "When you select one word, look it up in Wiktionary."
   },
   "HoverCard_source_chromeTranslator": {
     "message": "Chrome built-in translator",
     "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
   },
   "HoverCard_translateSite_message": {
-    "message": "This text can't be translated on this device. You can view it in Google Translate (the text is sent to Google).",
+    "message": "This text can’t be translated on this device. Opening the link sends the selected text to Google.",
     "description": "Shown in the hover card when the browser's built-in translator cannot translate the text (not supported in this browser or for this language), above the link to Google Translate."
   },
   "HoverCard_openGoogleTranslate": {
@@ -1839,26 +1839,26 @@
   },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary.",
-    "description": "Tooltip of the \"Dictionary for a single word\" option in the command editor."
+    "description": "Tooltip of the \"Look up single words\" option in the command editor."
   },
   "Option_hoverCardWordLookup_recommend": {
     "message": "Recommended · Shows the meaning and part of speech of a word with Wiktionary",
-    "description": "Badge under the \"Dictionary for a single word\" switch while it is off. Encourages turning it on."
+    "description": "Badge under the \"Look up single words\" switch while it is off. Encourages turning it on."
   },
   "HoverCard_wordLookupHint": {
-    "message": "Turn on dictionary lookup",
+    "message": "Open dictionary settings",
     "description": "Button in the hover card under the translation of a single word, while the dictionary is off. Opens the command's edit dialog."
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Opens the command settings to look up a single word in the dictionary",
-    "description": "Tooltip of the \"Look up in the dictionary\" button in the hover card."
+    "description": "Tooltip of the \"Open dictionary settings\" button in the hover card."
   },
   "HoverCard_tooLong": {
     "message": "This text is too long to translate",
     "description": "Shown in the hover card when the selected text is too long even for the translation site."
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "This text is too long to translate on this device (up to $max$ characters).",
+    "message": "On-device translation supports up to $max$ characters. Opening the link sends the selected text to Google.",
     "description": "Shown in the hover card when the selected text is longer than the browser's built-in translator handles, above the link to Google Translate. $max$ is the character limit, e.g. 2,000.",
     "placeholders": {
       "max": {

@@ -420,7 +420,7 @@
     "message": "Traduire"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Traduit le texte sélectionné simplement en survolant le menu"
+    "message": "Traduit le texte sélectionné lorsque vous survolez l’option du menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1676,7 +1676,7 @@
     "message": "Télécharger le pack de langue"
   },
   "HoverCard_languagePackTitle": {
-    "message": "La première traduction télécharge un pack de langue"
+    "message": "Un pack de langue est nécessaire pour la première traduction"
   },
   "HoverCard_languagePackNote": {
     "message": "La taille du téléchargement varie selon le navigateur et les langues.\nEnsuite, la traduction fonctionne même hors ligne."
@@ -1733,7 +1733,7 @@
     "message": "Traduire en"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Langue du système ($lang$)",
+    "message": "Langue d’affichage du navigateur ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1751,7 +1751,7 @@
     "message": "Traducteur intégré de Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Ce texte ne peut pas être traduit sur cet appareil. Vous pouvez l'afficher dans Google Traduction (le texte est envoyé à Google)."
+    "message": "Ce texte ne peut pas être traduit sur cet appareil. Si vous ouvrez le lien, le texte sélectionné sera envoyé à Google."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Voir dans Google Traduction"
@@ -1763,7 +1763,7 @@
     "message": "Recommandé · Affiche le sens et la nature d'un mot avec Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Activer le dictionnaire"
+    "message": "Ouvrir les paramètres du dictionnaire"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Ouvre les paramètres de la commande pour chercher un mot seul dans le dictionnaire"
@@ -1772,7 +1772,7 @@
     "message": "Ce texte est trop long pour être traduit"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Le texte est trop long pour être traduit sur cet appareil (jusqu'à $max$ caractères).",
+    "message": "La traduction sur cet appareil est limitée à $max$ caractères. Si vous ouvrez le lien, le texte sélectionné sera envoyé à Google.",
     "placeholders": {
       "max": {
         "content": "$1",

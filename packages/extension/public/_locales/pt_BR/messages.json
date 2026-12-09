@@ -420,7 +420,7 @@
     "message": "Traduzir"
   },
   "Option_commandType_hoverCard_desc": {
-    "message": "Traduz o texto selecionado só de passar o mouse sobre o menu"
+    "message": "Traduz o texto selecionado ao passar o mouse sobre a opção do menu"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -1679,7 +1679,7 @@
     "message": "Baixar pacote de idioma"
   },
   "HoverCard_languagePackTitle": {
-    "message": "A primeira tradução baixa um pacote de idioma"
+    "message": "A primeira tradução precisa de um pacote de idioma"
   },
   "HoverCard_languagePackNote": {
     "message": "O tamanho do download varia conforme o navegador e os idiomas.\nDepois disso, a tradução funciona mesmo off-line."
@@ -1736,7 +1736,7 @@
     "message": "Traduzir para"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Idioma do sistema ($lang$)",
+    "message": "Idioma de exibição do navegador ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1754,7 +1754,7 @@
     "message": "Tradutor integrado do Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Este texto não pode ser traduzido neste dispositivo. Você pode vê-lo no Google Tradutor (o texto é enviado ao Google)."
+    "message": "Este texto não pode ser traduzido neste dispositivo. Ao abrir o link, o texto selecionado será enviado ao Google."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Ver no Google Tradutor"
@@ -1766,7 +1766,7 @@
     "message": "Recomendado · Mostra o significado e a classe gramatical com o Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Ativar o dicionário"
+    "message": "Abrir as configurações do dicionário"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Abre as configurações do comando para procurar uma única palavra no dicionário"
@@ -1775,7 +1775,7 @@
     "message": "Este texto é longo demais para traduzir"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "O texto é longo demais para ser traduzido neste dispositivo (até $max$ caracteres).",
+    "message": "A tradução neste dispositivo aceita até $max$ caracteres. Ao abrir o link, o texto selecionado será enviado ao Google.",
     "placeholders": {
       "max": {
         "content": "$1",

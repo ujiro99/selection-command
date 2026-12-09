@@ -1700,7 +1700,7 @@
     "message": "Не найдено в словаре"
   },
   "HoverCard_notApplicable": {
-    "message": "Уже на языке перевода"
+    "message": "Выбранный текст уже на нужном языке"
   },
   "HoverCard_failed": {
     "message": "Не удалось перевести. Попробуйте ещё раз"
@@ -1733,7 +1733,7 @@
     "message": "Язык перевода"
   },
   "Option_hoverCardTargetLanguage_system": {
-    "message": "Язык системы ($lang$)",
+    "message": "Язык интерфейса браузера ($lang$)",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1751,7 +1751,7 @@
     "message": "Встроенный переводчик Chrome"
   },
   "HoverCard_translateSite_message": {
-    "message": "Этот текст нельзя перевести на этом устройстве. Его можно открыть в Google Переводчике (текст отправляется в Google)."
+    "message": "Этот текст нельзя перевести на этом устройстве. Если открыть ссылку, выделенный текст будет отправлен в Google."
   },
   "HoverCard_openGoogleTranslate": {
     "message": "Открыть в Google Переводчике"
@@ -1763,7 +1763,7 @@
     "message": "Рекомендуем · Показывает значение и часть речи слова с помощью Wiktionary"
   },
   "HoverCard_wordLookupHint": {
-    "message": "Включить словарь"
+    "message": "Открыть настройки словаря"
   },
   "HoverCard_wordLookupHint_title": {
     "message": "Открывает настройки команды, чтобы искать одно слово в словаре"
@@ -1772,7 +1772,7 @@
     "message": "Этот текст слишком длинный для перевода"
   },
   "HoverCard_translateSite_tooLong": {
-    "message": "Текст слишком длинный для перевода на этом устройстве (до $max$ символов).",
+    "message": "На этом устройстве можно переводить тексты длиной до $max$ символов. Если открыть ссылку, выделенный текст будет отправлен в Google.",
     "placeholders": {
       "max": {
         "content": "$1",
