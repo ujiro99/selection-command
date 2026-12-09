@@ -17,9 +17,10 @@ describe("Storage.hasSyncCommands", () => {
     expect(await Storage.hasSyncCommands()).toBe(true)
   })
 
-  it("SHC-02: returns true when commands are synced in the legacy format", async () => {
+  it("SHC-02: returns false when commands are synced only in the legacy format", async () => {
+    // loadCommands does not read the legacy format, so the defaults are saved.
     mockSavedKeys([STORAGE_KEY.COMMAND_COUNT])
-    expect(await Storage.hasSyncCommands()).toBe(true)
+    expect(await Storage.hasSyncCommands()).toBe(false)
   })
 
   it("SHC-03: returns false when no commands are synced", async () => {
