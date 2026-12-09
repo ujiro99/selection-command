@@ -514,9 +514,15 @@ const commandFuncs = {
 
   [ServiceWorkerCommand.fetchWiktionaryDefinition]: (
     param: FetchWiktionaryProps,
-    _: Sender,
+    sender: Sender,
     response: (res: unknown) => void,
   ): boolean => {
+    // Only the hover card windows look words up, which never open from
+    // incognito; never send a word selected there to Wikimedia.
+    if (sender.tab?.incognito) {
+      response({ status: "error", message: "Not in incognito" })
+      return false
+    }
     // It returns its failures; this is in case it throws, so that the
     // caller does not wait forever.
     fetchWiktionaryDefinition(param)

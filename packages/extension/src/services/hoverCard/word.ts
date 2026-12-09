@@ -1,5 +1,5 @@
 // Longer selections are phrases rather than dictionary headwords.
-const WORD_MAX_LENGTH = 40
+export const WORD_MAX_LENGTH = 40
 
 // A word joined by hyphens or apostrophes, e.g. "well-known", "don't".
 const JOINED_WORD = /^\p{L}+(?:[-'’]\p{L}+)*$/u

@@ -156,6 +156,79 @@ describe("Hover card windows", () => {
   })
 })
 
+describe("Wiktionary lookups", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.resetModules()
+  })
+
+  const load = async (fetchImpl: () => Promise<unknown>) => {
+    const fetchWiktionaryDefinition = vi.fn(fetchImpl)
+    vi.doMock("@/services/hoverCard/wiktionaryApi", async (orig) => ({
+      ...(await orig<object>()),
+      fetchWiktionaryDefinition,
+    }))
+    const { testExports } = await import("../service_worker")
+    vi.doUnmock("@/services/hoverCard/wiktionaryApi")
+    return { testExports, fetchWiktionaryDefinition }
+  }
+
+  it("HC-SW-03: 異常系: 取得が例外を投げても error を応答する", async () => {
+    const { testExports } = await load(() => Promise.reject(new Error("x")))
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.fetchWiktionaryDefinition](
+      { word: "apple" },
+      { tab: { id: 7, incognito: false } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await vi.waitFor(() =>
+      expect(response).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "error" }),
+      ),
+    )
+  })
+
+  it("HC-SW-04: 異常系: シークレットのタブからの語は Wikimedia に送らない", async () => {
+    const { testExports, fetchWiktionaryDefinition } = await load(() =>
+      Promise.resolve({ status: "notFound" }),
+    )
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.fetchWiktionaryDefinition](
+      { word: "apple" },
+      { tab: { id: 7, incognito: true } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    expect(response).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "error" }),
+    )
+    expect(fetchWiktionaryDefinition).not.toHaveBeenCalled()
+  })
+
+  it("HC-SW-05: 異常系: ホバーウィンドウの処理が失敗したら false を応答する", async () => {
+    vi.doMock("@/services/hoverCard/hoverWindowService", async (orig) => ({
+      ...(await orig<object>()),
+      showHoverWindow: vi.fn().mockRejectedValue(new Error("x")),
+    }))
+    const { testExports } = await import("../service_worker")
+    vi.doUnmock("@/services/hoverCard/hoverWindowService")
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.showHoverWindow](
+      {} as never,
+      { tab: { id: 7, incognito: false } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await vi.waitFor(() => expect(response).toHaveBeenCalledWith(false))
+    error.mockRestore()
+  })
+})
+
 describe("Service Worker Migration", () => {
   // Common test data factory
   const createTestSettings = (overrides = {}) => ({

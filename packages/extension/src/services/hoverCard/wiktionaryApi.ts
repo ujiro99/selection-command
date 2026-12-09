@@ -5,6 +5,8 @@
  * Content is CC BY-SA 4.0; the card shows the source.
  */
 
+import { WORD_MAX_LENGTH } from "./word"
+
 const WIKTIONARY_ORIGIN = "https://en.wiktionary.org"
 
 /** License of Wiktionary content, which the card must show. */
@@ -46,6 +48,12 @@ export const wiktionaryPageUrl = (word: string, languageName?: string) =>
 export async function fetchWiktionaryDefinition({
   word,
 }: FetchWiktionaryProps): Promise<FetchWiktionaryResult> {
+  // The word comes in a message: send only one that the card would look up.
+  const trimmed = typeof word === "string" ? word.trim() : ""
+  if (trimmed.length === 0 || trimmed.length > WORD_MAX_LENGTH) {
+    return { status: "error", message: "Not a word to look up" }
+  }
+  word = trimmed
   const url = `${WIKTIONARY_ORIGIN}/api/rest_v1/page/definition/${encodeURIComponent(word)}`
   try {
     const res = await fetch(url, {
@@ -58,7 +66,12 @@ export async function fetchWiktionaryDefinition({
     })
     if (res.status === 404) return { status: "notFound" }
     if (!res.ok) return { status: "error", message: `HTTP ${res.status}` }
-    return { status: "found", data: (await res.json()) as WiktionaryResponse }
+    const data: unknown = await res.json()
+    // The entries are checked where they are read (parseEntries).
+    if (data == null || typeof data !== "object" || Array.isArray(data)) {
+      return { status: "error", message: "Unexpected response" }
+    }
+    return { status: "found", data: data as WiktionaryResponse }
   } catch (e) {
     return { status: "error", message: String(e) }
   }
