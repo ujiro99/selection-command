@@ -5,6 +5,7 @@
     "url": "https://chatgpt.com",
     "queryUrl": "https://chatgpt.com/#?q=%s",
     "autoSubmit": true,
+    "autoSubmitWhen": ["button[data-login-button]"],
     "faviconUrl": "https://chatgpt.com/cdn/assets/favicon-light.2e21f504de.svg",
     "inputSelectors": ["[contenteditable='true']", "#mobile-composer-prompt"],
     "submitSelectors": [
