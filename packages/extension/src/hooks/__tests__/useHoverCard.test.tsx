@@ -144,6 +144,16 @@ describe("useHoverCard", () => {
     expect(showHoverWindow).toHaveBeenCalledTimes(1)
   })
 
+  it("HC-HWH-15: 異常系: mouseenter が続けて来ても、ウィンドウを開くのは1回だけ", () => {
+    const { result } = render()
+    act(() => result.current.triggerProps.onMouseEnter())
+    act(() => result.current.triggerProps.onMouseEnter())
+    act(() => {
+      vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
+    })
+    expect(showHoverWindow).toHaveBeenCalledTimes(1)
+  })
+
   it("HC-HWH-06: does not show the window when the pointer leaves first", () => {
     const { result } = render()
     act(() => result.current.triggerProps.onMouseEnter())

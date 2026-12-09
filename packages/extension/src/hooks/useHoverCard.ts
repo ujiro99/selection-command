@@ -200,6 +200,8 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
 
   const onPointerEnter = () => {
     if (!enabled) return
+    // A repeated enter must not leave the earlier timer to show it again.
+    window.clearTimeout(showTimer.current)
     if (windowOpen) {
       // Shown already for this item: only cancel the hide. The window keeps
       // its content and place, and the page keeps the focus.
