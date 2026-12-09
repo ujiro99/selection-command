@@ -102,14 +102,13 @@ export const OpenModeToggleField = ({
                     const checked = mode === field.value
                     const sidePanelUnsupported =
                       isSidePanelMode(mode) && !sidePanelAvailable
-                    const disabled = sidePanelUnsupported
                     return (
                       <OpenModeItem
                         key={mode}
                         mode={mode}
                         iconSrc={iconSrc}
                         checked={checked}
-                        disabled={disabled}
+                        disabled={sidePanelUnsupported}
                         disabledReason={
                           sidePanelUnsupported
                             ? t("openMode_sidePanel_unsupported_desc")

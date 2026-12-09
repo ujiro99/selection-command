@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from "vitest"
-import { INSERT, InsertSymbol } from "@/services/pageAction"
+import { describe, it, expect, vi, afterEach } from "vitest"
+import { INSERT, InsertSymbol, toInsertTemplate } from "@/services/pageAction"
 
 vi.mock("@/services/i18n", () => ({
   t: (key: string) => key,
@@ -16,6 +16,7 @@ import {
   convSymbolsToReadableKeys,
   resolveActionVariables,
   templateReferencesInsert,
+  pasteFileInto,
 } from "../helper"
 
 describe("pageAction helper conversion", () => {
@@ -234,5 +235,98 @@ describe("templateReferencesInsert", () => {
         { name: "C", value: "{{Clipboard}}" },
       ]),
     ).toBe(false)
+  })
+})
+
+// jsdom does not implement DataTransfer/ClipboardEvent, so pasteFileInto's
+// use of `new DataTransfer()` / `new ClipboardEvent("paste", ...)` needs a
+// minimal stand-in to run under test.
+class MockDataTransfer {
+  files: File[] = []
+  items = {
+    add: (file: File) => {
+      this.files.push(file)
+    },
+  }
+}
+
+class MockClipboardEvent extends Event {
+  clipboardData: MockDataTransfer | null
+  constructor(
+    type: string,
+    init?: EventInit & { clipboardData?: MockDataTransfer },
+  ) {
+    super(type, init)
+    this.clipboardData = init?.clipboardData ?? null
+  }
+}
+
+// jsdom's File/Blob don't implement `.text()`, so read via FileReader instead.
+function readFileAsText(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = reject
+    reader.readAsText(file)
+  })
+}
+
+describe("pasteFileInto", () => {
+  const pageHtml = toInsertTemplate(INSERT.PAGE_HTML)
+  const selectionHtml = toInsertTemplate(INSERT.SELECTION_HTML)
+
+  const setup = () => {
+    vi.stubGlobal("DataTransfer", MockDataTransfer)
+    vi.stubGlobal("ClipboardEvent", MockClipboardEvent)
+    const element = document.createElement("div")
+    element.focus = vi.fn()
+    element.dispatchEvent = vi.fn()
+    return element
+  }
+
+  const pastedFile = (element: HTMLElement): File => {
+    const event = vi.mocked(element.dispatchEvent).mock.calls[0][0] as any
+    return event.clipboardData.files[0]
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("PFI-01: expands the HTML placeholders and pastes the result as a File", async () => {
+    const element = setup()
+
+    pasteFileInto(element, {
+      value: `prefix ${pageHtml} ${selectionHtml} suffix`,
+      fileName: "my-page.html",
+      fileType: "text/html",
+      pageHtml: "<h1>Page</h1>",
+      selectionHtml: "<b>Selection</b>",
+    } as any)
+
+    expect(element.focus).toHaveBeenCalled()
+    expect(element.dispatchEvent).toHaveBeenCalledTimes(1)
+    const event = vi.mocked(element.dispatchEvent).mock.calls[0][0] as any
+    expect(event.type).toBe("paste")
+    expect(event.bubbles).toBe(true)
+    expect(event.cancelable).toBe(true)
+    const file = pastedFile(element)
+    expect(file.name).toBe("my-page.html")
+    expect(file.type).toBe("text/html")
+    expect(await readFileAsText(file)).toBe(
+      "prefix <h1>Page</h1> <b>Selection</b> suffix",
+    )
+  })
+
+  it("PFI-02: treats missing pageHtml/selectionHtml as empty strings", async () => {
+    const element = setup()
+
+    pasteFileInto(element, {
+      value: `[${pageHtml}${selectionHtml}]`,
+      fileName: "page.html",
+      fileType: "text/html",
+    } as any)
+
+    expect(await readFileAsText(pastedFile(element))).toBe("[]")
   })
 })

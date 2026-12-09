@@ -62,8 +62,16 @@ vi.mock("@/const", async () => {
   }
 })
 
+// filePaste's paste itself is covered by helper.test.ts; here only check
+// that the dispatcher waits for the element and hands it over.
+vi.mock("../helper", async () => {
+  const actual = await vi.importActual<typeof import("../helper")>("../helper")
+  return { ...actual, pasteFileInto: vi.fn() }
+})
+
 // Import modules after mocking
 import { PageActionDispatcher } from "../dispatcher"
+import { pasteFileInto } from "../helper"
 import {
   getElementByXPath,
   isValidXPath,
@@ -129,45 +137,7 @@ const mockElements = {
     div.dispatchEvent = vi.fn()
     return div
   })(),
-  filePasteTarget: (() => {
-    const div = document.createElement("div")
-    div.dispatchEvent = vi.fn()
-    div.focus = vi.fn()
-    return div
-  })(),
-}
-
-// jsdom does not implement DataTransfer/ClipboardEvent, so filePaste's use
-// of `new DataTransfer()` / `new ClipboardEvent("paste", ...)` needs a
-// minimal stand-in to run under test.
-class MockDataTransfer {
-  files: File[] = []
-  items = {
-    add: (file: File) => {
-      this.files.push(file)
-    },
-  }
-}
-
-class MockClipboardEvent extends Event {
-  clipboardData: MockDataTransfer | null
-  constructor(
-    type: string,
-    init?: EventInit & { clipboardData?: MockDataTransfer },
-  ) {
-    super(type, init)
-    this.clipboardData = init?.clipboardData ?? null
-  }
-}
-
-// jsdom's File/Blob don't implement `.text()`, so read via FileReader instead.
-function readFileAsText(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsText(file)
-  })
+  filePasteTarget: document.createElement("div"),
 }
 
 // Mock global objects
@@ -229,8 +199,6 @@ describe("PageActionDispatcher", () => {
     // Setup global mocks
     global.document = mockDocument as any
     global.window = mockWindow as any
-    global.DataTransfer = MockDataTransfer as any
-    global.ClipboardEvent = MockClipboardEvent as any
     mockDocument.querySelector.mockReturnValue(null)
 
     // Reset element mocks
@@ -240,8 +208,6 @@ describe("PageActionDispatcher", () => {
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
     mockElements.input.focus = vi.fn()
-    mockElements.filePasteTarget.dispatchEvent = vi.fn()
-    mockElements.filePasteTarget.focus = vi.fn()
   })
 
   afterEach(() => {
@@ -1022,80 +988,25 @@ describe("PageActionDispatcher", () => {
       )
     })
 
-    it("PDF-02: Should expand PAGE_HTML/SELECTION_HTML placeholders and paste the result as a File", async () => {
+    it("PDF-02: Should paste into the found element", async () => {
       const mockElement = mockElements.filePasteTarget
       mockDocument.querySelector.mockReturnValue(mockElement)
-      mockSafeInterpolate.mockImplementation(
-        (template: string, vars: Record<string, string>) =>
-          Object.entries(vars).reduce(
-            (acc, [key, value]) => acc.split(key).join(value),
-            template,
-          ),
-      )
 
       const param = {
         type: PAGE_ACTION_EVENT.filePaste,
         selector: ".chat-input",
         selectorType: SelectorType.css,
         label: "Paste page HTML",
-        value: "prefix {{pageHtml}} {{selectionHtml}} suffix",
+        value: "{{pageHtml}}",
         fileName: "my-page.html",
         fileType: "text/html",
         pageHtml: "<h1>Page</h1>",
-        selectionHtml: "<b>Selection</b>",
       }
 
       const result = await PageActionDispatcher.filePaste(param as any)
 
       expect(result).toEqual([true])
-      expect(mockSafeInterpolate).toHaveBeenCalledWith(
-        "prefix {{pageHtml}} {{selectionHtml}} suffix",
-        {
-          "{{pageHtml}}": "<h1>Page</h1>",
-          "{{selectionHtml}}": "<b>Selection</b>",
-        },
-      )
-      expect(mockElement.focus).toHaveBeenCalled()
-      expect(mockElement.dispatchEvent).toHaveBeenCalledTimes(1)
-
-      const dispatchedEvent = (mockElement.dispatchEvent as any).mock
-        .calls[0][0]
-      expect(dispatchedEvent.type).toBe("paste")
-      expect(dispatchedEvent.bubbles).toBe(true)
-      expect(dispatchedEvent.cancelable).toBe(true)
-      expect(dispatchedEvent.clipboardData).toBeInstanceOf(MockDataTransfer)
-
-      const file = dispatchedEvent.clipboardData.files[0]
-      expect(file.name).toBe("my-page.html")
-      expect(file.type).toBe("text/html")
-      expect(await readFileAsText(file)).toBe(
-        "prefix <h1>Page</h1> <b>Selection</b> suffix",
-      )
-    })
-
-    it("PDF-03: Should default missing pageHtml/selectionHtml to empty strings", async () => {
-      const mockElement = mockElements.filePasteTarget
-      mockDocument.querySelector.mockReturnValue(mockElement)
-
-      const param = {
-        type: PAGE_ACTION_EVENT.filePaste,
-        selector: ".chat-input",
-        selectorType: SelectorType.css,
-        label: "Paste page HTML",
-        value: "{{pageHtml}}{{selectionHtml}}",
-        fileName: "page.html",
-        fileType: "text/html",
-      }
-
-      await PageActionDispatcher.filePaste(param as any)
-
-      expect(mockSafeInterpolate).toHaveBeenCalledWith(
-        "{{pageHtml}}{{selectionHtml}}",
-        {
-          "{{pageHtml}}": "",
-          "{{selectionHtml}}": "",
-        },
-      )
+      expect(pasteFileInto).toHaveBeenCalledWith(mockElement, param)
     })
   })
 })

@@ -189,8 +189,7 @@ export function pasteFileInto(
     [InsertSymbol[INSERT.SELECTION_HTML]]: selectionHtml ?? "",
   })
 
-  const blob = new Blob([content], { type: fileType })
-  const file = new File([blob], fileName, { type: fileType })
+  const file = new File([content], fileName, { type: fileType })
   const dt = new DataTransfer()
   dt.items.add(file)
 
