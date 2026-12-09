@@ -200,6 +200,27 @@ describe("elementWait", () => {
     })
   })
 
+  describe("conditionType: notEmpty", () => {
+    it("EW-14h: false when the element is null or has no text", () => {
+      document.body.innerHTML = `<input id="a" value="" />`
+      const input = document.querySelector("#a") as HTMLInputElement
+      expect(evaluateCondition(PAGE_ACTION_CONDITION_TYPE.notEmpty, null)).toBe(
+        false,
+      )
+      expect(
+        evaluateCondition(PAGE_ACTION_CONDITION_TYPE.notEmpty, input),
+      ).toBe(false)
+    })
+
+    it("EW-14i: true when the element has text", () => {
+      document.body.innerHTML = `<div id="a" contenteditable>prompt</div>`
+      const div = document.querySelector("#a") as HTMLElement
+      expect(evaluateCondition(PAGE_ACTION_CONDITION_TYPE.notEmpty, div)).toBe(
+        true,
+      )
+    })
+  })
+
   describe("waitForCondition", () => {
     it("EW-15: resolves true once the condition becomes satisfied during polling", async () => {
       document.body.innerHTML = `<input id="a" value="unsent prompt" />`
@@ -267,6 +288,32 @@ describe("elementWait", () => {
         1000,
       )
       await vi.advanceTimersByTimeAsync(0)
+
+      const result = await promise
+      expect(result.satisfied).toBe(true)
+      expect(result.element).toBe(send)
+    })
+
+    it("EW-15e: waits for the first visible match instead of taking another visible match that already satisfies the condition", async () => {
+      // e.g. Gemini: the send button is briefly disabled after typing while
+      // the mic button, also matched by the submit selectors, is clickable.
+      document.body.innerHTML = `<button id="send" class="send" disabled></button><button id="mic" class="mic"></button>`
+      const send = document.querySelector("#send") as HTMLButtonElement
+      stubSize(send)
+      stubSize(document.querySelector("#mic") as HTMLElement)
+
+      const promise = waitForCondition(
+        PAGE_ACTION_CONDITION_TYPE.clickable,
+        ".send, .mic",
+        SelectorType.css,
+        1000,
+      )
+      await vi.advanceTimersByTimeAsync(200)
+      expect(await Promise.race([promise, Promise.resolve("pending")])).toBe(
+        "pending",
+      )
+      send.disabled = false
+      await vi.advanceTimersByTimeAsync(100)
 
       const result = await promise
       expect(result.satisfied).toBe(true)
@@ -378,6 +425,26 @@ describe("elementWait", () => {
     })
   })
 
+  describe("resolveWaitUntilCondition: notEmpty", () => {
+    it("EW-21c: returns an error when the element stays empty", async () => {
+      document.body.innerHTML = `<input id="a" value="" />`
+
+      const promise = resolveWaitUntilCondition(
+        PAGE_ACTION_CONDITION_TYPE.notEmpty,
+        "#a",
+        SelectorType.css,
+        "Submit",
+        500,
+      )
+      await vi.advanceTimersByTimeAsync(600)
+
+      expect(await promise).toEqual({
+        error: "Element stayed empty: Submit",
+        element: null,
+      })
+    })
+  })
+
   describe("resolveClickTarget", () => {
     // The ChatGPT fallback Submit: skip when the input is empty (the
     // service auto-submitted), waiting for that only while the login
@@ -402,7 +469,7 @@ describe("elementWait", () => {
     // The waits find the target themselves in these cases.
     const noLookup = async () => null
 
-    it("RCT-01: skips at once when the input is empty", async () => {
+    it("RCT-01: skips at once when the input is empty and there is no waitWhen", async () => {
       document.body.innerHTML = `<input id="prompt" value="" /><button class="stop"></button>`
       stubSize(document.querySelector(".stop") as HTMLElement)
 
@@ -456,6 +523,98 @@ describe("elementWait", () => {
         "pending",
       )
       await vi.advanceTimersByTimeAsync(600)
+
+      expect(await promise).toEqual({ skip: false, element: send })
+    })
+
+    it("RCT-06: while waitWhen does not match, waits for the prompt to be filled in and then returns the submit button", async () => {
+      // e.g. ChatGPT logged in: the input is still empty when the step runs.
+      document.body.innerHTML = `<input id="prompt" value="" /><button class="send"></button>`
+      const input = document.querySelector("#prompt") as HTMLInputElement
+      const send = document.querySelector(".send") as HTMLElement
+      stubSize(send)
+
+      const promise = resolveClickTarget(
+        fallbackClick("button[data-login-button]"),
+        noLookup,
+      )
+      await vi.advanceTimersByTimeAsync(300)
+      expect(await Promise.race([promise, Promise.resolve("pending")])).toBe(
+        "pending",
+      )
+      input.value = "hello" // the service fills in the prompt
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(await promise).toEqual({ skip: false, element: send })
+    })
+
+    it("RCT-07: skips when the waitWhen element appears late and the input then stays empty", async () => {
+      // e.g. ChatGPT logged out: the login button renders after the step runs.
+      document.body.innerHTML = `<input id="prompt" value="" /><button class="send"></button>`
+      stubSize(document.querySelector(".send") as HTMLElement)
+
+      const promise = resolveClickTarget(
+        fallbackClick("button[data-login-button]"),
+        noLookup,
+      )
+      await vi.advanceTimersByTimeAsync(300)
+      document.body.insertAdjacentHTML(
+        "afterbegin",
+        `<button data-login-button></button>`,
+      )
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(await promise).toEqual({ skip: true, element: null })
+    })
+
+    it("RCT-08: skips after the timeout when neither the waitWhen element nor the prompt appears", async () => {
+      document.body.innerHTML = `<input id="prompt" value="" /><button class="send"></button>`
+      stubSize(document.querySelector(".send") as HTMLElement)
+
+      const promise = resolveClickTarget(
+        fallbackClick("button[data-login-button]"),
+        noLookup,
+      )
+      await vi.advanceTimersByTimeAsync(1500)
+      expect(await Promise.race([promise, Promise.resolve("pending")])).toBe(
+        "pending",
+      )
+      await vi.advanceTimersByTimeAsync(700)
+
+      expect(await promise).toEqual({ skip: true, element: null })
+    })
+
+    it("RCT-09: with a notEmpty condition, clicks the send button shown once the prompt is filled in, not the voice button shown before", async () => {
+      // e.g. Claude: the voice mode button is shown while the input is empty.
+      document.body.innerHTML = `<div id="prompt" contenteditable></div><button class="voice"></button><button class="send" style="display:none"></button>`
+      const input = document.querySelector("#prompt") as HTMLElement
+      const voice = document.querySelector(".voice") as HTMLElement
+      const send = document.querySelector(".send") as HTMLElement
+      stubSize(voice)
+      stubSize(send)
+
+      const promise = resolveClickTarget(
+        {
+          type: PAGE_ACTION_EVENT.click,
+          label: "Submit",
+          selector: ".voice, .send",
+          selectorType: SelectorType.css,
+          condition: {
+            actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+            conditionType: PAGE_ACTION_CONDITION_TYPE.notEmpty,
+            selector: "#prompt",
+            selectorType: SelectorType.css,
+            timeout: 1000,
+          },
+          waitClickableMs: 1000,
+        } as any,
+        noLookup,
+      )
+      await vi.advanceTimersByTimeAsync(300)
+      input.textContent = "hello"
+      voice.style.display = "none"
+      send.style.display = ""
+      await vi.advanceTimersByTimeAsync(100)
 
       expect(await promise).toEqual({ skip: false, element: send })
     })

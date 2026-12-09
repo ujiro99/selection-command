@@ -358,6 +358,7 @@ export enum PAGE_ACTION_CONDITION_TYPE {
   // part of the generic condition mechanism for future click conditions.
   visible = "visible", // Target element exists and is visible
   clickable = "clickable", // Target element exists and passes all clickability checks (not disabled, visible, hit-testable)
+  notEmpty = "notEmpty", // Target element exists and has text/value
 }
 
 export const POPUP_OFFSET = 50

@@ -126,6 +126,8 @@ export function evaluateCondition(
   switch (conditionType) {
     case PAGE_ACTION_CONDITION_TYPE.empty:
       return element == null || isEmpty(getElementText(element))
+    case PAGE_ACTION_CONDITION_TYPE.notEmpty:
+      return element != null && !isEmpty(getElementText(element))
     case PAGE_ACTION_CONDITION_TYPE.visible:
       return element != null && isVisible(element)
     case PAGE_ACTION_CONDITION_TYPE.clickable:
@@ -147,19 +149,24 @@ export async function waitForCondition(
   poll: PollOptions = FOREGROUND_TAB_POLL,
 ): Promise<ConditionResult> {
   let lastElement = null as HTMLElement | null
-  const element = await pollUntil(
+  const found = await pollUntil(
     () => {
-      // Check every match, not only the first: a selector list may also
-      // match an element that is hidden for now (e.g. Claude hides its voice
-      // mode button, matched by the submit selectors, once a prompt is typed).
+      // The condition is checked on the first visible match, not the first
+      // match: a selector list may also match an element that is hidden for
+      // now (e.g. Claude hides its voice mode button, matched by the submit
+      // selectors, once a prompt is typed). A visible match that does not
+      // satisfy the condition yet is still waited for, instead of falling
+      // through to another visible match (e.g. Gemini's mic button while
+      // the send button is briefly disabled).
       const candidates = queryElements(selector, selectorType)
-      if (candidates.length > 0) lastElement = candidates[0]
-      return candidates.find((c) => evaluateCondition(conditionType, c)) ?? null
+      const element = candidates.find(isVisible) ?? candidates[0] ?? null
+      lastElement = element
+      return evaluateCondition(conditionType, element) ? { element } : null
     },
     timeout,
     poll,
   )
-  if (element) return { satisfied: true, element, reasons: [] }
+  if (found) return { satisfied: true, element: found.element, reasons: [] }
 
   const reasons = lastElement
     ? checkClickable(lastElement)
@@ -183,10 +190,11 @@ export function clickFailureMessage(label: string, reasons: string[]): string {
   return `Element not clickable (${reasons.join(", ")}): ${label}`
 }
 
-// Resolves a waitUntil click condition. Only a `clickable` condition that
-// never gets satisfied is treated as a real failure (mirrors the old
-// waitForClickable behavior); other condition types are best-effort here,
-// since the caller proceeds to click regardless of the outcome.
+// Resolves a waitUntil click condition. A `clickable` or `notEmpty`
+// condition that never gets satisfied is treated as a real failure (the
+// former mirrors the old waitForClickable behavior; the latter means there
+// is nothing to submit); other condition types are best-effort here, since
+// the caller proceeds to click regardless of the outcome.
 // `element` is the match that satisfied the condition, if any.
 export async function resolveWaitUntilCondition(
   conditionType: PAGE_ACTION_CONDITION_TYPE,
@@ -206,26 +214,60 @@ export async function resolveWaitUntilCondition(
   if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.clickable) {
     return { error: clickFailureMessage(label, reasons), element: null }
   }
+  if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.notEmpty) {
+    return { error: `Element stayed empty: ${label}`, element: null }
+  }
   return { element: satisfied ? element : null }
 }
 
 // Whether a skip condition holds, checked on the first match of its selector.
-// With `waitMs` it is checked again until it holds or the time is up, and
-// with `waitWhen` that wait only happens while an element matching
-// `waitWhen` is on the page.
+// With `waitMs` it is checked again until it holds or the time is up.
+// With `waitWhen` as well, the page may not be ready when the step runs, so
+// the condition is trusted only after `waitWhen` matches: until then it
+// waits up to `timeout` for either `waitWhen` to match (then the `waitMs`
+// wait starts) or the condition to fail (then the click proceeds at once).
+// E.g. ChatGPT's input is empty both before the prompt is filled in and
+// after it is auto-submitted, which only happens while logged out.
 async function skipConditionHolds(
   condition: PageAction.ClickCondition,
   poll: PollOptions,
 ): Promise<boolean> {
-  const { conditionType, selector, selectorType, waitMs, waitWhen } = condition
+  const { conditionType, selector, selectorType, waitMs, waitWhen } =
+    condition
   const holds = () =>
     evaluateCondition(conditionType, queryElement(selector, selectorType))
-  if (holds()) return true
-  if (!waitMs || (waitWhen && !queryElement(waitWhen, selectorType))) {
-    return false
+  if (!waitMs) return holds()
+  if (!waitWhen) {
+    return (
+      holds() || (await pollUntil(() => holds() || null, waitMs, poll)) === true
+    )
   }
-  return (await pollUntil(() => holds() || null, waitMs, poll)) === true
+
+  let waitStart: number | null = null
+  const result = await pollUntil<boolean>(
+    () => {
+      if (waitStart == null && queryElement(waitWhen, selectorType)) {
+        waitStart = Date.now()
+      }
+      const held = holds()
+      if (waitStart == null) return held ? null : false
+      if (held) return true
+      return Date.now() - waitStart > waitMs ? false : null
+    },
+    skipConditionWaitMs(condition),
+    poll,
+  )
+  // Timed out: the condition held all along, so there is nothing to click.
+  return result ?? true
 }
+
+// The longest a skip condition waits, see skipConditionHolds().
+export const skipConditionWaitMs = ({
+  waitMs,
+  waitWhen,
+  timeout,
+}: PageAction.ClickCondition): number =>
+  !waitMs ? 0 : waitWhen ? (timeout ?? TIMEOUT) + waitMs : waitMs
 
 // Resolves the element a PageAction.Click should click, after everything it
 // waits for: its condition, then `waitClickableMs`. Shared by the foreground

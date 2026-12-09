@@ -533,6 +533,30 @@ describe("getStepTimeout (skip wait and waitClickableMs)", () => {
     } as PageActionStep
     expect(getStepTimeout(step)).toBe(TIMEOUT + 1000 + 10_000)
   })
+
+  it("GST-06: with waitWhen, adds the skip condition's timeout as well", () => {
+    const step = {
+      id: "click",
+      delayMs: 0,
+      skipRenderWait: false,
+      param: {
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: "button",
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: "textarea",
+          selectorType: SelectorType.css,
+          waitMs: 1000,
+          waitWhen: "button.login",
+        },
+        waitClickableMs: 10_000,
+      },
+    } as PageActionStep
+    expect(getStepTimeout(step)).toBe(TIMEOUT + TIMEOUT + 1000 + 10_000)
+  })
 })
 
 describe("getStepReplyTimeout", () => {

@@ -184,9 +184,10 @@ const buildQueryUrlSubmitStep = (
   // fail while re-validating the session), leaving the prompt unsent in the
   // input. So add a Submit click that is skipped once the input is empty:
   // the service has sent the prompt, and the submit button may now be a stop
-  // button. It waits up to AUTO_SUBMIT_WAIT_MS for that, only while
-  // autoSubmitWhen matches (always when the service has none); otherwise it
-  // clicks a clickable submit button at once.
+  // button. It waits up to AUTO_SUBMIT_WAIT_MS for that. With autoSubmitWhen
+  // it does so only once autoSubmitWhen matches; while it doesn't, an empty
+  // input means the prompt is not filled in yet, so it waits for the prompt
+  // and then clicks at once.
   if (
     service.autoSubmit &&
     submitSelector.length > 0 &&
@@ -216,23 +217,42 @@ const buildQueryUrlSubmitStep = (
   }
 
   // This is the first step after the page loaded, so it keeps the DOM-settle
-  // wait. Instead of a fixed delay it waits for the button to become
-  // clickable, which also covers the service filling in the prompt from the
-  // URL (the send button stays disabled while the input is empty).
+  // wait. Instead of a fixed delay it waits for the service to fill in the
+  // prompt from the URL, then for a submit button to become clickable. The
+  // input is waited for first, as the submit selectors may also match a
+  // button shown only while the input is empty (e.g. Claude's voice mode).
   if (!service.autoSubmit && submitSelector.length > 0) {
+    const submit = {
+      type: PAGE_ACTION_EVENT.click,
+      label: "Submit",
+      selector: submitSelector,
+      selectorType: SelectorType.css,
+    } as const
+    if (inputSelector.length === 0) {
+      return [
+        createStep({
+          ...submit,
+          condition: {
+            actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+            conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+            selector: submitSelector,
+            selectorType: SelectorType.css,
+            timeout: SUBMIT_CLICKABLE_TIMEOUT,
+          },
+        }),
+      ]
+    }
     return [
       createStep({
-        type: PAGE_ACTION_EVENT.click,
-        label: "Submit",
-        selector: submitSelector,
-        selectorType: SelectorType.css,
+        ...submit,
         condition: {
           actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
-          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
-          selector: submitSelector,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.notEmpty,
+          selector: inputSelector,
           selectorType: SelectorType.css,
           timeout: SUBMIT_CLICKABLE_TIMEOUT,
         },
+        waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
       }),
     ]
   }

@@ -6,6 +6,7 @@ import type {
   PageActionStep,
 } from "@/types"
 import type { PageAction } from "@/services/pageAction"
+import { skipConditionWaitMs } from "./elementWait"
 import {
   PAGE_ACTION_TIMEOUT as TIMEOUT,
   PAGE_ACTION_RENDER_WAIT_MAX,
@@ -23,7 +24,7 @@ const CLICK_TYPES: string[] = [
 /**
  * Upper bound of how long a step may take to execute, including its delay.
  * A click first resolves its condition (a waitUntil condition polls up to its
- * own timeout, a skip condition up to its waitMs), then waits up to
+ * own timeout, a skip condition see skipConditionWaitMs), then waits up to
  * waitClickableMs, and finally for the target element (up to TIMEOUT), so
  * these waits are added together.
  */
@@ -35,7 +36,7 @@ export const getStepTimeout = (step: PageActionStep): number => {
   if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.waitUntil) {
     conditionWait = condition.timeout ?? TIMEOUT
   } else if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
-    conditionWait = condition.waitMs ?? 0
+    conditionWait = skipConditionWaitMs(condition)
   }
   return base + conditionWait + waitClickableMs
 }

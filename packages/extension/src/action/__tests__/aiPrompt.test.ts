@@ -554,7 +554,7 @@ describe("AiPrompt.execute", () => {
       expect(stepTypes).toContain(PAGE_ACTION_EVENT.click)
     })
 
-    it("AP-04b: the submit step waits for clickability instead of a fixed delay when autoSubmit is false", async () => {
+    it("AP-04b: the submit step waits for the prompt and then for clickability instead of a fixed delay when autoSubmit is false", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeQueryService())
 
       await AiPrompt.execute({
@@ -571,6 +571,34 @@ describe("AiPrompt.execute", () => {
       expect(clickStep.delayMs).toBe(0)
       // First step after the page load: keeps the DOM-settle wait.
       expect(clickStep.skipRenderWait).toBe(false)
+      // The submit selectors may match a button shown only while the input
+      // is empty (Claude's voice mode), so the prompt is waited for first.
+      expect(clickStep.param.condition).toEqual({
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.notEmpty,
+        selector: "#prompt-textarea",
+        selectorType: SelectorType.css,
+        timeout: PAGE_ACTION_TIMEOUT * 2,
+      })
+      expect(clickStep.param.waitClickableMs).toBe(PAGE_ACTION_TIMEOUT * 2)
+    })
+
+    it("AP-04c: the submit step waits only for clickability when the service has no input selector", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeQueryService({ inputSelectors: [] }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        command: baseCommand as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
       expect(clickStep.param.condition).toEqual({
         actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
         conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
@@ -578,6 +606,7 @@ describe("AiPrompt.execute", () => {
         selectorType: SelectorType.css,
         timeout: PAGE_ACTION_TIMEOUT * 2,
       })
+      expect(clickStep.param.waitClickableMs).toBeUndefined()
     })
 
     it("AP-05: should include a conditional fallback submit step when autoSubmit is true", async () => {
