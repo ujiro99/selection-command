@@ -13,6 +13,7 @@ import {
   conditionTarget,
 } from "./elementWait"
 import { resolveActionVariables } from "./helper"
+import { logAiPromptTiming } from "./aiPromptTiming"
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -31,6 +32,11 @@ export const PageActionDispatcher = {
         param.condition,
         param.label,
       )
+      logAiPromptTiming(`click "${param.label}": condition resolved`, {
+        actionType: param.condition.actionType,
+        skip,
+        error,
+      })
       if (skip) return [true]
       if (error) return [false, error]
       target = conditionTarget(param, element)
@@ -38,6 +44,9 @@ export const PageActionDispatcher = {
 
     const element =
       target ?? (await waitForElement(param.selector, param.selectorType))
+    if (element) {
+      logAiPromptTiming(`click "${param.label}": clicking`, element)
+    }
     if (!element) {
       console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
