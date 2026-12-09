@@ -51,13 +51,17 @@ const toPageActionMode = (mode: OPEN_MODE): PAGE_ACTION_OPEN_MODE => {
 // every step shares.
 const createStep = (
   param: PageActionStep["param"],
-  opts: { delayMs?: number; skipRenderWait?: boolean } = {},
+  delayMs = 0,
 ): PageActionStep => ({
   id: generateRandomID(),
-  delayMs: opts.delayMs ?? 0,
-  skipRenderWait: opts.skipRenderWait ?? false,
+  delayMs,
+  skipRenderWait: false,
   param,
 })
+
+// How long a Submit click waits for the button to become clickable: longer
+// than other steps, since the service may still be loading.
+const SUBMIT_CLICKABLE_TIMEOUT = PAGE_ACTION_TIMEOUT * 2
 
 const createStartStep = (): PageActionStep =>
   createStep({
@@ -177,17 +181,12 @@ const buildQueryUrlSubmitStep = (
   // When autoSubmit is true (e.g. ChatGPT, Perplexity) the service is
   // expected to process the prompt automatically after navigation. But it
   // may not (ChatGPT only auto-submits while logged out, and it can also
-  // fail while re-validating the session), leaving the prompt sitting unsent
-  // in the input. As a fallback, add a Submit click step that only fires if
-  // the input still contains the unsent prompt:
-  // - Without a fixed delay, it skips as soon as the input is empty, i.e.
-  //   the service has submitted the prompt (and turned the submit button
-  //   into a stop button, which must not be clicked).
-  // - It waits up to AUTO_SUBMIT_WAIT_MS for that. With autoSubmitWhen it
-  //   waits only while the page shows the service will auto-submit (e.g.
-  //   ChatGPT's login button) and otherwise clicks at once; without it, it
-  //   always waits.
-  // - It clicks a match of the submit selectors that is clickable.
+  // fail while re-validating the session), leaving the prompt unsent in the
+  // input. So add a Submit click that is skipped once the input is empty:
+  // the service has sent the prompt, and the submit button may now be a stop
+  // button. It waits up to AUTO_SUBMIT_WAIT_MS for that, only while
+  // autoSubmitWhen matches (always when the service has none); otherwise it
+  // clicks a clickable submit button at once.
   if (
     service.autoSubmit &&
     submitSelector.length > 0 &&
@@ -211,7 +210,7 @@ const buildQueryUrlSubmitStep = (
           waitMs: AUTO_SUBMIT_WAIT_MS,
           waitWhen: autoSubmitWhen.length > 0 ? autoSubmitWhen : undefined,
         },
-        waitClickableMs: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
+        waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
       }),
     ]
   }
@@ -232,7 +231,7 @@ const buildQueryUrlSubmitStep = (
           conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
           selector: submitSelector,
           selectorType: SelectorType.css,
-          timeout: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
+          timeout: SUBMIT_CLICKABLE_TIMEOUT,
         },
       }),
     ]
@@ -340,7 +339,7 @@ const buildFilePasteSteps = (
           fileName: `${pageTitle}.html`,
           fileType: "text/html",
         },
-        { delayMs: 200 },
+        200,
       ),
     )
   }
@@ -356,7 +355,7 @@ const buildFilePasteSteps = (
           fileName: `${pageTitle}.html`,
           fileType: "text/html",
         },
-        { delayMs: 200 },
+        200,
       ),
     )
   }
@@ -416,7 +415,7 @@ const buildDomInputSteps = (
         // Some services restore an unsent prompt from the previous session.
         clearBefore: true,
       },
-      { delayMs: 200 },
+      200,
     ),
     createStep(
       {
@@ -429,18 +428,17 @@ const buildDomInputSteps = (
           conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
           selector: submitSelector,
           selectorType: SelectorType.css,
-          timeout: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
+          timeout: SUBMIT_CLICKABLE_TIMEOUT,
         },
       },
       // No fixed delay: the DOM-settle wait before the step ends shortly
       // after the page has re-rendered for the typed prompt (e.g. Gemini's
       // mic button turning into the send button), and the clickable
-      // condition then waits for the button itself.
-      // With a file attachment the send button may already be enabled while
-      // the upload is still in progress, so the fixed margin is kept. This
-      // checks the built steps rather than needFilePaste: outside a page
-      // context the placeholders are detected but nothing is attached.
-      { delayMs: filePasteSteps.length > 0 ? 200 : 0 },
+      // condition then waits for the button itself. An attached file may
+      // still be uploading while the send button is enabled, so then wait
+      // 200ms more. (Outside a page context no file is attached even when
+      // the prompt has an HTML placeholder, hence filePasteSteps.)
+      filePasteSteps.length > 0 ? 200 : 0,
     ),
     createEndStep(),
   ]

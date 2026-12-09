@@ -1,9 +1,8 @@
 import { isDebug, SelectorType } from "@/const"
 import { isEmpty } from "@/lib/utils"
 import { findAiServiceByUrl } from "@/services/aiPrompt"
-import { isTextControl } from "@/services/dom"
 import { queryElements } from "./queryElement"
-import { checkClickable } from "./elementWait"
+import { checkClickable, getElementText } from "./elementWait"
 
 /**
  * Timing diagnostics for AI prompt execution, in development builds only.
@@ -35,9 +34,6 @@ const describe = (el: HTMLElement): string => {
   return `<${el.tagName.toLowerCase()} ${attrs.join(" ")}>`
 }
 
-const textOf = (el: HTMLElement): string =>
-  isTextControl(el) ? el.value : (el.textContent ?? "")
-
 /**
  * Watch the AI service's input and submit button on this page and log every
  * change: when the prompt appears in the input, when the submit button
@@ -60,7 +56,8 @@ export async function startAiPromptProbe(): Promise<void> {
 
   const tick = () => {
     const hasText = queryElements(inputSelector, SelectorType.css).some(
-      (el) => !isEmpty(textOf(el).trim()),
+      // Same test as the `empty` condition of the fallback Submit.
+      (el) => !isEmpty(getElementText(el)),
     )
     if (hasText !== hadText) {
       logAiPromptTiming(hasText ? "input: has text" : "input: empty")

@@ -399,11 +399,14 @@ describe("elementWait", () => {
         waitClickableMs: 1000,
       }) as any
 
+    // The waits find the target themselves in these cases.
+    const noLookup = async () => null
+
     it("RCT-01: 正常系: 入力欄が空なら待たずにスキップする", async () => {
       document.body.innerHTML = `<input id="prompt" value="" /><button class="stop"></button>`
       stubSize(document.querySelector(".stop") as HTMLElement)
 
-      const promise = resolveClickTarget(fallbackClick())
+      const promise = resolveClickTarget(fallbackClick(), noLookup)
       await vi.advanceTimersByTimeAsync(0)
 
       expect(await promise).toEqual({ skip: true, element: null })
@@ -416,6 +419,7 @@ describe("elementWait", () => {
 
       const promise = resolveClickTarget(
         fallbackClick("button[data-login-button]"),
+        noLookup,
       )
       await vi.advanceTimersByTimeAsync(300)
       input.value = "" // the service auto-submits
@@ -431,6 +435,7 @@ describe("elementWait", () => {
 
       const promise = resolveClickTarget(
         fallbackClick("button[data-login-button]"),
+        noLookup,
       )
       await vi.advanceTimersByTimeAsync(0)
 
@@ -444,6 +449,7 @@ describe("elementWait", () => {
 
       const promise = resolveClickTarget(
         fallbackClick("button[data-login-button]"),
+        noLookup,
       )
       await vi.advanceTimersByTimeAsync(500)
       expect(await Promise.race([promise, Promise.resolve("pending")])).toBe(
@@ -458,7 +464,7 @@ describe("elementWait", () => {
       document.body.innerHTML = `<input id="prompt" value="hello" /><button class="send" disabled></button>`
       stubSize(document.querySelector(".send") as HTMLElement)
 
-      const promise = resolveClickTarget(fallbackClick())
+      const promise = resolveClickTarget(fallbackClick(), noLookup)
       await vi.advanceTimersByTimeAsync(2200)
 
       expect(await promise).toEqual({

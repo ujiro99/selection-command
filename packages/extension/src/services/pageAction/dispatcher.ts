@@ -7,11 +7,7 @@ import {
 } from "@/services/dom"
 import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { INSERT, InsertSymbol } from "@/services/pageAction"
-import {
-  waitForElement,
-  resolveClickTarget,
-  hasClickWaits,
-} from "./elementWait"
+import { waitForElement, resolveClickTarget } from "./elementWait"
 import { resolveActionVariables } from "./helper"
 import { logAiPromptTiming } from "./aiPromptTiming"
 
@@ -26,27 +22,16 @@ export const PageActionDispatcher = {
 
   click: async (param: PageAction.Click): ActionReturn => {
     console.debug(`Clicking element: ${param.label} (${param.selector})`)
-    let target: HTMLElement | null = null
-    if (hasClickWaits(param)) {
-      const { skip, error, element } = await resolveClickTarget(param)
-      logAiPromptTiming(`click "${param.label}": waits resolved`, {
-        skip,
-        error,
-      })
-      if (skip) return [true]
-      if (error) return [false, error]
-      target = element
-    }
-
-    const element =
-      target ?? (await waitForElement(param.selector, param.selectorType))
-    if (element) {
-      logAiPromptTiming(`click "${param.label}": clicking`, element)
-    }
+    const { skip, error, element } = await resolveClickTarget(param, () =>
+      waitForElement(param.selector, param.selectorType),
+    )
+    if (skip) return [true]
+    if (error) return [false, error]
     if (!element) {
       console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
     }
+    logAiPromptTiming(`click "${param.label}": clicking`, element)
 
     const user = userEvent.setup()
     await user.click(element)
@@ -124,15 +109,11 @@ export const PageActionDispatcher = {
         clipboardText,
         userVariables,
       })
-      if (isEmpty(value)) {
-        // Nothing to type, but still discard text restored from a previous
-        // session; otherwise it would be submitted in place of the prompt.
-        if (
-          param.clearBefore &&
-          (isEditable(element) || isTextControl(element))
-        )
-          clearInput(element)
-      } else {
+      // Discard text restored from a previous session (e.g. ChatGPT), even
+      // when there is nothing to type: it would be submitted instead.
+      if (param.clearBefore && (isEditable(element) || isTextControl(element)))
+        clearInput(element)
+      if (!isEmpty(value)) {
         // For select elements: set value directly and dispatch change event
         if (element instanceof HTMLSelectElement) {
           element.value = value
@@ -160,23 +141,17 @@ export const PageActionDispatcher = {
         }
 
         if (isEditable(element)) {
-          // Discard text restored from a previous session (e.g. ChatGPT).
-          if (param.clearBefore) clearInput(element)
           await inputContentEditable(element, value, 10, null)
         } else {
           // Treat input text literally instead of user-event keyboard descriptors.
           value = value.replaceAll("{", "{{").replaceAll("[", "[[")
-          const isTextControl =
-            element instanceof HTMLInputElement ||
-            element instanceof HTMLTextAreaElement
-          if (param.clearBefore && !isTextControl) {
+          if (param.clearBefore && !isTextControl(element)) {
             // Fail rather than send the new text appended to a stale input.
             return [false, `Cannot clear the input: ${param.label}`]
           }
           // Ensure focus before typing, since preceding click may have been
           // removed by recording optimization in serviceWorker.ts.
           element.focus()
-          if (param.clearBefore) clearInput(element)
           await user.type(element, value, { skipClick: true })
         }
       }

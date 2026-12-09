@@ -26,44 +26,49 @@ export const BACKGROUND_TAB_POLL: PollOptions = {
   useAnimationFrame: false,
 }
 
-export async function waitForElement(
+// Polls `check` until it returns a value other than null: once right away,
+// then on every tick of `poll`. Resolves null once `timeout` has passed, and
+// rejects with the error's string form when `check` throws (e.g. an invalid
+// selector, which would throw on every tick).
+function pollUntil<T>(
+  check: () => T | null,
+  timeout: number,
+  poll: PollOptions = FOREGROUND_TAB_POLL,
+): Promise<T | null> {
+  const startTime = Date.now()
+  return new Promise((resolve, reject) => {
+    const tick = () => {
+      try {
+        const value = check()
+        if (value != null) {
+          clearInterval(interval)
+          resolve(value)
+          return
+        }
+      } catch (e) {
+        clearInterval(interval)
+        reject(String(e))
+        return
+      }
+      if (Date.now() - startTime > timeout) {
+        clearInterval(interval)
+        resolve(null)
+      }
+    }
+    const interval = setInterval(
+      () => (poll.useAnimationFrame ? requestAnimationFrame(tick) : tick()),
+      poll.intervalMs,
+    )
+    tick()
+  })
+}
+
+export function waitForElement(
   selector: string,
   selectorType: SelectorType,
   timeout: number = TIMEOUT,
 ): Promise<HTMLElement | null> {
-  // Return at once when the element is already there, instead of paying for
-  // the first polling interval.
-  let found: HTMLElement | null
-  try {
-    found = queryElement(selector, selectorType)
-  } catch (e) {
-    // Reject with the same string form as the polling loop below.
-    throw String(e)
-  }
-  if (found) return found
-
-  const startTime = Date.now()
-  return new Promise((resolve, reject) => {
-    const interval = setInterval(() => {
-      requestAnimationFrame(() => {
-        if (Date.now() - startTime > timeout) {
-          clearInterval(interval)
-          resolve(null)
-          return
-        }
-        try {
-          const element = queryElement(selector, selectorType)
-          if (element) {
-            clearInterval(interval)
-            resolve(element)
-          }
-        } catch (e) {
-          clearInterval(interval)
-          reject(String(e))
-        }
-      })
-    }, 50)
-  })
+  return pollUntil(() => queryElement(selector, selectorType), timeout)
 }
 
 function isVisible(element: HTMLElement): boolean {
@@ -100,7 +105,7 @@ export function checkClickable(element: HTMLElement): string[] {
   return reasons
 }
 
-function getElementText(element: HTMLElement): string {
+export function getElementText(element: HTMLElement): string {
   if (
     element instanceof HTMLInputElement ||
     element instanceof HTMLTextAreaElement
@@ -141,55 +146,31 @@ export async function waitForCondition(
   timeout: number = TIMEOUT,
   poll: PollOptions = FOREGROUND_TAB_POLL,
 ): Promise<ConditionResult> {
-  const startTime = Date.now()
-  return new Promise((resolve, reject) => {
-    let lastElement: HTMLElement | null = null
-    const check = () => {
-      try {
-        checkOnce()
-      } catch (e) {
-        // An invalid selector throws on every poll: stop polling and reject
-        // with the same string form as waitForElement.
-        clearInterval(interval)
-        reject(String(e))
-      }
-    }
-    const checkOnce = () => {
-      if (Date.now() - startTime > timeout) {
-        clearInterval(interval)
-        const reasons = lastElement
-          ? checkClickable(lastElement)
-          : ["element-not-found"]
-        if (conditionType === PAGE_ACTION_CONDITION_TYPE.clickable) {
-          console.warn(
-            `waitForCondition timed out. Failing conditions: [${reasons.join(", ") || "unknown"}]`,
-            lastElement,
-          )
-        }
-        resolve({ satisfied: false, element: null, reasons })
-        return
-      }
+  let lastElement = null as HTMLElement | null
+  const element = await pollUntil(
+    () => {
       // Check every match, not only the first: a selector list may also
       // match an element that is hidden for now (e.g. Claude hides its voice
       // mode button, matched by the submit selectors, once a prompt is typed).
       const candidates = queryElements(selector, selectorType)
       if (candidates.length > 0) lastElement = candidates[0]
-      const element = candidates.find((c) =>
-        evaluateCondition(conditionType, c),
-      )
-      if (element) {
-        clearInterval(interval)
-        resolve({ satisfied: true, element, reasons: [] })
-      }
-    }
-    const interval = setInterval(
-      () => (poll.useAnimationFrame ? requestAnimationFrame(check) : check()),
-      poll.intervalMs,
+      return candidates.find((c) => evaluateCondition(conditionType, c)) ?? null
+    },
+    timeout,
+    poll,
+  )
+  if (element) return { satisfied: true, element, reasons: [] }
+
+  const reasons = lastElement
+    ? checkClickable(lastElement)
+    : ["element-not-found"]
+  if (conditionType === PAGE_ACTION_CONDITION_TYPE.clickable) {
+    console.warn(
+      `waitForCondition timed out. Failing conditions: [${reasons.join(", ") || "unknown"}]`,
+      lastElement,
     )
-    // Check once right away, so a condition that already holds does not wait
-    // for the first polling interval.
-    check()
-  })
+  }
+  return { satisfied: false, element: null, reasons }
 }
 
 // Builds a diagnosable failure message: "not found" when the element never
@@ -228,37 +209,11 @@ export async function resolveWaitUntilCondition(
   return { element: satisfied ? element : null }
 }
 
-// Resolves a PageAction.Click's condition, shared by the foreground and
-// background-tab dispatchers (they only differ in polling strategy, via `poll`).
-// `skip: true` means the click should be skipped entirely; a defined `error`
-// means the click should be treated as failed. `element` is the element that
-// satisfied a waitUntil condition, if any.
-export async function resolveClickCondition(
-  condition: PageAction.ClickCondition,
-  label: string,
-  poll: PollOptions = FOREGROUND_TAB_POLL,
-): Promise<{ skip: boolean; error?: string; element?: HTMLElement | null }> {
-  const { actionType, conditionType, selector, selectorType, timeout } =
-    condition
-  if (actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
-    return { skip: await resolveSkipCondition(condition, poll) }
-  }
-  const { error, element } = await resolveWaitUntilCondition(
-    conditionType,
-    selector,
-    selectorType,
-    label,
-    timeout,
-    poll,
-  )
-  return { skip: false, error, element }
-}
-
-// Whether a skip condition holds. It is checked on the first match of the
-// selector, as the condition has always been. With `waitMs` it is checked
-// again until it holds or the time is up, and with `waitWhen` that wait only
-// happens while an element matching `waitWhen` is on the page.
-async function resolveSkipCondition(
+// Whether a skip condition holds, checked on the first match of its selector.
+// With `waitMs` it is checked again until it holds or the time is up, and
+// with `waitWhen` that wait only happens while an element matching
+// `waitWhen` is on the page.
+async function skipConditionHolds(
   condition: PageAction.ClickCondition,
   poll: PollOptions,
 ): Promise<boolean> {
@@ -266,84 +221,64 @@ async function resolveSkipCondition(
   const holds = () =>
     evaluateCondition(conditionType, queryElement(selector, selectorType))
   if (holds()) return true
-  if (!waitMs) return false
-  if (waitWhen && !queryElement(waitWhen, selectorType)) return false
-
-  const startTime = Date.now()
-  return new Promise((resolve) => {
-    const check = () => {
-      if (holds()) {
-        clearInterval(interval)
-        resolve(true)
-      } else if (Date.now() - startTime > waitMs) {
-        clearInterval(interval)
-        resolve(false)
-      }
-    }
-    const interval = setInterval(
-      () => (poll.useAnimationFrame ? requestAnimationFrame(check) : check()),
-      poll.intervalMs,
-    )
-  })
+  if (!waitMs || (waitWhen && !queryElement(waitWhen, selectorType))) {
+    return false
+  }
+  return (await pollUntil(() => holds() || null, waitMs, poll)) === true
 }
 
-// Whether a PageAction.Click waits for anything before clicking. Without
-// waits, callers skip resolveClickTarget() so a plain click looks its target
-// up at once.
-export const hasClickWaits = (param: PageAction.Click): boolean =>
-  param.condition != null || !!param.waitClickableMs
-
-// Resolves everything a PageAction.Click waits for before clicking: its
-// condition, then `waitClickableMs`. Shared by the foreground and
-// background-tab dispatchers. `skip: true` means the click should be skipped
-// entirely; a defined `error` means the click should be treated as failed.
-// `element` is the match to click when the waits already found one;
-// otherwise the caller looks the target up itself.
+// Resolves the element a PageAction.Click should click, after everything it
+// waits for: its condition, then `waitClickableMs`. Shared by the foreground
+// and background-tab dispatchers, which pass their own `lookup` (used when
+// the waits did not already find the target) and polling strategy.
+// `skip: true` means the click should be skipped entirely; a defined `error`
+// means it should be treated as failed; a null `element` means not found.
 export async function resolveClickTarget(
   param: PageAction.Click,
+  lookup: () => Promise<HTMLElement | null>,
   poll: PollOptions = FOREGROUND_TAB_POLL,
 ): Promise<{ skip: boolean; error?: string; element: HTMLElement | null }> {
+  const { condition, waitClickableMs, selector, selectorType, label } = param
   let target: HTMLElement | null = null
-  if (param.condition) {
-    const { skip, error, element } = await resolveClickCondition(
-      param.condition,
-      param.label,
+
+  if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
+    if (await skipConditionHolds(condition, poll)) {
+      return { skip: true, element: null }
+    }
+  } else if (condition) {
+    const { error, element } = await resolveWaitUntilCondition(
+      condition.conditionType,
+      condition.selector,
+      condition.selectorType,
+      label,
+      condition.timeout,
       poll,
     )
-    if (skip || error) return { skip, error, element: null }
-    target = conditionTarget(param, element)
+    if (error) return { skip: false, error, element: null }
+    // The condition checks every match of its selector, while lookup() takes
+    // the first match, which may be hidden. So when the condition watches the
+    // click's own target, click the match that satisfied it.
+    if (
+      element?.isConnected &&
+      condition.selector === selector &&
+      condition.selectorType === selectorType
+    ) {
+      target = element
+    }
   }
-  if (target == null && param.waitClickableMs) {
+
+  if (target == null && waitClickableMs) {
     const { error, element } = await resolveWaitUntilCondition(
       PAGE_ACTION_CONDITION_TYPE.clickable,
-      param.selector,
-      param.selectorType,
-      param.label,
-      param.waitClickableMs,
+      selector,
+      selectorType,
+      label,
+      waitClickableMs,
       poll,
     )
     if (error) return { skip: false, error, element: null }
     target = element
   }
-  return { skip: false, element: target }
-}
 
-// The element a click should target when its waitUntil condition already
-// found one: the condition checks every match of the selector, while a plain
-// lookup returns the first match, which may be a hidden element. Only used
-// when the condition watches the click's own target, and the element is
-// still in the page.
-export function conditionTarget(
-  param: PageAction.Click,
-  element: HTMLElement | null | undefined,
-): HTMLElement | null {
-  const { condition } = param
-  if (!element || !element.isConnected || !condition) return null
-  if (
-    condition.selector !== param.selector ||
-    condition.selectorType !== param.selectorType
-  ) {
-    return null
-  }
-  return element
+  return { skip: false, element: target ?? (await lookup()) }
 }
