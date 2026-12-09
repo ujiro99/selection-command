@@ -165,12 +165,12 @@ export async function showHoverWindow(
   command: HoverCardCommand,
   text: string,
   anchor: DOMRect,
-  opts: { pinned: boolean; ownerId: string },
+  ownerId: string,
 ) {
   await updateZoom()
   return Ipc.send<ShowHoverWindowProps>(ServiceWorkerCommand.showHoverWindow, {
     ...toWindowInput(command, text),
-    ...opts,
+    ownerId,
     ...hoverWindowBounds(command, anchor),
   })
 }

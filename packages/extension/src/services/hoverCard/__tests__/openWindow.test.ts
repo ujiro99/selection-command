@@ -87,10 +87,7 @@ describe("hover window position", () => {
   })
 
   const show = async (anchor: DOMRect, cmd = command) => {
-    await showHoverWindow(cmd, "Bonjour", anchor, {
-      pinned: false,
-      ownerId: "item-1",
-    })
+    await showHoverWindow(cmd, "Bonjour", anchor, "item-1")
     return send.mock.calls[0][1]
   }
 

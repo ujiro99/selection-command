@@ -75,33 +75,29 @@ test.describe("Hover card window", () => {
   })
 
   /**
-   * E2E-129: A click pins the window: it stays when the pointer leaves the
-   * item, and closes when the selection changes.
+   * E2E-129: A click opens the window at once, without the hover delay, and
+   * it hides as on hover when the pointer leaves.
    */
-  test("E2E-129: a click pins the hover window until the selection changes", async ({
+  test("E2E-129: a click opens the hover window, which hides when the pointer leaves", async ({
     context,
     page,
   }) => {
-    const { testPage, item } = await openMenu(page)
+    const { item } = await openMenu(page)
     const opened = waitForHoverWindow(context)
     await item.click()
     const hoverWindow = await opened
 
-    await page.mouse.move(1, 1)
-    // Longer than the hide grace period.
-    await page.waitForTimeout(1_500)
-    expect(hoverWindow.isClosed()).toBe(false)
-
     const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
-    await testPage.selectText("h3", false)
+    await page.mouse.move(1, 1)
     await closed
   })
 
   /**
-   * E2E-130: Enter on the focused item opens and pins the window, and Esc
-   * on the page closes the window and the menu.
+   * E2E-130: Enter on the focused item opens the window, which stays while
+   * the pointer does not move, and Esc on the page closes the window and
+   * the menu.
    */
-  test("E2E-130: Esc closes the pinned hover window and the menu", async ({
+  test("E2E-130: Esc closes the hover window opened with Enter, and the menu", async ({
     context,
     page,
   }) => {

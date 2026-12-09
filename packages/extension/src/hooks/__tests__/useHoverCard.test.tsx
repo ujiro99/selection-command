@@ -86,8 +86,7 @@ describe("useHoverCard", () => {
   }
 
   // The owner id the item sent with the show.
-  const ownerOf = () =>
-    (showHoverWindow.mock.calls.at(-1)?.[3] as { ownerId: string }).ownerId
+  const ownerOf = () => showHoverWindow.mock.calls.at(-1)?.[3] as string
 
   /** The leave of the item, with the pointer at the screen point. */
   const leaveAt = (screenX: number, screenY: number) =>
@@ -139,11 +138,10 @@ describe("useHoverCard", () => {
     expect(holdOpen).toHaveBeenLastCalledWith("cmd-1", false)
   })
 
-  it("HC-HWH-05: shows the window at once and pins it on click", () => {
+  it("HC-HWH-05: shows the window at once on click, without the delay", () => {
     const { result } = render()
     act(() => result.current.onClick())
     expect(showHoverWindow).toHaveBeenCalledTimes(1)
-    expect(showHoverWindow.mock.calls[0][3]).toMatchObject({ pinned: true })
   })
 
   it("HC-HWH-06: does not show the window when the pointer leaves first", () => {

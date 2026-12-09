@@ -46,7 +46,6 @@ const props = {
   title: "Translate",
   text: "Bonjour",
   pageLang: "fr",
-  pinned: false,
   ownerId: "item-1",
   top: 100,
   left: 200,
@@ -154,15 +153,8 @@ describe("hoverWindowService", () => {
     expect(chrome.windows.remove).not.toHaveBeenCalled()
   })
 
-  it("HC-HW-04: keeps a pinned window when the pointer leaves", async () => {
-    hover = { ...shown, pinned: true }
-    svc.onHoverWindowPointer("anchor", false)
-    await pastDelay()
-    expect(chrome.windows.remove).not.toHaveBeenCalled()
-  })
-
   it("HC-HW-09: closes at once for the item that shows it only", async () => {
-    hover = { ...shown, pinned: true }
+    hover = shown
     await svc.hideHoverWindow("item-2", "test")
     expect(chrome.windows.remove).not.toHaveBeenCalled()
     await svc.hideHoverWindow("item-1", "test")

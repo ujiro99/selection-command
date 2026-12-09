@@ -29,9 +29,8 @@ import { logHoverCard } from "./log"
  * the menu stays open while the window is shown (holdOpen).
  *
  * The window hides once the pointer has been on neither the menu item nor
- * the window for a grace period, unless it is pinned (see
- * HoverWindowPointerTarget). The reports come in any order, through
- * different messages.
+ * the window for a grace period (see HoverWindowPointerTarget). The
+ * reports come in any order, through different messages.
  */
 
 // Serializes the operations, so that quick hovers never create two windows.
@@ -83,14 +82,14 @@ export function onHoverWindowPointer(
       // The pointer may have come back while the close was queued.
       if (pointerOnWindowOrAnchor()) return
       const state = await HoverWindowStore.get()
-      if (state != null && !state.pinned) await close(state, "pointer left")
+      if (state != null) await close(state, "pointer left")
     }).catch(console.error)
   }, HOVER_WINDOW_HIDE_DELAY_MS)
 }
 
 /**
  * Shows the window for the hovered menu item, or moves the one shown, and
- * brings it to the front. A pin is kept until the window closes.
+ * brings it to the front.
  */
 export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
   // A show comes from the pointer on the menu item.
@@ -103,9 +102,8 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       current?.windowId != null &&
       (await windowExists(current.windowId)).exists
     ) {
-      const pinned = current.pinned || input.pinned
       const position = await placeWithinScreen(top, left, width, height)
-      await HoverWindowStore.set({ ...current, ...input, pinned })
+      await HoverWindowStore.set({ ...current, ...input })
       // Resize too: another item's command may have another saved size, and
       // the bounds change would otherwise save this size into it.
       await chrome.windows.update(current.windowId, {
@@ -134,7 +132,7 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
 }
 
 /**
- * Closes the window at once, even when pinned, e.g. when the selection
+ * Closes the window at once, e.g. when the selection
  * changes or the menu closes. Only the menu item showing it closes it.
  */
 export function hideHoverWindow(

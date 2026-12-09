@@ -41,8 +41,6 @@ export type WindowBounds = {
 export type HoverWindowState = HoverCardWindowInput & {
   /** null until the window is created. */
   windowId: number | null
-  /** Stays open when the pointer leaves, after a click on the menu item. */
-  pinned: boolean
   /**
    * The menu item that shows the window, unique across tabs. The item reads
    * from this whether it shows the window, and closes only its own.

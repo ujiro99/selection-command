@@ -39,8 +39,9 @@ type Params = {
  *   page, e.g. on the window's frame while resizing it, the window stays.
  *   Coming back to the item while its window is shown only cancels the
  *   hide; another item shows its own content in the window.
- * - Click (or Enter on the item): shows it at once and pins it, so that it
- *   stays when the pointer leaves.
+ * - Click (or Enter on the item): shows it at once, without the delay. It
+ *   hides as on hover; with the keyboard, the pointer does not move, so it
+ *   stays until Esc.
  * - The menu stays open while the window is shown: the pointer leaves the
  *   page on the way to the window, and the menu closing would close it.
  *
@@ -69,14 +70,11 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const requested = useRef(false)
   const showTimer = useRef<number>()
 
-  const showWindow = (pinned: boolean) => {
+  const showWindow = () => {
     const anchor = anchorRef.current?.getBoundingClientRect()
     if (hoverCardCommand == null || anchor == null) return
     requested.current = true
-    showHoverWindow(hoverCardCommand, selectionText, anchor, {
-      pinned,
-      ownerId,
-    })
+    showHoverWindow(hoverCardCommand, selectionText, anchor, ownerId)
       .then(() => {
         // The show reports the pointer on the item. When the pointer left
         // while the show was on its way, the leave reached the service
@@ -113,7 +111,7 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const provider = hoverCardCommand?.hoverCardOption?.provider
   useEffect(() => () => closeWindow(), [selectionText, provider, closeWindow])
 
-  // Esc on the page closes the window, pinned or not, as it closes the menu.
+  // Esc on the page closes the window, as it closes the menu.
   useEffect(() => {
     if (!windowOpen) return
     const onKeyDown = (e: KeyboardEvent) => {
@@ -209,10 +207,7 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
       reportHoverWindowPointer("anchor", true).catch(() => {})
       return
     }
-    showTimer.current = window.setTimeout(
-      () => showWindow(false),
-      HOVER_CARD_SHOW_DELAY_MS,
-    )
+    showTimer.current = window.setTimeout(showWindow, HOVER_CARD_SHOW_DELAY_MS)
   }
 
   const onPointerLeave = (e: React.MouseEvent) => {
@@ -234,7 +229,7 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const onClick = () => {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
-    showWindow(true)
+    showWindow()
   }
 
   return {

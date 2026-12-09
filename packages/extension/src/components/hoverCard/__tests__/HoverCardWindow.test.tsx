@@ -310,7 +310,6 @@ describe("HoverCardWindow", () => {
         title: "Translate",
         text: "hovered",
         pageLang: "en",
-        pinned: false,
         ownerId: "item-1",
       }
       send.mockImplementation(async (name: string) => {
