@@ -41,8 +41,8 @@
       "div[contenteditable='true'].ProseMirror"
     ],
     "submitSelectors": [
-      "button:has(span.bg-fill-brand)",
-      "[data-cds='SplitDropdownButton'] button"
+      "button[data-action='voice']",
+      "button[data-testid='chat-input-send']"
     ]
   },
   {
