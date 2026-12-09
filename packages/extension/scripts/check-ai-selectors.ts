@@ -59,8 +59,9 @@ const OUT_DIR = path.resolve(__dirname, "../selector-check-results")
 /**
  * Services excluded from the CI check.
  * - claude: redirects to a login page when not signed in.
+ * - perplexity: blocked by Cloudflare's Bot Protection.
  */
-const EXCLUDED_SERVICE_IDS = ["claude"]
+const EXCLUDED_SERVICE_IDS = ["claude", "perplexity"]
 
 const NAVIGATION_TIMEOUT_MS = 30_000
 const INPUT_TIMEOUT_MS = 15_000
@@ -262,7 +263,7 @@ const main = async () => {
     }
     await page
       .screenshot({ path: path.join(OUT_DIR, `${service.id}.png`) })
-      .catch(() => {})
+      .catch(() => { })
     await page.close()
     console.log(`[${result.verdict}] ${service.name}`)
     results.push(result)
