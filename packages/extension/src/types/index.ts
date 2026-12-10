@@ -454,5 +454,11 @@ export type AiService = {
 export type AiServicesCache = {
   /** Fetch date in "YYYY-MM-DD" format for daily TTL */
   date: string
+  /**
+   * Extension version that normalized `services`. A cache from another
+   * version may lack fields this version reads (normalizeServices drops the
+   * fields it doesn't know), so it is not used.
+   */
+  version?: string
   services: AiService[]
 }
