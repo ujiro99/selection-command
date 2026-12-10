@@ -130,6 +130,8 @@ export function evaluateCondition(
       return element != null && !isEmpty(getElementText(element))
     case PAGE_ACTION_CONDITION_TYPE.visible:
       return element != null && isVisible(element)
+    case PAGE_ACTION_CONDITION_TYPE.hidden:
+      return element == null || !isVisible(element)
     case PAGE_ACTION_CONDITION_TYPE.clickable:
       return element != null && checkClickable(element).length === 0
   }
@@ -190,11 +192,13 @@ export function clickFailureMessage(label: string, reasons: string[]): string {
   return `Element not clickable (${reasons.join(", ")}): ${label}`
 }
 
-// Resolves a waitUntil click condition. A `clickable` or `notEmpty`
-// condition that never gets satisfied is treated as a real failure (the
-// former mirrors the old waitForClickable behavior; the latter means there
-// is nothing to submit); other condition types are best-effort here, since
-// the caller proceeds to click regardless of the outcome.
+// Resolves a waitUntil click condition. A `clickable`, `notEmpty` or
+// `hidden` condition that never gets satisfied is treated as a real failure
+// (the first mirrors the old waitForClickable behavior; `notEmpty` means
+// there is nothing to submit; `hidden` means e.g. an attachment is still
+// uploading, and clicking would send the prompt without it); other condition
+// types are best-effort here, since the caller proceeds to click regardless
+// of the outcome.
 // `element` is the match that satisfied the condition, if any.
 export async function resolveWaitUntilCondition(
   conditionType: PAGE_ACTION_CONDITION_TYPE,
@@ -217,6 +221,9 @@ export async function resolveWaitUntilCondition(
   if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.notEmpty) {
     return { error: `Element stayed empty: ${label}`, element: null }
   }
+  if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.hidden) {
+    return { error: `Element stayed visible: ${label}`, element: null }
+  }
   return { element: satisfied ? element : null }
 }
 
@@ -232,8 +239,7 @@ async function skipConditionHolds(
   condition: PageAction.ClickCondition,
   poll: PollOptions,
 ): Promise<boolean> {
-  const { conditionType, selector, selectorType, waitMs, waitWhen } =
-    condition
+  const { conditionType, selector, selectorType, waitMs, waitWhen } = condition
   const holds = () =>
     evaluateCondition(conditionType, queryElement(selector, selectorType))
   if (!waitMs) return holds()

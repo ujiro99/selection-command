@@ -63,6 +63,11 @@ const createStep = (
 // than other steps, since the service may still be loading.
 const SUBMIT_CLICKABLE_TIMEOUT = PAGE_ACTION_TIMEOUT * 2
 
+// How long a Submit click waits for an attached file to finish uploading.
+// A ~1MB HTML file took 1-3s on Gemini, Claude and Perplexity; this leaves
+// room for a slow connection.
+const UPLOAD_TIMEOUT = PAGE_ACTION_TIMEOUT * 6
+
 const createStartStep = (): PageActionStep =>
   createStep({
     type: PAGE_ACTION_CONTROL.start,
@@ -382,6 +387,59 @@ const buildFilePasteSteps = (
   return filePasteSteps
 }
 
+// Builds the Submit step that follows typing the prompt. It has no fixed
+// delay: the DOM-settle wait before the step ends shortly after the page has
+// re-rendered for the typed prompt (e.g. Gemini's mic button turning into the
+// send button), and the clickable condition then waits for the button itself.
+const buildDomInputSubmitStep = (
+  submitSelector: string,
+  fileAttached: boolean,
+  uploadingSelector: string,
+): PageActionStep => {
+  const submit = {
+    type: PAGE_ACTION_EVENT.click,
+    label: "Submit",
+    selector: submitSelector,
+    selectorType: SelectorType.css,
+  } as const
+
+  // The send button may already be enabled while an attached file is still
+  // uploading (Gemini, Claude, Perplexity), and clicking it then sends the
+  // prompt without the file or with a part of it. So wait until the
+  // service's upload indicator is gone, then for the button to be clickable.
+  // The indicator is shown as soon as the file is pasted, well before this
+  // step after typing the prompt.
+  if (fileAttached && uploadingSelector.length > 0) {
+    return createStep({
+      ...submit,
+      condition: {
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
+        selector: uploadingSelector,
+        selectorType: SelectorType.css,
+        timeout: UPLOAD_TIMEOUT,
+      },
+      waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
+    })
+  }
+
+  return createStep(
+    {
+      ...submit,
+      condition: {
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        timeout: SUBMIT_CLICKABLE_TIMEOUT,
+      },
+    },
+    // Without a known upload indicator, give an attached file a little more
+    // time as a best effort.
+    fileAttached ? 200 : 0,
+  )
+}
+
 // DOM input approach: type the prompt into the service's input element.
 const buildDomInputSteps = (
   service: AiService,
@@ -437,28 +495,12 @@ const buildDomInputSteps = (
       },
       200,
     ),
-    createStep(
-      {
-        type: PAGE_ACTION_EVENT.click,
-        label: "Submit",
-        selector: submitSelector,
-        selectorType: SelectorType.css,
-        condition: {
-          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
-          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
-          selector: submitSelector,
-          selectorType: SelectorType.css,
-          timeout: SUBMIT_CLICKABLE_TIMEOUT,
-        },
-      },
-      // No fixed delay: the DOM-settle wait before the step ends shortly
-      // after the page has re-rendered for the typed prompt (e.g. Gemini's
-      // mic button turning into the send button), and the clickable
-      // condition then waits for the button itself. An attached file may
-      // still be uploading while the send button is enabled, so then wait
-      // 200ms more. (Outside a page context no file is attached even when
-      // the prompt has an HTML placeholder, hence filePasteSteps.)
-      filePasteSteps.length > 0 ? 200 : 0,
+    buildDomInputSubmitStep(
+      submitSelector,
+      // Outside a page context no file is attached even when the prompt has
+      // an HTML placeholder, hence filePasteSteps.
+      filePasteSteps.length > 0,
+      (service.uploadingSelectors ?? []).join(", "),
     ),
     createEndStep(),
   ]

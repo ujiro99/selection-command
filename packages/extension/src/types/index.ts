@@ -440,6 +440,13 @@ export type AiService = {
    * needed, so the prompt is submitted at once without waiting.
    */
   autoSubmitWhen?: string[]
+  /**
+   * Selectors of an element shown only while an attached file is still
+   * uploading (e.g. a spinner on the attachment). The send button is already
+   * enabled during the upload on some services, so the Submit click waits
+   * until none of these is visible when a file has been attached.
+   */
+  uploadingSelectors?: string[]
   /** When true, bare URLs in the prompt are converted to Markdown link format [URL](URL) before sending via queryUrl. */
   urlToMarkdown?: boolean
 }

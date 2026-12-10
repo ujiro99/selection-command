@@ -221,6 +221,29 @@ describe("elementWait", () => {
     })
   })
 
+  describe("conditionType: hidden", () => {
+    it("EW-14j: true when the element is null or not visible", () => {
+      document.body.innerHTML = `<div id="a" style="display:none"></div>`
+      const div = document.querySelector("#a") as HTMLElement
+      stubSize(div)
+      expect(evaluateCondition(PAGE_ACTION_CONDITION_TYPE.hidden, null)).toBe(
+        true,
+      )
+      expect(evaluateCondition(PAGE_ACTION_CONDITION_TYPE.hidden, div)).toBe(
+        true,
+      )
+    })
+
+    it("EW-14k: false when the element is visible", () => {
+      document.body.innerHTML = `<div id="a"></div>`
+      const div = document.querySelector("#a") as HTMLElement
+      stubSize(div)
+      expect(evaluateCondition(PAGE_ACTION_CONDITION_TYPE.hidden, div)).toBe(
+        false,
+      )
+    })
+  })
+
   describe("waitForCondition", () => {
     it("EW-15: resolves true once the condition becomes satisfied during polling", async () => {
       document.body.innerHTML = `<input id="a" value="unsent prompt" />`
@@ -617,6 +640,58 @@ describe("elementWait", () => {
       await vi.advanceTimersByTimeAsync(100)
 
       expect(await promise).toEqual({ skip: false, element: send })
+    })
+
+    // e.g. Gemini: the send button is enabled while the attachment uploads.
+    const uploadClick = {
+      type: PAGE_ACTION_EVENT.click,
+      label: "Submit",
+      selector: ".send",
+      selectorType: SelectorType.css,
+      condition: {
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
+        selector: ".spinner",
+        selectorType: SelectorType.css,
+        timeout: 1000,
+      },
+      waitClickableMs: 1000,
+    } as any
+
+    it("RCT-10: with a hidden condition, returns the enabled send button only after the upload indicator is gone", async () => {
+      document.body.innerHTML = `<div class="spinner"></div><button class="send"></button>`
+      const spinner = document.querySelector(".spinner") as HTMLElement
+      const send = document.querySelector(".send") as HTMLElement
+      stubSize(spinner)
+      stubSize(send)
+
+      let settled = false
+      const promise = resolveClickTarget(uploadClick, noLookup).then((r) => {
+        settled = true
+        return r
+      })
+      await vi.advanceTimersByTimeAsync(300)
+      expect(settled).toBe(false)
+
+      spinner.remove()
+      await vi.advanceTimersByTimeAsync(100)
+
+      expect(await promise).toEqual({ skip: false, element: send })
+    })
+
+    it("RCT-11: with a hidden condition, returns an error instead of clicking while the upload indicator stays", async () => {
+      document.body.innerHTML = `<div class="spinner"></div><button class="send"></button>`
+      stubSize(document.querySelector(".spinner") as HTMLElement)
+      stubSize(document.querySelector(".send") as HTMLElement)
+
+      const promise = resolveClickTarget(uploadClick, noLookup)
+      await vi.advanceTimersByTimeAsync(1200)
+
+      expect(await promise).toEqual({
+        skip: false,
+        error: "Element stayed visible: Submit",
+        element: null,
+      })
     })
 
     it("RCT-05: returns an error when the submit button never becomes clickable", async () => {

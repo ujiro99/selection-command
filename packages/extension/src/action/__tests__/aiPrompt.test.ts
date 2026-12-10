@@ -227,7 +227,72 @@ describe("AiPrompt.execute", () => {
       expect(clickStep.delayMs).toBe(0)
     })
 
-    it("AP-01h: submit keeps the original fixed delay when an HTML file is attached", async () => {
+    it("AP-01i: submit waits for the upload indicator to go away and then for clickability when an HTML file is attached", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeDomService({
+          uploadingSelectors: [".spinner", ".chip.loading"],
+        }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+            prompt: `Summarize ${toInsertTemplate(INSERT.PAGE_HTML)}`,
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.delayMs).toBe(0)
+      expect(clickStep.param.selector).toBe("button.send")
+      expect(clickStep.param.condition).toEqual({
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
+        selector: ".spinner, .chip.loading",
+        selectorType: SelectorType.css,
+        timeout: PAGE_ACTION_TIMEOUT * 6,
+      })
+      expect(clickStep.param.waitClickableMs).toBe(PAGE_ACTION_TIMEOUT * 2)
+    })
+
+    it("AP-01j: submit doesn't wait for the upload indicator when no file is attached", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeDomService({ uploadingSelectors: [".spinner"] }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.param.condition.conditionType).toBe(
+        PAGE_ACTION_CONDITION_TYPE.clickable,
+      )
+      expect(clickStep.param.waitClickableMs).toBeUndefined()
+    })
+
+    it("AP-01h: submit keeps the original fixed delay when an HTML file is attached to a service without an upload indicator", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeDomService())
 
       await AiPrompt.execute({

@@ -25,6 +25,10 @@
       "button mat-icon[fonticon='arrow_upward']",
       "button mat-icon[fonticon='mic']"
     ],
+    "uploadingSelectors": [
+      "uploader-file-preview mat-spinner",
+      "uploader-file-preview .gem-attachment-content.loading"
+    ],
     "copySelectors": [
       "copy-button button",
       "message-actions button[aria-label='Copy']"
@@ -44,7 +48,8 @@
     "submitSelectors": [
       "button[data-action='voice']",
       "button[data-testid='chat-input-send']"
-    ]
+    ],
+    "uploadingSelectors": ["[data-testid='file-thumbnail'][aria-busy='true']"]
   },
   {
     "id": "perplexity",
@@ -61,6 +66,7 @@
     "submitSelectors": [
       "button[aria-label='Submit']",
       "div.col-end-3:has(div[contenteditable='true'][role='textbox']) ~ div > button.bg-button-bg"
-    ]
+    ],
+    "uploadingSelectors": ["[class*='group/attachment'] [aria-busy='true']"]
   }
 ]

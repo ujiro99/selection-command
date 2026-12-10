@@ -38,6 +38,9 @@ export const normalizeServices = (raw: unknown[]): AiService[] => {
       autoSubmitWhen: Array.isArray(s.autoSubmitWhen)
         ? s.autoSubmitWhen
         : undefined,
+      uploadingSelectors: Array.isArray(s.uploadingSelectors)
+        ? s.uploadingSelectors
+        : undefined,
       urlToMarkdown: s.urlToMarkdown,
     })
   }
