@@ -49,10 +49,7 @@
       "div[contenteditable='true'][aria-label]",
       "div[contenteditable='true'].ProseMirror"
     ],
-    "submitSelectors": [
-      "button[data-action='voice']",
-      "button[data-testid='chat-input-send']"
-    ],
+    "submitSelectors": ["button[data-testid='chat-input-send']"],
     "uploadingSelectors": ["[data-testid='file-thumbnail'][aria-busy='true']"]
   },
   {
