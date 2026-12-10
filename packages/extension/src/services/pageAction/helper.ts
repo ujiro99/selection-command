@@ -5,7 +5,14 @@ import {
   PageAction,
   toInsertTemplate,
 } from "@/services/pageAction"
-import { PAGE_ACTION_EVENT, PAGE_ACTION_CONTROL } from "@/const"
+import {
+  PAGE_ACTION_EVENT,
+  PAGE_ACTION_CONTROL,
+  PAGE_ACTION_TIMEOUT as TIMEOUT,
+} from "@/const"
+import { pollUntil, type PollOptions } from "./elementWait"
+import { queryElement } from "./queryElement"
+import type { ActionReturn } from "./pageActionTypes"
 import { getKeyLabel } from "@/services/pageAction/listener"
 
 import { safeInterpolate } from "@/lib/utils"
@@ -173,34 +180,66 @@ export function resolveActionVariables(
   return safeInterpolate(value, variables)
 }
 
-/**
- * Pastes the expanded HTML of a filePaste step into the element as a file
- * attachment, via a synthetic paste event.
- * This doesn't depend on the tab being visible or focused, so the foreground
- * and background tab dispatchers share it.
- */
-export function pasteFileInto(
-  element: HTMLElement,
-  param: PageAction.FilePasteExec,
-): void {
+// Builds the file a filePaste step attaches: its value with the HTML
+// placeholders expanded.
+function createPasteFile(param: PageAction.FilePasteExec): File {
   const { pageHtml, selectionHtml, fileName, fileType } = param
   const content = safeInterpolate(param.value, {
     [InsertSymbol[INSERT.PAGE_HTML]]: pageHtml ?? "",
     [InsertSymbol[INSERT.SELECTION_HTML]]: selectionHtml ?? "",
   })
+  return new File([content], fileName, { type: fileType })
+}
 
-  const file = new File([content], fileName, { type: fileType })
+/**
+ * Pastes the file into the element as an attachment, via a synthetic paste
+ * event. This doesn't depend on the tab being visible or focused.
+ * @returns Whether an editor took the paste: it cancels the event then.
+ */
+export function pasteFileInto(element: HTMLElement, file: File): boolean {
   const dt = new DataTransfer()
   dt.items.add(file)
-
   element.focus()
-  element.dispatchEvent(
+  return !element.dispatchEvent(
     new ClipboardEvent("paste", {
       clipboardData: dt,
       bubbles: true,
       cancelable: true,
     }),
   )
+}
+
+/**
+ * Runs a filePaste step, shared by the foreground and background tab
+ * dispatchers with their own polling strategy. The input element may be in
+ * the DOM before the page's editor listens for a paste (e.g. a page rendered
+ * on the server, still loading in a hidden tab), and such a paste is lost.
+ * So it pastes again on every tick until the editor takes it. All the
+ * supported AI services cancel the paste event they take.
+ */
+export async function runFilePaste(
+  param: PageAction.FilePasteExec,
+  poll?: PollOptions,
+): ActionReturn {
+  const { selector, selectorType, label } = param
+  const file = createPasteFile(param)
+  let found = false
+  const pasted = await pollUntil(
+    () => {
+      const element = queryElement(selector, selectorType)
+      if (element == null) return null
+      found = true
+      return pasteFileInto(element, file) || null
+    },
+    TIMEOUT,
+    poll,
+  )
+  if (pasted) return [true]
+  if (!found) {
+    console.warn(`Element not found for: ${selector}`)
+    return [false, `Element not found: ${label}`]
+  }
+  return [false, `Paste not accepted: ${label}`]
 }
 
 export const paramToStr = (param: PageAction.Parameter): string => {

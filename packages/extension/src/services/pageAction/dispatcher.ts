@@ -7,7 +7,7 @@ import {
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { waitForElement, resolveClickTarget } from "./elementWait"
-import { resolveActionVariables, pasteFileInto } from "./helper"
+import { resolveActionVariables, runFilePaste } from "./helper"
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -160,16 +160,8 @@ export const PageActionDispatcher = {
     return [true]
   },
 
-  filePaste: async (param: PageAction.FilePasteExec): ActionReturn => {
-    const { selector, selectorType } = param
-    const element = await waitForElement(selector, selectorType)
-    if (!element) {
-      console.warn(`Element not found for: ${selector}`)
-      return [false, `Element not found: ${param.label}`]
-    }
-    pasteFileInto(element, param)
-    return [true]
-  },
+  filePaste: (param: PageAction.FilePasteExec): ActionReturn =>
+    runFilePaste(param),
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {
     return new Promise((resolve) => {

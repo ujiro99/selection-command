@@ -12,7 +12,7 @@ import {
   resolveClickTarget,
   BACKGROUND_TAB_POLL,
 } from "./elementWait"
-import { resolveActionVariables, pasteFileInto } from "./helper"
+import { resolveActionVariables, runFilePaste } from "./helper"
 
 // Waits for an element to appear, polling the way a background tab allows.
 const waitForElementInBackgroundTab = (
@@ -192,18 +192,10 @@ export const BackgroundTabPageActionDispatcher = {
     return [true]
   },
 
-  filePaste: async (param: PageAction.FilePasteExec): ActionReturn => {
-    const { selector, selectorType } = param
-    // A synthetic paste event reaches a hidden tab as well; only the element
-    // wait must avoid requestAnimationFrame, which doesn't run there.
-    const element = await waitForElementInBackgroundTab(selector, selectorType)
-    if (!element) {
-      console.warn(`Element not found for: ${selector}`)
-      return [false, `Element not found: ${param.label}`]
-    }
-    pasteFileInto(element, param)
-    return [true]
-  },
+  // A synthetic paste event reaches a hidden tab as well; only the polling
+  // must avoid requestAnimationFrame, which doesn't run there.
+  filePaste: (param: PageAction.FilePasteExec): ActionReturn =>
+    runFilePaste(param, BACKGROUND_TAB_POLL),
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {
     return new Promise((resolve) => {

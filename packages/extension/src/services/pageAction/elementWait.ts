@@ -50,7 +50,7 @@ export function finishStalledAnimations(): void {
 // then on every tick of `poll`. Resolves null once `timeout` has passed, and
 // rejects with the error's string form when `check` throws (e.g. an invalid
 // selector, which would throw on every tick).
-function pollUntil<T>(
+export function pollUntil<T>(
   check: () => T | null,
   timeout: number,
   poll: PollOptions = FOREGROUND_TAB_POLL,

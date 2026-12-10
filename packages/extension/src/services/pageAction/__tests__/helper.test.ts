@@ -1,6 +1,15 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { pastedEvent, pastedFile } from "@/test/pasteEvent"
+import { SelectorType } from "@/const"
 import { INSERT, InsertSymbol, toInsertTemplate } from "@/services/pageAction"
+
+vi.mock("@/const", async () => {
+  const actual = await vi.importActual("@/const")
+  return {
+    ...actual,
+    PAGE_ACTION_TIMEOUT: 1000, // Reduce timeout for faster tests
+  }
+})
 
 vi.mock("@/services/i18n", () => ({
   t: (key: string) => key,
@@ -17,7 +26,7 @@ import {
   convSymbolsToReadableKeys,
   resolveActionVariables,
   templateReferencesInsert,
-  pasteFileInto,
+  runFilePaste,
 } from "../helper"
 
 describe("pageAction helper conversion", () => {
@@ -249,28 +258,48 @@ function readFileAsText(file: File): Promise<string> {
   })
 }
 
-describe("pasteFileInto", () => {
+describe("runFilePaste", () => {
   const pageHtml = toInsertTemplate(INSERT.PAGE_HTML)
   const selectionHtml = toInsertTemplate(INSERT.SELECTION_HTML)
+  const baseParam = {
+    selector: ".chat-input",
+    selectorType: SelectorType.css,
+    label: "Paste page HTML",
+    fileName: "my-page.html",
+    fileType: "text/html",
+  }
 
-  const setup = () => {
+  // An editor takes the paste by cancelling the event: dispatchEvent then
+  // returns false.
+  const setup = (accepts: () => boolean = () => true) => {
     const element = document.createElement("div")
+    element.className = "chat-input"
     element.focus = vi.fn()
-    element.dispatchEvent = vi.fn()
+    element.dispatchEvent = vi.fn(() => !accepts())
+    document.body.appendChild(element)
     return element
   }
+
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ""
+  })
 
   it("PFI-01: expands the HTML placeholders and pastes the result as a File", async () => {
     const element = setup()
 
-    pasteFileInto(element, {
+    const result = await runFilePaste({
+      ...baseParam,
       value: `prefix ${pageHtml} ${selectionHtml} suffix`,
-      fileName: "my-page.html",
-      fileType: "text/html",
       pageHtml: "<h1>Page</h1>",
       selectionHtml: "<b>Selection</b>",
     } as any)
 
+    expect(result).toEqual([true])
     expect(element.focus).toHaveBeenCalled()
     const event = pastedEvent(element)
     expect(event.bubbles).toBe(true)
@@ -286,12 +315,42 @@ describe("pasteFileInto", () => {
   it("PFI-02: treats missing pageHtml/selectionHtml as empty strings", async () => {
     const element = setup()
 
-    pasteFileInto(element, {
+    await runFilePaste({
+      ...baseParam,
       value: `[${pageHtml}${selectionHtml}]`,
-      fileName: "page.html",
-      fileType: "text/html",
     } as any)
 
     expect(await readFileAsText(pastedFile(element))).toBe("[]")
+  })
+
+  it("PFI-03: pastes again until the editor takes the paste", async () => {
+    // E.g. a page rendered on the server, whose editor isn't listening yet.
+    let attempts = 0
+    const element = setup(() => ++attempts >= 3)
+
+    const promise = runFilePaste({ ...baseParam, value: pageHtml } as any)
+    await vi.advanceTimersByTimeAsync(200)
+
+    expect(await promise).toEqual([true])
+    expect(element.dispatchEvent).toHaveBeenCalledTimes(3)
+  })
+
+  it("PFI-04: fails when no editor ever takes the paste", async () => {
+    setup(() => false)
+
+    const promise = runFilePaste({ ...baseParam, value: pageHtml } as any)
+    await vi.advanceTimersByTimeAsync(1100)
+
+    expect(await promise).toEqual([
+      false,
+      "Paste not accepted: Paste page HTML",
+    ])
+  })
+
+  it("PFI-05: fails when the element never appears", async () => {
+    const promise = runFilePaste({ ...baseParam, value: pageHtml } as any)
+    await vi.advanceTimersByTimeAsync(1100)
+
+    expect(await promise).toEqual([false, "Element not found: Paste page HTML"])
   })
 })

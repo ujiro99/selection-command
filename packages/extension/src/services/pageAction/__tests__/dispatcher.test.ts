@@ -206,7 +206,8 @@ describe("PageActionDispatcher", () => {
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
     mockElements.input.focus = vi.fn()
-    mockElements.filePasteTarget.dispatchEvent = vi.fn()
+    // Returns false: the editor takes (cancels) the paste.
+    mockElements.filePasteTarget.dispatchEvent = vi.fn(() => false)
     mockElements.filePasteTarget.focus = vi.fn()
   })
 
