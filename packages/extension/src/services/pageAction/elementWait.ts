@@ -192,13 +192,26 @@ export function clickFailureMessage(label: string, reasons: string[]): string {
   return `Element not clickable (${reasons.join(", ")}): ${label}`
 }
 
-// Resolves a waitUntil click condition. A `clickable`, `notEmpty` or
-// `hidden` condition that never gets satisfied is treated as a real failure
-// (the first mirrors the old waitForClickable behavior; `notEmpty` means
-// there is nothing to submit; `hidden` means e.g. an attachment is still
-// uploading, and clicking would send the prompt without it); other condition
-// types are best-effort here, since the caller proceeds to click regardless
-// of the outcome.
+// Failure messages of the condition types that fail the click when they are
+// never satisfied; the other types are best-effort, and the click proceeds.
+const UNSATISFIED_MESSAGE: Partial<
+  Record<
+    PAGE_ACTION_CONDITION_TYPE,
+    (label: string, reasons: string[]) => string
+  >
+> = {
+  // Mirrors the old waitForClickable behavior.
+  [PAGE_ACTION_CONDITION_TYPE.clickable]: clickFailureMessage,
+  // Nothing to submit.
+  [PAGE_ACTION_CONDITION_TYPE.notEmpty]: (label) =>
+    `Element stayed empty: ${label}`,
+  // E.g. an attachment still uploading: clicking would send without it.
+  [PAGE_ACTION_CONDITION_TYPE.hidden]: (label) =>
+    `Element stayed visible: ${label}`,
+}
+
+// Resolves a waitUntil click condition, see UNSATISFIED_MESSAGE for which
+// types fail when never satisfied.
 // `element` is the match that satisfied the condition, if any.
 export async function resolveWaitUntilCondition(
   conditionType: PAGE_ACTION_CONDITION_TYPE,
@@ -215,16 +228,9 @@ export async function resolveWaitUntilCondition(
     timeout,
     poll,
   )
-  if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.clickable) {
-    return { error: clickFailureMessage(label, reasons), element: null }
-  }
-  if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.notEmpty) {
-    return { error: `Element stayed empty: ${label}`, element: null }
-  }
-  if (!satisfied && conditionType === PAGE_ACTION_CONDITION_TYPE.hidden) {
-    return { error: `Element stayed visible: ${label}`, element: null }
-  }
-  return { element: satisfied ? element : null }
+  if (satisfied) return { element }
+  const message = UNSATISFIED_MESSAGE[conditionType]
+  return { error: message?.(label, reasons), element: null }
 }
 
 // Whether a skip condition holds, checked on the first match of its selector.

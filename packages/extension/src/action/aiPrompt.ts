@@ -63,6 +63,29 @@ const createStep = (
 // than other steps, since the service may still be loading.
 const SUBMIT_CLICKABLE_TIMEOUT = PAGE_ACTION_TIMEOUT * 2
 
+// A Submit click that waits for a match of `submitSelector` to become
+// clickable, and clicks that match.
+const createClickableSubmitStep = (
+  submitSelector: string,
+  delayMs = 0,
+): PageActionStep =>
+  createStep(
+    {
+      type: PAGE_ACTION_EVENT.click,
+      label: "Submit",
+      selector: submitSelector,
+      selectorType: SelectorType.css,
+      condition: {
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        timeout: SUBMIT_CLICKABLE_TIMEOUT,
+      },
+    },
+    delayMs,
+  )
+
 // How long a Submit click waits for an attached file to finish uploading.
 // A ~1MB HTML file took 1-3s on Gemini, Claude and Perplexity; this leaves
 // room for a slow connection.
@@ -227,29 +250,15 @@ const buildQueryUrlSubmitStep = (
   // input is waited for first, as the submit selectors may also match a
   // button shown only while the input is empty (e.g. Claude's voice mode).
   if (!service.autoSubmit && submitSelector.length > 0) {
-    const submit = {
-      type: PAGE_ACTION_EVENT.click,
-      label: "Submit",
-      selector: submitSelector,
-      selectorType: SelectorType.css,
-    } as const
     if (inputSelector.length === 0) {
-      return [
-        createStep({
-          ...submit,
-          condition: {
-            actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
-            conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
-            selector: submitSelector,
-            selectorType: SelectorType.css,
-            timeout: SUBMIT_CLICKABLE_TIMEOUT,
-          },
-        }),
-      ]
+      return [createClickableSubmitStep(submitSelector)]
     }
     return [
       createStep({
-        ...submit,
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit",
+        selector: submitSelector,
+        selectorType: SelectorType.css,
         condition: {
           actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
           conditionType: PAGE_ACTION_CONDITION_TYPE.notEmpty,
@@ -394,50 +403,29 @@ const buildFilePasteSteps = (
 const buildDomInputSubmitStep = (
   submitSelector: string,
   fileAttached: boolean,
-  uploadingSelector: string,
+  uploadingSelectors: string[] = [],
 ): PageActionStep => {
-  const submit = {
+  if (!fileAttached || uploadingSelectors.length === 0) {
+    // Without a known upload indicator, give an attached file a little more
+    // time as a best effort.
+    return createClickableSubmitStep(submitSelector, fileAttached ? 200 : 0)
+  }
+  // The send button may be enabled while the file is still uploading. The
+  // indicator shows as soon as the file is pasted, well before this step.
+  return createStep({
     type: PAGE_ACTION_EVENT.click,
     label: "Submit",
     selector: submitSelector,
     selectorType: SelectorType.css,
-  } as const
-
-  // The send button may already be enabled while an attached file is still
-  // uploading (Gemini, Claude, Perplexity), and clicking it then sends the
-  // prompt without the file or with a part of it. So wait until the
-  // service's upload indicator is gone, then for the button to be clickable.
-  // The indicator is shown as soon as the file is pasted, well before this
-  // step after typing the prompt.
-  if (fileAttached && uploadingSelector.length > 0) {
-    return createStep({
-      ...submit,
-      condition: {
-        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
-        conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
-        selector: uploadingSelector,
-        selectorType: SelectorType.css,
-        timeout: UPLOAD_TIMEOUT,
-      },
-      waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
-    })
-  }
-
-  return createStep(
-    {
-      ...submit,
-      condition: {
-        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
-        conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
-        selector: submitSelector,
-        selectorType: SelectorType.css,
-        timeout: SUBMIT_CLICKABLE_TIMEOUT,
-      },
+    condition: {
+      actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+      conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
+      selector: uploadingSelectors.join(", "),
+      selectorType: SelectorType.css,
+      timeout: UPLOAD_TIMEOUT,
     },
-    // Without a known upload indicator, give an attached file a little more
-    // time as a best effort.
-    fileAttached ? 200 : 0,
-  )
+    waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
+  })
 }
 
 // DOM input approach: type the prompt into the service's input element.
@@ -500,7 +488,7 @@ const buildDomInputSteps = (
       // Outside a page context no file is attached even when the prompt has
       // an HTML placeholder, hence filePasteSteps.
       filePasteSteps.length > 0,
-      (service.uploadingSelectors ?? []).join(", "),
+      service.uploadingSelectors,
     ),
     createEndStep(),
   ]
