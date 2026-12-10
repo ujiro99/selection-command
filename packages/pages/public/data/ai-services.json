@@ -12,6 +12,10 @@
       "form button[type='submit']",
       "button[data-composer-submit]",
       "button:has(svg.icon-primary-action)"
+    ],
+    "uploadingSelectors": [
+      "form [role='progressbar']",
+      "form span[role='status']"
     ]
   },
   {
