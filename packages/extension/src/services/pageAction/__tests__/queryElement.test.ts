@@ -119,4 +119,16 @@ describe("queryElements", () => {
     const els = queryElements("//button[@id='x']", SelectorType.xpath)
     expect(els.map((e) => e.id)).toEqual(["x"])
   })
+
+  it("QES-04: skips an invalid CSS selector instead of throwing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      document.body.innerHTML = `<button id="a"></button>`
+      expect(queryElements("div#q:r: > button", SelectorType.css)).toEqual([])
+      const els = queryElements("div#q:r: > button, #a", SelectorType.css)
+      expect(els.map((e) => e.id)).toEqual(["a"])
+    } finally {
+      warn.mockRestore()
+    }
+  })
 })

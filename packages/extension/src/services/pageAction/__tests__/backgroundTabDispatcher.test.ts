@@ -443,10 +443,7 @@ describe("backgroundTabDispatcher", () => {
 
       const result = await resultPromise
 
-      expect(result).toEqual([
-        false,
-        "Element not found: Invalid CSS Button",
-      ])
+      expect(result).toEqual([false, "Element not found: Invalid CSS Button"])
     })
   })
 
