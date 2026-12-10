@@ -7,6 +7,7 @@ import type {
 import { PAGE_ACTION_EXEC_STATE as EXEC_STATE } from "@/const"
 import {
   PAGE_ACTION_TIMEOUT as TIMEOUT,
+  PAGE_ACTION_RENDER_WAIT_MAX as RENDER_WAIT_MAX,
   PAGE_ACTION_EVENT,
   PAGE_ACTION_CONDITION_ACTION,
   PAGE_ACTION_CONDITION_TYPE,
@@ -36,7 +37,7 @@ const mockConsole = {
 }
 
 // Import modules after mocking
-import { RunningStatus, getStepTimeout } from "../status"
+import { RunningStatus, getStepTimeout, getStepReplyTimeout } from "../status"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 
 // Get reference to mocked Storage
@@ -506,5 +507,90 @@ describe("getStepTimeout", () => {
       },
     })
     expect(getStepTimeout(step)).toBe(TIMEOUT)
+  })
+})
+
+describe("getStepTimeout (skip wait and waitClickableMs)", () => {
+  it("GST-05: adds the skip condition's waitMs and waitClickableMs", () => {
+    const step = {
+      id: "click",
+      delayMs: 0,
+      skipRenderWait: false,
+      param: {
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: "button",
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: "textarea",
+          selectorType: SelectorType.css,
+          waitMs: 1000,
+        },
+        waitClickableMs: 10_000,
+      },
+    } as PageActionStep
+    expect(getStepTimeout(step)).toBe(TIMEOUT + 1000 + 10_000)
+  })
+
+  it("GST-06: with waitWhen, adds the skip condition's timeout as well", () => {
+    const step = {
+      id: "click",
+      delayMs: 0,
+      skipRenderWait: false,
+      param: {
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: "button",
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: "textarea",
+          selectorType: SelectorType.css,
+          waitMs: 1000,
+          waitWhen: "button.login",
+        },
+        waitClickableMs: 10_000,
+      },
+    } as PageActionStep
+    expect(getStepTimeout(step)).toBe(TIMEOUT + TIMEOUT + 1000 + 10_000)
+  })
+})
+
+describe("getStepReplyTimeout", () => {
+  const step = (param: Record<string, unknown>, delayMs = 0): PageActionStep =>
+    ({
+      id: "step",
+      delayMs,
+      skipRenderWait: false,
+      param: {
+        label: "Step",
+        selector: "#a",
+        selectorType: SelectorType.css,
+        ...param,
+      },
+    }) as PageActionStep
+
+  it("GSR-01: adds the DOM-settle wait limit to a click's step timeout", () => {
+    const click = step({ type: PAGE_ACTION_EVENT.click }, 200)
+    expect(getStepReplyTimeout(click)).toBe(
+      getStepTimeout(click) + RENDER_WAIT_MAX,
+    )
+  })
+
+  it("GSR-02: also allows time for typing an input", () => {
+    const input = step({ type: PAGE_ACTION_EVENT.input, value: "hello" })
+    expect(getStepReplyTimeout(input)).toBe(
+      getStepTimeout(input) + RENDER_WAIT_MAX + TIMEOUT,
+    )
+  })
+
+  it("GSR-03: also allows time for pasting a file", () => {
+    const paste = step({ type: PAGE_ACTION_EVENT.filePaste, value: "" })
+    expect(getStepReplyTimeout(paste)).toBe(
+      getStepTimeout(paste) + RENDER_WAIT_MAX + TIMEOUT,
+    )
   })
 })

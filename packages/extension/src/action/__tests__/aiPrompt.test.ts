@@ -7,13 +7,14 @@ import {
   APP_ID,
   OPEN_MODE,
   PAGE_ACTION_EVENT,
+  PAGE_ACTION_CONTROL,
   PAGE_ACTION_CONDITION_ACTION,
   PAGE_ACTION_CONDITION_TYPE,
   PAGE_ACTION_TIMEOUT,
   SelectorType,
 } from "@/const"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
-import { needsClipboard } from "@/lib/url"
+import { needsClipboard, toUrl } from "@/lib/url"
 import type { AiService } from "@/types"
 
 vi.mock("@/services/ipc", () => ({
@@ -198,6 +199,122 @@ describe("AiPrompt.execute", () => {
         selectorType: SelectorType.css,
         timeout: PAGE_ACTION_TIMEOUT * 2,
       })
+    })
+
+    it("AP-01g: every step keeps the DOM-settle wait, and submit has no fixed delay", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeDomService())
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const byType = (type: string) =>
+        sentArgs.steps.find((s: any) => s.param.type === type)
+      expect(byType(PAGE_ACTION_CONTROL.start).skipRenderWait).toBe(false)
+      expect(byType(PAGE_ACTION_EVENT.input).skipRenderWait).toBe(false)
+      const clickStep = byType(PAGE_ACTION_EVENT.click)
+      expect(clickStep.skipRenderWait).toBe(false)
+      expect(clickStep.delayMs).toBe(0)
+    })
+
+    it("AP-01i: submit waits for the upload indicator to go away and then for clickability when an HTML file is attached", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeDomService({
+          uploadingSelectors: [".spinner", ".chip.loading"],
+        }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+            prompt: `Summarize ${toInsertTemplate(INSERT.PAGE_HTML)}`,
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.delayMs).toBe(0)
+      expect(clickStep.param.selector).toBe("button.send")
+      expect(clickStep.param.condition).toEqual({
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
+        selector: ".spinner, .chip.loading",
+        selectorType: SelectorType.css,
+        timeout: PAGE_ACTION_TIMEOUT * 6,
+      })
+      expect(clickStep.param.waitClickableMs).toBe(PAGE_ACTION_TIMEOUT * 2)
+    })
+
+    it("AP-01j: submit doesn't wait for the upload indicator when no file is attached", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeDomService({ uploadingSelectors: [".spinner"] }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.param.condition.conditionType).toBe(
+        PAGE_ACTION_CONDITION_TYPE.clickable,
+      )
+      expect(clickStep.param.waitClickableMs).toBeUndefined()
+    })
+
+    it("AP-01h: submit keeps the original fixed delay when an HTML file is attached to a service without an upload indicator", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeDomService())
+
+      await AiPrompt.execute({
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "gemini",
+            prompt: `Summarize ${toInsertTemplate(INSERT.PAGE_HTML)}`,
+          },
+        } as any,
+        position: { x: 100, y: 100 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.skipRenderWait).toBe(false)
+      expect(clickStep.delayMs).toBe(200)
     })
 
     it("AP-01b: should strip every occurrence of a repeated HTML placeholder from the input value", async () => {
@@ -502,6 +619,61 @@ describe("AiPrompt.execute", () => {
       expect(stepTypes).toContain(PAGE_ACTION_EVENT.click)
     })
 
+    it("AP-04b: the submit step waits for the prompt and then for clickability instead of a fixed delay when autoSubmit is false", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeQueryService())
+
+      await AiPrompt.execute({
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        command: baseCommand as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.delayMs).toBe(0)
+      // First step after the page load: keeps the DOM-settle wait.
+      expect(clickStep.skipRenderWait).toBe(false)
+      // The submit selectors may match a button shown only while the input
+      // is empty (Claude's voice mode), so the prompt is waited for first.
+      expect(clickStep.param.condition).toEqual({
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.notEmpty,
+        selector: "#prompt-textarea",
+        selectorType: SelectorType.css,
+        timeout: PAGE_ACTION_TIMEOUT * 2,
+      })
+      expect(clickStep.param.waitClickableMs).toBe(PAGE_ACTION_TIMEOUT * 2)
+    })
+
+    it("AP-04c: the submit step waits only for clickability when the service has no input selector", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeQueryService({ inputSelectors: [] }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        command: baseCommand as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.param.condition).toEqual({
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+        selector: "button#submit",
+        selectorType: SelectorType.css,
+        timeout: PAGE_ACTION_TIMEOUT * 2,
+      })
+      expect(clickStep.param.waitClickableMs).toBeUndefined()
+    })
+
     it("AP-05: should include a conditional fallback submit step when autoSubmit is true", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeAutoSubmitService())
 
@@ -528,11 +700,47 @@ describe("AiPrompt.execute", () => {
       )
       // The fallback click only fires when the AI service's own auto-submit
       // didn't clear the input, so it must carry a skip-if-empty condition.
+      // Without autoSubmitWhen it always waits for the auto-submit, and
+      // with no fixed delay.
+      expect(clickStep.delayMs).toBe(0)
       expect(clickStep.param.condition).toEqual({
         actionType: PAGE_ACTION_CONDITION_ACTION.skip,
         conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
         selector: "div#ask-input",
         selectorType: SelectorType.css,
+        waitMs: 1000,
+        waitWhen: undefined,
+      })
+      expect(clickStep.param.waitClickableMs).toBe(PAGE_ACTION_TIMEOUT * 2)
+    })
+
+    it("AP-05c: the fallback waits for the auto-submit only while autoSubmitWhen matches", async () => {
+      vi.mocked(findAiService).mockResolvedValue(
+        makeAutoSubmitService({
+          autoSubmitWhen: ["button[data-login-button]", "a.login"],
+        }),
+      )
+
+      await AiPrompt.execute({
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            serviceId: "perplexity",
+          },
+        } as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      const clickStep = sentArgs.steps.find(
+        (s: any) => s.param.type === PAGE_ACTION_EVENT.click,
+      )
+      expect(clickStep.param.condition).toMatchObject({
+        waitMs: 1000,
+        waitWhen: "button[data-login-button], a.login",
       })
     })
 
@@ -592,7 +800,7 @@ describe("AiPrompt.execute", () => {
       expect(sentArgs.url.selectionText).toBe("Explain: hello world")
     })
 
-    it("AP-08: should keep {{Clipboard}} unresolved for the service worker when prompt contains {{Clipboard}}", async () => {
+    it("AP-08: should leave a marker for the clipboard text when prompt contains {{Clipboard}}", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeQueryService())
 
       await AiPrompt.execute({
@@ -613,13 +821,19 @@ describe("AiPrompt.execute", () => {
       const stepTypes = sentArgs.steps.map((s: any) => s.param.type)
       expect(stepTypes).not.toContain(PAGE_ACTION_EVENT.input)
       expect(sentArgs.url.searchUrl).toBe("https://chatgpt.com/?prompt=%s")
-      // {{SelectedText}} is expanded, {{Clipboard}} is left for the service worker
-      expect(sentArgs.url.selectionText).toBe("{{Clipboard}} + hello")
+      // {{SelectedText}} is expanded, {{Clipboard}} becomes a marker the
+      // service worker replaces with the clipboard text
+      const { marker } = sentArgs.url.clipboardTemplate
+      expect(marker).not.toContain("{{")
+      expect(sentArgs.url.selectionText).toBe(`${marker} + hello`)
       expect(needsClipboard(sentArgs.url)).toBe(true)
-      expect(sentArgs.url.clipboardTemplate).toEqual({ urlToMarkdown: false })
+      expect(sentArgs.url.clipboardTemplate).toEqual({
+        marker,
+        urlToMarkdown: false,
+      })
     })
 
-    it("AP-08b: should leave {{SelectedText}} for the clipboard when there is no selection and selectionFromClipboard is true", async () => {
+    it("AP-08b: should leave a clipboard marker for {{SelectedText}} when there is no selection and selectionFromClipboard is true", async () => {
       vi.mocked(findAiService).mockResolvedValue(makeQueryService())
 
       await AiPrompt.execute({
@@ -632,9 +846,13 @@ describe("AiPrompt.execute", () => {
       const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
       const stepTypes = sentArgs.steps.map((s: any) => s.param.type)
       expect(stepTypes).not.toContain(PAGE_ACTION_EVENT.input)
-      expect(sentArgs.url.selectionText).toBe("Explain: {{SelectedText}}")
+      const { marker } = sentArgs.url.clipboardTemplate
+      expect(sentArgs.url.selectionText).toBe(`Explain: ${marker}`)
       expect(needsClipboard(sentArgs.url)).toBe(true)
-      expect(sentArgs.url.clipboardTemplate).toEqual({ urlToMarkdown: false })
+      expect(sentArgs.url.clipboardTemplate).toEqual({
+        marker,
+        urlToMarkdown: false,
+      })
     })
 
     it("AP-08c: should expand the selection and not read the clipboard when selectionFromClipboard is false", async () => {
@@ -692,7 +910,34 @@ describe("AiPrompt.execute", () => {
       })
 
       const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
-      expect(sentArgs.url.clipboardTemplate).toEqual({ urlToMarkdown: true })
+      expect(sentArgs.url.clipboardTemplate).toMatchObject({
+        urlToMarkdown: true,
+      })
+    })
+
+    it("AP-08g: should not put the clipboard text where the selected text contains {{Clipboard}}", async () => {
+      vi.mocked(findAiService).mockResolvedValue(makeQueryService())
+
+      await AiPrompt.execute({
+        selectionText: "see {{Clipboard}} and {{SelectedText}}",
+        selectionFromClipboard: false,
+        command: {
+          ...baseCommand,
+          aiPromptOption: {
+            ...baseCommand.aiPromptOption,
+            prompt: "{{SelectedText}} / {{Clipboard}}",
+          },
+        } as any,
+        position: { x: 0, y: 0 },
+      })
+
+      const sentArgs = vi.mocked(Ipc.send).mock.calls[0][1] as any
+      // Resolve the URL as the service worker does after reading the clipboard.
+      const url = toUrl(sentArgs.url, "secret") as string
+      const prompt = decodeURIComponent(
+        url.replace("https://chatgpt.com/?prompt=", "").replaceAll("+", " "),
+      )
+      expect(prompt).toBe("see {{Clipboard}} and {{SelectedText}} / secret")
     })
   })
 

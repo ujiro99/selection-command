@@ -2,12 +2,13 @@ import {
   inputContentEditable,
   clearInput,
   setTextControlValue,
+  isTextControl,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { PageAction, ActionReturn } from "./dispatcher"
 import { queryElement } from "./queryElement"
 import { SelectorType, PAGE_ACTION_TIMEOUT as TIMEOUT } from "@/const"
-import { resolveClickCondition, BACKGROUND_TAB_POLL } from "./elementWait"
+import { resolveClickTarget, BACKGROUND_TAB_POLL } from "./elementWait"
 import { resolveActionVariables } from "./helper"
 
 /**
@@ -69,18 +70,14 @@ export const BackgroundTabPageActionDispatcher = {
   click: async (param: PageAction.Click): ActionReturn => {
     const { selector, selectorType } = param
 
-    if (param.condition) {
-      const { skip, error } = await resolveClickCondition(
-        param.condition,
-        param.label,
-        BACKGROUND_TAB_POLL,
-      )
-      if (skip) return [true]
-      if (error) return [false, error]
-    }
-
-    // Background tab element resolution (no visibility check)
-    const element = await waitForElementInBackgroundTab(selector, selectorType)
+    const { skip, error, element } = await resolveClickTarget(
+      param,
+      // Background tab element resolution (no visibility check)
+      () => waitForElementInBackgroundTab(selector, selectorType),
+      BACKGROUND_TAB_POLL,
+    )
+    if (skip) return [true]
+    if (error) return [false, error]
     if (element) {
       // Direct event dispatch instead of userEvent
       const clickEvent = new MouseEvent("click", {
@@ -199,13 +196,19 @@ export const BackgroundTabPageActionDispatcher = {
         userVariables,
       })
 
+      // Discard text restored from a previous session (e.g. ChatGPT), even
+      // when there is nothing to type: it would be submitted instead.
+      if (
+        param.clearBefore &&
+        (isTextControl(element) || element.isContentEditable)
+      )
+        clearInput(element)
       if (!isEmpty(value)) {
         // Direct value assignment for background tabs
         if (
           element instanceof HTMLInputElement ||
           element instanceof HTMLTextAreaElement
         ) {
-          if (param.clearBefore) clearInput(element)
           // Set via the prototype setter so that React-managed inputs notice
           // the change; it also dispatches the input event.
           setTextControlValue(element, element.value + value)
@@ -214,7 +217,6 @@ export const BackgroundTabPageActionDispatcher = {
           element.selectionEnd = element.value.length
           element.dispatchEvent(new Event("change", { bubbles: true }))
         } else if (element.isContentEditable) {
-          if (param.clearBefore) clearInput(element)
           await inputContentEditable(element, value, 1, null)
         }
       }

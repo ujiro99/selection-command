@@ -222,6 +222,8 @@ const PageActionClickConditionSchema = z.object({
   selector: z.string(),
   selectorType: z.nativeEnum(SelectorType),
   timeout: z.number().optional(),
+  waitMs: z.number().optional(),
+  waitWhen: z.string().optional(),
 })
 
 const PageActionClickSchema = z.object({
@@ -234,6 +236,7 @@ const PageActionClickSchema = z.object({
   selector: z.string(),
   selectorType: z.nativeEnum(SelectorType),
   condition: PageActionClickConditionSchema.optional(),
+  waitClickableMs: z.number().optional(),
 })
 
 const PageActionInputSchema = z.object({

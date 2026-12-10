@@ -24,3 +24,41 @@ export function queryElement(
   }
   return null
 }
+
+/**
+ * Find every element matching the selector, in the same priority order as
+ * queryElement(): comma-separated CSS selectors are tried in list order, and
+ * the matches of each in document order. Used where the first match may not
+ * be the right one, e.g. a selector list for a submit button that also
+ * matches a hidden button (Claude's voice mode button).
+ * @param selector - CSS selector (comma-separated fallbacks allowed) or XPath
+ * @param selectorType - Type of selector
+ * @returns HTMLElement[] - Matching elements, without duplicates
+ */
+export function queryElements(
+  selector: string,
+  selectorType: SelectorType,
+): HTMLElement[] {
+  if (selectorType === SelectorType.xpath) {
+    const el = queryElement(selector, selectorType)
+    return el ? [el] : []
+  }
+  const found: HTMLElement[] = []
+  let error: unknown = null
+  for (const sel of selector.split(",").map((s) => s.trim())) {
+    let matches: HTMLElement[]
+    try {
+      matches = Array.from(document.querySelectorAll<HTMLElement>(sel))
+    } catch (e) {
+      // Like queryElement(), an invalid entry does not hide the matches of
+      // the other entries; it only throws when nothing matches at all.
+      error ??= e
+      continue
+    }
+    for (const el of matches) {
+      if (!found.includes(el)) found.push(el)
+    }
+  }
+  if (found.length === 0 && error != null) throw error
+  return found
+}

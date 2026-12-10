@@ -51,13 +51,45 @@ const toPageActionMode = (mode: OPEN_MODE): PAGE_ACTION_OPEN_MODE => {
 // every step shares.
 const createStep = (
   param: PageActionStep["param"],
-  opts: { delayMs?: number; skipRenderWait?: boolean } = {},
+  delayMs = 0,
 ): PageActionStep => ({
   id: generateRandomID(),
-  delayMs: opts.delayMs ?? 0,
-  skipRenderWait: opts.skipRenderWait ?? false,
+  delayMs,
+  skipRenderWait: false,
   param,
 })
+
+// How long a Submit click waits for the button to become clickable: longer
+// than other steps, since the service may still be loading.
+const SUBMIT_CLICKABLE_TIMEOUT = PAGE_ACTION_TIMEOUT * 2
+
+// A Submit click that waits for a match of `submitSelector` to become
+// clickable, and clicks that match.
+const createClickableSubmitStep = (
+  submitSelector: string,
+  delayMs = 0,
+): PageActionStep =>
+  createStep(
+    {
+      type: PAGE_ACTION_EVENT.click,
+      label: "Submit",
+      selector: submitSelector,
+      selectorType: SelectorType.css,
+      condition: {
+        actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+        conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        timeout: SUBMIT_CLICKABLE_TIMEOUT,
+      },
+    },
+    delayMs,
+  )
+
+// How long a Submit click waits for an attached file to finish uploading.
+// A ~1MB HTML file took 1-3s on Gemini, Claude and Perplexity; this leaves
+// room for a slow connection.
+const UPLOAD_TIMEOUT = PAGE_ACTION_TIMEOUT * 6
 
 const createStartStep = (): PageActionStep =>
   createStep({
@@ -155,6 +187,11 @@ const analyzePromptRequirements = (
   }
 }
 
+// How long the fallback Submit waits for the service's own auto-submit to
+// empty the input. Measured on ChatGPT (logged out), the auto-submit finished
+// up to ~200ms after the Start step; this leaves a wide margin over that.
+const AUTO_SUBMIT_WAIT_MS = 1000
+
 // Builds the (optional) Submit step for the query-URL approach. When
 // autoSubmit is true a fallback click is still added in case the service
 // fails to auto-process the prompt after navigation.
@@ -170,11 +207,15 @@ const buildQueryUrlSubmitStep = (
   }
 
   // When autoSubmit is true (e.g. ChatGPT, Perplexity) the service is
-  // expected to process the prompt automatically after navigation. But
-  // this can silently fail to fire (e.g. while ChatGPT is re-validating
-  // the session right after opening the URL), leaving the prompt sitting
-  // unsent in the input. As a fallback, add a Submit click step that only
-  // fires if the input still contains the unsent prompt.
+  // expected to process the prompt automatically after navigation. But it
+  // may not (ChatGPT only auto-submits while logged out, and it can also
+  // fail while re-validating the session), leaving the prompt unsent in the
+  // input. So add a Submit click that is skipped once the input is empty:
+  // the service has sent the prompt, and the submit button may now be a stop
+  // button. It waits up to AUTO_SUBMIT_WAIT_MS for that. With autoSubmitWhen
+  // it does so only once autoSubmitWhen matches; while it doesn't, an empty
+  // input means the prompt is not filled in yet, so it waits for the prompt
+  // and then clicks at once.
   if (
     service.autoSubmit &&
     submitSelector.length > 0 &&
@@ -183,36 +224,50 @@ const buildQueryUrlSubmitStep = (
     console.debug(
       `[AiPrompt] queryUrl mode: autoSubmit is true for "${service.id}". Adding fallback Submit step.`,
     )
+    const autoSubmitWhen = (service.autoSubmitWhen ?? []).join(", ")
     return [
-      createStep(
-        {
-          type: PAGE_ACTION_EVENT.click,
-          label: "Submit (fallback)",
-          selector: submitSelector,
+      createStep({
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit (fallback)",
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.skip,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
+          selector: inputSelector,
           selectorType: SelectorType.css,
-          condition: {
-            actionType: PAGE_ACTION_CONDITION_ACTION.skip,
-            conditionType: PAGE_ACTION_CONDITION_TYPE.empty,
-            selector: inputSelector,
-            selectorType: SelectorType.css,
-          },
+          waitMs: AUTO_SUBMIT_WAIT_MS,
+          waitWhen: autoSubmitWhen.length > 0 ? autoSubmitWhen : undefined,
         },
-        { delayMs: 1000 },
-      ),
+        waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
+      }),
     ]
   }
 
+  // This is the first step after the page loaded, so it keeps the DOM-settle
+  // wait. Instead of a fixed delay it waits for the service to fill in the
+  // prompt from the URL, then for a submit button to become clickable. The
+  // input is waited for first, as the submit selectors may also match a
+  // button shown only while the input is empty (e.g. Claude's voice mode).
   if (!service.autoSubmit && submitSelector.length > 0) {
+    if (inputSelector.length === 0) {
+      return [createClickableSubmitStep(submitSelector)]
+    }
     return [
-      createStep(
-        {
-          type: PAGE_ACTION_EVENT.click,
-          label: "Submit",
-          selector: submitSelector,
+      createStep({
+        type: PAGE_ACTION_EVENT.click,
+        label: "Submit",
+        selector: submitSelector,
+        selectorType: SelectorType.css,
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.notEmpty,
+          selector: inputSelector,
           selectorType: SelectorType.css,
+          timeout: SUBMIT_CLICKABLE_TIMEOUT,
         },
-        { delayMs: 200 },
-      ),
+        waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
+      }),
     ]
   }
 
@@ -233,17 +288,23 @@ const buildQueryUrlSteps = (
   needClipboard: boolean,
   selectedTextFromClipboard: boolean,
 ): { steps: PageActionStep[]; urlParam: UrlParam; serviceUrl: string } => {
-  // Pre-expand the prompt template with synchronously available variables.
-  // INSERT.CLIPBOARD (and INSERT.SELECTED_TEXT when it falls back to the
-  // clipboard) is intentionally left unresolved here: clipboard text is not
-  // available in the content script context. The service worker reads the
-  // clipboard and resolves the remaining placeholders in toUrl().
+  // Expand the prompt template in a single pass. The clipboard text is not
+  // available in the content script context, so INSERT.CLIPBOARD (and
+  // INSERT.SELECTED_TEXT when it falls back to the clipboard) expand to a
+  // random marker, which the service worker replaces with the clipboard text
+  // in toUrl(). A marker is used instead of leaving the placeholders as they
+  // are, so that "{{Clipboard}}" written in the selected text or the page URL
+  // is not replaced with the clipboard text.
+  const clipboardMarker = `\u0000clipboard-${generateRandomID()}\u0000`
   const variables: Record<string, string> = {
     [InsertSymbol[INSERT.URL]]: pageUrl ?? "",
     [InsertSymbol[INSERT.LANG]]: getUILanguage(),
+    [InsertSymbol[INSERT.SELECTED_TEXT]]: selectedTextFromClipboard
+      ? clipboardMarker
+      : selectionText,
   }
-  if (!selectedTextFromClipboard) {
-    variables[InsertSymbol[INSERT.SELECTED_TEXT]] = selectionText
+  if (needClipboard) {
+    variables[InsertSymbol[INSERT.CLIPBOARD]] = clipboardMarker
   }
   const expandedPrompt = safeInterpolate(aiPromptOption.prompt, variables)
 
@@ -255,7 +316,10 @@ const buildQueryUrlSteps = (
     searchUrl: service.queryUrl!,
     selectionText: finalPrompt,
     clipboardTemplate: needClipboard
-      ? { urlToMarkdown: service.urlToMarkdown ?? false }
+      ? {
+          marker: clipboardMarker,
+          urlToMarkdown: service.urlToMarkdown ?? false,
+        }
       : undefined,
   }
   // Resolve the final URL for cases that require a plain string (e.g. side panel).
@@ -309,7 +373,7 @@ const buildFilePasteSteps = (
           fileName: `${pageTitle}.html`,
           fileType: "text/html",
         },
-        { delayMs: 200 },
+        200,
       ),
     )
   }
@@ -325,11 +389,43 @@ const buildFilePasteSteps = (
           fileName: `${pageTitle}.html`,
           fileType: "text/html",
         },
-        { delayMs: 200 },
+        200,
       ),
     )
   }
   return filePasteSteps
+}
+
+// Builds the Submit step that follows typing the prompt. It has no fixed
+// delay: the DOM-settle wait before the step ends shortly after the page has
+// re-rendered for the typed prompt (e.g. Gemini's mic button turning into the
+// send button), and the clickable condition then waits for the button itself.
+const buildDomInputSubmitStep = (
+  submitSelector: string,
+  fileAttached: boolean,
+  uploadingSelectors: string[] = [],
+): PageActionStep => {
+  if (!fileAttached || uploadingSelectors.length === 0) {
+    // Without a known upload indicator, give an attached file a little more
+    // time as a best effort.
+    return createClickableSubmitStep(submitSelector, fileAttached ? 200 : 0)
+  }
+  // The send button may be enabled while the file is still uploading. The
+  // indicator shows as soon as the file is pasted, well before this step.
+  return createStep({
+    type: PAGE_ACTION_EVENT.click,
+    label: "Submit",
+    selector: submitSelector,
+    selectorType: SelectorType.css,
+    condition: {
+      actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+      conditionType: PAGE_ACTION_CONDITION_TYPE.hidden,
+      selector: uploadingSelectors.join(", "),
+      selectorType: SelectorType.css,
+      timeout: UPLOAD_TIMEOUT,
+    },
+    waitClickableMs: SUBMIT_CLICKABLE_TIMEOUT,
+  })
 }
 
 // DOM input approach: type the prompt into the service's input element.
@@ -385,23 +481,14 @@ const buildDomInputSteps = (
         // Some services restore an unsent prompt from the previous session.
         clearBefore: true,
       },
-      { delayMs: 200 },
+      200,
     ),
-    createStep(
-      {
-        type: PAGE_ACTION_EVENT.click,
-        label: "Submit",
-        selector: submitSelector,
-        selectorType: SelectorType.css,
-        condition: {
-          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
-          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
-          selector: submitSelector,
-          selectorType: SelectorType.css,
-          timeout: PAGE_ACTION_TIMEOUT * 2, // Allow more time for click
-        },
-      },
-      { delayMs: 200 },
+    buildDomInputSubmitStep(
+      submitSelector,
+      // Outside a page context no file is attached even when the prompt has
+      // an HTML placeholder, hence filePasteSteps.
+      filePasteSteps.length > 0,
+      service.uploadingSelectors,
     ),
     createEndStep(),
   ]

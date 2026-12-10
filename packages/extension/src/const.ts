@@ -358,6 +358,8 @@ export enum PAGE_ACTION_CONDITION_TYPE {
   // part of the generic condition mechanism for future click conditions.
   visible = "visible", // Target element exists and is visible
   clickable = "clickable", // Target element exists and passes all clickability checks (not disabled, visible, hit-testable)
+  notEmpty = "notEmpty", // Target element exists and has text/value
+  hidden = "hidden", // No element matching the selector is visible
 }
 
 export const POPUP_OFFSET = 50
@@ -423,6 +425,9 @@ export const IS_SUPPORT_BUILD = import.meta.env?.VITE_SUPPORT_BUILD === "true"
 export const PAGE_ACTION_MAX = 12 // 10 actions + 1 start + 1 end
 
 export const PAGE_ACTION_TIMEOUT = 5_000 // milliseconds
+
+/** Upper bound of the wait for DOM updates to settle before each step. */
+export const PAGE_ACTION_RENDER_WAIT_MAX = 1_000 // milliseconds
 
 /** Maximum number of URLs that a Link Popup command opens at once. */
 export const LINK_POPUP_MAX_URLS = 20

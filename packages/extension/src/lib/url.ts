@@ -1,8 +1,5 @@
 import { SPACE_ENCODING } from "@/const"
-import { isEmpty, safeInterpolate } from "@/lib/utils"
-// Imported from the standalone module (not the barrel) to avoid a cycle back
-// into lib/utils through @/services/pageAction.
-import { INSERT, InsertSymbol } from "@/services/pageAction/insertSymbols"
+import { isEmpty } from "@/lib/utils"
 import type { UrlParam, PageRule } from "@/types"
 
 /**
@@ -71,14 +68,16 @@ export function toUrl(
   } = param
   let text = selectionText
   if (param.clipboardTemplate) {
-    // selectionText is a pre-expanded prompt whose clipboard-dependent
-    // placeholders were left unresolved, because the clipboard can only be
-    // read here in the service worker.
-    const clipboard = clipboardText ?? ""
-    text = safeInterpolate(text, {
-      [InsertSymbol[INSERT.CLIPBOARD]]: clipboard,
-      [InsertSymbol[INSERT.SELECTED_TEXT]]: clipboard,
-    })
+    // selectionText is an expanded prompt with the clipboard text left as a
+    // marker, because the clipboard can only be read here in the service
+    // worker. Only the marker is replaced: interpolating placeholders again
+    // would also expand {{...}} written in the selected text.
+    // A replacer function, so that "$&", "$'" etc. in the clipboard text are
+    // inserted literally instead of as replacement patterns.
+    text = text.replaceAll(
+      param.clipboardTemplate.marker,
+      () => clipboardText ?? "",
+    )
     if (param.clipboardTemplate.urlToMarkdown) {
       text = convertUrlsToMarkdown(text)
     }

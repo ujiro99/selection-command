@@ -34,10 +34,19 @@ export namespace PageAction {
     conditionType: PAGE_ACTION_CONDITION_TYPE
     selector: string
     selectorType: SelectorType
-    // Only meaningful for actionType=waitUntil; controls how long to poll
-    // before giving up. Set by the caller so all timing values (this and
+    // For actionType=waitUntil, and for a skip condition with waitWhen;
+    // controls how long to poll before giving up. Set by the caller so all timing values (this and
     // step delayMs) are controlled centrally at the call site.
     timeout?: number
+    // Only meaningful for actionType=skip: when the condition doesn't hold
+    // at first, keep checking for up to this long and skip as soon as it
+    // does (e.g. wait for the service's own auto-submit to empty the input).
+    waitMs?: number
+    // Only meaningful with waitMs: the condition is trusted only once an
+    // element matching this selector (same selectorType) is on the page.
+    // Until then, wait up to `timeout` for it to appear or for the condition
+    // to stop holding (see skipConditionHolds in elementWait.ts).
+    waitWhen?: string
   }
 
   export type Click = {
@@ -49,6 +58,10 @@ export namespace PageAction {
     selector: string
     selectorType: SelectorType
     condition?: ClickCondition
+    // When set, wait up to this long for a match of `selector` to become
+    // clickable and click that match, after the condition decided not to
+    // skip. Failing to become clickable fails the click.
+    waitClickableMs?: number
   }
 
   export type Input = {

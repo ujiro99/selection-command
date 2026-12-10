@@ -11,6 +11,8 @@ vi.mock("@/services/dom", () => ({
   getElementByXPath: vi.fn(),
   isValidXPath: vi.fn(),
   isEditable: vi.fn(),
+  isTextControl: (el: Element) =>
+    el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement,
   inputContentEditable: vi.fn(),
   clearInput: vi.fn(),
 }))
@@ -171,6 +173,11 @@ function readFileAsText(file: File): Promise<string> {
 // Mock global objects
 const mockDocument = {
   querySelector: vi.fn(),
+  // Follows querySelector by default, so a test only has to mock that one.
+  querySelectorAll: vi.fn((selector: string): Element[] => {
+    const el = mockDocument.querySelector(selector)
+    return el ? [el] : []
+  }),
   createRange: vi.fn(() => ({
     selectNodeContents: vi.fn(),
     collapse: vi.fn(),
@@ -338,6 +345,36 @@ describe("PageActionDispatcher", () => {
 
       expect(result).toEqual([true])
       expect(mockUserInstance.click).toHaveBeenCalledWith(button)
+    })
+
+    it("PDC-04b: Should click the match that satisfied the condition, not a hidden first match", async () => {
+      const hidden = realCreateElement("button")
+      const visible = realCreateElement("button")
+      visible.getBoundingClientRect = vi.fn(() => ({
+        width: 10,
+        height: 10,
+      })) as any
+      Object.defineProperty(visible, "isConnected", { value: true })
+      mockDocument.querySelector.mockReturnValue(hidden)
+      mockDocument.querySelectorAll.mockReturnValueOnce([hidden, visible])
+
+      const param = {
+        type: PAGE_ACTION_EVENT.click,
+        selector: ".submit",
+        selectorType: SelectorType.css,
+        label: "Submit",
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+          selector: ".submit",
+          selectorType: SelectorType.css,
+        },
+      }
+
+      const result = await PageActionDispatcher.click(param as any)
+
+      expect(result).toEqual([true])
+      expect(mockUserInstance.click).toHaveBeenCalledWith(visible)
     })
 
     it("PDC-05: Should time out with a message describing why the element never became clickable", async () => {
@@ -847,6 +884,51 @@ describe("PageActionDispatcher", () => {
       } as any)
 
       expect(order).toEqual(["clear", "input"])
+    })
+
+    it("PDI-clear-empty: Should clear the restored text even when the value is empty", async () => {
+      const mockElement = mockElements.contentEditableDiv
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(true)
+      vi.mocked(clearInput).mockClear()
+      mockInputContentEditable.mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".contenteditable",
+        selectorType: SelectorType.css,
+        label: "ContentEditable",
+        value: "",
+        clearBefore: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).toHaveBeenCalledWith(mockElement)
+      expect(mockInputContentEditable).not.toHaveBeenCalled()
+    })
+
+    it("PDI-no-clear-empty: Should leave the text when the value is empty and clearBefore is not set", async () => {
+      const mockElement = mockElements.contentEditableDiv
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(true)
+      vi.mocked(clearInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".contenteditable",
+        selectorType: SelectorType.css,
+        label: "ContentEditable",
+        value: "",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).not.toHaveBeenCalled()
     })
 
     it("PDI-no-clear: Should not clear the existing text when clearBefore is not set", async () => {

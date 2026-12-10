@@ -9,6 +9,7 @@ vi.mock("@/services/storage", () => ({
   LOCAL_STORAGE_KEY: { CACHES: "caches" },
 }))
 
+import { VERSION } from "@/const"
 import { findAiServiceByUrl } from "../aiPrompt"
 
 const services = [
@@ -21,7 +22,11 @@ describe("findAiServiceByUrl", () => {
     vi.clearAllMocks()
     // Served from today's cache so no network request is attempted.
     mockStorage.get.mockResolvedValue({
-      aiServices: { date: new Date().toISOString().slice(0, 10), services },
+      aiServices: {
+        date: new Date().toISOString().slice(0, 10),
+        version: VERSION,
+        services,
+      },
     })
   })
 

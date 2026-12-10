@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest"
 import { SelectorType } from "@/const"
-import { queryElement } from "../queryElement"
+import { queryElement, queryElements } from "../queryElement"
 
 describe("queryElement", () => {
   afterEach(() => {
@@ -65,5 +65,27 @@ describe("queryElement", () => {
         /Invalid XPath/,
       )
     })
+  })
+})
+
+describe("queryElements", () => {
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  it("QES-01: returns every match without duplicates, in selector-list order then document order", () => {
+    document.body.innerHTML = `<button id="b1" class="b"></button><button id="a1" class="a b"></button><button id="a2" class="a"></button>`
+    const ids = queryElements(".a, .b", SelectorType.css).map((e) => e.id)
+    expect(ids).toEqual(["a1", "a2", "b1"])
+  })
+
+  it("QES-02: returns an empty array when no element matches", () => {
+    expect(queryElements("#missing", SelectorType.css)).toEqual([])
+  })
+
+  it("QES-03: returns only the first match for an XPath", () => {
+    document.body.innerHTML = `<button id="x"></button>`
+    const els = queryElements("//button[@id='x']", SelectorType.xpath)
+    expect(els.map((e) => e.id)).toEqual(["x"])
   })
 })
