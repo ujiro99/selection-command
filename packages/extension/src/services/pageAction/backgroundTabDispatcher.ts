@@ -6,56 +6,20 @@ import {
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { PageAction, ActionReturn } from "./dispatcher"
-import { queryElement } from "./queryElement"
 import { SelectorType, PAGE_ACTION_TIMEOUT as TIMEOUT } from "@/const"
-import { resolveClickTarget, BACKGROUND_TAB_POLL } from "./elementWait"
+import {
+  waitForElement,
+  resolveClickTarget,
+  BACKGROUND_TAB_POLL,
+} from "./elementWait"
 import { resolveActionVariables, pasteFileInto } from "./helper"
 
-/**
- * Wait for an element to appear in the DOM for background tab execution.
- * Similar to dispatcher.ts's waitForElement but with longer intervals and no
- * requestAnimationFrame.
- * @param selector - CSS selector or XPath
- * @param selectorType - Type of selector
- * @param timeout - Maximum waiting time (milliseconds)
- * @returns Promise<HTMLElement | null> - Found element (null if not found)
- */
-async function waitForElementInBackgroundTab(
+// Waits for an element to appear, polling the way a background tab allows.
+const waitForElementInBackgroundTab = (
   selector: string,
   selectorType: SelectorType,
-  timeout: number = TIMEOUT,
-): Promise<HTMLElement | null> {
-  // Check immediately before starting polling (performance optimization)
-  const elm = queryElement(selector, selectorType)
-  if (elm) {
-    return elm
-  }
-
-  // Start polling if element not found immediately
-  const startTime = Date.now()
-
-  return new Promise((resolve, reject) => {
-    const interval = setInterval(() => {
-      const elapsedTime = Date.now() - startTime
-      if (elapsedTime > timeout) {
-        clearInterval(interval)
-        resolve(null)
-        return
-      }
-
-      try {
-        const element = queryElement(selector, selectorType)
-        if (element) {
-          clearInterval(interval)
-          resolve(element)
-        }
-      } catch (e) {
-        clearInterval(interval)
-        reject(String(e))
-      }
-    }, 100) // Background tabs use longer intervals
-  })
-}
+): Promise<HTMLElement | null> =>
+  waitForElement(selector, selectorType, TIMEOUT, BACKGROUND_TAB_POLL)
 
 /**
  * Background tab dispatcher for PageAction execution

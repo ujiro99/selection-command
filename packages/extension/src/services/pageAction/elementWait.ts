@@ -89,8 +89,9 @@ export function waitForElement(
   selector: string,
   selectorType: SelectorType,
   timeout: number = TIMEOUT,
+  poll: PollOptions = FOREGROUND_TAB_POLL,
 ): Promise<HTMLElement | null> {
-  return pollUntil(() => queryElement(selector, selectorType), timeout)
+  return pollUntil(() => queryElement(selector, selectorType), timeout, poll)
 }
 
 function isVisible(element: HTMLElement): boolean {
