@@ -9,10 +9,6 @@ import { Ipc, TabCommand } from "@/services/ipc"
 import { debounceDOMChange } from "@/services/dom"
 import { usePageActionContext } from "@/hooks/pageAction/usePageActionContext"
 import { PAGE_ACTION_CONTROL, PAGE_ACTION_OPEN_MODE } from "@/const"
-import {
-  startAiPromptProbe,
-  logAiPromptTiming,
-} from "@/services/pageAction/aiPromptTiming"
 
 export function usePageActionRunner() {
   const { setContextData, status } = usePageActionContext()
@@ -51,18 +47,6 @@ export function usePageActionRunner() {
       selectionHtml,
     } = message
     const type = step.param.type
-
-    // Development builds only: measure the AI service's page around submit.
-    if (
-      type === PAGE_ACTION_CONTROL.start &&
-      (step.param as PageAction.Start).mode === "aiPrompt"
-    ) {
-      // Not awaited: looking up the service must not delay the step it times.
-      startAiPromptProbe().catch((e) =>
-        console.warn("[AiPromptTiming] probe failed", e),
-      )
-    }
-    logAiPromptTiming(`step "${step.param.label}": received`)
 
     // Select dispatcher based on openMode
     const dispatcher =
@@ -139,7 +123,6 @@ export function usePageActionRunner() {
       console.error(e)
       msg = `${e}`
     }
-    logAiPromptTiming(`step "${step.param.label}": done`, { result, msg })
     return { result, message: msg }
   }
 }

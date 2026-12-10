@@ -9,7 +9,6 @@ import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { INSERT, InsertSymbol } from "@/services/pageAction"
 import { waitForElement, resolveClickTarget } from "./elementWait"
 import { resolveActionVariables } from "./helper"
-import { logAiPromptTiming } from "./aiPromptTiming"
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -31,7 +30,6 @@ export const PageActionDispatcher = {
       console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
     }
-    logAiPromptTiming(`click "${param.label}": clicking`, element)
 
     const user = userEvent.setup()
     await user.click(element)
