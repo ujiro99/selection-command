@@ -15,6 +15,9 @@ import type { PageAction } from "./pageActionTypes"
 export type PollOptions = {
   intervalMs: number
   useAnimationFrame: boolean
+  // Finish the page's running animations before each check, see
+  // finishStalledAnimations().
+  finishAnimations?: boolean
 }
 
 const FOREGROUND_TAB_POLL: PollOptions = {
@@ -24,6 +27,27 @@ const FOREGROUND_TAB_POLL: PollOptions = {
 export const BACKGROUND_TAB_POLL: PollOptions = {
   intervalMs: 100,
   useAnimationFrame: false,
+  finishAnimations: true,
+}
+
+// A tab that has never been shown doesn't advance its animation timeline, so
+// an animation there stays at its start forever. E.g. Gemini (by a script
+// animation) and Claude (by a CSS transition) fade their send button in from
+// opacity 0, so it would never become visible to isVisible(). Jump such
+// animations to their end, as if the tab had been shown. Infinite ones (e.g.
+// a loading glow) have no end and are left as they are.
+export function finishStalledAnimations(): void {
+  if (!document.hidden || typeof document.getAnimations !== "function") return
+  for (const animation of document.getAnimations()) {
+    if (animation.playState !== "running") continue
+    const endTime = animation.effect?.getComputedTiming().endTime
+    if (endTime == null || !Number.isFinite(Number(endTime))) continue
+    try {
+      animation.finish()
+    } catch {
+      // Ignore: the page may cancel the animation meanwhile.
+    }
+  }
 }
 
 // Polls `check` until it returns a value other than null: once right away,
@@ -39,6 +63,7 @@ function pollUntil<T>(
   return new Promise((resolve, reject) => {
     const tick = () => {
       try {
+        if (poll.finishAnimations) finishStalledAnimations()
         const value = check()
         if (value != null) {
           clearInterval(interval)
