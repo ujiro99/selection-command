@@ -72,9 +72,11 @@ export function toUrl(
     // marker, because the clipboard can only be read here in the service
     // worker. Only the marker is replaced: interpolating placeholders again
     // would also expand {{...}} written in the selected text.
+    // A replacer function, so that "$&", "$'" etc. in the clipboard text are
+    // inserted literally instead of as replacement patterns.
     text = text.replaceAll(
       param.clipboardTemplate.marker,
-      clipboardText ?? "",
+      () => clipboardText ?? "",
     )
     if (param.clipboardTemplate.urlToMarkdown) {
       text = convertUrlsToMarkdown(text)

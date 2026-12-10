@@ -44,10 +44,21 @@ export function queryElements(
     return el ? [el] : []
   }
   const found: HTMLElement[] = []
+  let error: unknown = null
   for (const sel of selector.split(",").map((s) => s.trim())) {
-    for (const el of Array.from(document.querySelectorAll<HTMLElement>(sel))) {
+    let matches: HTMLElement[]
+    try {
+      matches = Array.from(document.querySelectorAll<HTMLElement>(sel))
+    } catch (e) {
+      // Like queryElement(), an invalid entry does not hide the matches of
+      // the other entries; it only throws when nothing matches at all.
+      error ??= e
+      continue
+    }
+    for (const el of matches) {
       if (!found.includes(el)) found.push(el)
     }
   }
+  if (found.length === 0 && error != null) throw error
   return found
 }

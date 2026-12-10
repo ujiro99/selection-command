@@ -201,6 +201,18 @@ describe("toUrl", () => {
     )
   })
 
+  it("TU-08-g: inserts replacement patterns such as $& in the clipboard text literally", () => {
+    const param: UrlParam = {
+      searchUrl: "https://example.com/?prompt=%s",
+      selectionText: `a ${MARKER} b`,
+      clipboardTemplate: { marker: MARKER },
+    }
+    expect(toUrl(param, "$& $$ $'")).toBe(
+      "https://example.com/?prompt=" +
+        encodeURIComponent("a $& $$ $' b").replaceAll("%20", "+"),
+    )
+  })
+
   it("TU-08-c: resolves a clipboard template with empty text when clipboard is undefined", () => {
     const param: UrlParam = {
       searchUrl: "https://example.com/?prompt=%s",
@@ -349,7 +361,9 @@ describe("needsClipboard", () => {
   })
 
   it("NC-05: returns true when clipboardTemplate is set", () => {
-    expect(needsClipboard({ ...base, clipboardTemplate: { marker: MARKER } })).toBe(true)
+    expect(
+      needsClipboard({ ...base, clipboardTemplate: { marker: MARKER } }),
+    ).toBe(true)
   })
 })
 

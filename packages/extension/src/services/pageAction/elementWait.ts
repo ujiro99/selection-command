@@ -269,8 +269,10 @@ async function skipConditionHolds(
     skipConditionWaitMs(condition),
     poll,
   )
-  // Timed out: the condition held all along, so there is nothing to click.
-  return result ?? true
+  // Timed out. Usually the condition held all along, so there is nothing to
+  // click; but `waitWhen` may have matched late, cutting the `waitMs` wait
+  // short while the condition did not hold. So check it once more.
+  return result ?? holds()
 }
 
 // The longest a skip condition waits, see skipConditionHolds().
