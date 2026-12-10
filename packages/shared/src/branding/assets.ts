@@ -31,13 +31,9 @@ export interface Tuning {
   chevronGap: number
   /** Horizontal offset of the chevron pair from the center (128 grid, mark units). */
   chevronShift: number
-  /** Inset of the app icon tile from the canvas edge (128 grid). */
-  appInset: number
-  /** Corner radius of the app icon tile (128 grid). */
-  appRadius: number
-  /** Stroke width of the mark on the app icon tile (128 grid). */
+  /** Stroke width of the app icon mark (128 grid). */
   appStroke: number
-  /** Distance from the tile edge to the bracket stroke center (128 grid). */
+  /** Distance from the canvas edge to the bracket stroke center (128 grid). */
   appPadding: number
   /** Stroke width of the micro icon (16 grid). */
   microStroke: number
@@ -56,12 +52,10 @@ export const DEFAULT_TUNING: Tuning = {
   markPadding: 17,
   chevronGap: 31,
   chevronShift: 2.75,
-  appInset: 12,
-  appRadius: 23.75,
-  appStroke: 8.125,
-  appPadding: 13.5,
+  appStroke: 12,
+  appPadding: 17,
   microStroke: 1.4,
-  microPadding: 1.8,
+  microPadding: 1.4,
   microRadius: 2.65,
   microChevronGap: 4.2,
   microChevronShift: 0.3,
@@ -107,22 +101,6 @@ export const TUNING_FIELDS: readonly TuningField[] = [
     group: "Mark",
     min: -8,
     max: 8,
-    step: 0.25,
-  },
-  {
-    key: "appInset",
-    label: "Tile inset",
-    group: "Store / app icon",
-    min: 0,
-    max: 32,
-    step: 0.25,
-  },
-  {
-    key: "appRadius",
-    label: "Tile radius",
-    group: "Store / app icon",
-    min: 0,
-    max: 48,
     step: 0.25,
   },
   {
@@ -292,26 +270,13 @@ function standaloneMark(foreground: string, accent: string) {
   ]
 }
 
+/** The primary mark on a transparent canvas, tuned separately for small sizes. */
 function appIcon(t: Tuning): SvgNode[] {
-  const size = 128 - t.appInset * 2
-  const scale = (MARK_CENTER - t.appInset - t.appPadding) / MARK_HALF_EXTENT
-  return [
-    {
-      tag: "rect",
-      attrs: {
-        x: num(t.appInset),
-        y: num(t.appInset),
-        width: num(size),
-        height: num(size),
-        rx: num(t.appRadius),
-        fill: COLORS.graphite,
-      },
-    },
-    mark(COLORS.white, COLORS.softBlue, t.appStroke, scale, t),
-  ]
+  const scale = (MARK_CENTER - t.appPadding) / MARK_HALF_EXTENT
+  return [mark(COLORS.graphite, COLORS.deepBlue, t.appStroke, scale, t)]
 }
 
-// The toolbar border is a separate contrast aid, not a brand color.
+/** The primary mark redrawn on the 16 grid, on a transparent canvas. */
 function microIcon(accent: string) {
   return (t: Tuning): SvgNode[] => microIconBody(accent, t)
 }
@@ -331,19 +296,6 @@ function microIconBody(accent: string, t: Tuning): SvgNode[] {
     `M${x} 5.7L${num(x + MICRO_CHEVRON_WIDTH)} 8L${x} 10.3`
   return [
     {
-      tag: "rect",
-      attrs: {
-        x: 0.25,
-        y: 0.25,
-        width: 15.5,
-        height: 15.5,
-        rx: 3.5,
-        fill: COLORS.graphite,
-        stroke: "#737373",
-        strokeWidth: 0.5,
-      },
-    },
-    {
       tag: "g",
       attrs: withTransform(
         {
@@ -359,7 +311,7 @@ function microIconBody(accent: string, t: Tuning): SvgNode[] {
           tag: "path",
           attrs: {
             d: microBrackets(t.microRadius),
-            stroke: COLORS.white,
+            stroke: COLORS.graphite,
           },
         },
         {
@@ -368,7 +320,7 @@ function microIconBody(accent: string, t: Tuning): SvgNode[] {
         },
         {
           tag: "path",
-          attrs: { d: chevron(x2), stroke: COLORS.white },
+          attrs: { d: chevron(x2), stroke: COLORS.graphite },
         },
       ],
     },
@@ -422,7 +374,7 @@ export const ASSETS: readonly Asset[] = [
     title: "Store / app icon",
     viewBox: 128,
     sizes: [48, 128],
-    background: "#E8E8E8",
+    background: COLORS.white,
     body: appIcon,
   },
   {
@@ -430,15 +382,15 @@ export const ASSETS: readonly Asset[] = [
     title: "Micro icon",
     viewBox: 16,
     sizes: [16, 32],
-    background: "#E8E8E8",
-    body: microIcon(COLORS.softBlue),
+    background: COLORS.white,
+    body: microIcon(COLORS.deepBlue),
   },
   {
     id: "toolbar-icon-dev",
     title: "Micro icon (development build)",
     viewBox: 16,
     sizes: [16, 32],
-    background: "#E8E8E8",
+    background: COLORS.white,
     body: microIcon(COLORS.devOrange),
   },
 ]

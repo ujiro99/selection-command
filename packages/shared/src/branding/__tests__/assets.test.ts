@@ -18,29 +18,13 @@ describe("branding assets", () => {
     }
   })
 
-  it("preserves transparent marks and store icon padding", () => {
-    for (const id of ["mark-light", "mark-dark", "mark-mono"] as const) {
-      const doc = new DOMParser().parseFromString(
-        svgOf(getAsset(id)),
-        "image/svg+xml",
-      )
+  it("keeps every asset on a transparent canvas", () => {
+    for (const asset of ASSETS) {
+      const doc = new DOMParser().parseFromString(svgOf(asset), "image/svg+xml")
       expect(doc.documentElement.children.length).toBe(1)
       expect(doc.documentElement.firstElementChild?.getAttribute("fill")).toBe(
         "none",
       )
-    }
-    const doc = new DOMParser().parseFromString(
-      svgOf(getAsset("app-icon")),
-      "image/svg+xml",
-    )
-    const tile = doc.querySelector("rect")
-    for (const [name, value] of Object.entries({
-      x: "12",
-      y: "12",
-      width: "104",
-      height: "104",
-    })) {
-      expect(tile?.getAttribute(name)).toBe(value)
     }
   })
 
@@ -59,16 +43,13 @@ describe("branding assets", () => {
     expect(group?.getAttribute("transform")).toMatch(
       /^translate\(9\.53\d* 9\.53\d*\) scale\(0\.85\d*\)$/,
     )
-    // The original app icon parameters reproduce its original geometry.
-    const original = {
+    // The app icon scales the same mark with its own padding.
+    const appIcon = svgOf(getAsset("app-icon"), 128, {
       ...DEFAULT_TUNING,
-      appInset: 16,
-      appPadding: 17.15625,
-      appStroke: 7.875,
-    }
-    const appIcon = svgOf(getAsset("app-icon"), 128, original)
-    expect(appIcon).toContain('transform="translate(22 22) scale(0.65625)"')
-    expect(appIcon).toContain('stroke-width="12"')
+      appPadding: 24,
+      appStroke: 16,
+    })
+    expect(appIcon).toMatch(/translate\(9\.53\d* 9\.53\d*\) scale\(0\.85\d*\)/)
   })
 
   it("draws the micro brackets with the tuned corner radius", () => {
