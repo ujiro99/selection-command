@@ -27,6 +27,7 @@ import {
   resolveActionVariables,
   templateReferencesInsert,
   runFilePaste,
+  PASTE_FALLBACK_MS,
 } from "../helper"
 
 describe("pageAction helper conversion", () => {
@@ -335,7 +336,7 @@ describe("runFilePaste", () => {
     expect(element.dispatchEvent).toHaveBeenCalledTimes(3)
   })
 
-  it("PFI-04: fails when no editor ever takes the paste", async () => {
+  it("PFI-04: fails when no editor ever takes the paste and there is no file input", async () => {
     setup(() => false)
 
     const promise = runFilePaste({ ...baseParam, value: pageHtml } as any)
@@ -345,6 +346,41 @@ describe("runFilePaste", () => {
       false,
       "Paste not accepted: Paste page HTML",
     ])
+  })
+
+  // jsdom's input.files only takes a real FileList, which jsdom can't build.
+  const addFileInput = (parent: HTMLElement, accept = "") => {
+    const input = document.createElement("input")
+    input.type = "file"
+    input.accept = accept
+    Object.defineProperty(input, "files", { writable: true, value: null })
+    input.dispatchEvent = vi.fn(() => true)
+    parent.appendChild(input)
+    return input
+  }
+
+  it("PFI-06: attaches through the closest file input once pasting fails for a while", async () => {
+    // E.g. Claude in a tab that has never been shown takes no paste.
+    const far = addFileInput(document.body)
+    const composer = document.createElement("form")
+    document.body.appendChild(composer)
+    const element = setup(() => false)
+    composer.appendChild(element)
+    const imageOnly = addFileInput(composer, "image/*")
+    const near = addFileInput(composer, ".html,.txt")
+
+    const promise = runFilePaste({ ...baseParam, value: pageHtml } as any)
+    await vi.advanceTimersByTimeAsync(PASTE_FALLBACK_MS - 100)
+    expect(near.dispatchEvent).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(200)
+
+    expect(await promise).toEqual([true])
+    expect(Array.from(near.files!)[0].name).toBe("my-page.html")
+    expect(
+      vi.mocked(near.dispatchEvent).mock.calls.map(([e]) => e.type),
+    ).toEqual(["input", "change"])
+    expect(imageOnly.dispatchEvent).not.toHaveBeenCalled()
+    expect(far.dispatchEvent).not.toHaveBeenCalled()
   })
 
   it("PFI-05: fails when the element never appears", async () => {

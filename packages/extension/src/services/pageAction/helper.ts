@@ -209,13 +209,59 @@ export function pasteFileInto(element: HTMLElement, file: File): boolean {
   )
 }
 
+// Whether a file input's `accept` list allows the file.
+function acceptsFile(input: HTMLInputElement, file: File): boolean {
+  const accept = input.accept.trim()
+  if (accept === "") return true
+  const name = file.name.toLowerCase()
+  const type = file.type.toLowerCase()
+  return accept.split(",").some((entry) => {
+    const token = entry.trim().toLowerCase()
+    if (token.startsWith(".")) return name.endsWith(token)
+    if (token.endsWith("/*")) return type.startsWith(token.slice(0, -1))
+    return token === type
+  })
+}
+
+// Finds the file input that belongs to the element: the closest one in the
+// DOM tree, e.g. the composer's attach button next to the prompt input.
+function findFileInput(
+  element: HTMLElement,
+  file: File,
+): HTMLInputElement | null {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    const input = Array.from(
+      node.querySelectorAll<HTMLInputElement>("input[type='file']"),
+    ).find((i) => !i.disabled && acceptsFile(i, file))
+    if (input) return input
+  }
+  return null
+}
+
+// Attaches the file through a file input, as if the user had picked it.
+function attachFileInto(input: HTMLInputElement, file: File): void {
+  const dt = new DataTransfer()
+  dt.items.add(file)
+  input.files = dt.files
+  input.dispatchEvent(new Event("input", { bubbles: true }))
+  input.dispatchEvent(new Event("change", { bubbles: true }))
+}
+
+// How long a filePaste step pastes in vain before it attaches the file
+// through a file input instead: half of the step's wait, leaving the other
+// half for an input that shows up late.
+export const PASTE_FALLBACK_MS = TIMEOUT / 2
+
 /**
  * Runs a filePaste step, shared by the foreground and background tab
- * dispatchers with their own polling strategy. The input element may be in
- * the DOM before the page's editor listens for a paste (e.g. a page rendered
- * on the server, still loading in a hidden tab), and such a paste is lost.
- * So it pastes again on every tick until the editor takes it. All the
- * supported AI services cancel the paste event they take.
+ * dispatchers with their own polling strategy.
+ * The paste may be lost: the input element may be in the DOM before the
+ * page's editor listens for a paste (e.g. a page rendered on the server), and
+ * an editor in a tab that has never been shown may not take a paste at all
+ * (e.g. Claude). An editor that takes the paste cancels the event (checked on
+ * ChatGPT, Gemini, Claude and Perplexity), so paste again on every tick until
+ * it does. Once that fails for PASTE_FALLBACK_MS, attach the file through the
+ * page's file input instead, which works in a hidden tab as well.
  */
 export async function runFilePaste(
   param: PageAction.FilePasteExec,
@@ -223,19 +269,24 @@ export async function runFilePaste(
 ): ActionReturn {
   const { selector, selectorType, label } = param
   const file = createPasteFile(param)
-  let found = false
-  const pasted = await pollUntil(
+  let foundAt: number | null = null
+  const attached = await pollUntil(
     () => {
       const element = queryElement(selector, selectorType)
       if (element == null) return null
-      found = true
-      return pasteFileInto(element, file) || null
+      foundAt ??= Date.now()
+      if (pasteFileInto(element, file)) return true
+      if (Date.now() - foundAt < PASTE_FALLBACK_MS) return null
+      const input = findFileInput(element, file)
+      if (input == null) return null
+      attachFileInto(input, file)
+      return true
     },
     TIMEOUT,
     poll,
   )
-  if (pasted) return [true]
-  if (!found) {
+  if (attached) return [true]
+  if (foundAt == null) {
     console.warn(`Element not found for: ${selector}`)
     return [false, `Element not found: ${label}`]
   }
