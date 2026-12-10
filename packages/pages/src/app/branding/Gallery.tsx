@@ -225,6 +225,10 @@ export function Gallery() {
           </CollapsibleContent>
         </Collapsible>
         <h2>Brand assets</h2>
+        <p className={css.note}>
+          The dashed frame marks the exported canvas. The background outside it
+          is for preview only; exports keep it transparent.
+        </p>
         <div className={css.grid}>
           {ASSETS.map((asset) => (
             <article key={asset.id} className={css.card}>
@@ -233,7 +237,12 @@ export function Gallery() {
                 className={css.preview}
                 style={{ background: asset.background }}
               >
-                <Mark asset={asset} size={144} />
+                <span className={css.canvasLabel}>
+                  {asset.viewBox} × {asset.viewBox}
+                </span>
+                <div className={css.canvas}>
+                  <Mark asset={asset} size={144} />
+                </div>
               </div>
               <div className={css.actions}>
                 <button
