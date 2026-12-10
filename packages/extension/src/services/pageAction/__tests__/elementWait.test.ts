@@ -284,19 +284,38 @@ describe("elementWait", () => {
       ).toMatchObject({ satisfied: true })
     })
 
-    it("EW-15c: rejects and stops polling when the selector is invalid", async () => {
+    it("EW-15c: rejects and stops polling when the XPath is invalid", async () => {
       const clearSpy = vi.spyOn(globalThis, "clearInterval")
 
       await expect(
         waitForCondition(
           PAGE_ACTION_CONDITION_TYPE.clickable,
-          "[[invalid",
-          SelectorType.css,
+          "///[invalid(",
+          SelectorType.xpath,
           1000,
         ),
       ).rejects.toEqual(expect.any(String))
       expect(clearSpy).toHaveBeenCalled()
       clearSpy.mockRestore()
+    })
+
+    it("EW-15c2: treats an invalid CSS selector as no match instead of rejecting", async () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      try {
+        const promise = waitForCondition(
+          PAGE_ACTION_CONDITION_TYPE.clickable,
+          "[[invalid",
+          SelectorType.css,
+          1000,
+        )
+        await vi.advanceTimersByTimeAsync(1100)
+        await expect(promise).resolves.toMatchObject({
+          satisfied: false,
+          reasons: ["element-not-found"],
+        })
+      } finally {
+        warn.mockRestore()
+      }
     })
 
     it("EW-15d: picks the match that satisfies the condition when the first match does not", async () => {
