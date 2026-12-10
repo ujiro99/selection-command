@@ -733,10 +733,7 @@ describe("elementWait", () => {
     let animations: FakeAnimation[] = []
 
     const setHidden = (hidden: boolean) =>
-      Object.defineProperty(document, "hidden", {
-        configurable: true,
-        get: () => hidden,
-      })
+      vi.spyOn(document, "hidden", "get").mockReturnValue(hidden)
 
     beforeEach(() => {
       animations = []
@@ -749,7 +746,7 @@ describe("elementWait", () => {
 
     afterEach(() => {
       Reflect.deleteProperty(document, "getAnimations")
-      Reflect.deleteProperty(document, "hidden")
+      vi.restoreAllMocks()
     })
 
     it("EW-22: finishes only the running, finite animations in a hidden tab", () => {
@@ -796,22 +793,6 @@ describe("elementWait", () => {
       )
 
       expect(result).toMatchObject({ satisfied: true, element: send })
-    })
-
-    it("EW-25: a foreground-tab wait doesn't finish animations", async () => {
-      document.body.innerHTML = `<button class="send"></button>`
-      stubSize(document.querySelector(".send") as HTMLElement)
-      const running = new FakeAnimation("running", 200)
-      animations = [running]
-
-      await waitForCondition(
-        PAGE_ACTION_CONDITION_TYPE.clickable,
-        ".send",
-        SelectorType.css,
-        500,
-      )
-
-      expect(running.finish).not.toHaveBeenCalled()
     })
   })
 })

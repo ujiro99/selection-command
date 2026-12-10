@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
+import { pastedEvent, pastedFile } from "@/test/pasteEvent"
 import { INSERT, InsertSymbol, toInsertTemplate } from "@/services/pageAction"
 
 vi.mock("@/services/i18n", () => ({
@@ -259,11 +260,6 @@ describe("pasteFileInto", () => {
     return element
   }
 
-  const pastedFile = (element: HTMLElement): File => {
-    const event = vi.mocked(element.dispatchEvent).mock.calls[0][0] as any
-    return event.clipboardData.files[0]
-  }
-
   it("PFI-01: expands the HTML placeholders and pastes the result as a File", async () => {
     const element = setup()
 
@@ -276,12 +272,10 @@ describe("pasteFileInto", () => {
     } as any)
 
     expect(element.focus).toHaveBeenCalled()
-    expect(element.dispatchEvent).toHaveBeenCalledTimes(1)
-    const event = vi.mocked(element.dispatchEvent).mock.calls[0][0] as any
-    expect(event.type).toBe("paste")
+    const event = pastedEvent(element)
     expect(event.bubbles).toBe(true)
     expect(event.cancelable).toBe(true)
-    const file = pastedFile(element)
+    const file = event.clipboardData!.files[0]
     expect(file.name).toBe("my-page.html")
     expect(file.type).toBe("text/html")
     expect(await readFileAsText(file)).toBe(

@@ -412,15 +412,16 @@ const buildDomInputSubmitStep = (
   uploadingSelectors: string[] | undefined,
   openMode: PAGE_ACTION_OPEN_MODE,
 ): PageActionStep => {
-  if (!fileAttached || !uploadingSelectors?.length) {
+  if (!fileAttached) return createClickableSubmitStep(submitSelector)
+  if (!uploadingSelectors?.length) {
     // Without a known upload indicator, give an attached file a little more
     // time as a best effort.
-    const delayMs = !fileAttached
-      ? 0
-      : openMode === PAGE_ACTION_OPEN_MODE.BACKGROUND_TAB
+    return createClickableSubmitStep(
+      submitSelector,
+      openMode === PAGE_ACTION_OPEN_MODE.BACKGROUND_TAB
         ? ATTACHMENT_SUBMIT_WAIT_BACKGROUND_MS
-        : ATTACHMENT_SUBMIT_WAIT_MS
-    return createClickableSubmitStep(submitSelector, delayMs)
+        : ATTACHMENT_SUBMIT_WAIT_MS,
+    )
   }
   // The send button may be enabled while the file is still uploading. The
   // indicator shows as soon as the file is pasted, well before this step.

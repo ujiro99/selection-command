@@ -15,9 +15,6 @@ import type { PageAction } from "./pageActionTypes"
 export type PollOptions = {
   intervalMs: number
   useAnimationFrame: boolean
-  // Finish the page's running animations before each check, see
-  // finishStalledAnimations().
-  finishAnimations?: boolean
 }
 
 const FOREGROUND_TAB_POLL: PollOptions = {
@@ -27,7 +24,6 @@ const FOREGROUND_TAB_POLL: PollOptions = {
 export const BACKGROUND_TAB_POLL: PollOptions = {
   intervalMs: 100,
   useAnimationFrame: false,
-  finishAnimations: true,
 }
 
 // A tab that has never been shown doesn't advance its animation timeline, so
@@ -63,7 +59,8 @@ function pollUntil<T>(
   return new Promise((resolve, reject) => {
     const tick = () => {
       try {
-        if (poll.finishAnimations) finishStalledAnimations()
+        // A no-op unless the tab is hidden.
+        finishStalledAnimations()
         const value = check()
         if (value != null) {
           clearInterval(interval)

@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest"
+import { pastedFile } from "@/test/pasteEvent"
 import {
   SelectorType,
   PAGE_ACTION_EVENT,
@@ -135,15 +136,6 @@ const mockElements = {
     div.focus = vi.fn()
     return div
   })(),
-}
-
-// Returns the file that filePaste pasted into the element with a paste event.
-function pastedFile(element: HTMLElement): File {
-  const dispatch = vi.mocked(element.dispatchEvent)
-  expect(dispatch).toHaveBeenCalledTimes(1)
-  const event = dispatch.mock.calls[0][0] as ClipboardEvent
-  expect(event.type).toBe("paste")
-  return event.clipboardData!.files[0]
 }
 
 // Mock global objects
