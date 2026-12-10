@@ -5,10 +5,9 @@ import {
   inputContentEditable,
   clearInput,
 } from "@/services/dom"
-import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
-import { INSERT, InsertSymbol } from "@/services/pageAction"
+import { isMac, isEmpty } from "@/lib/utils"
 import { waitForElement, resolveClickTarget } from "./elementWait"
-import { resolveActionVariables } from "./helper"
+import { resolveActionVariables, runFilePaste } from "./helper"
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -161,42 +160,8 @@ export const PageActionDispatcher = {
     return [true]
   },
 
-  filePaste: async (param: PageAction.FilePasteExec): ActionReturn => {
-    const {
-      selector,
-      selectorType,
-      pageHtml,
-      selectionHtml,
-      fileName,
-      fileType,
-    } = param
-
-    const content = safeInterpolate(param.value, {
-      [InsertSymbol[INSERT.PAGE_HTML]]: pageHtml ?? "",
-      [InsertSymbol[INSERT.SELECTION_HTML]]: selectionHtml ?? "",
-    })
-
-    const element = await waitForElement(selector, selectorType)
-    if (!element) {
-      console.warn(`Element not found for: ${selector}`)
-      return [false, `Element not found: ${param.label}`]
-    }
-
-    const blob = new Blob([content], { type: fileType })
-    const file = new File([blob], fileName, { type: fileType })
-    const dt = new DataTransfer()
-    dt.items.add(file)
-
-    element.focus()
-    element.dispatchEvent(
-      new ClipboardEvent("paste", {
-        clipboardData: dt,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-    return [true]
-  },
+  filePaste: (param: PageAction.FilePasteExec): ActionReturn =>
+    runFilePaste(param),
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {
     return new Promise((resolve) => {

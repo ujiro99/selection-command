@@ -26,11 +26,31 @@ export const BACKGROUND_TAB_POLL: PollOptions = {
   useAnimationFrame: false,
 }
 
+// A tab that has never been shown doesn't advance its animation timeline, so
+// an animation there stays at its start forever. E.g. Gemini (by a script
+// animation) and Claude (by a CSS transition) fade their send button in from
+// opacity 0, so it would never become visible to isVisible(). Jump such
+// animations to their end, as if the tab had been shown. Infinite ones (e.g.
+// a loading glow) have no end and are left as they are.
+export function finishStalledAnimations(): void {
+  if (!document.hidden || typeof document.getAnimations !== "function") return
+  for (const animation of document.getAnimations()) {
+    if (animation.playState !== "running") continue
+    const endTime = animation.effect?.getComputedTiming().endTime
+    if (endTime == null || !Number.isFinite(Number(endTime))) continue
+    try {
+      animation.finish()
+    } catch {
+      // Ignore: the page may cancel the animation meanwhile.
+    }
+  }
+}
+
 // Polls `check` until it returns a value other than null: once right away,
 // then on every tick of `poll`. Resolves null once `timeout` has passed, and
 // rejects with the error's string form when `check` throws (e.g. an invalid
 // selector, which would throw on every tick).
-function pollUntil<T>(
+export function pollUntil<T>(
   check: () => T | null,
   timeout: number,
   poll: PollOptions = FOREGROUND_TAB_POLL,
@@ -39,6 +59,8 @@ function pollUntil<T>(
   return new Promise((resolve, reject) => {
     const tick = () => {
       try {
+        // A no-op unless the tab is hidden.
+        finishStalledAnimations()
         const value = check()
         if (value != null) {
           clearInterval(interval)
@@ -67,8 +89,9 @@ export function waitForElement(
   selector: string,
   selectorType: SelectorType,
   timeout: number = TIMEOUT,
+  poll: PollOptions = FOREGROUND_TAB_POLL,
 ): Promise<HTMLElement | null> {
-  return pollUntil(() => queryElement(selector, selectorType), timeout)
+  return pollUntil(() => queryElement(selector, selectorType), timeout, poll)
 }
 
 function isVisible(element: HTMLElement): boolean {

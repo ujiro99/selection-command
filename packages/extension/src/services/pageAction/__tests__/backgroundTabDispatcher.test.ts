@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest"
+import { pastedFile } from "@/test/pasteEvent"
 import {
   SelectorType,
   PAGE_ACTION_EVENT,
@@ -34,6 +35,8 @@ vi.mock("@/services/pageAction", () => ({
     URL: "url",
     CLIPBOARD: "clipboard",
     LANG: "lang",
+    PAGE_HTML: "pageHtml",
+    SELECTION_HTML: "selectionHtml",
     PROMPT: "prompt",
   },
   InsertSymbol: {
@@ -41,6 +44,8 @@ vi.mock("@/services/pageAction", () => ({
     url: "{{url}}",
     clipboard: "{{clipboard}}",
     lang: "{{lang}}",
+    pageHtml: "{{pageHtml}}",
+    selectionHtml: "{{selectionHtml}}",
     prompt: "{{prompt}}",
   },
 }))
@@ -139,6 +144,12 @@ const mockElements = {
     div.dispatchEvent = vi.fn()
     return div
   })(),
+  filePasteTarget: (() => {
+    const div = document.createElement("div")
+    div.dispatchEvent = vi.fn()
+    div.focus = vi.fn()
+    return div
+  })(),
 }
 
 // Mock global objects
@@ -190,6 +201,9 @@ describe("backgroundTabDispatcher", () => {
     mockElements.textarea.dispatchEvent = vi.fn()
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
+    // Returns false: the editor takes (cancels) the paste.
+    mockElements.filePasteTarget.dispatchEvent = vi.fn(() => false)
+    mockElements.filePasteTarget.focus = vi.fn()
   })
 
   afterEach(() => {
@@ -1669,6 +1683,75 @@ describe("backgroundTabDispatcher", () => {
           "{{lang}}": "zh-CN",
         }),
       )
+    })
+  })
+
+  describe("BackgroundTabPageActionDispatcher.filePaste", () => {
+    const baseParam = {
+      type: PAGE_ACTION_EVENT.filePaste,
+      selector: ".chat-input",
+      selectorType: SelectorType.css,
+      label: "Paste page HTML",
+      value: "{{pageHtml}}",
+      fileName: "my-page.html",
+      fileType: "text/html",
+    }
+
+    it("BDF-01: Should return error when element not found", async () => {
+      mockDocument.querySelector.mockReturnValue(null)
+
+      const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        selector: ".not-found",
+      } as any)
+      vi.advanceTimersByTime(1100)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([false, "Element not found: Paste page HTML"])
+      expect(mockConsole.warn).toHaveBeenCalledWith(
+        "Element not found for: .not-found",
+      )
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it("BDF-02: Should paste into the found element", async () => {
+      const mockElement = mockElements.filePasteTarget
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      const param = { ...baseParam, pageHtml: "<h1>Page</h1>" }
+
+      const result = await BackgroundTabPageActionDispatcher.filePaste(
+        param as any,
+      )
+
+      expect(result).toEqual([true])
+      expect(mockElement.focus).toHaveBeenCalled()
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
+    })
+
+    it("BDF-03: Should wait for the element to appear without requestAnimationFrame", async () => {
+      const mockElement = mockElements.filePasteTarget
+      mockDocument.querySelector.mockReturnValue(null)
+      // requestAnimationFrame doesn't run in a hidden tab, so the polling
+      // must not depend on it.
+      const raf = vi.fn()
+      vi.stubGlobal("requestAnimationFrame", raf)
+
+      const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        pageHtml: "<p>late</p>",
+      } as any)
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.advanceTimersByTime(150)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([true])
+      expect(raf).not.toHaveBeenCalled()
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
     })
   })
 

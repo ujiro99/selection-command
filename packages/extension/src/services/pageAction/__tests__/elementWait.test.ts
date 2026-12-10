@@ -11,6 +11,8 @@ import {
   waitForCondition,
   resolveWaitUntilCondition,
   resolveClickTarget,
+  finishStalledAnimations,
+  BACKGROUND_TAB_POLL,
 } from "../elementWait"
 
 vi.mock("@/const", async () => {
@@ -706,6 +708,91 @@ describe("elementWait", () => {
         error: "Element not clickable (disabled): Submit (fallback)",
         element: null,
       })
+    })
+  })
+
+  describe("finishStalledAnimations", () => {
+    // jsdom has no Web Animations API.
+    class FakeAnimation {
+      playState: string
+      effect: { getComputedTiming: () => { endTime: number } }
+      finish: () => void
+      constructor(
+        playState: string,
+        endTime: number,
+        onFinish: () => void = () => {},
+      ) {
+        this.playState = playState
+        this.effect = { getComputedTiming: () => ({ endTime }) }
+        this.finish = vi.fn(() => {
+          this.playState = "finished"
+          onFinish()
+        })
+      }
+    }
+    let animations: FakeAnimation[] = []
+
+    const setHidden = (hidden: boolean) =>
+      vi.spyOn(document, "hidden", "get").mockReturnValue(hidden)
+
+    beforeEach(() => {
+      animations = []
+      Object.defineProperty(document, "getAnimations", {
+        configurable: true,
+        value: () => animations,
+      })
+      setHidden(true)
+    })
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, "getAnimations")
+      vi.restoreAllMocks()
+    })
+
+    it("EW-22: finishes only the running, finite animations in a hidden tab", () => {
+      const running = new FakeAnimation("running", 200)
+      const finished = new FakeAnimation("finished", 200)
+      const infinite = new FakeAnimation("running", Infinity)
+      animations = [running, finished, infinite]
+
+      finishStalledAnimations()
+
+      expect(running.finish).toHaveBeenCalled()
+      expect(finished.finish).not.toHaveBeenCalled()
+      // An infinite animation (e.g. a loading glow) has no end to jump to.
+      expect(infinite.finish).not.toHaveBeenCalled()
+    })
+
+    it("EW-23: leaves animations alone in a visible tab", () => {
+      setHidden(false)
+      const running = new FakeAnimation("running", 200)
+      animations = [running]
+
+      finishStalledAnimations()
+
+      expect(running.finish).not.toHaveBeenCalled()
+    })
+
+    it("EW-24: a background-tab wait sees a send button whose fade-in is stalled", async () => {
+      // Hidden tabs never advance an animation, so the button would stay at
+      // opacity 0, and another visible match (Gemini's mic) be clicked.
+      document.body.innerHTML = `<button class="send" style="opacity: 0"></button><button class="mic"></button>`
+      const send = document.querySelector(".send") as HTMLElement
+      stubSize(send)
+      stubSize(document.querySelector(".mic") as HTMLElement)
+      animations = [
+        new FakeAnimation("running", 200, () => (send.style.opacity = "1")),
+      ]
+
+      const result = await waitForCondition(
+        PAGE_ACTION_CONDITION_TYPE.clickable,
+        ".send, .mic",
+        SelectorType.css,
+        500,
+        BACKGROUND_TAB_POLL,
+      )
+
+      expect(result).toMatchObject({ satisfied: true, element: send })
     })
   })
 })
