@@ -75,6 +75,9 @@ export function queryElements(
 // warn only once per distinct invalid selector to avoid flooding the
 // console. Without any log, a mistyped selector would fail silently and be
 // indistinguishable from a genuinely missing element.
+// The set lives as long as the content script and is never pruned: it only
+// holds the invalid selectors of the commands actually run on the page, so
+// it stays small in practice.
 const warnedInvalidSelectors = new Set<string>()
 
 function warnInvalidSelectorOnce(selector: string): void {
