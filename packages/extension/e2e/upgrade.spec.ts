@@ -10,11 +10,14 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { fileURLToPath } from "node:url"
-import { readCommands, type ExtensionContext } from "./fixtures"
+import {
+  readCommands,
+  readUserSettings,
+  type ExtensionContext,
+} from "./fixtures"
+import { getServiceWorker } from "./utils/windows"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
-import { STORAGE_KEY } from "@/services/storage/const"
-import type { UserSettings } from "@/types"
 
 /**
  * Upgrade from a released version to the current build (E2E-150, 151).
@@ -120,16 +123,9 @@ const launch = async (
     "",
     launchOptions(extensionDir),
   )
-  const worker =
-    context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"))
+  const worker = await getServiceWorker(context)
   return { context, worker }
 }
-
-const readUserSettings = (target: ExtensionContext): Promise<UserSettings> =>
-  target.evaluate(async (key) => {
-    const result = await chrome.storage.sync.get(key)
-    return result[key] as UserSettings
-  }, `${STORAGE_KEY.USER}`)
 
 /**
  * Returns the type of the window that shows a tab whose URL contains the

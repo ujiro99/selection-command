@@ -1,9 +1,13 @@
-import type { BrowserContext, Page, Worker } from "@playwright/test"
+import type { BrowserContext, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
-import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
+import {
+  getServiceWorker,
+  getTabWindowInfo,
+  simulateWindowFocus,
+} from "./utils/windows"
 
 const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
@@ -25,27 +29,6 @@ const turnOnKeepOpen = async (popupPage: Page) => {
 const focusWindowOf = async (context: BrowserContext, target: Page) => {
   const { windowId } = await getTabWindowInfo(context, target)
   await simulateWindowFocus(context, windowId)
-}
-
-const getServiceWorker = async (context: BrowserContext): Promise<Worker> => {
-  const [sw] = context.serviceWorkers()
-  return sw ?? (await context.waitForEvent("serviceworker"))
-}
-
-/**
- * Returns the id and type of the window that holds the tab with the given URL.
- */
-const getWindowOf = async (
-  sw: Worker,
-  url: string,
-): Promise<{ id: number; type: string }> => {
-  return await sw.evaluate(async (url) => {
-    const tabs = await chrome.tabs.query({})
-    const tab = tabs.find((t) => t.url === url)
-    if (!tab) throw new Error(`tab not found: ${url}`)
-    const w = await chrome.windows.get(tab.windowId)
-    return { id: w.id!, type: w.type! }
-  }, url)
 }
 
 const keepOpenButton = (page: Page) =>
@@ -218,12 +201,12 @@ test.describe("Popup Controls", () => {
     ])
     await newTab.waitForLoadState("domcontentloaded")
 
-    const source = await getWindowOf(sw, page.url())
+    const source = await getTabWindowInfo(context, page)
     const tabWindow = await sw.evaluate(async (url) => {
       const tabs = await chrome.tabs.query({ url })
       return tabs.map((t) => t.windowId)
     }, popupUrl)
-    expect(tabWindow).toEqual([source.id])
+    expect(tabWindow).toEqual([source.windowId])
   })
 
   /**

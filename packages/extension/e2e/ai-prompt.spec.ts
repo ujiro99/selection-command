@@ -5,7 +5,11 @@ import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
 import { addFakeAiService, FAKE_AI_SERVICE_ID } from "./utils/aiServices"
-import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
+import {
+  getSidePanelOptions,
+  expectSidePanelText,
+  waitForSidePanel,
+} from "./utils/sidePanel"
 
 const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
@@ -155,19 +159,7 @@ test.describe("AiPrompt Commands", () => {
     // The prompt, with {{Url}} expanded to the current page, is in the AI
     // service shown in the side panel.
     const prompt = "以下のURLのページを日本語で要約してください。"
-    // The side panel navigates while the AI service loads, which may fail
-    // an evaluation: that counts as not found yet.
-    const hasPrompt = () =>
-      sidePanel
-        .evaluate<boolean>(
-          `(() => {
-            const text = document.body?.innerText ?? ""
-            return text.includes(${JSON.stringify(prompt)}) &&
-              text.includes(${JSON.stringify(page.url())})
-          })()`,
-        )
-        .catch(() => false)
-    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    await expectSidePanelText(sidePanel, [prompt, page.url()])
     // It is not shown in a tab or a window.
     expect(context.pages()).toHaveLength(pageCount)
   })
@@ -220,18 +212,7 @@ test.describe("AiPrompt Commands", () => {
     expect(sidePanelOptions.enabled).toBe(true)
 
     const prompt = "以下のテキストについて説明してください。"
-    const hasPrompt = () =>
-      sidePanel
-        .evaluate<boolean>(
-          `(() => {
-            const text = document.body?.innerText ?? ""
-            return text.includes(${JSON.stringify(prompt)}) &&
-              text.includes(${JSON.stringify(clipboardText)})
-          })()`,
-        )
-        // The side panel may be navigating: not found yet.
-        .catch(() => false)
-    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    await expectSidePanelText(sidePanel, [prompt, clipboardText])
     expect(context.pages()).toHaveLength(pageCount)
   })
 })

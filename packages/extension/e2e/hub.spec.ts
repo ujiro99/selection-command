@@ -4,6 +4,7 @@ import { test, expect } from "./fixtures"
 import { OptionsPage, COMMAND_SEARCH_SETTINGS_PATH } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
 import { NEW_HUB_URL } from "./const"
+import { getServiceWorker } from "./utils/windows"
 import { calcContentHash } from "@/services/hub/commandContent"
 import type { BrowserContext } from "@playwright/test"
 import type { SelectionCommand } from "@/types"
@@ -16,7 +17,7 @@ async function overwriteStoredCommand(
   context: BrowserContext,
   command: SelectionCommand,
 ): Promise<void> {
-  const [sw] = context.serviceWorkers()
+  const sw = await getServiceWorker(context)
   const found = await sw.evaluate(async (command) => {
     for (const area of ["sync", "local"] as const) {
       const items = await chrome.storage[area].get(null)

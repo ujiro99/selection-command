@@ -4,6 +4,7 @@ import fs from "fs"
 import { expect, Page, type BrowserContext } from "@playwright/test"
 
 import { TEST_IDS } from "@/testIds"
+import { getServiceWorker } from "../utils/windows"
 import { fileURLToPath } from "url"
 import type { UserSettings } from "@/types"
 
@@ -76,21 +77,21 @@ export class OptionsPage {
     settings: string | Record<string, unknown> = TEST_SETTINGS_PATH,
     { via = "storage" }: { via?: "storage" | "ui" } = {},
   ): Promise<void> {
-    const isPath = typeof settings === "string"
-    const rawJson = isPath
-      ? fs.readFileSync(settings, "utf-8")
-      : JSON.stringify(settings)
+    const rawJson =
+      typeof settings === "string"
+        ? fs.readFileSync(settings, "utf-8")
+        : JSON.stringify(settings)
+    const settingsJson = JSON.parse(rawJson)
 
     if (via === "storage") {
-      await this.importThroughWorker(JSON.parse(rawJson))
+      await this.importThroughWorker(settingsJson)
     } else {
-      await this.importThroughUi(settings, rawJson)
+      await this.importThroughUi(rawJson)
     }
 
     // Use the settings we just imported to know the expected command count.
     // Note: the migrate1_1_0 step backfills the "Search Commands on Hub"
     // command for settings that predate it, so account for that here.
-    const settingsJson = JSON.parse(rawJson)
     const commands: Array<{ id: string }> = settingsJson.commands ?? []
     const hasCommandSearch = commands.some((c) => c.id === COMMAND_SEARCH_ID)
     const expectedCommandCount = commands.length + (hasCommandSearch ? 0 : 1)
@@ -113,9 +114,7 @@ export class OptionsPage {
   private async importThroughWorker(
     settings: Record<string, unknown>,
   ): Promise<void> {
-    const worker =
-      this.context.serviceWorkers()[0] ??
-      (await this.context.waitForEvent("serviceworker"))
+    const worker = await getServiceWorker(this.context)
     await worker.evaluate(async (settings) => {
       const workerGlobal = globalThis as typeof globalThis & {
         __e2eImportSettings: (settings: unknown) => Promise<void>
@@ -130,10 +129,7 @@ export class OptionsPage {
   }
 
   /** Imports the settings through the import dialog of the options page. */
-  private async importThroughUi(
-    settings: string | Record<string, unknown>,
-    rawJson: string,
-  ): Promise<void> {
+  private async importThroughUi(rawJson: string): Promise<void> {
     if (!this.page) {
       await this.open()
     }
@@ -146,15 +142,11 @@ export class OptionsPage {
     const fileInput = page.locator(
       `[data-testid="${TEST_IDS.importFileInput}"]`,
     )
-    if (typeof settings === "string") {
-      await fileInput.setInputFiles(settings)
-    } else {
-      await fileInput.setInputFiles({
-        name: "settings.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(rawJson, "utf-8"),
-      })
-    }
+    await fileInput.setInputFiles({
+      name: "settings.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(rawJson, "utf-8"),
+    })
 
     // Wait for the file to be read and OK button to be enabled
     const okButton = page.locator(`[data-testid="${TEST_IDS.optionDialogOk}"]`)

@@ -1,4 +1,5 @@
 import type { BrowserContext } from "@playwright/test"
+import { getServiceWorker } from "./windows"
 
 export const FAKE_AI_SERVICE_ID = "e2e-test-ai"
 
@@ -13,7 +14,7 @@ export const addFakeAiService = async (
   context: BrowserContext,
   url: string,
 ): Promise<void> => {
-  const [sw] = context.serviceWorkers()
+  const sw = await getServiceWorker(context)
   await sw.evaluate(
     async ({ id, url }) => {
       type Service = { id: string }

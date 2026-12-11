@@ -1,3 +1,4 @@
+import { expect } from "@playwright/test"
 import type { BrowserContext, CDPSession, Page } from "@playwright/test"
 import { getServiceWorker, getTabWindowInfo } from "./windows"
 
@@ -54,6 +55,7 @@ export const waitForSidePanel = async (
     )
     if (target) return await attach(cdp, target)
     if (Date.now() > deadline) {
+      await cdp.detach()
       throw new Error(`side panel not found: ${urlPattern}`)
     }
     await page.waitForTimeout(200)
@@ -101,4 +103,26 @@ const attach = async (
     })
 
   return { url: target.url, evaluate }
+}
+
+/**
+ * Waits until the side panel shows all the texts. The side panel may be
+ * navigating meanwhile, e.g. while an AI service loads, which fails an
+ * evaluation: that counts as not shown yet.
+ */
+export const expectSidePanelText = async (
+  sidePanel: SidePanelTarget,
+  texts: string[],
+  timeout = 15_000,
+): Promise<void> => {
+  const shows = () =>
+    sidePanel
+      .evaluate<boolean>(
+        `(() => {
+          const text = document.body?.innerText ?? ""
+          return ${JSON.stringify(texts)}.every((t) => text.includes(t))
+        })()`,
+      )
+      .catch(() => false)
+  await expect.poll(shows, { timeout }).toBe(true)
 }

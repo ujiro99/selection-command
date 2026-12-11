@@ -33,17 +33,38 @@ export const failClipboardReadInContentScript = async (
   if (isolated.length === 0) {
     throw new Error("the content script's isolated world is not found")
   }
-  for (const { id } of isolated) {
-    await cdp.send("Runtime.evaluate", {
-      contextId: id,
-      expression: `Object.defineProperty(navigator.clipboard, "readText", {
-        configurable: true,
-        value: () =>
-          Promise.reject(
-            new DOMException("Document is not focused.", "NotAllowedError"),
-          ),
-      })`,
-    })
-  }
+  await Promise.all(
+    isolated.map(({ id }) =>
+      cdp.send("Runtime.evaluate", {
+        contextId: id,
+        expression: `Object.defineProperty(navigator.clipboard, "readText", {
+          configurable: true,
+          value: () =>
+            Promise.reject(
+              new DOMException("Document is not focused.", "NotAllowedError"),
+            ),
+        })`,
+      }),
+    ),
+  )
   await cdp.send("Runtime.disable")
+  await cdp.detach()
+}
+
+/**
+ * Brings the page to the front, clears its selection, and writes the text to
+ * the clipboard: a shortcut then runs with the clipboard text, when it is
+ * set to use the clipboard without a selection.
+ */
+export const writeClipboardWithoutSelection = async (
+  context: BrowserContext,
+  page: Page,
+  text: string,
+): Promise<void> => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await page.bringToFront()
+  await page.evaluate(async (text) => {
+    window.getSelection()!.removeAllRanges()
+    await navigator.clipboard.writeText(text)
+  }, text)
 }

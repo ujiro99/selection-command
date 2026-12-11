@@ -86,9 +86,11 @@ test.describe("Single Function Commands", () => {
       await p.waitForURL(/\?k=link-\d/)
     }
     expect(opened.map((p) => p.url()).sort()).toEqual([...linkUrls].sort())
-    for (const p of opened) {
-      const info = await getTabWindowInfo(context, p)
-      expect(info.windowType).toBe("popup")
-    }
+    const infos = await Promise.all(
+      opened.map((p) => getTabWindowInfo(context, p)),
+    )
+    expect(infos.map((info) => info.windowType)).toEqual(
+      opened.map(() => "popup"),
+    )
   })
 })

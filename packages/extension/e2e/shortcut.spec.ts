@@ -2,10 +2,18 @@ import type { BrowserContext } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
-import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
-import { waitForSidePanel } from "./utils/sidePanel"
+import {
+  getServiceWorker,
+  getTabWindowInfo,
+  simulateWindowFocus,
+} from "./utils/windows"
+import { expectSidePanelText, waitForSidePanel } from "./utils/sidePanel"
 import { TEST_IDS } from "@/testIds"
-import { failClipboardReadInContentScript } from "./utils/clipboard"
+import { STORAGE_KEY } from "@/services/storage/const"
+import {
+  failClipboardReadInContentScript,
+  writeClipboardWithoutSelection,
+} from "./utils/clipboard"
 import { readFileSync } from "node:fs"
 
 const testSettings = JSON.parse(
@@ -19,7 +27,7 @@ const testSettings = JSON.parse(
  * use it. Chrome passes the active tab to the listener.
  */
 async function runShortcut(context: BrowserContext, commandName = "slot_1") {
-  const worker = context.serviceWorkers()[0]
+  const worker = await getServiceWorker(context)
   await worker.evaluate(async (commandName) => {
     const [tab] = await chrome.tabs.query({
       active: true,
@@ -115,14 +123,9 @@ test.describe("Search shortcuts", () => {
     context,
     page,
   }) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"])
     await new TestPage(page).open()
-    await page.bringToFront()
     const text = "clipboard 日本語 & test"
-    await page.evaluate(async (text) => {
-      window.getSelection()!.removeAllRanges()
-      await navigator.clipboard.writeText(text)
-    }, text)
+    await writeClipboardWithoutSelection(context, page, text)
     await expectSearch(context, text)
   })
 
@@ -133,7 +136,7 @@ test.describe("Search shortcuts", () => {
     await new TestPage(page).open()
     await page.bringToFront()
     await page.evaluate(() => window.getSelection()!.removeAllRanges())
-    const worker = context.serviceWorkers()[0]
+    const worker = await getServiceWorker(context)
     const before = await worker.evaluate(() => chrome.tabs.query({}))
     await runShortcut(context, "slot_2")
     const after = await worker.evaluate(() => chrome.tabs.query({}))
@@ -158,9 +161,8 @@ test.describe("Search shortcuts", () => {
   test("E2E-105: slot_1 to slot_3 are registered in chrome.commands.getAll", async ({
     context,
   }) => {
-    const commands = await context
-      .serviceWorkers()[0]
-      .evaluate(() => chrome.commands.getAll())
+    const worker = await getServiceWorker(context)
+    const commands = await worker.evaluate(() => chrome.commands.getAll())
     for (const name of ["slot_1", "slot_2", "slot_3"]) {
       expect(commands).toContainEqual(
         expect.objectContaining({
@@ -256,20 +258,15 @@ for (const { id, openMode, variable, hasSelection } of pageActionCases) {
     })
     await options.close()
 
-    await context.grantPermissions(["clipboard-read", "clipboard-write"])
     const testPage = new TestPage(page)
     await testPage.open()
-    await page.bringToFront()
     const clipboardText = `clipboard 日本語 & ${id}
     const contexts = await chrome.runtime.getContexts({
       contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
       documentUrls: [documentUrl],
     })
 [KeyA] {Enter} [] [[ {{`
-    await page.evaluate(async (text) => {
-      window.getSelection()!.removeAllRanges()
-      await navigator.clipboard.writeText(text)
-    }, clipboardText)
+    await writeClipboardWithoutSelection(context, page, clipboardText)
 
     let expectedText = clipboardText
     if (hasSelection) {
@@ -285,8 +282,9 @@ for (const { id, openMode, variable, hasSelection } of pageActionCases) {
       )
     }
 
+    const worker = await getServiceWorker(context)
     if (openMode === "backgroundTab") {
-      await context.serviceWorkers()[0].evaluate(() => {
+      await worker.evaluate(() => {
         const workerGlobal = globalThis as typeof globalThis & {
           createdWindowCount: number
         }
@@ -306,29 +304,18 @@ for (const { id, openMode, variable, hasSelection } of pageActionCases) {
       { timeout: 10_000 },
     )
 
-    const resultTab = await context
-      .serviceWorkers()[0]
-      .evaluate(async (url) => {
-        const [tab] = await chrome.tabs.query({ url })
-        return {
-          active: tab.active,
-          windowType: (await chrome.windows.get(tab.windowId)).type,
-        }
-      }, result.url())
+    const resultTab = await getTabWindowInfo(context, result)
     expect(resultTab.windowType).toBe(openMode === "popup" ? "popup" : "normal")
     if (openMode === "backgroundTab") {
-      const createdWindowCount = await context
-        .serviceWorkers()[0]
-        .evaluate(
-          () =>
-            (globalThis as typeof globalThis & { createdWindowCount: number })
-              .createdWindowCount,
-        )
+      const createdWindowCount = await worker.evaluate(
+        () =>
+          (globalThis as typeof globalThis & { createdWindowCount: number })
+            .createdWindowCount,
+      )
       expect(createdWindowCount).toBe(0)
       expect(resultTab.active).toBe(false)
       expect(await page.evaluate(() => document.hasFocus())).toBe(true)
       if (id === "E2E-107") {
-        const worker = context.serviceWorkers()[0]
         const getDocumentId = () =>
           worker.evaluate(async () => {
             const contexts = await chrome.runtime.getContexts({
@@ -415,14 +402,9 @@ test.describe("AiPrompt shortcuts", () => {
       new OptionsPage(context, extensionId, getCommands),
       "popup",
     )
-    await context.grantPermissions(["clipboard-read", "clipboard-write"])
     await new TestPage(page).open()
-    await page.bringToFront()
     const clipboardText = "shortcut clipboard 日本語"
-    await page.evaluate(async (text) => {
-      window.getSelection()!.removeAllRanges()
-      await navigator.clipboard.writeText(text)
-    }, clipboardText)
+    await writeClipboardWithoutSelection(context, page, clipboardText)
 
     const resultPromise = context.waitForEvent("page")
     await runShortcut(context)
@@ -462,18 +444,7 @@ test.describe("AiPrompt shortcuts", () => {
     await runShortcut(context)
 
     const sidePanel = await waitForSidePanel(context, page, /gemini/)
-    const hasPrompt = () =>
-      sidePanel
-        .evaluate<boolean>(
-          `(() => {
-            const text = document.body?.innerText ?? ""
-            return text.includes(${JSON.stringify(PROMPT)}) &&
-              text.includes(${JSON.stringify(selection)})
-          })()`,
-        )
-        // The side panel may be navigating: not found yet.
-        .catch(() => false)
-    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    await expectSidePanelText(sidePanel, [PROMPT, selection])
     expect(context.pages()).toHaveLength(pageCount)
   })
 
@@ -493,32 +464,16 @@ test.describe("AiPrompt shortcuts", () => {
       new OptionsPage(context, extensionId, getCommands),
       "sidePanel",
     )
-    await context.grantPermissions(["clipboard-read", "clipboard-write"])
     await new TestPage(page).open()
-    await page.bringToFront()
     await failClipboardReadInContentScript(context, page)
     const clipboardText = "ai side panel clipboard"
-    await page.evaluate(async (text) => {
-      window.getSelection()!.removeAllRanges()
-      await navigator.clipboard.writeText(text)
-    }, clipboardText)
+    await writeClipboardWithoutSelection(context, page, clipboardText)
     const pageCount = context.pages().length
 
     await runShortcut(context)
 
     const sidePanel = await waitForSidePanel(context, page, /gemini/)
-    const hasPrompt = () =>
-      sidePanel
-        .evaluate<boolean>(
-          `(() => {
-            const text = document.body?.innerText ?? ""
-            return text.includes(${JSON.stringify(PROMPT)}) &&
-              text.includes(${JSON.stringify(clipboardText)})
-          })()`,
-        )
-        // The side panel may be navigating: not found yet.
-        .catch(() => false)
-    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    await expectSidePanelText(sidePanel, [PROMPT, clipboardText])
     expect(context.pages()).toHaveLength(pageCount)
   })
 })
@@ -592,15 +547,10 @@ test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is select
   })
   await options.close()
 
-  await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await new TestPage(page).open()
-  await page.bringToFront()
   await failClipboardReadInContentScript(context, page)
   const clipboardText = "side-panel-clipboard"
-  await page.evaluate(async (text) => {
-    window.getSelection()!.removeAllRanges()
-    await navigator.clipboard.writeText(text)
-  }, clipboardText)
+  await writeClipboardWithoutSelection(context, page, clipboardText)
   const pageCount = context.pages().length
 
   await runShortcut(context)
@@ -670,19 +620,19 @@ test("E2E-116: SidePanel command offers the clipboard without a selection", asyn
   await page.getByTestId(TEST_IDS.selectItem("useClipboard")).click()
 
   // It is saved after the auto-save debounce.
-  const worker = context.serviceWorkers()[0]
+  const worker = await getServiceWorker(context)
   await expect
     .poll(async () => {
-      const stored = await worker.evaluate(async () => {
-        const result = await chrome.storage.sync.get("4")
-        return result["4"] as {
+      const stored = await worker.evaluate(async (key) => {
+        const result = await chrome.storage.sync.get(key)
+        return result[key] as {
           shortcuts: {
             id: string
             commandId: string
             noSelectionBehavior: string
           }[]
         }
-      })
+      }, `${STORAGE_KEY.SHORTCUTS}`)
       return stored?.shortcuts?.find((s) => s.id === "slot_1")
     })
     .toEqual(

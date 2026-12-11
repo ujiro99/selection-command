@@ -5,7 +5,7 @@ import { OptionsPage } from "./pages/OptionsPage"
 import { TEST_IDS } from "@/testIds"
 import { COMMAND_TYPE } from "@/const"
 import { attachConsole } from "./utils/logConsole"
-import { getTabWindowInfo } from "./utils/windows"
+import { getServiceWorker, getTabWindowInfo } from "./utils/windows"
 import { readFileSync } from "node:fs"
 
 const TEST_URL = "https://ujiro99.github.io/selection-command/en/test"
@@ -268,7 +268,7 @@ test.describe("PageAction Commands", () => {
     ).toBeVisible({ timeout: 5_000 })
 
     // The recorded step has the key and the modifier, labeled "Ctrl+k".
-    const worker = context.serviceWorkers()[0]
+    const worker = await getServiceWorker(context)
     const keyboardSteps = await worker.evaluate(async () => {
       const key = "pageActionRecording"
       const data = (await chrome.storage.session.get(key))[key] as {

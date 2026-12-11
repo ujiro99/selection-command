@@ -461,6 +461,10 @@ test.describe("Link Preview", () => {
     attachConsole(page)
     const current = await getUserSettings()
     const testPage = new TestPage(page)
+    // Pages that open, other than the link in the same tab: checked once at
+    // the end, after a wait for a preview to appear.
+    const opened: string[] = []
+    context.on("page", (p) => opened.push(p.url()))
 
     for (const method of [
       LINK_COMMAND_STARTUP_METHOD.KEYBOARD,
@@ -477,16 +481,14 @@ test.describe("Link Preview", () => {
       await testPage.open()
       const target = `${TEST_PAGE_URL}?k=plain-${method}`
       await testPage.addLinks([target])
-      const pageCount = context.pages().length
 
       await page.locator("#e2e-link-0").click()
 
-      // The link opens in the same tab, and no preview opens.
+      // The link opens in the same tab.
       await expect(page, `startup method: ${method}`).toHaveURL(target)
-      await page.waitForTimeout(NO_PREVIEW_WAIT)
-      expect(context.pages(), `startup method: ${method}`).toHaveLength(
-        pageCount,
-      )
     }
+    // No preview opens.
+    await page.waitForTimeout(NO_PREVIEW_WAIT)
+    expect(opened).toEqual([])
   })
 })

@@ -8,6 +8,7 @@ import {
 import path from "path"
 import { fileURLToPath } from "url"
 import { attachSWConsole } from "./utils/logConsole"
+import { getServiceWorker } from "./utils/windows"
 import { fetchCfAuthToken } from "./utils/cfAuth"
 import { routeHubToLocal } from "./utils/hubRoute"
 import {
@@ -24,12 +25,27 @@ import type { CommandMetadata } from "@/types/command"
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pathToExtension = path.join(__dirname, "../dist")
 
+/** A context that can use the extension's APIs: its worker or a page of it. */
+export type ExtensionContext = Pick<Worker, "evaluate">
+
 /**
  * Reads the commands stored by the extension, from the sync and the local
  * storage, in the order of the command list.
  */
-/** A context that can use the extension's APIs: its worker or a page of it. */
-export type ExtensionContext = Pick<Worker, "evaluate">
+
+/** Reads the user settings stored by the extension. */
+export const readUserSettings = (
+  target: ExtensionContext,
+): Promise<UserSettings> =>
+  target.evaluate(
+    async ({ USER_KEY }) => {
+      const result = await chrome.storage.sync.get<{
+        [USER_KEY]: UserSettings
+      }>(USER_KEY)
+      return result[USER_KEY]
+    },
+    { USER_KEY: `${STORAGE_KEY.USER}` as const },
+  )
 
 export const readCommands = (target: ExtensionContext): Promise<Command[]> =>
   target.evaluate(
@@ -156,10 +172,7 @@ export const test = base.extend<Fixtures>({
 
   extensionId: async ({ context }, use) => {
     // MV3: Get the extension ID from the service worker
-    let [serviceWorker] = context.serviceWorkers()
-    if (!serviceWorker) {
-      serviceWorker = await context.waitForEvent("serviceworker")
-    }
+    const serviceWorker = await getServiceWorker(context)
     const extensionId = serviceWorker.url().split("/")[2]
     await use(extensionId)
   },
@@ -172,38 +185,18 @@ export const test = base.extend<Fixtures>({
   },
 
   getCommands: async ({ context }, use) => {
-    let [serviceWorker] = context.serviceWorkers()
-    if (!serviceWorker) {
-      serviceWorker = await context.waitForEvent("serviceworker")
-    }
+    const serviceWorker = await getServiceWorker(context)
     await use(() => readCommands(serviceWorker))
   },
 
   getUserSettings: async ({ context }, use) => {
-    let [serviceWorker] = context.serviceWorkers()
-    if (!serviceWorker) {
-      serviceWorker = await context.waitForEvent("serviceworker")
-    }
+    const serviceWorker = await getServiceWorker(context)
 
-    await use(async () => {
-      const result = await serviceWorker.evaluate(
-        async ({ USER_KEY }) => {
-          const result = await chrome.storage.sync.get<{
-            [USER_KEY]: UserSettings
-          }>(USER_KEY)
-          return result[USER_KEY]
-        },
-        { USER_KEY: `${STORAGE_KEY.USER}` as const },
-      )
-      return result
-    })
+    await use(() => readUserSettings(serviceWorker))
   },
 
   setUserSettings: async ({ context }, use) => {
-    let [serviceWorker] = context.serviceWorkers()
-    if (!serviceWorker) {
-      serviceWorker = await context.waitForEvent("serviceworker")
-    }
+    const serviceWorker = await getServiceWorker(context)
 
     await use(async (newSettings: Partial<UserSettings>) => {
       const result = await serviceWorker.evaluate(
@@ -233,10 +226,7 @@ export const test = base.extend<Fixtures>({
   },
 
   isAllWindowsNormal: async ({ context }, use) => {
-    let [serviceWorker] = context.serviceWorkers()
-    if (!serviceWorker) {
-      serviceWorker = await context.waitForEvent("serviceworker")
-    }
+    const serviceWorker = await getServiceWorker(context)
     await use(async () => {
       const result = await serviceWorker.evaluate(async () => {
         const windows = await chrome.windows.getAll({ populate: false })
