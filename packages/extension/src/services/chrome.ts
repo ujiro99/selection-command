@@ -688,6 +688,8 @@ export type UpdateSidePanelUrlProps = {
 
 // Orders the openSidePanel() calls that opened the side panel, and the
 // closes of the side panel.
+// Kept in memory only: if the service worker stops while the clipboard is
+// read, the call in progress is lost with it, so no call is left to order.
 let sidePanelSeq = 0
 // Per tab ID, the sequence number of the latest call that set the page of
 // the side panel, or of the latest close.
@@ -763,6 +765,9 @@ export const openSidePanel = async (
       : toSidePanelPath(directUrl, tabId)
 
   if (alreadyOpened) {
+    // With the clipboard, the page shown until it is read is the one the
+    // pre-open set: the relay page, or, when the side panel was already
+    // open, the page it showed (see services/sidePanelPreOpen.ts).
     if (directUrl != null) {
       await chrome.sidePanel.setOptions({
         tabId,
@@ -772,7 +777,9 @@ export const openSidePanel = async (
     }
   } else {
     // Do not await setOptions(), to keep the user gesture for open().
-    chrome.sidePanel.setOptions({ tabId, path: firstPath, enabled: true })
+    chrome.sidePanel
+      .setOptions({ tabId, path: firstPath, enabled: true })
+      .catch((e) => console.warn("Failed to set the side panel options:", e))
     try {
       await chrome.sidePanel.open({ tabId })
     } catch (e) {
