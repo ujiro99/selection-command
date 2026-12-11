@@ -476,6 +476,51 @@ test.describe("AiPrompt shortcuts", () => {
     await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
     expect(context.pages()).toHaveLength(pageCount)
   })
+
+  /**
+   * E2E-115: Without a selection, the AiPrompt command opens in the side
+   * panel with the clipboard text in the prompt. As in E2E-114, the content
+   * script can't read the clipboard, as when the pre-opened side panel has
+   * the focus.
+   */
+  test("E2E-115: AiPrompt shortcut / side panel / clipboard when nothing is selected", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    await importAiShortcut(
+      new OptionsPage(context, extensionId, getCommands),
+      "sidePanel",
+    )
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+    await new TestPage(page).open()
+    await page.bringToFront()
+    await failClipboardReadInContentScript(context, page)
+    const clipboardText = "ai side panel clipboard"
+    await page.evaluate(async (text) => {
+      window.getSelection()!.removeAllRanges()
+      await navigator.clipboard.writeText(text)
+    }, clipboardText)
+    const pageCount = context.pages().length
+
+    await runShortcut(context)
+
+    const sidePanel = await waitForSidePanel(context, page, /gemini/)
+    const hasPrompt = () =>
+      sidePanel
+        .evaluate<boolean>(
+          `(() => {
+            const text = document.body?.innerText ?? ""
+            return text.includes(${JSON.stringify(PROMPT)}) &&
+              text.includes(${JSON.stringify(clipboardText)})
+          })()`,
+        )
+        // The side panel may be navigating: not found yet.
+        .catch(() => false)
+    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    expect(context.pages()).toHaveLength(pageCount)
+  })
 })
 
 /**
@@ -576,4 +621,74 @@ test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is select
     )
     .toBe(clipboardText)
   expect(context.pages()).toHaveLength(pageCount)
+})
+
+/**
+ * E2E-116: On the options page, a search command with OpenMode SidePanel is
+ * not "text selection only": the behavior without a selection can be set to
+ * use the clipboard, and it is saved.
+ */
+test("E2E-116: SidePanel command offers the clipboard without a selection", async ({
+  context,
+  extensionId,
+  getCommands,
+  page,
+}) => {
+  const options = new OptionsPage(context, extensionId, getCommands)
+  await options.importSettings({
+    ...testSettings,
+    shortcuts: {
+      shortcuts: [
+        {
+          id: "slot_1",
+          commandId: "13b4e831-7fac-4b72-a1ae-c82655b3819e",
+          noSelectionBehavior: "doNothing",
+        },
+      ],
+    },
+  })
+  await options.close()
+  await page.goto(`chrome-extension://${extensionId}/src/options_page.html`)
+
+  // Choose the SidePanel command for the first shortcut.
+  const commandTrigger = page.getByTestId(
+    TEST_IDS.selectTrigger("shortcuts.shortcuts.0.commandId"),
+  )
+  // The page renders again once the settings are loaded.
+  await page.locator("p.text-lg > span.text-base.truncate").first().waitFor()
+  await commandTrigger.click()
+  await page.getByTestId(TEST_IDS.selectItem("cmd-test-sidepanel")).click()
+  await expect(commandTrigger).toContainText("テストページ (SidePanel)")
+  await expect(commandTrigger).not.toContainText("テキスト選択中のみ")
+
+  // The behavior without a selection is offered, and can use the clipboard.
+  const behaviorTrigger = page.getByTestId(
+    TEST_IDS.selectTrigger("shortcuts.shortcuts.0.noSelectionBehavior"),
+  )
+  await expect(behaviorTrigger).toBeVisible()
+  await behaviorTrigger.click()
+  await page.getByTestId(TEST_IDS.selectItem("useClipboard")).click()
+
+  // It is saved after the auto-save debounce.
+  const worker = context.serviceWorkers()[0]
+  await expect
+    .poll(async () => {
+      const stored = await worker.evaluate(async () => {
+        const result = await chrome.storage.sync.get("4")
+        return result["4"] as {
+          shortcuts: {
+            id: string
+            commandId: string
+            noSelectionBehavior: string
+          }[]
+        }
+      })
+      return stored?.shortcuts?.find((s) => s.id === "slot_1")
+    })
+    .toEqual(
+      expect.objectContaining({
+        commandId: "cmd-test-sidepanel",
+        noSelectionBehavior: "useClipboard",
+      }),
+    )
 })
