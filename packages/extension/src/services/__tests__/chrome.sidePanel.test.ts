@@ -4,6 +4,7 @@ import {
   closeSidePanel,
   updateSidePanelUrl,
   setSidePanelUrlDirectly,
+  markSidePanelClosed,
 } from "@/services/chrome"
 import { readOffscreenClipboard } from "@/services/offscreenClipboard"
 import { Ipc } from "@/services/ipc"
@@ -186,6 +187,84 @@ describe("chrome.ts side panel functions", () => {
           path: buildRelayPath("https://example.com/next", 1),
           enabled: true,
         })
+      })
+
+      /** Makes the next clipboard read wait until the returned resolver is called. */
+      const holdClipboard = () => {
+        let resolve: (v: {
+          data: string | undefined
+          err?: string
+        }) => void = () => {}
+        vi.mocked(readOffscreenClipboard).mockReturnValueOnce(
+          new Promise((r) => {
+            resolve = r
+          }),
+        )
+        return (v: { data: string | undefined; err?: string }) => resolve(v)
+      }
+
+      it("CSP-OP-09: 境界値: 次の呼び出しが open に失敗したら、クリップボードを読んだ呼び出しが path を設定する", async () => {
+        const resolveClipboard = holdClipboard()
+        const first = openSidePanel({ url: urlParam, tabId: 1 }, true)
+        await vi.waitFor(() =>
+          expect(readOffscreenClipboard).toHaveBeenCalled(),
+        )
+
+        sidePanel.open.mockRejectedValueOnce(new Error("no user gesture"))
+        await expect(
+          openSidePanel({ url: "https://example.com/next", tabId: 1 }),
+        ).rejects.toThrow("no user gesture")
+        resolveClipboard({ data: "clip text" })
+
+        expect(await first).toEqual({ tabId: 1, url: expectedUrl })
+        expect(sidePanel.setOptions).toHaveBeenLastCalledWith({
+          tabId: 1,
+          path: buildRelayPath(expectedUrl, 1),
+          enabled: true,
+        })
+      })
+
+      it("CSP-OP-10: 境界値: クリップボードを読む間にサイドパネルが閉じられたら path を設定しない", async () => {
+        const resolveClipboard = holdClipboard()
+        const first = openSidePanel({ url: urlParam, tabId: 1 }, true)
+        await vi.waitFor(() =>
+          expect(readOffscreenClipboard).toHaveBeenCalled(),
+        )
+
+        markSidePanelClosed(1)
+        resolveClipboard({ data: "clip text" })
+
+        expect(await first).toEqual({ tabId: undefined })
+        expect(sidePanel.setOptions).not.toHaveBeenCalled()
+      })
+
+      it("CSP-OP-11: 境界値: 取り下げた呼び出しではクリップボードのエラーを表示しない", async () => {
+        const connection = vi.spyOn(Ipc, "ensureConnection").mockResolvedValue()
+        const sendTab = vi.spyOn(Ipc, "sendTab").mockResolvedValue(undefined)
+        try {
+          const resolveClipboard = holdClipboard()
+          const first = openSidePanel({ url: urlParam, tabId: 1 }, true)
+          await vi.waitFor(() =>
+            expect(readOffscreenClipboard).toHaveBeenCalled(),
+          )
+
+          await openSidePanel(
+            { url: "https://example.com/next", tabId: 1 },
+            true,
+          )
+          resolveClipboard({ data: undefined, err: "failed" })
+
+          expect(await first).toEqual({ tabId: undefined })
+          await vi.advanceTimersByTimeAsync(100)
+          expect(sendTab).not.toHaveBeenCalledWith(
+            1,
+            "showToast",
+            expect.any(Object),
+          )
+        } finally {
+          connection.mockRestore()
+          sendTab.mockRestore()
+        }
       })
     })
 

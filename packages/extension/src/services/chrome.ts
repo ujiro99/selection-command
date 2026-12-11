@@ -686,8 +686,41 @@ export type UpdateSidePanelUrlProps = {
   tabId: number
 }
 
-// The number of openSidePanel() calls per tab ID.
-const sidePanelGenerations = new Map<number, number>()
+// Orders the openSidePanel() calls that opened the side panel, and the
+// closes of the side panel.
+let sidePanelSeq = 0
+// Per tab ID, the sequence number of the latest call that set the page of
+// the side panel, or of the latest close.
+const sidePanelSettledSeqs = new Map<number, number>()
+
+const markSidePanelSettled = (tabId: number, seq: number): void => {
+  if ((sidePanelSettledSeqs.get(tabId) ?? 0) < seq) {
+    sidePanelSettledSeqs.set(tabId, seq)
+  }
+}
+
+/**
+ * Whether a later call has set the page of the side panel, or the side panel
+ * has been closed, since the call of the sequence number opened it.
+ */
+const isSidePanelSuperseded = (tabId: number, seq: number): boolean =>
+  (sidePanelSettledSeqs.get(tabId) ?? 0) > seq
+
+/**
+ * Record that the side panel of the tab was closed, so that a call still
+ * reading the clipboard does not set its page or register the tab as open.
+ */
+export const markSidePanelClosed = (tabId: number): void => {
+  markSidePanelSettled(tabId, ++sidePanelSeq)
+}
+
+/**
+ * Forget the side panel calls of a removed tab, so that the map does not
+ * grow with every tab.
+ */
+export const forgetSidePanelGeneration = (tabId: number): void => {
+  sidePanelSettledSeqs.delete(tabId)
+}
 
 /**
  * Open a side panel with the specified URL (service worker context only)
@@ -696,8 +729,8 @@ const sidePanelGenerations = new Map<number, number>()
  * for the tab (see services/sidePanelPreOpen.ts). Then only the page is set,
  * because open() fails without the user gesture.
  * @returns The tab ID and the URL shown in the side panel, or no tab ID when
- * there is no tab to open it for, or when a later call for the same tab set
- * the page while the clipboard was read.
+ * there is no tab to open it for, or when, while the clipboard was read, a
+ * later call for the same tab set its page or the side panel was closed.
  */
 export const openSidePanel = async (
   param: OpenSidePanelProps,
@@ -715,11 +748,6 @@ export const openSidePanel = async (
       tabId: undefined,
     }
   }
-
-  // Count the calls per tab, so that a call reading the clipboard can tell
-  // whether a later call has set the page meanwhile.
-  const generation = (sidePanelGenerations.get(tabId) ?? 0) + 1
-  sidePanelGenerations.set(tabId, generation)
 
   // The clipboard is read here, through the offscreen document, as for the
   // popups: the page can't read it once the side panel has the focus, e.g.
@@ -752,18 +780,25 @@ export const openSidePanel = async (
       throw e
     }
   }
-  if (directUrl != null) return { tabId, url: directUrl }
+  // Numbered only once the side panel is open: a later call that fails to
+  // open it does not drop this one.
+  const seq = ++sidePanelSeq
+  if (directUrl != null) {
+    markSidePanelSettled(tabId, seq)
+    return { tabId, url: directUrl }
+  }
 
   const clipboard = await readClipboard()
+  // While the clipboard was read, a later command for this tab set its page,
+  // which must stay, or the user closed the side panel. This call is dropped,
+  // its clipboard error included.
+  if (isSidePanelSuperseded(tabId, seq)) {
+    return { tabId: undefined }
+  }
   if (clipboard.err) {
     showClipboardErrorToast(tabId).catch((e) =>
       console.warn("Failed to show the clipboard error:", e),
     )
-  }
-  // A later command for this tab ran while the clipboard was read. Its page
-  // must stay, so this one is dropped.
-  if (sidePanelGenerations.get(tabId) !== generation) {
-    return { tabId: undefined }
   }
   const resolved = toUrl(url, clipboard.clipboardText)
   await chrome.sidePanel.setOptions({
@@ -771,6 +806,7 @@ export const openSidePanel = async (
     path: toSidePanelPath(resolved, tabId),
     enabled: true,
   })
+  markSidePanelSettled(tabId, seq)
   return { tabId, url: resolved }
 }
 

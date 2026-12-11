@@ -23,6 +23,8 @@ import {
   windowExists,
   getCurrentTab,
   openOptionPage,
+  forgetSidePanelGeneration,
+  markSidePanelClosed,
 } from "@/services/chrome"
 import { WindowStackManager } from "@/services/windowStackManager"
 import { PopupAutoClose } from "@/services/popupAutoClose"
@@ -802,12 +804,14 @@ chrome.tabs.onZoomChange.addListener(({ tabId, newZoomFactor }) => {
 // Track tabs with active side panels
 chrome.tabs.onRemoved.addListener((tabId) => {
   ActionHelper.sidePanelClosed(tabId)
+  forgetSidePanelGeneration(tabId)
   updateActiveTabId()
   PageActionServiceWorker.unregisterSidePanelHostTab(tabId)
 })
-getSidePanelEvent("onClosed")?.addListener(({ tabId }) =>
-  ActionHelper.sidePanelClosed(tabId),
-)
+getSidePanelEvent("onClosed")?.addListener(({ tabId }) => {
+  if (tabId != null) markSidePanelClosed(tabId)
+  ActionHelper.sidePanelClosed(tabId)
+})
 
 // Export functions for testing
 export const testExports = {

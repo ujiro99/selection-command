@@ -151,8 +151,10 @@ export const openSidePanel = (
     const run = async () => {
       const result = await _openSidePanel({ ...param, tabId }, preOpened)
       incrementCommandExecutionCount(tabId)
-      // No tab ID when a later command replaced the page of this side panel.
-      // That command registers the tab instead.
+      // No tab ID when, while the clipboard was read, a later command
+      // replaced the page of this side panel, which registers the tab
+      // instead, or the user closed the side panel, which must not be
+      // registered as open.
       if (result.tabId == null) return
       // Register the tab ID for tracking
       const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
