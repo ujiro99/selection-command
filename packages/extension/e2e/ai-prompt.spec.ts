@@ -5,13 +5,13 @@ import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
 import { addFakeAiService, FAKE_AI_SERVICE_ID } from "./utils/aiServices"
+import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 
 const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
 const testSettings = JSON.parse(
   readFileSync(new URL("./data/test-settings.json", import.meta.url), "utf-8"),
 )
-import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 
 test.describe("AiPrompt Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -164,6 +164,69 @@ test.describe("AiPrompt Commands", () => {
         .catch(() => false)
     await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
     // It is not shown in a tab or a window.
+    expect(context.pages()).toHaveLength(pageCount)
+  })
+  /**
+   * E2E-56: Verify that an AiPrompt command with {{Clipboard}} and OpenMode
+   * SidePanel, run from the menu, opens the side panel with the clipboard
+   * text in the prompt. Reading the clipboard must not lose the user
+   * activation of the click, which opening the side panel needs.
+   */
+  test("E2E-56: AiPrompt clipboard placeholder in the side panel", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    const options = new OptionsPage(context, extensionId, getCommands)
+    await options.importSettings({
+      ...testSettings,
+      commands: testSettings.commands.map(
+        (c: { id: string; aiPromptOption?: object }) =>
+          c.id === "cmd-test-ai-clipboard"
+            ? {
+                ...c,
+                aiPromptOption: { ...c.aiPromptOption, openMode: "sidePanel" },
+              }
+            : c,
+      ),
+    })
+    await options.close()
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+
+    const testPage = new TestPage(page)
+    await testPage.open()
+    const clipboardText = "side panel clipboard content"
+    await page.evaluate(
+      (text) => navigator.clipboard.writeText(text),
+      clipboardText,
+    )
+    await testPage.selectText("h2")
+    const menubar = await testPage.getMenuBar()
+    const pageCount = context.pages().length
+
+    await menubar.locator('[title="AI"]').click()
+    await page
+      .locator("[role='menuitem'][aria-label='クリップボード展開テスト']")
+      .click()
+
+    const sidePanel = await waitForSidePanel(context, page, /gemini/)
+    const sidePanelOptions = await getSidePanelOptions(context, page)
+    expect(sidePanelOptions.enabled).toBe(true)
+
+    const prompt = "以下のテキストについて説明してください。"
+    const hasPrompt = () =>
+      sidePanel
+        .evaluate<boolean>(
+          `(() => {
+            const text = document.body?.innerText ?? ""
+            return text.includes(${JSON.stringify(prompt)}) &&
+              text.includes(${JSON.stringify(clipboardText)})
+          })()`,
+        )
+        // The side panel may be navigating: not found yet.
+        .catch(() => false)
+    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
     expect(context.pages()).toHaveLength(pageCount)
   })
 })
