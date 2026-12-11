@@ -19,7 +19,6 @@ const NO_PREVIEW_WAIT = 1_500
 test.describe("Link Preview", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })

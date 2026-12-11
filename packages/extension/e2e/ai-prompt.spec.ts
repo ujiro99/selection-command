@@ -16,7 +16,6 @@ const testSettings = JSON.parse(
 test.describe("AiPrompt Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })
@@ -47,7 +46,11 @@ test.describe("AiPrompt Commands", () => {
     expect(popupPage.url()).toMatch(/gemini/)
 
     // Verify that the prompt text is inserted into the input field of the AI service
-    const locator = popupPage.locator("text=以下について解説してください。")
+    // Gemini may show the prompt more than once (e.g. a hidden heading for
+    // screen readers as well): any visible one will do.
+    const locator = popupPage
+      .locator("text=以下について解説してください。")
+      .first()
     await locator.waitFor({ state: "visible", timeout: 5000 })
     expect(await locator.textContent()).toContain(
       "以下について解説してください。",
@@ -81,7 +84,9 @@ test.describe("AiPrompt Commands", () => {
     expect(newPage.url()).not.toBe("")
     expect(newPage.url()).toMatch(/gemini/)
 
-    const locator = newPage.locator("text=Browser")
+    // Gemini may show the prompt more than once (e.g. a hidden heading for
+    // screen readers as well): any visible one will do.
+    const locator = newPage.locator("text=Browser").first()
     await locator.waitFor({ state: "visible", timeout: 5000 })
     expect(await locator.textContent()).toContain("Browser")
   })

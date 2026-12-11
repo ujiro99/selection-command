@@ -5,12 +5,14 @@ import {
   TabCommand,
   CONNECTION_APP,
 } from "@/services/ipc"
+import type { UserSettings } from "@/types"
 import type {
   IpcCallback,
   OpenOptionProps,
   ZoomChangedProps,
 } from "@/services/ipc"
 import { Settings } from "@/services/settings/settings"
+import { importSettings } from "@/services/settings/importExport"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import * as PageActionServiceWorker from "@/services/pageAction/serviceWorker"
@@ -639,6 +641,9 @@ chrome.windows.onFocusChanged.addListener(handleWindowFocusChanged)
 if (import.meta.env.MODE === "e2e") {
   Object.assign(globalThis, {
     __e2eHandleWindowFocusChanged: handleWindowFocusChanged,
+    // Imports settings as the options page does, without its UI, so that
+    // tests can set up their settings quickly.
+    __e2eImportSettings: (settings: UserSettings) => importSettings(settings),
   })
 }
 

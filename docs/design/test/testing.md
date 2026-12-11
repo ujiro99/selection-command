@@ -160,7 +160,10 @@ packages/extension/
 - **テスト対象**: クリティカルパスのみに絞る（全画面を網羅しない）
 - **テストページ**: `packages/pages` がデプロイする `/en/test` ページを利用する
 - **フレーキー対策**: `page.waitForSelector` より `expect(locator).toBeVisible()` を優先
-- **並列実行**: `launchPersistentContext` の競合を避けるため `workers: 1` で実行
+- **並列実行**: テストごとに一時プロフィールで Chrome を起動する（`fixtures.ts`）ため、テスト同士は独立しており並列に実行できる。ワーカー数はローカル 4、CI 3（GitHub ホストのランナーは 4 vCPU）
+- **設定のインポート**: `OptionsPage.importSettings()` は既定で、E2E ビルドの Service Worker が公開する `__e2eImportSettings`（設定画面のインポートと同じ関数）で設定を読み込む。設定画面のインポート操作そのものを確認するテスト（E2E-80〜82）だけ `{ via: "ui" }` で画面から行う
+- **タイムアウト**: 操作 15 秒・ページ遷移 20 秒を上限とし、止まった操作をその場で失敗させる（テスト全体のタイムアウトまで待たない）
+- **外部サイトのテスト**: Amazon などの外部サイトに依存するテストには `@external` タグを付ける。Playwright の `external` プロジェクトに分かれ、通常の実行（`default` プロジェクト）には含まれない。CI ではもともとスキップする
 - **スクリーンショット**: 失敗時のみ取得（`only-on-failure`）
 
 ### 実行コマンド
@@ -168,7 +171,8 @@ packages/extension/
 ```bash
 # packages/extension 内で
 yarn build:e2e             # E2E 用ビルド（実行前に必ず実施）
-yarn test:e2e              # E2E テスト実行
+yarn test:e2e              # E2E テスト実行（外部サイトのテストを除く）
+yarn test:e2e:external     # 外部サイトに依存するテスト（@external）だけを実行
 ```
 
 ### 設定ファイル

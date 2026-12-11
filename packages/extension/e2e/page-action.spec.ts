@@ -175,7 +175,6 @@ async function runActionCommand(
 test.describe("PageAction Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })
@@ -421,28 +420,32 @@ test.describe("PageAction Commands", () => {
    * E2E-46: Verify that a PageAction command opens the target page as a background tab.
    * The original test page URL should remain unchanged after the command executes.
    */
-  test("E2E-46: PageAction command opens target page as background tab", async ({
-    context,
-    page,
-  }) => {
-    test.skip(!!process.env.CI, "Do not run tests for external services in CI.")
-    // Amazon and Sakura Checker are slow to respond at times.
-    test.setTimeout(60_000)
+  test(
+    "E2E-46: PageAction command opens target page as background tab",
+    { tag: "@external" },
+    async ({ context, page }) => {
+      test.skip(
+        !!process.env.CI,
+        "Do not run tests for external services in CI.",
+      )
+      // Amazon and Sakura Checker are slow to respond at times.
+      test.setTimeout(60_000)
 
-    const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
-      context,
-      page,
-    )
+      const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
+        context,
+        page,
+      )
 
-    // The result is in an inactive tab of the source window, and the
-    // product page stays the active tab.
-    const source = await getTabWindowInfo(context, productPage)
-    const target = await getTabWindowInfo(context, sakuraPage)
-    expect(target.windowType).toBe("normal")
-    expect(target.windowId).toBe(source.windowId)
-    expect(target.active).toBe(false)
-    expect(source.active).toBe(true)
-  })
+      // The result is in an inactive tab of the source window, and the
+      // product page stays the active tab.
+      const source = await getTabWindowInfo(context, productPage)
+      const target = await getTabWindowInfo(context, sakuraPage)
+      expect(target.windowType).toBe("normal")
+      expect(target.windowId).toBe(source.windowId)
+      expect(target.active).toBe(false)
+      expect(source.active).toBe(true)
+    },
+  )
 
   /**
    * E2E-47: Verify that built-in variables referenced by a user variable are
@@ -488,42 +491,44 @@ test.describe("PageAction Commands", () => {
    * E2E-49: Verify that the Sakura Checker command, played in the foreground,
    * checks the URL of the current page in an active tab.
    */
-  test("E2E-49: PageAction command checks the current page with Sakura Checker in a new tab", async ({
-    context,
-    extensionId,
-    getCommands,
-    page,
-  }) => {
-    test.skip(!!process.env.CI, "Do not run tests for external services in CI.")
-    // Amazon and Sakura Checker are slow to respond at times.
-    test.setTimeout(60_000)
+  test(
+    "E2E-49: PageAction command checks the current page with Sakura Checker in a new tab",
+    { tag: "@external" },
+    async ({ context, extensionId, getCommands, page }) => {
+      test.skip(
+        !!process.env.CI,
+        "Do not run tests for external services in CI.",
+      )
+      // Amazon and Sakura Checker are slow to respond at times.
+      test.setTimeout(60_000)
 
-    // Play the Sakura Checker command in an active tab instead of a
-    // background tab.
-    const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.importSettings({
-      ...testSettings,
-      commands: testSettings.commands.map(
-        (c: { id: string; pageActionOption?: object }) =>
-          c.id === SAKURA_CHECKER_ID
-            ? {
-                ...c,
-                pageActionOption: { ...c.pageActionOption, openMode: "tab" },
-              }
-            : c,
-      ),
-    })
-    await optionsPage.close()
+      // Play the Sakura Checker command in an active tab instead of a
+      // background tab.
+      const optionsPage = new OptionsPage(context, extensionId, getCommands)
+      await optionsPage.importSettings({
+        ...testSettings,
+        commands: testSettings.commands.map(
+          (c: { id: string; pageActionOption?: object }) =>
+            c.id === SAKURA_CHECKER_ID
+              ? {
+                  ...c,
+                  pageActionOption: { ...c.pageActionOption, openMode: "tab" },
+                }
+              : c,
+        ),
+      })
+      await optionsPage.close()
 
-    const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
-      context,
-      page,
-    )
+      const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
+        context,
+        page,
+      )
 
-    const source = await getTabWindowInfo(context, productPage)
-    const target = await getTabWindowInfo(context, sakuraPage)
-    expect(target.windowType).toBe("normal")
-    expect(target.windowId).toBe(source.windowId)
-    expect(target.active).toBe(true)
-  })
+      const source = await getTabWindowInfo(context, productPage)
+      const target = await getTabWindowInfo(context, sakuraPage)
+      expect(target.windowType).toBe("normal")
+      expect(target.windowId).toBe(source.windowId)
+      expect(target.active).toBe(true)
+    },
+  )
 })

@@ -8,7 +8,6 @@ test.describe("Search Command", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     // Import test settings to ensure the first menu item is a Testpage command.
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })
@@ -26,7 +25,9 @@ test.describe("Search Command", () => {
     // Act: Wait for a new popup window to be created when the button is clicked.
     const [popupPage] = await Promise.all([
       context.waitForEvent("page"),
-      menubar.locator("[role='menuitem']").first().click(),
+      menubar
+        .locator("[role='menuitem'][aria-label='テストページ検索']")
+        .click(),
     ])
     await popupPage.waitForLoadState("domcontentloaded")
 

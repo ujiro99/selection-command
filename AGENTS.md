@@ -71,7 +71,8 @@ yarn build:e2e             # e2e用にビルド
 yarn test                  # テスト実行
 yarn test:ui               # テストUIモード
 yarn test:coverage         # カバレッジ測定
-yarn test:e2e              # playwright test
+yarn test:e2e              # playwright test（外部サイトのテストを除く）
+yarn test:e2e:external     # 外部サイトに依存するテストのみ
 yarn lint                  # ESLint実行
 yarn zip                   # 配布用zip作成
 ```

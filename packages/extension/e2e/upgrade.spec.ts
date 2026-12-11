@@ -216,31 +216,35 @@ test.describe("Upgrade from a released version", () => {
     const options = new OptionsPage(context, extensionId, () =>
       readCommands(worker),
     )
-    await options.importSettings({
-      ...settings,
-      commands: [
-        ...settings.commands.map((c: { id: string }) => {
-          if (c.id === EDITED_COMMAND_ID) {
-            return {
-              ...edited,
-              title: EDITED_TITLE,
-              searchUrl: `${TEST_PAGE_URL}?k=edited-%s`,
+    await options.importSettings(
+      {
+        ...settings,
+        commands: [
+          ...settings.commands.map((c: { id: string }) => {
+            if (c.id === EDITED_COMMAND_ID) {
+              return {
+                ...edited,
+                title: EDITED_TITLE,
+                searchUrl: `${TEST_PAGE_URL}?k=edited-%s`,
+              }
             }
-          }
-          if (c.id === LINK_PREVIEW_COMMAND_ID) {
-            return { ...c, openMode: LINK_COMMAND.openMode }
-          }
-          return c
-        }),
-        {
-          ...edited,
-          id: ADDED_COMMAND_ID,
-          title: ADDED_TITLE,
-          searchUrl: `${TEST_PAGE_URL}?k=added-%s`,
-        },
-      ],
-      linkCommand: LINK_COMMAND,
-    })
+            if (c.id === LINK_PREVIEW_COMMAND_ID) {
+              return { ...c, openMode: LINK_COMMAND.openMode }
+            }
+            return c
+          }),
+          {
+            ...edited,
+            id: ADDED_COMMAND_ID,
+            title: ADDED_TITLE,
+            searchUrl: `${TEST_PAGE_URL}?k=added-%s`,
+          },
+        ],
+        linkCommand: LINK_COMMAND,
+      },
+      // The old version has no hook to import through its worker.
+      { via: "ui" },
+    )
     await options.close()
 
     return {

@@ -9,7 +9,6 @@ const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 test.describe("Single Function Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })
