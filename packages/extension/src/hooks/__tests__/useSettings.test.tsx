@@ -194,6 +194,38 @@ describe("useSettings hooks", () => {
 
       expect(mockEnhancedSettings.getSection).toHaveBeenCalledTimes(2)
     })
+
+    it("US-33: keeps the newer data when an older load finishes later", async () => {
+      const resolvers: ((v: unknown) => void)[] = []
+      mockEnhancedSettings.getSection.mockImplementation(
+        () => new Promise((resolve) => resolvers.push(resolve)),
+      )
+
+      const { result } = renderHook(() => useSection(CACHE_SECTIONS.COMMANDS))
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+
+      // Two loads after changes: the second one finishes first.
+      act(() => {
+        result.current.refetch()
+        result.current.refetch()
+      })
+      expect(resolvers).toHaveLength(3)
+      await act(async () => {
+        resolvers[2]("newer")
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(result.current.data).toBe("newer")
+
+      await act(async () => {
+        resolvers[1]("older")
+        resolvers[0]("initial")
+        await new Promise((resolve) => setTimeout(resolve, 0))
+      })
+      expect(result.current.data).toBe("newer")
+      expect(result.current.loading).toBe(false)
+    })
   })
 
   describe("useUserSettings", () => {
