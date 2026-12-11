@@ -1,6 +1,6 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
 import { useFitFontSize } from "../lib/fitText"
-import { easeOut, progress } from "../lib/timeline"
+import { easeOut, progress, sec } from "../lib/timeline"
 import { useLocaleStyle } from "../i18n/locale"
 import { colors } from "../theme"
 
@@ -20,6 +20,8 @@ type ChapterTitleProps = {
 const TEXT_WIDTH = 0.9
 /** Letter spacing of the large text, in em (scaled by the locale tracking). */
 const TIGHT = -0.02
+/** Pause after the transition before the subtitle and the bar, in seconds. */
+const SUB_DELAY = 0.2
 
 /**
  * Full-screen chapter card in the style of the LP videos. The text is large
@@ -32,10 +34,12 @@ export function ChapterTitle({
   enterFrames = 0,
 }: ChapterTitleProps) {
   const frame = useCurrentFrame()
-  const { width } = useVideoConfig()
+  const { width, fps } = useVideoConfig()
   const titleIn = progress(frame, 0, 18, easeOut)
-  // The title animates during the transition; the rest waits for its end.
-  const subIn = progress(frame, Math.max(enterFrames, 8), 18, easeOut)
+  // The title animates during the transition; the rest waits for its end
+  // and a short pause after it.
+  const subStart = Math.max(enterFrames + sec(SUB_DELAY, fps), 8)
+  const subIn = progress(frame, subStart, 18, easeOut)
   const base = width / 1920
   const { fontFamily, fontReady, tracking } = useLocaleStyle()
   const withinWidth = width * TEXT_WIDTH
