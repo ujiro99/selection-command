@@ -4,6 +4,8 @@ export const COLORS = {
   deepBlue: "#397DBF",
   // Light neutral for the first chevron of the monochrome mark.
   lightGray: "#A0A0A0",
+  // Accent of the development build's toolbar icon, to tell it apart at a glance.
+  devOrange: "#F2A65A",
   white: "#FFFFFF",
 } as const
 
@@ -50,16 +52,16 @@ export interface Tuning {
 }
 
 export const DEFAULT_TUNING: Tuning = {
-  markStroke: 12,
-  markPadding: 17,
+  markStroke: 11,
+  markPadding: 16.75,
   chevronGap: 31,
   chevronShift: 2.75,
-  appInset: 16,
-  appRadius: 22,
-  appStroke: 7.5,
-  appPadding: 12.5,
-  microStroke: 1.4,
-  microPadding: 1.8,
+  appInset: 10,
+  appRadius: 23.75,
+  appStroke: 8.5,
+  appPadding: 13.5,
+  microStroke: 1.2,
+  microPadding: 1.9,
   microRadius: 2.65,
   microChevronGap: 4.2,
   microChevronShift: 0.3,
@@ -310,7 +312,11 @@ function appIcon(t: Tuning): SvgNode[] {
 }
 
 // The toolbar border is a separate contrast aid, not a brand color.
-function microIcon(t: Tuning): SvgNode[] {
+function microIcon(accent: string) {
+  return (t: Tuning): SvgNode[] => microIconBody(accent, t)
+}
+
+function microIconBody(accent: string, t: Tuning): SvgNode[] {
   const scale = (MICRO_CENTER - t.microPadding) / MICRO_HALF_EXTENT
   const x1 = num(
     chevronStart(
@@ -358,7 +364,7 @@ function microIcon(t: Tuning): SvgNode[] {
         },
         {
           tag: "path",
-          attrs: { d: chevron(x1), stroke: COLORS.softBlue },
+          attrs: { d: chevron(x1), stroke: accent },
         },
         {
           tag: "path",
@@ -370,7 +376,12 @@ function microIcon(t: Tuning): SvgNode[] {
 }
 
 export type AssetId =
-  "mark-light" | "mark-dark" | "mark-mono" | "app-icon" | "toolbar-icon"
+  | "mark-light"
+  | "mark-dark"
+  | "mark-mono"
+  | "app-icon"
+  | "toolbar-icon"
+  | "toolbar-icon-dev"
 
 export interface Asset {
   id: AssetId
@@ -420,7 +431,15 @@ export const ASSETS: readonly Asset[] = [
     viewBox: 16,
     sizes: [16, 32],
     background: "#E8E8E8",
-    body: microIcon,
+    body: microIcon(COLORS.softBlue),
+  },
+  {
+    id: "toolbar-icon-dev",
+    title: "Micro icon (development build)",
+    viewBox: 16,
+    sizes: [16, 32],
+    background: "#E8E8E8",
+    body: microIcon(COLORS.devOrange),
   },
 ]
 

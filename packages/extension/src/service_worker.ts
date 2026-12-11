@@ -732,7 +732,8 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
 if (isDebug) {
   chrome.action.setIcon({
     path: {
-      128: "/icon128-dev.png",
+      16: "/icon16-dev.png",
+      32: "/icon32-dev.png",
     },
   })
 }

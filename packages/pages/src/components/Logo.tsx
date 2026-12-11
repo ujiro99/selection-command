@@ -21,10 +21,19 @@ const variantClass = {
   "2xl": css.xxl,
 } as const
 
-type Variant = keyof typeof variantClass
+export type LogoVariant = keyof typeof variantClass
+
+/** Every size variant, smallest first. */
+export const LOGO_VARIANTS: readonly LogoVariant[] = [
+  "sm",
+  "default",
+  "lg",
+  "xl",
+  "2xl",
+]
 
 interface Props {
-  variant?: Variant
+  variant?: LogoVariant
   hub?: boolean
   /** Use on dark or saturated backgrounds, with white text */
   onDark?: boolean

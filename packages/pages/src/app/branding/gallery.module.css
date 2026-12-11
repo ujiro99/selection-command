@@ -75,11 +75,31 @@
 }
 
 .preview {
+  position: relative;
   display: grid;
   place-items: center;
   height: 176px;
   border: 1px solid #ddd;
   border-radius: 8px;
+}
+
+/* Outline of the exported canvas, readable on light and dark previews. */
+.canvas {
+  line-height: 0;
+  outline: 1px dashed #8a8a8a;
+}
+
+/* Sits in the 16px gap above the frame so it never covers the canvas. */
+.canvasLabel {
+  position: absolute;
+  top: 1px;
+  left: 4px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 14px;
+  color: var(--brand-graphite);
+  background: rgb(255 255 255 / 80%);
 }
 
 .actions {
@@ -128,10 +148,31 @@
   border-radius: 10px;
   padding: 20px;
   margin-bottom: 12px;
+  /* The 2xl wordmark is wider than narrow viewports. */
+  overflow-x: auto;
 }
 
-.wordmark + .wordmark {
-  margin-top: 16px;
+.wordmarkRow {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.wordmarkItems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 40px;
+}
+
+.wordmarkRow + .wordmarkRow {
+  margin-top: 20px;
+}
+
+.wordmarkLabel {
+  font-size: 12px;
+  opacity: 0.6;
 }
 
 .code {

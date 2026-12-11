@@ -52,7 +52,7 @@
 .default .pointer,
 .sm .pointer {
   top: 2ex;
-  right: -1.1ch;
+  right: -1ch;
   width: 0.9em;
   height: 0.9em;
 }
@@ -64,7 +64,7 @@
 
 .lg .pointer {
   top: 1.8ex;
-  right: -0.95ch;
+  right: -0.85ch;
   width: 0.8em;
   height: 0.8em;
 }
@@ -76,7 +76,7 @@
 
 .xl .pointer {
   top: 1.7ex;
-  right: -0.8ch;
+  right: -0.7ch;
   width: 0.75em;
   height: 0.75em;
 }
@@ -88,7 +88,7 @@
 
 .xxl .pointer {
   top: 1.7ex;
-  right: -0.7ch;
+  right: -0.6ch;
   width: 0.7em;
   height: 0.7em;
 }
