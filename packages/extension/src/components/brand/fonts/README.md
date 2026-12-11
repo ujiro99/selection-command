@@ -3,6 +3,7 @@
 `dm-sans-logo-600.woff2` は、ロゴ（`../Logo.tsx`）の「Selection Command」を描画するためだけのフォントです。
 
 - 元フォント: [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans)（SIL Open Font License 1.1、`OFL.txt` を参照）
+- フォントはバンドルに埋め込まれて配布されるため、OFL の条件（配布物に著作権表示とライセンスを含める）を満たすよう、同じ内容を `public/licenses/DMSans-OFL.txt` に置いて拡張機能の zip に同梱しています。`OFL.txt` を更新したら、こちらも合わせて更新してください。
 - 太さ 600、optical size 14pt に固定しています。pages の `next/font` 経由の DM Sans（Google Fonts の配信）と同じ字形・文字幅です。
 - 「Selection Command」に含まれる文字と「0」だけに切り詰めています。ロゴの文言を変えたら、作り直す必要があります。「Hub」の文字は含まないため、拡張機能の Logo では Hub 表示を使えません。
 - 「0」は表示には使いませんが、削らないでください。ロゴの間隔やポインター位置は `ch`（「0」の幅）で指定しており、フォントに「0」がないと Chrome は 1ch を 0.5em とみなすため、pages より約 3 割狭くなります。
