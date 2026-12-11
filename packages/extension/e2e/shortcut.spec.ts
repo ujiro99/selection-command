@@ -510,3 +510,59 @@ test("E2E-113: shortcut command options follow the order of the command list", a
 
   expect(optionTitles).toEqual(listTitles)
 })
+
+/**
+ * E2E-114: Without a selection, a search command with OpenMode SidePanel
+ * runs with the clipboard text, and shows the result in the side panel of
+ * the current tab (noSelectionBehavior: useClipboard).
+ */
+test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is selected", async ({
+  context,
+  extensionId,
+  getCommands,
+  page,
+}) => {
+  const options = new OptionsPage(context, extensionId, getCommands)
+  await options.importSettings({
+    ...testSettings,
+    shortcuts: {
+      shortcuts: [
+        {
+          id: "slot_1",
+          commandId: "cmd-test-sidepanel",
+          noSelectionBehavior: "useClipboard",
+        },
+      ],
+    },
+  })
+  await options.close()
+
+  await context.grantPermissions(["clipboard-read", "clipboard-write"])
+  await new TestPage(page).open()
+  await page.bringToFront()
+  const clipboardText = "side-panel-clipboard"
+  await page.evaluate(async (text) => {
+    window.getSelection()!.removeAllRanges()
+    await navigator.clipboard.writeText(text)
+  }, clipboardText)
+  const pageCount = context.pages().length
+
+  await runShortcut(context)
+
+  const sidePanel = await waitForSidePanel(
+    context,
+    page,
+    new RegExp(`\\?k=${clipboardText}`),
+  )
+  await expect
+    .poll(() =>
+      sidePanel
+        .evaluate<string | null>(
+          "document.querySelector('[data-testid=searchQuery]')?.textContent ?? null",
+        )
+        // The page may be navigating: not found yet.
+        .catch(() => null),
+    )
+    .toBe(clipboardText)
+  expect(context.pages()).toHaveLength(pageCount)
+})
