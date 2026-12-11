@@ -9,6 +9,11 @@ type ChapterTitleProps = {
   index?: number
   title: string
   subtitle?: string
+  /**
+   * Frames of the transition into the card. The subtitle and the bar start
+   * after it, so that their animation is not hidden by the transition.
+   */
+  enterFrames?: number
 }
 
 /** Part of the width the text may use. */
@@ -20,11 +25,17 @@ const TIGHT = -0.02
  * Full-screen chapter card in the style of the LP videos. The text is large
  * enough to read at half the output size, and shrinks to fit the width.
  */
-export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
+export function ChapterTitle({
+  index,
+  title,
+  subtitle,
+  enterFrames = 0,
+}: ChapterTitleProps) {
   const frame = useCurrentFrame()
   const { width } = useVideoConfig()
   const titleIn = progress(frame, 0, 18, easeOut)
-  const subIn = progress(frame, 8, 18, easeOut)
+  // The title animates during the transition; the rest waits for its end.
+  const subIn = progress(frame, Math.max(enterFrames, 8), 18, easeOut)
   const base = width / 1920
   const { fontFamily, fontReady, tracking } = useLocaleStyle()
   const withinWidth = width * TEXT_WIDTH
