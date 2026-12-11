@@ -35,10 +35,10 @@ describe("branding assets", () => {
     )
     const tile = doc.querySelector("rect")
     for (const [name, value] of Object.entries({
-      x: "12",
-      y: "12",
-      width: "104",
-      height: "104",
+      x: "10",
+      y: "10",
+      width: "108",
+      height: "108",
     })) {
       expect(tile?.getAttribute(name)).toBe(value)
     }

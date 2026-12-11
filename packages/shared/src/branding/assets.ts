@@ -52,16 +52,16 @@ export interface Tuning {
 }
 
 export const DEFAULT_TUNING: Tuning = {
-  markStroke: 12,
-  markPadding: 17,
+  markStroke: 11,
+  markPadding: 16.75,
   chevronGap: 31,
   chevronShift: 2.75,
-  appInset: 12,
+  appInset: 10,
   appRadius: 23.75,
-  appStroke: 8.125,
+  appStroke: 8.5,
   appPadding: 13.5,
-  microStroke: 1.4,
-  microPadding: 1.8,
+  microStroke: 1.2,
+  microPadding: 1.9,
   microRadius: 2.65,
   microChevronGap: 4.2,
   microChevronShift: 0.3,
