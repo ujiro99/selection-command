@@ -138,6 +138,23 @@ describe("toMarkdown", () => {
     expect(md).toContain("- `submitSelectors (after input)` (skipped)")
   })
 
+  it("escapes backslashes and pipes in an error so the row stays intact", () => {
+    const md = toMarkdown([
+      {
+        id: "claude",
+        name: "Claude",
+        url: "https://claude.ai",
+        groups: [],
+        verdict: VERDICT.ERROR,
+        error: "bad path C:\\a|b\\|c\nsecond line",
+      },
+    ])
+    expect(md).toContain(
+      "| Claude (`claude`) | 💥 error | bad path C:\\\\a\\|b\\\\\\|c |",
+    )
+    expect(md).not.toContain("second line")
+  })
+
   it("lists selector details only for failed services", () => {
     const md = toMarkdown(results)
     expect(md).toContain("#### ChatGPT")

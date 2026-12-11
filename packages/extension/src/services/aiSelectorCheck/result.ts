@@ -90,6 +90,13 @@ const VERDICT_ICON: Record<Verdict, string> = {
 }
 
 /**
+ * Escapes text for a cell of a Markdown table. Backslashes are escaped first,
+ * so that a backslash in the text cannot cancel the escape of a pipe.
+ */
+const escapeTableCell = (text: string): string =>
+  text.replace(/\\/g, "\\\\").replace(/\|/g, "\\|")
+
+/**
  * Render results as a Markdown report (used for GitHub issues and the
  * workflow job summary).
  */
@@ -103,10 +110,10 @@ export const toMarkdown = (results: ServiceCheckResult[]): string => {
       r.verdict === VERDICT.BLOCKED
         ? `page state: \`${r.pageState}\` (${r.finalUrl ?? r.url})` +
           (r.classification
-            ? ` — ${r.classification.reason.replace(/\|/g, "\\|")}`
+            ? ` — ${escapeTableCell(r.classification.reason)}`
             : "")
         : r.verdict === VERDICT.ERROR
-          ? (r.error ?? "").replace(/\|/g, "\\|").split("\n")[0]
+          ? escapeTableCell((r.error ?? "").split("\n")[0])
           : r.groups
               .filter((g) => !isGroupPassed(g))
               .map((g) => `\`${g.kind}\` not found`)
