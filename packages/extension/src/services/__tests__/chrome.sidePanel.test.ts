@@ -5,11 +5,18 @@ import {
   updateSidePanelUrl,
   setSidePanelUrlDirectly,
 } from "@/services/chrome"
+import { readOffscreenClipboard } from "@/services/offscreenClipboard"
+import { Ipc } from "@/services/ipc"
 import {
+  SIDE_PANEL_RELAY_PATH,
   buildRelayPath,
   markDirectUrlSupported,
   __test as sidePanelUrlTest,
 } from "@/services/sidePanelUrl"
+
+vi.mock("@/services/offscreenClipboard", () => ({
+  readOffscreenClipboard: vi.fn(),
+}))
 
 // Replace chrome.sidePanel to emulate browsers with/without the API.
 const setSidePanel = (value: unknown) => {
@@ -52,7 +59,7 @@ describe("chrome.ts side panel functions", () => {
         enabled: true,
       })
       expect(sidePanel.open).toHaveBeenCalledWith({ tabId: 1 })
-      expect(result).toEqual({ tabId: 1 })
+      expect(result).toEqual({ tabId: 1, url: "https://example.com" })
     })
 
     it("CSP-OP-03: 正常系: URL の直接指定が検出済みなら URL をそのまま path に指定する", async () => {
@@ -79,7 +86,80 @@ describe("chrome.ts side panel functions", () => {
         enabled: true,
       })
       expect(sidePanel.open).not.toHaveBeenCalled()
-      expect(result).toEqual({ tabId: 1 })
+      expect(result).toEqual({ tabId: 1, url: "https://example.com" })
+    })
+
+    describe("クリップボードを使う URL", () => {
+      const urlParam = {
+        searchUrl: "https://example.com/search?q=%s",
+        selectionText: "",
+        selectionFromClipboard: true,
+      }
+      const expectedUrl = "https://example.com/search?q=clip+text"
+
+      it("CSP-OP-05: 正常系: 中継ページで先に開き、Service Worker で読んだクリップボードで path を設定する", async () => {
+        vi.mocked(readOffscreenClipboard).mockResolvedValue({
+          data: "clip text",
+        })
+
+        const result = await openSidePanel({ url: urlParam, tabId: 1 })
+
+        // open() is called before the clipboard is read, with the relay page.
+        expect(sidePanel.setOptions).toHaveBeenNthCalledWith(1, {
+          tabId: 1,
+          path: SIDE_PANEL_RELAY_PATH,
+          enabled: true,
+        })
+        expect(sidePanel.open).toHaveBeenCalledWith({ tabId: 1 })
+        expect(sidePanel.open.mock.invocationCallOrder[0]).toBeLessThan(
+          vi.mocked(readOffscreenClipboard).mock.invocationCallOrder[0],
+        )
+        expect(sidePanel.setOptions).toHaveBeenNthCalledWith(2, {
+          tabId: 1,
+          path: buildRelayPath(expectedUrl, 1),
+          enabled: true,
+        })
+        expect(result).toEqual({ tabId: 1, url: expectedUrl })
+      })
+
+      it("CSP-OP-06: 正常系: 事前オープン済みなら open せず、クリップボードで path を設定する", async () => {
+        vi.mocked(readOffscreenClipboard).mockResolvedValue({
+          data: "clip text",
+        })
+
+        const result = await openSidePanel({ url: urlParam, tabId: 1 }, true)
+
+        expect(sidePanel.open).not.toHaveBeenCalled()
+        expect(sidePanel.setOptions).toHaveBeenCalledTimes(1)
+        expect(sidePanel.setOptions).toHaveBeenCalledWith({
+          tabId: 1,
+          path: buildRelayPath(expectedUrl, 1),
+          enabled: true,
+        })
+        expect(result).toEqual({ tabId: 1, url: expectedUrl })
+      })
+
+      it("CSP-OP-07: 異常系: クリップボードを読めなければトーストを表示する", async () => {
+        vi.mocked(readOffscreenClipboard).mockResolvedValue({
+          data: undefined,
+          err: "failed",
+        })
+        const connection = vi.spyOn(Ipc, "ensureConnection").mockResolvedValue()
+        const sendTab = vi.spyOn(Ipc, "sendTab").mockResolvedValue(undefined)
+        try {
+          await openSidePanel({ url: urlParam, tabId: 1 }, true)
+          await vi.waitFor(() =>
+            expect(sendTab).toHaveBeenCalledWith(
+              1,
+              "showToast",
+              expect.any(Object),
+            ),
+          )
+        } finally {
+          connection.mockRestore()
+          sendTab.mockRestore()
+        }
+      })
     })
 
     it("CSP-OP-02: 異常系: API 非対応時は reject し API を呼び出さない", async () => {

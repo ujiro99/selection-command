@@ -156,20 +156,23 @@ export const openSidePanel = (
       },
       preOpened,
     )
-      .then(() => {
+      .then((result) => {
         incrementCommandExecutionCount(tabId)
+        return result
       })
-      .then(() => {
+      .then(async (result) => {
         // Register the tab ID for tracking
         const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
-        return ServiceWorkerData.update((data) => ({
+        await ServiceWorkerData.update((data) => ({
           sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
             ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
             : [...data.sidePanelTabs, newEntry],
         }))
+        return result
       })
-      .then(() => {
-        registerSidePanelTab(tabId, toUrl(param.url))
+      .then((result) => {
+        // The URL with the clipboard text, read when opening the side panel.
+        registerSidePanelTab(tabId, result?.url ?? toUrl(param.url))
       })
       .then(() => {
         response(true)
