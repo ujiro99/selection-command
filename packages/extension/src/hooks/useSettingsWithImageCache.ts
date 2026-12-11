@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { getAiServicesFallback } from "@/services/aiPromptFallback"
 import { useSection, useUserSettings } from "./useSettings"
@@ -220,12 +220,21 @@ export function useSettingsWithImageCache() {
   const preserved = usePreservedIconColors(queries)
   const loading = loadingData || preserved == null
 
+  // The last commands and folders resolved: shown again while the settings
+  // load again after a change. Without them the menu would empty for a
+  // moment, which unmounts its items, e.g. an item showing a hover window
+  // closes it, while the change was only a saved window size.
+  const lastResolved = useRef<{
+    commands: ResolvedCommand[]
+    folders: ResolvedFolder[]
+  } | null>(null)
+
   const resolved = useMemo<{
     commands: ResolvedCommand[]
     folders: ResolvedFolder[]
   }>(() => {
     if (loading || !commands || !preserved) {
-      return { commands: [], folders: [] }
+      return lastResolved.current ?? { commands: [], folders: [] }
     }
 
     const images = caches?.images
@@ -240,6 +249,7 @@ export function useSettingsWithImageCache() {
       })),
     }
   }, [loading, commands, folders, caches, preserved])
+  if (!loading) lastResolved.current = resolved
 
   return {
     userSettings,

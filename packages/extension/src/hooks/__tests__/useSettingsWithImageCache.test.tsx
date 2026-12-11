@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { renderHook, waitFor } from "@testing-library/react"
+import { renderHook, waitFor, act } from "@testing-library/react"
 import { useSettingsWithImageCache } from "../useSettingsWithImageCache"
 import { enhancedSettings } from "../../services/settings/enhancedSettings"
 import { settingsCache } from "../../services/settings/settingsCache"
@@ -344,6 +344,46 @@ describe("useSettingsWithImageCache", () => {
     expect(result.current.folders).toEqual([
       { ...folder, preserveOriginalColor: false },
     ])
+  })
+
+  it("US-32: keeps the commands while the settings load again after a change", async () => {
+    // A change, e.g. a saved window size, loads the settings again. The menu
+    // must not empty meanwhile: that would unmount its items, and an item
+    // showing a hover window would close it.
+    const handlers = new Set<() => void>()
+    mockSettingsCache.subscribe.mockImplementation(((
+      _section: unknown,
+      callback: () => void,
+    ) => {
+      handlers.add(callback)
+    }) as any)
+    const command = {
+      id: "1",
+      title: "Test",
+      openMode: OPEN_MODE.POPUP,
+      iconUrl: "http://example.com/icon.png",
+    } as Command
+    mockSections({ folders: [] }, [command])
+    const { result } = await renderSettings()
+    expect(result.current.commands.map((c) => c.id)).toEqual(["1"])
+
+    // The sections load again, and take their time.
+    let finish: () => void = () => {}
+    const pending = new Promise<void>((resolve) => (finish = resolve))
+    mockEnhancedSettings.getSection.mockImplementation((async (
+      section: string,
+    ) => {
+      await pending
+      return section === "commands" ? [command] : {}
+    }) as any)
+    act(() => handlers.forEach((h) => h()))
+
+    expect(result.current.loading).toBe(true)
+    expect(result.current.commands.map((c) => c.id)).toEqual(["1"])
+
+    await act(async () => finish())
+    await waitFor(() => expect(result.current.loading).toBe(false))
+    expect(result.current.commands.map((c) => c.id)).toEqual(["1"])
   })
 
   it("US-31: should use the AI service URL for AI Prompt icon preservation", async () => {
