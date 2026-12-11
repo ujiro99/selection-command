@@ -686,6 +686,9 @@ export type UpdateSidePanelUrlProps = {
   tabId: number
 }
 
+// The number of openSidePanel() calls per tab ID.
+const sidePanelGenerations = new Map<number, number>()
+
 /**
  * Open a side panel with the specified URL (service worker context only)
  * @param {OpenSidePanelProps} param - Parameters for opening the side panel
@@ -693,7 +696,8 @@ export type UpdateSidePanelUrlProps = {
  * for the tab (see services/sidePanelPreOpen.ts). Then only the page is set,
  * because open() fails without the user gesture.
  * @returns The tab ID and the URL shown in the side panel, or no tab ID when
- * there is no tab to open it for.
+ * there is no tab to open it for, or when a later call for the same tab set
+ * the page while the clipboard was read.
  */
 export const openSidePanel = async (
   param: OpenSidePanelProps,
@@ -711,6 +715,11 @@ export const openSidePanel = async (
       tabId: undefined,
     }
   }
+
+  // Count the calls per tab, so that a call reading the clipboard can tell
+  // whether a later call has set the page meanwhile.
+  const generation = (sidePanelGenerations.get(tabId) ?? 0) + 1
+  sidePanelGenerations.set(tabId, generation)
 
   // The clipboard is read here, through the offscreen document, as for the
   // popups: the page can't read it once the side panel has the focus, e.g.
@@ -750,6 +759,11 @@ export const openSidePanel = async (
     showClipboardErrorToast(tabId).catch((e) =>
       console.warn("Failed to show the clipboard error:", e),
     )
+  }
+  // A later command for this tab ran while the clipboard was read. Its page
+  // must stay, so this one is dropped.
+  if (sidePanelGenerations.get(tabId) !== generation) {
+    return { tabId: undefined }
   }
   const resolved = toUrl(url, clipboard.clipboardText)
   await chrome.sidePanel.setOptions({

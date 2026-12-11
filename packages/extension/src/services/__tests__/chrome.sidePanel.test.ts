@@ -158,6 +158,35 @@ describe("chrome.ts side panel functions", () => {
           sendTab.mockRestore()
         }
       })
+
+      it("CSP-OP-08: 境界値: クリップボードを読む間に同じタブで次の呼び出しがあれば path を上書きしない", async () => {
+        let resolveClipboard: (v: { data: string }) => void = () => {}
+        vi.mocked(readOffscreenClipboard).mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolveClipboard = resolve
+          }),
+        )
+
+        const first = openSidePanel({ url: urlParam, tabId: 1 }, true)
+        await vi.waitFor(() =>
+          expect(readOffscreenClipboard).toHaveBeenCalled(),
+        )
+        const second = await openSidePanel(
+          { url: "https://example.com/next", tabId: 1 },
+          true,
+        )
+        resolveClipboard({ data: "clip text" })
+        const result = await first
+
+        expect(result).toEqual({ tabId: undefined })
+        expect(second).toEqual({ tabId: 1, url: "https://example.com/next" })
+        expect(sidePanel.setOptions).toHaveBeenCalledTimes(1)
+        expect(sidePanel.setOptions).toHaveBeenLastCalledWith({
+          tabId: 1,
+          path: buildRelayPath("https://example.com/next", 1),
+          enabled: true,
+        })
+      })
     })
 
     it("CSP-OP-02: 異常系: API 非対応時は reject し API を呼び出さない", async () => {

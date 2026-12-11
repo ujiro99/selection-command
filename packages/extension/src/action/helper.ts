@@ -151,6 +151,9 @@ export const openSidePanel = (
     const run = async () => {
       const result = await _openSidePanel({ ...param, tabId }, preOpened)
       incrementCommandExecutionCount(tabId)
+      // No tab ID when a later command replaced the page of this side panel.
+      // That command registers the tab instead.
+      if (result.tabId == null) return
       // Register the tab ID for tracking
       const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
       await ServiceWorkerData.update((data) => ({
@@ -159,7 +162,7 @@ export const openSidePanel = (
           : [...data.sidePanelTabs, newEntry],
       }))
       // The URL with the clipboard text, read when opening the side panel.
-      if (result.tabId != null) registerSidePanelTab(tabId, result.url)
+      registerSidePanelTab(tabId, result.url)
     }
     run()
       .then(() => response(true))
