@@ -17,6 +17,12 @@ export type SidePanelTarget = {
   url: string
   /** Evaluates the expression in the side panel and returns its value. */
   evaluate: <T>(expression: string) => Promise<T>
+  /**
+   * Detaches the CDP session used to reach the side panel. It is detached
+   * anyway when the page closes; call this when looking for the side panel
+   * again in the same test.
+   */
+  dispose: () => Promise<void>
 }
 
 /** Returns the side panel options set for the tab of the given page. */
@@ -35,6 +41,8 @@ export const getSidePanelOptions = async (
 /**
  * Waits for a page whose URL matches the pattern to be shown outside of
  * the tabs and windows Playwright knows of, i.e. in the side panel.
+ * The CDP session used to reach the side panel is detached when the page
+ * closes, or at once when the side panel is not found.
  */
 export const waitForSidePanel = async (
   context: BrowserContext,
@@ -43,22 +51,32 @@ export const waitForSidePanel = async (
   timeout = 10_000,
 ): Promise<SidePanelTarget> => {
   const cdp = await context.newCDPSession(page)
-  const deadline = Date.now() + timeout
-  for (;;) {
-    const { targetInfos } = (await cdp.send("Target.getTargets")) as {
-      targetInfos: TargetInfo[]
+  const detach = () => cdp.detach().catch(() => {})
+  try {
+    const deadline = Date.now() + timeout
+    for (;;) {
+      const { targetInfos } = (await cdp.send("Target.getTargets")) as {
+        targetInfos: TargetInfo[]
+      }
+      const knownUrls = new Set(context.pages().map((p) => p.url()))
+      const target = targetInfos.find(
+        (t) =>
+          t.type === "page" && urlPattern.test(t.url) && !knownUrls.has(t.url),
+      )
+      if (target) {
+        const evaluate = await attach(cdp, target)
+        // The session stays for evaluate() until the page closes.
+        page.once("close", detach)
+        return { url: target.url, evaluate, dispose: detach }
+      }
+      if (Date.now() > deadline) {
+        throw new Error(`side panel not found: ${urlPattern}`)
+      }
+      await page.waitForTimeout(200)
     }
-    const knownUrls = new Set(context.pages().map((p) => p.url()))
-    const target = targetInfos.find(
-      (t) =>
-        t.type === "page" && urlPattern.test(t.url) && !knownUrls.has(t.url),
-    )
-    if (target) return await attach(cdp, target)
-    if (Date.now() > deadline) {
-      await cdp.detach()
-      throw new Error(`side panel not found: ${urlPattern}`)
-    }
-    await page.waitForTimeout(200)
+  } catch (e) {
+    await detach()
+    throw e
   }
 }
 
@@ -69,7 +87,7 @@ export const waitForSidePanel = async (
 const attach = async (
   cdp: CDPSession,
   target: TargetInfo,
-): Promise<SidePanelTarget> => {
+): Promise<SidePanelTarget["evaluate"]> => {
   const { sessionId } = (await cdp.send("Target.attachToTarget", {
     targetId: target.targetId,
     flatten: false,
@@ -99,10 +117,13 @@ const attach = async (
             params: { expression, returnByValue: true, awaitPromise: true },
           }),
         })
-        .catch(reject)
+        .catch((e) => {
+          cdp.off("Target.receivedMessageFromTarget", onMessage)
+          reject(e)
+        })
     })
 
-  return { url: target.url, evaluate }
+  return evaluate
 }
 
 /**

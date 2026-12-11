@@ -28,11 +28,6 @@ const pathToExtension = path.join(__dirname, "../dist")
 /** A context that can use the extension's APIs: its worker or a page of it. */
 export type ExtensionContext = Pick<Worker, "evaluate">
 
-/**
- * Reads the commands stored by the extension, from the sync and the local
- * storage, in the order of the command list.
- */
-
 /** Reads the user settings stored by the extension. */
 export const readUserSettings = (
   target: ExtensionContext,
@@ -47,6 +42,10 @@ export const readUserSettings = (
     { USER_KEY: `${STORAGE_KEY.USER}` as const },
   )
 
+/**
+ * Reads the commands stored by the extension, from the sync and the local
+ * storage, in the order of the command list.
+ */
 export const readCommands = (target: ExtensionContext): Promise<Command[]> =>
   target.evaluate(
     async ({ CMD_META_SYNC, CMD_META_LOCAL, CMD_PREFIX }) => {

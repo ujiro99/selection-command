@@ -260,12 +260,9 @@ for (const { id, openMode, variable, hasSelection } of pageActionCases) {
 
     const testPage = new TestPage(page)
     await testPage.open()
-    const clipboardText = `clipboard 日本語 & ${id}
-    const contexts = await chrome.runtime.getContexts({
-      contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
-      documentUrls: [documentUrl],
-    })
-[KeyA] {Enter} [] [[ {{`
+    // A line break and the key notations of the input step, which must be
+    // typed as they are.
+    const clipboardText = `clipboard 日本語 & ${id}\n[KeyA] {Enter} [] [[ {{`
     await writeClipboardWithoutSelection(context, page, clipboardText)
 
     let expectedText = clipboardText

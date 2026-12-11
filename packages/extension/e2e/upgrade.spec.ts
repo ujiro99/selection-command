@@ -84,9 +84,14 @@ const currentVersion = (): string =>
   JSON.parse(fs.readFileSync(path.join(DIST_DIR, "manifest.json"), "utf-8"))
     .version
 
-/** Finds the zip of the version to upgrade from, in the build folder. */
+/**
+ * Finds the zip of the version to upgrade from, in the build folder.
+ * Returns null without the current build to upgrade to, so that the tests
+ * are skipped instead of failing to load every spec file.
+ */
 const findOldZip = (): { version: string; zip: string } | null => {
   if (!fs.existsSync(BUILD_DIR)) return null
+  if (!fs.existsSync(path.join(DIST_DIR, "manifest.json"))) return null
   const zips = fs
     .readdirSync(BUILD_DIR)
     .map((name) => ({ name, match: name.match(/_(\d+\.\d+\.\d+)\.zip$/) }))
@@ -167,13 +172,15 @@ const oldZip = findOldZip()
 test.describe("Upgrade from a released version", () => {
   test.skip(
     !!process.env.CI || oldZip == null,
-    "No zip of a released version in packages/extension/build",
+    "No zip of a released version in packages/extension/build, or no build in packages/extension/dist",
   )
   // The settings imported in the old version, and the upgrade.
   test.setTimeout(90_000)
 
   let workDir: string
   let extensionDir: string
+  // The Chrome of the test, closed after the test even when it fails.
+  let context: BrowserContext | undefined
 
   test.beforeEach(() => {
     workDir = fs.mkdtempSync(path.join(os.tmpdir(), "sc-upgrade-"))
@@ -182,7 +189,9 @@ test.describe("Upgrade from a released version", () => {
     execFileSync("unzip", ["-q", oldZip!.zip, "-d", extensionDir])
   })
 
-  test.afterEach(() => {
+  test.afterEach(async () => {
+    await context?.close()
+    context = undefined
     fs.rmSync(workDir, { recursive: true, force: true })
   })
 
@@ -192,7 +201,9 @@ test.describe("Upgrade from a released version", () => {
    * @returns The commands and the user settings stored by the old version.
    */
   const setUpOldVersion = async () => {
-    const { context, worker } = await launch(extensionDir)
+    const launched = await launch(extensionDir)
+    context = launched.context
+    const { worker } = launched
     expect(
       await worker.evaluate(() => chrome.runtime.getManifest().version),
     ).toBe(oldZip!.version)
@@ -244,7 +255,7 @@ test.describe("Upgrade from a released version", () => {
     await options.close()
 
     return {
-      context,
+      context: launched.context,
       extensionId,
       commands: await readCommands(worker),
       settings: await readUserSettings(worker),
@@ -309,31 +320,27 @@ test.describe("Upgrade from a released version", () => {
     const { context } = before
     const extension = await upgrade(context, before.extensionId)
 
-    try {
-      // The same commands, in the same order, with the same contents.
-      await expect
-        .poll(async () =>
-          (await readCommands(extension)).map(({ id, title }) => ({
-            id,
-            title,
-          })),
-        )
-        .toEqual(before.commands.map(({ id, title }) => ({ id, title })))
-      const commands = await readCommands(extension)
-      for (const id of [EDITED_COMMAND_ID, ADDED_COMMAND_ID]) {
-        expect(commands.find((c) => c.id === id)).toEqual(
-          before.commands.find((c) => c.id === id),
-        )
-      }
-
-      // Both run from the menu, in a popup window as set.
-      await runFromMenu(context, EDITED_TITLE)
-      expect(await waitForWindowType(extension, "?k=edited-")).toBe("popup")
-      await runFromMenu(context, ADDED_TITLE)
-      expect(await waitForWindowType(extension, "?k=added-")).toBe("popup")
-    } finally {
-      await context.close()
+    // The same commands, in the same order, with the same contents.
+    await expect
+      .poll(async () =>
+        (await readCommands(extension)).map(({ id, title }) => ({
+          id,
+          title,
+        })),
+      )
+      .toEqual(before.commands.map(({ id, title }) => ({ id, title })))
+    const commands = await readCommands(extension)
+    for (const id of [EDITED_COMMAND_ID, ADDED_COMMAND_ID]) {
+      expect(commands.find((c) => c.id === id)).toEqual(
+        before.commands.find((c) => c.id === id),
+      )
     }
+
+    // Both run from the menu, in a popup window as set.
+    await runFromMenu(context, EDITED_TITLE)
+    expect(await waitForWindowType(extension, "?k=edited-")).toBe("popup")
+    await runFromMenu(context, ADDED_TITLE)
+    expect(await waitForWindowType(extension, "?k=added-")).toBe("popup")
   })
 
   /**
@@ -346,35 +353,29 @@ test.describe("Upgrade from a released version", () => {
     const { context } = before
     const extension = await upgrade(context, before.extensionId)
 
-    try {
-      expect((await readUserSettings(extension)).linkCommand).toEqual(
-        LINK_COMMAND,
-      )
-      const linkPreviewCommand = (await readCommands(extension)).find(
-        (c) => c.id === LINK_PREVIEW_COMMAND_ID,
-      )
-      expect(linkPreviewCommand?.openMode).toBe(LINK_COMMAND.openMode)
+    expect((await readUserSettings(extension)).linkCommand).toEqual(
+      LINK_COMMAND,
+    )
+    const linkPreviewCommand = (await readCommands(extension)).find(
+      (c) => c.id === LINK_PREVIEW_COMMAND_ID,
+    )
+    expect(linkPreviewCommand?.openMode).toBe(LINK_COMMAND.openMode)
 
-      // Dragging a link further than the threshold opens it in a window.
-      const page = await context.newPage()
-      const testPage = new TestPage(page)
-      await testPage.open()
-      await testPage.addLinks([`${TEST_PAGE_URL}?k=upgrade-preview`])
-      const box = (await page.locator("#e2e-link-0").boundingBox())!
-      const x = box.x + box.width / 2
-      const y = box.y + box.height / 2
-      await page.mouse.move(x, y)
-      await page.mouse.down()
-      await page.mouse.move(x, y + LINK_COMMAND.startupMethod.threshold + 50, {
-        steps: 10,
-      })
-      await page.mouse.up()
-      // OpenMode previewWindow: a normal window, not a popup.
-      expect(await waitForWindowType(extension, "upgrade-preview")).toBe(
-        "normal",
-      )
-    } finally {
-      await context.close()
-    }
+    // Dragging a link further than the threshold opens it in a window.
+    const page = await context.newPage()
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.addLinks([`${TEST_PAGE_URL}?k=upgrade-preview`])
+    const box = (await page.locator("#e2e-link-0").boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + LINK_COMMAND.startupMethod.threshold + 50, {
+      steps: 10,
+    })
+    await page.mouse.up()
+    // OpenMode previewWindow: a normal window, not a popup.
+    expect(await waitForWindowType(extension, "upgrade-preview")).toBe("normal")
   })
 })
