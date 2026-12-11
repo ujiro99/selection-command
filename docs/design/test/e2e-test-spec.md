@@ -1277,11 +1277,18 @@ AiPrompt コマンド「Gemini - 日本語」（`{{SelectedText}}` を使用）�
 リグレッションテスト仕様書では「コマンドが実行されないこと」となっているが、仕様書が古い。
 未選択時の設定が `USE_CLIPBOARD` の場合は、クリップボードの内容で実行されるのが正しい動作。
 
+実際のキー操作と同じく、`onCommand`（E2Eビルドでのみ `__e2eOnCommand` として公開）から実行し、
+サイドパネルを先に開く処理（`preOpenSidePanel`）も通す。実機では先に開いたサイドパネルに
+フォーカスが移り、ページ（content script）ではクリップボードを読めなくなる。headless Chrome では
+フォーカスが移らないため、CDP で content script の isolated world の `navigator.clipboard.readText` を
+「Document is not focused」で失敗させて再現する（`e2e/utils/clipboard.ts`）。
+
 **手順**
 
 1. OpenMode が `SidePanel` の検索コマンドを `slot_1` に割り当てる（未選択時は `USE_CLIPBOARD`）
 2. テストページで選択を解除し、クリップボードに文字列を設定する
-3. `slot_1` を実行する
+3. content script のクリップボード読み取りを失敗させる
+4. `onCommand` で `slot_1` を実行する
 
 **期待動作**
 

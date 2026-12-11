@@ -424,7 +424,9 @@ test.describe("Link Preview", () => {
         },
       })
       await testPage.open()
-      await testPage.addLinks([`${TEST_PAGE_URL}?k=indicator`])
+      // A link within the page: releasing the drag may follow the link, which
+      // must not navigate away while the next round opens the page.
+      await testPage.addLinks([`${TEST_PAGE_URL}#indicator`])
       const box = (await page.locator("#e2e-link-0").boundingBox())!
       const x = box.x + box.width / 2
       const y = box.y + box.height / 2

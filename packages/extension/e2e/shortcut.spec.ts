@@ -5,6 +5,7 @@ import { TestPage } from "./pages/TestPage"
 import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
 import { waitForSidePanel } from "./utils/sidePanel"
 import { TEST_IDS } from "@/testIds"
+import { failClipboardReadInContentScript } from "./utils/clipboard"
 import { readFileSync } from "node:fs"
 
 const testSettings = JSON.parse(
@@ -515,6 +516,10 @@ test("E2E-113: shortcut command options follow the order of the command list", a
  * E2E-114: Without a selection, a search command with OpenMode SidePanel
  * runs with the clipboard text, and shows the result in the side panel of
  * the current tab (noSelectionBehavior: useClipboard).
+ * As a key press does, it runs through the onCommand listener, which
+ * pre-opens the side panel. The side panel then has the focus, and the page
+ * can't read the clipboard: headless Chrome does not move the focus, so the
+ * content script's clipboard read is made to fail as it does then.
  */
 test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is selected", async ({
   context,
@@ -540,6 +545,7 @@ test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is select
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await new TestPage(page).open()
   await page.bringToFront()
+  await failClipboardReadInContentScript(context, page)
   const clipboardText = "side-panel-clipboard"
   await page.evaluate(async (text) => {
     window.getSelection()!.removeAllRanges()
@@ -547,7 +553,16 @@ test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is select
   }, clipboardText)
   const pageCount = context.pages().length
 
-  await runShortcut(context)
+  await context.serviceWorkers()[0].evaluate(async () => {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      lastFocusedWindow: true,
+    })
+    const workerGlobal = globalThis as typeof globalThis & {
+      __e2eOnCommand: (name: string, tab?: chrome.tabs.Tab) => Promise<void>
+    }
+    await workerGlobal.__e2eOnCommand("slot_1", tab)
+  })
 
   const sidePanel = await waitForSidePanel(
     context,

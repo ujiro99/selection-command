@@ -246,6 +246,9 @@ export const registerShortcutListeners = (): void => {
   if (import.meta.env.MODE === "e2e") {
     Object.assign(globalThis, {
       __e2eHandleShortcutCommand: handleShortcutCommand,
+      // The listener of chrome.commands.onCommand, which pre-opens the side
+      // panel before running the command, as a real key press does.
+      __e2eOnCommand: onCommand,
     })
   }
 }
