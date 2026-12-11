@@ -30,6 +30,7 @@
    - 共通ユーティリティと型定義
    - extension と pages で共有される基本型
    - ブランドアセット（マークの形状・ブランドカラー。`src/branding/`）。pages と video で共有
+   - ブランドの React コンポーネント（BrandMark・Logo。`src/branding/react/`、`@shared/branding/react` で import）。pages・extension・video で共有。インラインスタイルのみで書き、フォントは各パッケージから渡す
 
 4. **packages/video** (`@selection-command/video`)
    - Remotion によるプロモーション動画（Chrome Web Store / Product Hunt / LP 用）を作成

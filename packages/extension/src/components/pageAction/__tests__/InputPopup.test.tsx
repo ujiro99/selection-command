@@ -1,6 +1,25 @@
 import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
+import type { ResolvedTheme } from "@/hooks/themeContext"
+import { MARK_STROKES, markStrokes, renderWithTheme } from "@/test/brand"
 import { InputMenu } from "../InputPopup"
+
+// Strokes of the brand mark at the head of the menu, drawn without a tile.
+const menuMarkStrokes = (theme: ResolvedTheme) => {
+  const { container } = renderWithTheme(<InputMenu targetElm={null} />, theme)
+  expect(container.querySelector("rect")).toBeNull()
+  return markStrokes(container)
+}
+
+describe("InputMenu brand mark", () => {
+  it("IM-09: draws the primary mark in the light theme", () => {
+    expect(menuMarkStrokes("light")).toEqual(MARK_STROKES.light)
+  })
+
+  it("IM-10: draws the reverse mark in the dark theme", () => {
+    expect(menuMarkStrokes("dark")).toEqual(MARK_STROKES.dark)
+  })
+})
 
 describe("InputMenu file attach menu", () => {
   it("IM-01: enables the file attach menu by default", () => {

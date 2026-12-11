@@ -11,9 +11,9 @@ import {
   type Asset,
   type Tuning,
 } from "@shared/branding"
+import { BrandMark, LOGO_VARIANTS } from "@shared/branding/react"
 import { ChevronRight } from "lucide-react"
-import { BrandMark } from "@/components/BrandMark"
-import { LOGO_VARIANTS, Logo } from "@/components/Logo"
+import { Logo } from "@/components/Logo"
 import {
   Collapsible,
   CollapsibleContent,
@@ -77,7 +77,9 @@ async function exportPng(asset: Asset, tuning: Tuning, size: number) {
 /** Preview an asset with the tuning currently being adjusted. */
 function Mark({ asset, size }: { asset: Asset; size: number }) {
   const tuning = useContext(TuningContext)
-  return <BrandMark asset={asset} size={size} tuning={tuning} />
+  return (
+    <BrandMark asset={asset} size={size} tuning={tuning} label={asset.title} />
+  )
 }
 
 function TuningPanel({
