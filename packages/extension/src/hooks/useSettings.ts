@@ -101,6 +101,9 @@ function useAsyncData<T>(
   // Initial load and cleanup
   useEffect(() => {
     mountedRef.current = true
+    // Report loading again when the deps change: the data loaded for the
+    // previous deps is not the one asked for.
+    setLoading(true)
     loadData()
 
     return () => {
