@@ -148,10 +148,31 @@
   border-radius: 10px;
   padding: 20px;
   margin-bottom: 12px;
+  /* The 2xl wordmark is wider than narrow viewports. */
+  overflow-x: auto;
 }
 
-.wordmark + .wordmark {
-  margin-top: 16px;
+.wordmarkRow {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.wordmarkItems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 40px;
+}
+
+.wordmarkRow + .wordmarkRow {
+  margin-top: 20px;
+}
+
+.wordmarkLabel {
+  font-size: 12px;
+  opacity: 0.6;
 }
 
 .code {

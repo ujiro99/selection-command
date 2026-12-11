@@ -13,7 +13,7 @@ import {
 } from "@shared/branding"
 import { ChevronRight } from "lucide-react"
 import { BrandMark } from "@/components/BrandMark"
-import { Logo } from "@/components/Logo"
+import { LOGO_VARIANTS, Logo } from "@/components/Logo"
 import {
   Collapsible,
   CollapsibleContent,
@@ -311,7 +311,8 @@ export function Gallery() {
         <h2>Wordmark exploration</h2>
         <p className={css.note}>
           Rendered with the shared Logo component (DM Sans 600, Hub in 300).
-          Wordmarks are not outlined export assets yet.
+          Wordmarks are not outlined export assets yet. Each row shows one size
+          variant, without and with Hub.
         </p>
         {[false, true].map((reverse) => (
           <div
@@ -322,9 +323,20 @@ export function Gallery() {
               color: reverse ? COLORS.white : COLORS.graphite,
             }}
           >
-            {[false, true].map((hub) => (
-              <div key={String(hub)} className={css.wordmark}>
-                <Logo variant="lg" hub={hub} onDark={reverse} tuning={tuning} />
+            {LOGO_VARIANTS.map((variant) => (
+              <div key={variant} className={css.wordmarkRow}>
+                <code className={css.wordmarkLabel}>{variant}</code>
+                <div className={css.wordmarkItems}>
+                  {[false, true].map((hub) => (
+                    <Logo
+                      key={String(hub)}
+                      variant={variant}
+                      hub={hub}
+                      onDark={reverse}
+                      tuning={tuning}
+                    />
+                  ))}
+                </div>
               </div>
             ))}
           </div>
