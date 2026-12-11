@@ -113,6 +113,26 @@ export function isUrl(str: string | undefined): boolean {
 }
 
 /**
+ * Check if the URL is a Chrome Web Store page, where Chrome does not run
+ * content scripts. Only the hostname is compared, so that a URL containing
+ * the store's hostname elsewhere (e.g. in its query) is not mistaken for it.
+ *
+ * @param {string | undefined} url The URL to check.
+ * @returns {boolean} True if the URL is a Chrome Web Store page.
+ */
+export function isChromeWebStoreUrl(url: string | undefined): boolean {
+  if (!url) return false
+  try {
+    // A fully qualified hostname may end with a dot, which Chrome still
+    // treats as the store.
+    const hostname = new URL(url).hostname.replace(/\.$/, "")
+    return hostname === "chromewebstore.google.com"
+  } catch {
+    return false
+  }
+}
+
+/**
  * Checks whether a URL matches a pattern with wildcard (*) support.
  * `*` in the pattern matches any sequence of characters (including empty).
  *

@@ -4,6 +4,7 @@ import { Ipc, TabCommand } from "@/services/ipc"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { getCurrentTab } from "@/services/chrome"
 import { isEmpty } from "@/lib/utils"
+import { isChromeWebStoreUrl } from "@/lib/url"
 import { execute } from "@/action/serviceWorker"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { getCenteredOffsetInCurrentWindow } from "@/services/screen"
@@ -134,9 +135,7 @@ async function handleShortcutCommand(
       cancelPreOpenedSidePanel(preOpenedTabId)
     }
     const enableSendTab =
-      tab?.id &&
-      !tab.url?.startsWith("chrome") &&
-      !tab.url?.includes("chromewebstore.google.com")
+      tab?.id && !tab.url?.startsWith("chrome") && !isChromeWebStoreUrl(tab.url)
 
     // A global shortcut can be pressed while another app has focus. Then the
     // selection left in the page is ignored, as the user may have copied

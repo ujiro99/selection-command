@@ -269,15 +269,9 @@ export const navigateSidePanel = (
     return false
   }
 
-  // URL validation
-  try {
-    const urlObj = new URL(url)
-    if (urlObj.protocol === "javascript:" || urlObj.protocol === "data:") {
-      console.warn("[navigateSidePanel] Invalid protocol:", urlObj.protocol)
-      return false
-    }
-  } catch (e) {
-    console.error("[navigateSidePanel] Invalid URL:", url, e)
+  // Allow only web pages, as the sender (useSidePanelNavigation) does.
+  if (!isRelayableUrl(url)) {
+    console.warn("[navigateSidePanel] Invalid URL:", url)
     return false
   }
 

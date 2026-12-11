@@ -4,6 +4,7 @@ import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
 import { isServiceWorker } from "@/lib/utils"
+import { isChromeWebStoreUrl } from "@/lib/url"
 
 // Constants for connection
 const CONNECTION_TIMEOUT = 3000
@@ -558,7 +559,7 @@ export const Ipc = {
       .filter(
         (t) =>
           t.id != null &&
-          !t.url?.includes("chromewebstore.google.com") &&
+          !isChromeWebStoreUrl(t.url) &&
           t.status === "complete",
       )
       .map((tab) =>

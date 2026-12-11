@@ -115,6 +115,23 @@ describe("helper", () => {
       expect(result).toBe(false)
     })
 
+    it.each(["vbscript:msgbox(1)", "file:///etc/passwd", "chrome://settings"])(
+      "NSP-11: Should return false for a non-web URL: %s",
+      (url) => {
+        const param = { url, tabId: 123 }
+        const sender = {} as any
+
+        vi.mocked(ServiceWorkerData.get).mockReturnValue({
+          sidePanelTabs: [{ tabId: 123, isLinkCommand: false }],
+        } as any)
+
+        const result = navigateSidePanel(param, sender)
+
+        expect(result).toBe(false)
+        expect(ServiceWorkerData.ready).not.toHaveBeenCalled()
+      },
+    )
+
     it("NSP-05: Should return false when tab is not in sidePanelTabs", async () => {
       const param = { url: "https://example.com", tabId: 123 }
       const sender = {} as any

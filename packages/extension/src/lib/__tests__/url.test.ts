@@ -8,6 +8,7 @@ import {
   findMatchingPageRule,
   isUrl,
   isUrlParam,
+  isChromeWebStoreUrl,
 } from "../url"
 import { SPACE_ENCODING } from "@/const"
 import type { PageRule, UrlParam } from "@/types"
@@ -503,6 +504,34 @@ describe("isUrl", () => {
     " https://a.com",
   ])("IU-02: returns false for %s", (input) => {
     expect(isUrl(input)).toBe(false)
+  })
+})
+
+describe("isChromeWebStoreUrl", () => {
+  it("CWS-01: returns true for a page of the Chrome Web Store", () => {
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com/detail/abc"),
+    ).toBe(true)
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com./detail/abc"),
+    ).toBe(true)
+  })
+
+  it("CWS-02: returns false when the hostname appears outside the host", () => {
+    expect(
+      isChromeWebStoreUrl(
+        "https://www.google.com/search?q=chromewebstore.google.com",
+      ),
+    ).toBe(false)
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com.example.com/"),
+    ).toBe(false)
+  })
+
+  it("CWS-03: returns false for an empty or invalid URL", () => {
+    expect(isChromeWebStoreUrl(undefined)).toBe(false)
+    expect(isChromeWebStoreUrl("")).toBe(false)
+    expect(isChromeWebStoreUrl("chromewebstore.google.com")).toBe(false)
   })
 })
 
