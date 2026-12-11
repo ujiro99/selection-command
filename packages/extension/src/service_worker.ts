@@ -609,7 +609,7 @@ chrome.action.onClicked.addListener(() => {
   openOptionPage().catch((e) => console.error("Failed to open option page", e))
 })
 
-chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
+const handleWindowFocusChanged = async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
 
   // The hover card windows take the focus when shown, e.g. on hover over a
@@ -629,7 +629,18 @@ chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
 
   // Schedule popup windows to close with configured delay.
   await PopupAutoClose.scheduleClose(windowsToClose)
-})
+}
+
+chrome.windows.onFocusChanged.addListener(handleWindowFocusChanged)
+
+// In headless Chrome every window reports focused, so focusing a window does
+// not fire onFocusChanged. Expose the handler only in the E2E worker so that
+// Playwright can simulate a focus change.
+if (import.meta.env.MODE === "e2e") {
+  Object.assign(globalThis, {
+    __e2eHandleWindowFocusChanged: handleWindowFocusChanged,
+  })
+}
 
 chrome.windows.onRemoved.addListener(async (windowId: number) => {
   // Stop following the selection once the hover card window is closed.

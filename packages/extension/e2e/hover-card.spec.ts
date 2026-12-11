@@ -155,4 +155,74 @@ test.describe("Hover card window", () => {
     expect(hoverWindow.isClosed()).toBe(false)
     await expect(item).toBeVisible()
   })
+
+  /**
+   * E2E-132: The hover window translates the text selected on the page into
+   * the target language, and shows the translation.
+   * Chrome's on-device translation model cannot be downloaded in headless
+   * Chrome, so the Translator API is replaced with a fake one that returns
+   * "[<target>] <text>": the test checks the text and languages passed to the
+   * API, and that its result is shown.
+   */
+  test("E2E-132: the hover window translates the selected text", async ({
+    context,
+    page,
+  }) => {
+    await context.addInitScript(() => {
+      const calls: { text: string; source: string; target: string }[] = []
+      const fakeTranslator = {
+        availability: async () => "available",
+        create: async ({
+          sourceLanguage,
+          targetLanguage,
+        }: {
+          sourceLanguage: string
+          targetLanguage: string
+        }) => ({
+          translate: async (text: string) => {
+            calls.push({ text, source: sourceLanguage, target: targetLanguage })
+            return `[${targetLanguage}] ${text}`
+          },
+          destroy: () => {},
+        }),
+      }
+      Object.defineProperty(globalThis, "Translator", {
+        value: fakeTranslator,
+        configurable: true,
+        writable: true,
+      })
+      Object.defineProperty(globalThis, "__e2eTranslateCalls", {
+        value: calls,
+        configurable: true,
+      })
+    })
+
+    const { item } = await openMenu(page)
+    const selectedText = await page.evaluate(() =>
+      window.getSelection()!.toString().trim(),
+    )
+    expect(selectedText).not.toBe("")
+
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+    const main = hoverWindow.locator("main")
+
+    // The selected text is translated from English into Japanese...
+    await expect(main.getByText(/en\s*→\s*ja/)).toBeVisible({
+      timeout: SHOW_TIMEOUT,
+    })
+    const calls = await hoverWindow.evaluate(
+      () =>
+        (globalThis as typeof globalThis & { __e2eTranslateCalls: unknown[] })
+          .__e2eTranslateCalls,
+    )
+    expect(calls).toContainEqual({
+      text: selectedText,
+      source: "en",
+      target: "ja",
+    })
+    // ...and the translation is shown.
+    await expect(main.getByText(`[ja] ${selectedText}`)).toBeVisible()
+  })
 })

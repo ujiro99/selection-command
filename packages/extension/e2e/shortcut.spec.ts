@@ -2,6 +2,7 @@ import type { BrowserContext } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
+import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
 import { readFileSync } from "node:fs"
 
 const testSettings = JSON.parse(
@@ -25,6 +26,7 @@ async function expectSearch(context: BrowserContext, text: string) {
   await expect(result).toHaveURL(
     `https://ujiro99.github.io/selection-command/en/test?k=${encodeURIComponent(text).replaceAll("%20", "+")}`,
   )
+  return result
 }
 
 test.describe("Search shortcuts", () => {
@@ -50,7 +52,7 @@ test.describe("Search shortcuts", () => {
     await options.close()
   })
 
-  test("E2E-100: slot_1 runs the search command with the selected text", async ({
+  test("E2E-100: slot_1 runs the search command with the selected text in a popup that closes in background", async ({
     context,
     page,
   }) => {
@@ -62,7 +64,17 @@ test.describe("Search shortcuts", () => {
       window.getSelection()!.toString(),
     )
     expect(selection).not.toBe("")
-    await expectSearch(context, selection)
+    const result = await expectSearch(context, selection)
+
+    // The result is shown in a window of type "popup", which closes once the
+    // focus returns to the source window, i.e. the popup goes to background.
+    const source = await getTabWindowInfo(context, page)
+    const popup = await getTabWindowInfo(context, result)
+    expect(popup.windowType).toBe("popup")
+    expect(popup.windowId).not.toBe(source.windowId)
+    const closed = result.waitForEvent("close", { timeout: 5_000 })
+    await simulateWindowFocus(context, source.windowId)
+    await closed
   })
 
   test("E2E-101: Japanese, spaces, and symbols in the selected text are passed to the search URL", async ({

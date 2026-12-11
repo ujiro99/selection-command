@@ -5,8 +5,16 @@ import { OptionsPage } from "./pages/OptionsPage"
 import { TEST_IDS } from "@/testIds"
 import { COMMAND_TYPE } from "@/const"
 import { attachConsole } from "./utils/logConsole"
+import { getTabWindowInfo } from "./utils/windows"
+import { readFileSync } from "node:fs"
 
 const TEST_URL = "https://ujiro99.github.io/selection-command/en/test"
+
+const testSettings = JSON.parse(
+  readFileSync(new URL("./data/test-settings.json", import.meta.url), "utf-8"),
+)
+
+const SAKURA_CHECKER_ID = "b1856c00-d775-5fdc-89e9-94d1b6f786e5"
 
 /**
  * Opens the options page, adds a new PageAction command with the given startUrl,
@@ -82,6 +90,65 @@ async function waitPastAmazonInterstitial(
     await page.goto(requestedUrl, { waitUntil: "domcontentloaded" })
   }
   await target.waitFor({ state: "visible", timeout })
+}
+
+/**
+ * Opens a product page of Amazon.com and runs the "Sakura Checker" command
+ * on it. Returns the page the command opened, after it has shown the result
+ * for the product, and the product page.
+ */
+async function runSakuraCheckerOnAmazon(
+  context: BrowserContext,
+  page: Page,
+): Promise<{ sakuraPage: Page; productPage: Page }> {
+  // Open Amazon.com
+  await page.goto("https://www.amazon.com/")
+  await page.waitForLoadState("domcontentloaded")
+
+  // Search via the search box. The top page layout changes frequently
+  // (e.g. seasonal sales), and opening the search URL directly is
+  // rejected as bot traffic, so go through the search box instead.
+  const searchBox = page.locator("#twotabsearchtextbox")
+  await waitPastAmazonInterstitial(page, searchBox)
+  await searchBox.fill("laptop")
+  await searchBox.press("Enter")
+  await page.waitForLoadState("domcontentloaded")
+
+  // Click the first product link in the search results
+  const productLink = page
+    .locator("[data-component-type='s-search-result'] a[href*='/dp/']")
+    .first()
+  await productLink.waitFor({ state: "visible", timeout: 10_000 })
+  await productLink.click()
+  await page.waitForLoadState("domcontentloaded")
+
+  const title = page.locator("#title")
+  await waitPastAmazonInterstitial(page, title)
+
+  // Get product id
+  // Product ID is the segment after "/dp/" and before the next "/" -> B0DZZWMB2L
+  // - Example: https://www.amazon.com/ASUS-ROG-Strix-Gaming-Laptop/dp/B0DZZWMB2L/
+  const productId = page.url().split("/dp/")[1].split("/")[0]
+
+  await page.waitForTimeout(200)
+  await title.click({ clickCount: 3 })
+  const menubar = page.locator(`[data-testid="${TEST_IDS.menuBar}"]`)
+  await menubar.waitFor({ state: "visible" })
+  await menubar.locator('[title="Action"]').hover()
+
+  const [sakuraPage] = await Promise.all([
+    context.waitForEvent("page", { timeout: 5000 }),
+    page.locator("[role='menuitem'][aria-label='Sakura Checker']").click(),
+  ])
+  await sakuraPage.waitForLoadState("domcontentloaded")
+
+  // Verify the target page shows the result for the product
+  expect(sakuraPage.url()).toContain("sakura-checker.jp")
+  await sakuraPage.waitForURL(`**${productId}**`, {
+    timeout: 10_000,
+    waitUntil: "domcontentloaded",
+  })
+  return { sakuraPage, productPage: page }
 }
 
 async function runActionCommand(
@@ -296,6 +363,13 @@ test.describe("PageAction Commands", () => {
     )
     const value = await newPage.locator("textarea").inputValue()
     expect(value).toBe("Browser")
+
+    // The target page is an active tab of the source window.
+    const source = await getTabWindowInfo(context, page)
+    const target = await getTabWindowInfo(context, newPage)
+    expect(target.windowType).toBe("normal")
+    expect(target.windowId).toBe(source.windowId)
+    expect(target.active).toBe(true)
   })
 
   /**
@@ -307,54 +381,22 @@ test.describe("PageAction Commands", () => {
     page,
   }) => {
     test.skip(!!process.env.CI, "Do not run tests for external services in CI.")
+    // Amazon and Sakura Checker are slow to respond at times.
+    test.setTimeout(60_000)
 
-    // Open Amazon.com
-    await page.goto("https://www.amazon.com/")
-    await page.waitForLoadState("domcontentloaded")
+    const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
+      context,
+      page,
+    )
 
-    // Search via the search box. The top page layout changes frequently
-    // (e.g. seasonal sales), and opening the search URL directly is
-    // rejected as bot traffic, so go through the search box instead.
-    const searchBox = page.locator("#twotabsearchtextbox")
-    await waitPastAmazonInterstitial(page, searchBox)
-    await searchBox.fill("laptop")
-    await searchBox.press("Enter")
-    await page.waitForLoadState("domcontentloaded")
-
-    // Click the first product link in the search results
-    const productLink = page
-      .locator("[data-component-type='s-search-result'] a[href*='/dp/']")
-      .first()
-    await productLink.waitFor({ state: "visible", timeout: 10_000 })
-    await productLink.click()
-    await page.waitForLoadState("domcontentloaded")
-
-    const title = page.locator("#title")
-    await waitPastAmazonInterstitial(page, title)
-
-    // Get product id
-    // Product ID is the segment after "/dp/" and before the next "/" -> B0DZZWMB2L
-    // - Example: https://www.amazon.com/ASUS-ROG-Strix-Gaming-Laptop/dp/B0DZZWMB2L/
-    const productId = page.url().split("/dp/")[1].split("/")[0]
-
-    await page.waitForTimeout(200)
-    await title.click({ clickCount: 3 })
-    const menubar = page.locator(`[data-testid="${TEST_IDS.menuBar}"]`)
-    await menubar.waitFor({ state: "visible" })
-    await menubar.locator('[title="Action"]').hover()
-
-    const [newPage] = await Promise.all([
-      context.waitForEvent("page", { timeout: 5000 }),
-      page.locator("[role='menuitem'][aria-label='Sakura Checker']").click(),
-    ])
-    await newPage.waitForLoadState("domcontentloaded")
-
-    // Verify target page opened with the expected URL
-    expect(newPage.url()).toContain("sakura-checker.jp")
-    await newPage.waitForURL(`**${productId}**`, {
-      timeout: 10_000,
-      waitUntil: "domcontentloaded",
-    })
+    // The result is in an inactive tab of the source window, and the
+    // product page stays the active tab.
+    const source = await getTabWindowInfo(context, productPage)
+    const target = await getTabWindowInfo(context, sakuraPage)
+    expect(target.windowType).toBe("normal")
+    expect(target.windowId).toBe(source.windowId)
+    expect(target.active).toBe(false)
+    expect(source.active).toBe(true)
   })
 
   /**
@@ -395,5 +437,48 @@ test.describe("PageAction Commands", () => {
     await expect(
       actionPage.locator('input[placeholder="text input"]'),
     ).toHaveValue("Explain Topic: Browser", { timeout: 10_000 })
+  })
+
+  /**
+   * E2E-49: Verify that the Sakura Checker command, played in the foreground,
+   * checks the URL of the current page in an active tab.
+   */
+  test("E2E-49: PageAction command checks the current page with Sakura Checker in a new tab", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    test.skip(!!process.env.CI, "Do not run tests for external services in CI.")
+    // Amazon and Sakura Checker are slow to respond at times.
+    test.setTimeout(60_000)
+
+    // Play the Sakura Checker command in an active tab instead of a
+    // background tab.
+    const optionsPage = new OptionsPage(context, extensionId, getCommands)
+    await optionsPage.importSettings({
+      ...testSettings,
+      commands: testSettings.commands.map(
+        (c: { id: string; pageActionOption?: object }) =>
+          c.id === SAKURA_CHECKER_ID
+            ? {
+                ...c,
+                pageActionOption: { ...c.pageActionOption, openMode: "tab" },
+              }
+            : c,
+      ),
+    })
+    await optionsPage.close()
+
+    const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
+      context,
+      page,
+    )
+
+    const source = await getTabWindowInfo(context, productPage)
+    const target = await getTabWindowInfo(context, sakuraPage)
+    expect(target.windowType).toBe("normal")
+    expect(target.windowId).toBe(source.windowId)
+    expect(target.active).toBe(true)
   })
 })

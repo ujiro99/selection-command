@@ -1,6 +1,7 @@
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
+import { getTabWindowInfo } from "./utils/windows"
 
 test.describe("Search Command", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -28,8 +29,10 @@ test.describe("Search Command", () => {
     ])
     await popupPage.waitForLoadState("domcontentloaded")
 
-    // Assert
+    // Assert: the result is shown in a window of type "popup".
     expect(popupPage.url()).toContain("?k=Browser")
+    const result = await getTabWindowInfo(context, popupPage)
+    expect(result.windowType).toBe("popup")
   })
 
   /**
@@ -50,8 +53,14 @@ test.describe("Search Command", () => {
     ])
     await newPage.waitForLoadState("domcontentloaded")
 
-    // The new page should be a regular tab (not a popup with restricted dimensions)
+    // The new page should be an active tab of the source window, not a
+    // popup or another window.
     expect(newPage.url()).toContain("translate.google")
+    const source = await getTabWindowInfo(context, page)
+    const result = await getTabWindowInfo(context, newPage)
+    expect(result.windowType).toBe("normal")
+    expect(result.windowId).toBe(source.windowId)
+    expect(result.active).toBe(true)
   })
 
   /**
@@ -74,6 +83,13 @@ test.describe("Search Command", () => {
     ])
     await newPage.waitForLoadState("domcontentloaded")
     expect(newPage.url()).toContain("ujiro99.github.io/selection-command")
+
+    // The result is shown in a new window of type "normal", not in a tab of
+    // the source window.
+    const source = await getTabWindowInfo(context, page)
+    const result = await getTabWindowInfo(context, newPage)
+    expect(result.windowType).toBe("normal")
+    expect(result.windowId).not.toBe(source.windowId)
   })
 
   /**
