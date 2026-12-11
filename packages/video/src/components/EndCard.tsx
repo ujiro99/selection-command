@@ -8,6 +8,11 @@ import { Logo } from "./Logo"
 type EndCardProps = {
   tagline?: string
   url?: string
+  /**
+   * Frames of the transition into the card. The animation starts after it,
+   * so that it is not hidden by the transition.
+   */
+  enterFrames?: number
 }
 
 /** Part of the width the logo and the tagline may use. */
@@ -27,14 +32,15 @@ const TIGHT = -0.02
 export function EndCard({
   tagline = "Select text. Get instant answers.",
   url = "selection-command.com",
+  enterFrames = 0,
 }: EndCardProps) {
   const frame = useCurrentFrame()
   const { width } = useVideoConfig()
   const base = width / 1920
   const { fontFamily, fontReady, tracking } = useLocaleStyle()
-  const logoIn = progress(frame, 0, 20, easeOut)
-  const tagIn = progress(frame, 10, 20, easeOut)
-  const urlIn = progress(frame, 20, 20, easeOut)
+  const logoIn = progress(frame, enterFrames, 20, easeOut)
+  const tagIn = progress(frame, enterFrames + 10, 20, easeOut)
+  const urlIn = progress(frame, enterFrames + 20, 20, easeOut)
   const taglineSize = useFitFontSize(tagline, {
     max: 100 * base,
     withinWidth: width * CONTENT_WIDTH,

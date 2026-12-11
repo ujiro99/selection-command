@@ -177,7 +177,7 @@ function Item({
         />
       )
     case "endCard":
-      return <EndCard tagline={item.tagline} />
+      return <EndCard tagline={item.tagline} enterFrames={enterFrames} />
     case "clip":
       return (
         <Clip
