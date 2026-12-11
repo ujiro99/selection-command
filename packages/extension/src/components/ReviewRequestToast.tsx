@@ -32,7 +32,7 @@ export function showReviewRequestToast(onAccept: () => void): void {
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-lg p-4 text-gray-800 dark:text-gray-200">
         {/* The logo stands alone as the brand signature, so the title can
             stay a short sentence without the product name. */}
-        <div className="mb-3">
+        <div className="mb-1">
           <Logo />
         </div>
         <div className="text-base font-semibold mb-1">
