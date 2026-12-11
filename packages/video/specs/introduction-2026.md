@@ -52,9 +52,9 @@ Pair selected text with a preset prompt and ask AI to explain it.
 - zh: 问 AI
   用选中的文本和预设提示词，请 AI 帮你解读。
 
-- clip: recordings/02-ai.mov 0:01.6–0:15.0
+- clip: recordings/02-ai.mov 0:01.6–0:14.9
 - speed: 0:08.5–0:12.5 x2.5
-- speed: 0:12.5–0:15.0 x1.2
+- speed: 0:12.5–0:14.9 x1.2
 - hold: 0.5
 - caption: 0:02.2–0:05.5 Highlight text and click “Ask AI” in the menu
   - ja: テキストを選び、メニューの「Ask AI」をクリック
@@ -62,7 +62,7 @@ Pair selected text with a preset prompt and ask AI to explain it.
 - caption: 0:06.4–0:09.5 Send the selected text and preset prompt to ChatGPT
   - ja: 選んだテキストと定型プロンプトをChatGPTに送信
   - zh: 将选中的文本和预设提示词一起发送给 ChatGPT
-- caption: 0:11.0–0:15.0 You can freely customize the prompt you send
+- caption: 0:11.0–0:14.9 You can freely customize the prompt you send
   - ja: 送信するプロンプトは自由にカスタマイズできます
   - zh: 您可以自由自定义发送的提示词
 
