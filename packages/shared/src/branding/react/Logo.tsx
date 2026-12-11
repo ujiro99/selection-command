@@ -120,7 +120,7 @@ export function Logo({
       <BrandMark
         asset={onDark ? "mark-dark" : "mark-light"}
         size="1.6em"
-        {...(tuning ? { tuning } : {})}
+        tuning={tuning}
         style={{ flexShrink: 0, marginRight: "0.04em" }}
         decorative
       />

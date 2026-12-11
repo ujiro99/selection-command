@@ -2,9 +2,8 @@ import {
   Logo as BrandLogo,
   type LogoProps as BrandLogoProps,
 } from "@shared/branding/react"
+import { cn } from "@shared"
 import { brandFont } from "@/features/branding/fonts"
-
-export { LOGO_VARIANTS, type LogoVariant } from "@shared/branding/react"
 
 type Props = Omit<BrandLogoProps, "fontFamily">
 
@@ -14,9 +13,7 @@ export function Logo({ hub = true, className, ...props }: Props) {
     <BrandLogo
       {...props}
       hub={hub}
-      className={
-        className ? `${brandFont.className} ${className}` : brandFont.className
-      }
+      className={cn(brandFont.className, className)}
     />
   )
 }

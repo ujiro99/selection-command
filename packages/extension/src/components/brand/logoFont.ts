@@ -21,7 +21,7 @@ export function registerLogoFont(): void {
     style: "normal",
     display: "block",
   })
+  // Loaded when text first uses it; a failure (e.g. a page's CSP) leaves the
+  // fallback font.
   document.fonts.add(face)
-  // Start loading now; a failure (e.g. a page's CSP) leaves the fallback font.
-  face.load().catch(() => {})
 }

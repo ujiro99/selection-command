@@ -31,7 +31,7 @@ import {
 import { t } from "@/services/i18n"
 import { INSERT, LocaleKey } from "@/services/pageAction"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
-import { useThemeContext } from "@/hooks/useTheme"
+import { useThemeContext } from "@/hooks/themeContext"
 import zc from "@/components/zoomCompensation.module.css"
 import { BrandMark } from "@shared/branding/react"
 
@@ -204,7 +204,7 @@ export function InputPopup(props: {
       if (isHtmlElement(e.target)) {
         setDisabled(
           e.target.children.length > 0 &&
-          e.target.innerText.trim().length !== 0,
+            e.target.innerText.trim().length !== 0,
         )
       }
     }

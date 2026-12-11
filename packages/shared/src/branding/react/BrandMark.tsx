@@ -26,7 +26,7 @@ export interface BrandMarkProps {
   /** Pixel size, or any CSS length such as "1.6em". */
   size: number | string
   /** Mark geometry; defaults to the published tuning. */
-  tuning?: Tuning
+  tuning?: Tuning | undefined
   className?: string
   style?: CSSProperties
   /** Set when the surrounding text already names the brand. */

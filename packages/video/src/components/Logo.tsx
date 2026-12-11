@@ -12,7 +12,7 @@ type LogoProps = {
  * The shared brand logo (2xl proportions) in the brand typeface, whatever
  * the locale.
  */
-export function Logo({ fontSize, onDark = false }: LogoProps) {
+export function Logo({ fontSize, onDark }: LogoProps) {
   return (
     <BrandLogo
       variant="2xl"

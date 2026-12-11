@@ -1,25 +1,14 @@
 import { describe, it, expect, afterEach } from "vitest"
-import { cleanup, render } from "@testing-library/react"
-import { COLORS } from "@shared/branding"
-import { themeContext, type ResolvedTheme } from "@/hooks/useTheme"
+import { cleanup } from "@testing-library/react"
+import type { ResolvedTheme } from "@/hooks/themeContext"
+import { MARK_STROKES, markStrokes, renderWithTheme } from "@/test/brand"
 import { Logo } from "../Logo"
 
 afterEach(() => {
   cleanup()
 })
 
-const renderLogo = (theme: ResolvedTheme) =>
-  render(
-    <themeContext.Provider value={theme}>
-      <Logo />
-    </themeContext.Provider>,
-  )
-
-// Stroke colors used by the rendered mark.
-const strokesOf = (container: HTMLElement) =>
-  Array.from(container.querySelectorAll("path")).map((p) =>
-    p.getAttribute("stroke"),
-  )
+const renderLogo = (theme: ResolvedTheme) => renderWithTheme(<Logo />, theme)
 
 describe("Logo", () => {
   it("LG-01: 正常系: ワードマークのテキストを読み上げ可能な形で含む", () => {
@@ -29,13 +18,11 @@ describe("Logo", () => {
 
   it("LG-02: 正常系: ライトテーマでは通常のマークを使う", () => {
     const { container } = renderLogo("light")
-    expect(strokesOf(container)).toContain(COLORS.deepBlue)
-    expect(strokesOf(container)).not.toContain(COLORS.white)
+    expect(markStrokes(container)).toEqual(MARK_STROKES.light)
   })
 
   it("LG-03: 正常系: ダークテーマでは反転したマークを使う", () => {
     const { container } = renderLogo("dark")
-    expect(strokesOf(container)).toContain(COLORS.softBlue)
-    expect(strokesOf(container)).toContain(COLORS.white)
+    expect(markStrokes(container)).toEqual(MARK_STROKES.dark)
   })
 })

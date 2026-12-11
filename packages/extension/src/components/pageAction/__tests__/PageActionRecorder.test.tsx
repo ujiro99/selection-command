@@ -27,8 +27,6 @@ vi.mock("@/services/storage", async (importOriginal) => ({
     set: vi.fn().mockResolvedValue(true),
     addListener: vi.fn(),
     removeListener: vi.fn(),
-    // The settings service registers this on import (via useTheme in InputMenu).
-    addCommandListener: vi.fn(),
   },
 }))
 

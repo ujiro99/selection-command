@@ -11,9 +11,9 @@ import {
   type Asset,
   type Tuning,
 } from "@shared/branding"
-import { BrandMark } from "@shared/branding/react"
+import { BrandMark, LOGO_VARIANTS } from "@shared/branding/react"
 import { ChevronRight } from "lucide-react"
-import { LOGO_VARIANTS, Logo } from "@/components/Logo"
+import { Logo } from "@/components/Logo"
 import {
   Collapsible,
   CollapsibleContent,

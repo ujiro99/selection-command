@@ -1,39 +1,23 @@
 import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
-import { COLORS } from "@shared/branding"
-import { themeContext, type ResolvedTheme } from "@/hooks/useTheme"
+import type { ResolvedTheme } from "@/hooks/themeContext"
+import { MARK_STROKES, markStrokes, renderWithTheme } from "@/test/brand"
 import { InputMenu } from "../InputPopup"
 
-// Stroke colors of the brand mark at the head of the menu.
-const markStrokes = (theme: ResolvedTheme) => {
-  const { container } = render(
-    <themeContext.Provider value={theme}>
-      <InputMenu targetElm={null} />
-    </themeContext.Provider>,
-  )
-  const mark = container.querySelector("svg[aria-hidden='true']")
-  // No tile: the mark is drawn without a filled background.
-  expect(mark?.querySelector("rect")).toBeNull()
-  return Array.from(mark?.querySelectorAll("path") ?? []).map((p) =>
-    p.getAttribute("stroke"),
-  )
+// Strokes of the brand mark at the head of the menu, drawn without a tile.
+const menuMarkStrokes = (theme: ResolvedTheme) => {
+  const { container } = renderWithTheme(<InputMenu targetElm={null} />, theme)
+  expect(container.querySelector("rect")).toBeNull()
+  return markStrokes(container)
 }
 
 describe("InputMenu brand mark", () => {
   it("IM-09: draws the primary mark in the light theme", () => {
-    expect(markStrokes("light")).toEqual([
-      COLORS.graphite,
-      COLORS.deepBlue,
-      COLORS.graphite,
-    ])
+    expect(menuMarkStrokes("light")).toEqual(MARK_STROKES.light)
   })
 
   it("IM-10: draws the reverse mark in the dark theme", () => {
-    expect(markStrokes("dark")).toEqual([
-      COLORS.white,
-      COLORS.softBlue,
-      COLORS.white,
-    ])
+    expect(menuMarkStrokes("dark")).toEqual(MARK_STROKES.dark)
   })
 })
 
