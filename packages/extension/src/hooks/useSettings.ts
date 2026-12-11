@@ -68,8 +68,10 @@ function useAsyncData<T>(
   const loadData = useCallback(async () => {
     if (!mountedRef.current) return
 
+    // Only the first load reports loading: a refetch after a change keeps
+    // the data loaded until the new one arrives, so the users do not flash
+    // their loading state (e.g. the menu emptying) on every change.
     try {
-      setLoading(true)
       setError(null)
       const result = await loader()
 

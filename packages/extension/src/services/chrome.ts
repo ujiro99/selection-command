@@ -692,13 +692,13 @@ export type UpdateSidePanelUrlProps = {
  * @param {boolean} alreadyOpened - True if the side panel was already opened
  * for the tab (see services/sidePanelPreOpen.ts). Then only the page is set,
  * because open() fails without the user gesture.
- * @returns {Promise<{ tabId: number | undefined; url?: string }>} The tab ID
- * and the URL shown in the side panel.
+ * @returns The tab ID and the URL shown in the side panel, or no tab ID when
+ * there is no tab to open it for.
  */
 export const openSidePanel = async (
   param: OpenSidePanelProps,
   alreadyOpened = false,
-): Promise<{ tabId: number | undefined; url?: string }> => {
+): Promise<{ tabId: number; url: string } | { tabId: undefined }> => {
   const { url, tabId } = param
 
   if (!isSidePanelSupported()) {
@@ -715,63 +715,48 @@ export const openSidePanel = async (
   // The clipboard is read here, through the offscreen document, as for the
   // popups: the page can't read it once the side panel has the focus, e.g.
   // when the side panel was pre-opened for a shortcut.
-  if (needsClipboard(url)) {
-    if (!alreadyOpened) {
-      // Reading the clipboard takes time, and open() must be called within
-      // the user gesture. So open the side panel with the relay page first,
-      // and set the page once the clipboard is read.
-      // Do not await setOptions(), to keep the user gesture for open().
-      chrome.sidePanel.setOptions({
+  // Reading the clipboard takes time, and open() must be called within the
+  // user gesture. So the side panel opens with the relay page first, and the
+  // page is set once the clipboard is read.
+  const withClipboard = needsClipboard(url)
+  const directUrl = withClipboard ? undefined : toUrl(url)
+  const firstPath =
+    directUrl == null
+      ? SIDE_PANEL_RELAY_PATH
+      : toSidePanelPath(directUrl, tabId)
+
+  if (alreadyOpened) {
+    if (directUrl != null) {
+      await chrome.sidePanel.setOptions({
         tabId,
-        path: SIDE_PANEL_RELAY_PATH,
+        path: firstPath,
         enabled: true,
       })
-      try {
-        await chrome.sidePanel.open({ tabId })
-      } catch (e) {
-        console.error("Failed to open side panel:", e)
-        throw e
-      }
     }
-    const clipboard = await readClipboard()
-    if (clipboard.err) {
-      showClipboardErrorToast(tabId).catch((e) =>
-        console.warn("Failed to show the clipboard error:", e),
-      )
+  } else {
+    // Do not await setOptions(), to keep the user gesture for open().
+    chrome.sidePanel.setOptions({ tabId, path: firstPath, enabled: true })
+    try {
+      await chrome.sidePanel.open({ tabId })
+    } catch (e) {
+      console.error("Failed to open side panel:", e)
+      throw e
     }
-    const resolved = toUrl(url, clipboard.clipboardText)
-    await chrome.sidePanel.setOptions({
-      tabId,
-      path: toSidePanelPath(resolved, tabId),
-      enabled: true,
-    })
-    return { tabId, url: resolved }
   }
+  if (directUrl != null) return { tabId, url: directUrl }
 
-  const resolved = toUrl(url)
-  const options = {
+  const clipboard = await readClipboard()
+  if (clipboard.err) {
+    showClipboardErrorToast(tabId).catch((e) =>
+      console.warn("Failed to show the clipboard error:", e),
+    )
+  }
+  const resolved = toUrl(url, clipboard.clipboardText)
+  await chrome.sidePanel.setOptions({
     tabId,
     path: toSidePanelPath(resolved, tabId),
     enabled: true,
-  }
-
-  if (alreadyOpened) {
-    await chrome.sidePanel.setOptions(options)
-    return { tabId, url: resolved }
-  }
-
-  // Set the side panel options for the tab
-  // Do not await here because sidePanel.open() must be executed within a user gesture.
-  chrome.sidePanel.setOptions(options)
-
-  // Open the side panel
-  try {
-    await chrome.sidePanel.open({ tabId })
-  } catch (e) {
-    console.error("Failed to open side panel:", e)
-    throw e
-  }
-
+  })
   return { tabId, url: resolved }
 }
 

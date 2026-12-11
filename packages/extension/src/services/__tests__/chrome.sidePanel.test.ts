@@ -97,11 +97,13 @@ describe("chrome.ts side panel functions", () => {
       }
       const expectedUrl = "https://example.com/search?q=clip+text"
 
-      it("CSP-OP-05: 正常系: 中継ページで先に開き、Service Worker で読んだクリップボードで path を設定する", async () => {
+      beforeEach(() => {
         vi.mocked(readOffscreenClipboard).mockResolvedValue({
           data: "clip text",
         })
+      })
 
+      it("CSP-OP-05: 正常系: 中継ページで先に開き、Service Worker で読んだクリップボードで path を設定する", async () => {
         const result = await openSidePanel({ url: urlParam, tabId: 1 })
 
         // open() is called before the clipboard is read, with the relay page.
@@ -123,10 +125,6 @@ describe("chrome.ts side panel functions", () => {
       })
 
       it("CSP-OP-06: 正常系: 事前オープン済みなら open せず、クリップボードで path を設定する", async () => {
-        vi.mocked(readOffscreenClipboard).mockResolvedValue({
-          data: "clip text",
-        })
-
         const result = await openSidePanel({ url: urlParam, tabId: 1 }, true)
 
         expect(sidePanel.open).not.toHaveBeenCalled()

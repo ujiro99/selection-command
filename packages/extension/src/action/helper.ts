@@ -1,5 +1,4 @@
 import { escapeJson } from "@/lib/utils"
-import { toUrl } from "@/lib/url"
 import {
   openPopupWindow,
   openPopupWindowMultiple,
@@ -149,34 +148,21 @@ export const openSidePanel = (
     // The side panel may have been opened by the service worker before the
     // command ran, when the command started from the browser UI.
     const preOpened = consumePreOpenedSidePanel(tabId)
-    _openSidePanel(
-      {
-        ...param,
-        tabId,
-      },
-      preOpened,
-    )
-      .then((result) => {
-        incrementCommandExecutionCount(tabId)
-        return result
-      })
-      .then(async (result) => {
-        // Register the tab ID for tracking
-        const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
-        await ServiceWorkerData.update((data) => ({
-          sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
-            ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
-            : [...data.sidePanelTabs, newEntry],
-        }))
-        return result
-      })
-      .then((result) => {
-        // The URL with the clipboard text, read when opening the side panel.
-        registerSidePanelTab(tabId, result?.url ?? toUrl(param.url))
-      })
-      .then(() => {
-        response(true)
-      })
+    const run = async () => {
+      const result = await _openSidePanel({ ...param, tabId }, preOpened)
+      incrementCommandExecutionCount(tabId)
+      // Register the tab ID for tracking
+      const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
+      await ServiceWorkerData.update((data) => ({
+        sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
+          ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
+          : [...data.sidePanelTabs, newEntry],
+      }))
+      // The URL with the clipboard text, read when opening the side panel.
+      if (result.tabId != null) registerSidePanelTab(tabId, result.url)
+    }
+    run()
+      .then(() => response(true))
       .catch((error) => {
         console.error("Error during side panel operations:", error)
         response(false)

@@ -378,11 +378,10 @@ describe("useSettingsWithImageCache", () => {
     }) as any)
     act(() => handlers.forEach((h) => h()))
 
-    expect(result.current.loading).toBe(true)
+    expect(result.current.loading).toBe(false)
     expect(result.current.commands.map((c) => c.id)).toEqual(["1"])
 
     await act(async () => finish())
-    await waitFor(() => expect(result.current.loading).toBe(false))
     expect(result.current.commands.map((c) => c.id)).toEqual(["1"])
   })
 
