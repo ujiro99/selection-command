@@ -3,6 +3,7 @@ import { test, expect } from "./fixtures"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
 import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
+import { waitForSidePanel } from "./utils/sidePanel"
 import { readFileSync } from "node:fs"
 
 const testSettings = JSON.parse(
@@ -355,3 +356,117 @@ for (const { id, openMode, variable, hasSelection } of pageActionCases) {
     }
   })
 }
+
+/**
+ * AiPrompt commands run from a shortcut. The prompt of "Gemini - 日本語"
+ * expands {{SelectedText}}, which is the clipboard text when nothing is
+ * selected (noSelectionBehavior: useClipboard).
+ */
+test.describe("AiPrompt shortcuts", () => {
+  const GEMINI_COMMAND_ID = "1d320825-1e78-5f98-b73c-1bb48412e98c"
+  const PROMPT = "以下について解説してください。"
+
+  const importAiShortcut = async (
+    options: OptionsPage,
+    openMode: "popup" | "sidePanel",
+  ) => {
+    const commandId = `shortcut-ai-${openMode}`
+    const gemini = testSettings.commands.find(
+      (c: { id: string }) => c.id === GEMINI_COMMAND_ID,
+    )
+    await options.importSettings({
+      ...testSettings,
+      commands: [
+        ...testSettings.commands,
+        {
+          ...gemini,
+          id: commandId,
+          title: `Shortcut AI (${openMode})`,
+          aiPromptOption: { ...gemini.aiPromptOption, openMode },
+        },
+      ],
+      shortcuts: {
+        shortcuts: [
+          { id: "slot_1", commandId, noSelectionBehavior: "useClipboard" },
+        ],
+      },
+    })
+    await options.close()
+  }
+
+  /**
+   * E2E-111: Without a selection, the AiPrompt command opens in a popup with
+   * the clipboard text in the prompt.
+   */
+  test("E2E-111: AiPrompt shortcut / popup / clipboard when nothing is selected", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    await importAiShortcut(
+      new OptionsPage(context, extensionId, getCommands),
+      "popup",
+    )
+    await context.grantPermissions(["clipboard-read", "clipboard-write"])
+    await new TestPage(page).open()
+    await page.bringToFront()
+    const clipboardText = "shortcut clipboard 日本語"
+    await page.evaluate(async (text) => {
+      window.getSelection()!.removeAllRanges()
+      await navigator.clipboard.writeText(text)
+    }, clipboardText)
+
+    const resultPromise = context.waitForEvent("page")
+    await runShortcut(context)
+    const result = await resultPromise
+    await result.waitForURL(/gemini/)
+    expect((await getTabWindowInfo(context, result)).windowType).toBe("popup")
+
+    const prompt = result.getByText(PROMPT).first()
+    await expect(prompt).toBeVisible({ timeout: 10_000 })
+    await expect(result.getByText(clipboardText).first()).toBeVisible()
+  })
+
+  /**
+   * E2E-112: With a selection, the AiPrompt command opens in the side panel
+   * with the selected text in the prompt.
+   */
+  test("E2E-112: AiPrompt shortcut / side panel / selected text", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    await importAiShortcut(
+      new OptionsPage(context, extensionId, getCommands),
+      "sidePanel",
+    )
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await page.bringToFront()
+    await testPage.selectText("h2")
+    const selection = await page.evaluate(() =>
+      window.getSelection()!.toString().trim(),
+    )
+    expect(selection).not.toBe("")
+    const pageCount = context.pages().length
+
+    await runShortcut(context)
+
+    const sidePanel = await waitForSidePanel(context, page, /gemini/)
+    const hasPrompt = () =>
+      sidePanel
+        .evaluate<boolean>(
+          `(() => {
+            const text = document.body?.innerText ?? ""
+            return text.includes(${JSON.stringify(PROMPT)}) &&
+              text.includes(${JSON.stringify(selection)})
+          })()`,
+        )
+        // The side panel may be navigating: not found yet.
+        .catch(() => false)
+    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    expect(context.pages()).toHaveLength(pageCount)
+  })
+})

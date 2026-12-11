@@ -1,11 +1,20 @@
+import type { Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
+import { APP_ID } from "../src/const"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
 import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
-import { DRAG_OPEN_MODE, LINK_COMMAND_STARTUP_METHOD } from "../src/const"
+import {
+  DRAG_OPEN_MODE,
+  LINK_COMMAND_ENABLED,
+  LINK_COMMAND_STARTUP_METHOD,
+} from "../src/const"
 
 const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
+
+// How long to wait to make sure that no preview opens.
+const NO_PREVIEW_WAIT = 1_500
 
 test.describe("Link Preview", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -340,5 +349,143 @@ test.describe("Link Preview", () => {
     await previewPage.waitForLoadState("domcontentloaded")
     expect(previewPage.url()).not.toBe("")
     expect(previewPage.url()).not.toContain("about:blank")
+  })
+
+  /**
+   * E2E-67: Verify that the link preview does not work when it is disabled.
+   * The drag startup is used: a Shift + click opens a window by itself.
+   */
+  test("E2E-67: link preview does not open when disabled", async ({
+    context,
+    getUserSettings,
+    setUserSettings,
+    page,
+  }) => {
+    attachConsole(page)
+    const current = await getUserSettings()
+    const threshold = current.linkCommand?.startupMethod?.threshold ?? 150
+    await setUserSettings({
+      linkCommand: {
+        ...current.linkCommand,
+        enabled: LINK_COMMAND_ENABLED.DISABLE,
+        startupMethod: {
+          ...current.linkCommand?.startupMethod,
+          method: LINK_COMMAND_STARTUP_METHOD.DRAG,
+        },
+      },
+    })
+
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.addLinks([`${TEST_PAGE_URL}?k=disabled`])
+    const box = (await page.locator("#e2e-link-0").boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+
+    const opened: Page[] = []
+    context.on("page", (p) => opened.push(p))
+
+    // The same drag that opens a preview in E2E-61.
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + threshold + 50, { steps: 10 })
+    await page.mouse.up()
+
+    await page.waitForTimeout(NO_PREVIEW_WAIT)
+    expect(opened.map((p) => p.url())).toEqual([])
+  })
+
+  /**
+   * E2E-68: Verify that the progress indicator shown while dragging a link
+   * is hidden when "show indicator" is off. It is checked with the setting on
+   * first, so that the indicator is known to be found.
+   */
+  test("E2E-68: indicator is hidden when show indicator is off", async ({
+    getUserSettings,
+    setUserSettings,
+    page,
+  }) => {
+    attachConsole(page)
+    const current = await getUserSettings()
+    const testPage = new TestPage(page)
+
+    for (const [showIndicator, opacity] of [
+      [true, "1"],
+      [false, "0"],
+    ] as const) {
+      await setUserSettings({
+        linkCommand: {
+          ...current.linkCommand,
+          showIndicator,
+          startupMethod: {
+            ...current.linkCommand?.startupMethod,
+            method: LINK_COMMAND_STARTUP_METHOD.DRAG,
+          },
+        },
+      })
+      await testPage.open()
+      await testPage.addLinks([`${TEST_PAGE_URL}?k=indicator`])
+      const box = (await page.locator("#e2e-link-0").boundingBox())!
+      const x = box.x + box.width / 2
+      const y = box.y + box.height / 2
+
+      // Drag past the distance that shows the indicator (20px), but not as
+      // far as the threshold that opens the preview.
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x, y + 60, { steps: 5 })
+
+      // The ring of the progress indicator, in the extension's shadow root.
+      const indicator = page
+        .locator(`#${APP_ID} svg[viewBox="0 0 140 140"]`)
+        .locator("..")
+      await expect(indicator).toHaveCSS("opacity", opacity)
+
+      // Back to the start, so that the preview does not open.
+      await page.mouse.move(x, y, { steps: 5 })
+      await page.mouse.up()
+    }
+  })
+
+  /**
+   * E2E-69: Verify that a plain click on a link still follows the link when
+   * the link preview is enabled, with each startup method.
+   */
+  test("E2E-69: plain link click still works with link preview enabled", async ({
+    context,
+    getUserSettings,
+    setUserSettings,
+    page,
+  }) => {
+    attachConsole(page)
+    const current = await getUserSettings()
+    const testPage = new TestPage(page)
+
+    for (const method of [
+      LINK_COMMAND_STARTUP_METHOD.KEYBOARD,
+      LINK_COMMAND_STARTUP_METHOD.DRAG,
+      LINK_COMMAND_STARTUP_METHOD.LEFT_CLICK_HOLD,
+    ]) {
+      await setUserSettings({
+        linkCommand: {
+          ...current.linkCommand,
+          enabled: LINK_COMMAND_ENABLED.ENABLE,
+          startupMethod: { ...current.linkCommand?.startupMethod, method },
+        },
+      })
+      await testPage.open()
+      const target = `${TEST_PAGE_URL}?k=plain-${method}`
+      await testPage.addLinks([target])
+      const pageCount = context.pages().length
+
+      await page.locator("#e2e-link-0").click()
+
+      // The link opens in the same tab, and no preview opens.
+      await expect(page, `startup method: ${method}`).toHaveURL(target)
+      await page.waitForTimeout(NO_PREVIEW_WAIT)
+      expect(context.pages(), `startup method: ${method}`).toHaveLength(
+        pageCount,
+      )
+    }
   })
 })
