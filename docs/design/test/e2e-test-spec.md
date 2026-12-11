@@ -77,10 +77,10 @@
 | E2E-110  | ショートカット     | PageAction / BackgroundTab   | SelectedText / 未選択         | 実装済   |
 | E2E-120  | ポップアップ操作   | 操作ボタン                   | 表示                          | 実装済   |
 | E2E-121  | ポップアップ操作   | Keep Open                    | 切り替え                      | 実装済   |
-| E2E-122  | ポップアップ操作   | Keep Open                    | 自動クローズ対象外            | スキップ |
-| E2E-123  | ポップアップ操作   | Keep Open                    | リンクプレビュー              | スキップ |
+| E2E-122  | ポップアップ操作   | Keep Open                    | 自動クローズ対象外            | 実装済   |
+| E2E-123  | ポップアップ操作   | Keep Open                    | リンクプレビュー              | 実装済   |
 | E2E-124  | ポップアップ操作   | Open in Tab                  | -                             | 実装済   |
-| E2E-125  | ポップアップ操作   | Keep Open                    | 複数リンクを開く              | スキップ |
+| E2E-125  | ポップアップ操作   | Keep Open                    | 複数リンクを開く              | 実装済   |
 | E2E-126  | ポップアップ操作   | 閉じるボタン                 | -                             | 実装済   |
 | E2E-132  | ホバーコマンド     | 翻訳                         | ホバーウィンドウ              | 実装済   |
 
@@ -1148,8 +1148,9 @@ Offscreen Documentの `documentId` が同一であること（再利用）も検
 ポップアップウィンドウの右上に表示される操作ボタン（Keep Open / Open in Tab / 閉じる）を検証する。
 E2E-122・123・125 は元のウィンドウ等へのフォーカス移動を前提とするが、
 headless Chrome では全ウィンドウが `focused: true` を返し、`chrome.windows.update` や
-`page.bringToFront()` でフォーカスを移しても `chrome.windows.onFocusChanged` が発火しないため、
-自動テストはスキップし手動で確認する。
+`page.bringToFront()` でフォーカスを移しても `chrome.windows.onFocusChanged` が発火しない。
+そのため、E2Eビルドでのみ公開する `__e2eHandleWindowFocusChanged`（onFocusChanged のハンドラ）を
+呼び出してフォーカス移動を模擬する。テストページのリンクは1つだけのため、必要なリンクは DOM に追加する。
 
 ---
 
@@ -1190,7 +1191,7 @@ headless Chrome では全ウィンドウが `focused: true` を返し、`chrome.
 
 ---
 
-#### E2E-122: ポップアップ操作 / Keep Open のポップアップは自動クローズされない（スキップ）
+#### E2E-122: ポップアップ操作 / Keep Open のポップアップは自動クローズされない
 
 **事前条件**
 
@@ -1209,7 +1210,7 @@ headless Chrome では全ウィンドウが `focused: true` を返し、`chrome.
 
 ---
 
-#### E2E-123: ポップアップ操作 / リンクプレビューで後から開いたプレビューが閉じる（スキップ）
+#### E2E-123: ポップアップ操作 / リンクプレビューで後から開いたプレビューが閉じる
 
 **事前条件**
 
@@ -1247,7 +1248,7 @@ headless Chrome では全ウィンドウが `focused: true` を返し、`chrome.
 
 ---
 
-#### E2E-125: ポップアップ操作 / 複数リンクを開いて1つだけ Keep Open（スキップ）
+#### E2E-125: ポップアップ操作 / 複数リンクを開いて1つだけ Keep Open
 
 **事前条件**
 

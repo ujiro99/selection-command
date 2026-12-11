@@ -64,18 +64,7 @@ test.describe("Single Function Commands", () => {
     const linkUrls = ["link-1", "link-2", "link-3"].map(
       (k) => `${TEST_PAGE_URL}?k=${k}`,
     )
-    await page.evaluate((urls) => {
-      const container = document.createElement("p")
-      container.id = "e2e-links"
-      urls.forEach((url, i) => {
-        const a = document.createElement("a")
-        a.id = `e2e-link-${i}`
-        a.href = url
-        a.textContent = `Link ${i + 1}`
-        container.append(a, " ")
-      })
-      document.querySelector("h2")!.after(container)
-    }, linkUrls)
+    await testPage.addLinks(linkUrls)
     await testPage.selectRange(
       "#e2e-link-0",
       `#e2e-link-${linkUrls.length - 1}`,
