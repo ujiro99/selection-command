@@ -1,8 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render } from "@testing-library/react"
 import { COLORS } from "@shared/branding"
 import { themeContext, type ResolvedTheme } from "@/hooks/useTheme"
-import { BrandMark } from "../BrandMark"
 import { Logo } from "../Logo"
 
 afterEach(() => {
@@ -21,25 +20,6 @@ const strokesOf = (container: HTMLElement) =>
   Array.from(container.querySelectorAll("path")).map((p) =>
     p.getAttribute("stroke"),
   )
-
-describe("BrandMark", () => {
-  it("BM-01: 正常系: 指定したアセットをインライン SVG で描画する", () => {
-    const { container } = render(<BrandMark asset="toolbar-icon" size={18} />)
-    const svg = container.querySelector("svg")
-    expect(svg?.getAttribute("width")).toBe("18")
-    expect(svg?.getAttribute("viewBox")).toBe("0 0 16 16")
-    expect(screen.getByRole("img", { name: "Selection Command" })).toBe(svg)
-  })
-
-  it("BM-02: 正常系: decorative 指定時は支援技術から隠す", () => {
-    const { container } = render(
-      <BrandMark asset="app-icon" size={36} decorative />,
-    )
-    const svg = container.querySelector("svg")
-    expect(svg?.getAttribute("aria-hidden")).toBe("true")
-    expect(svg?.getAttribute("role")).toBeNull()
-  })
-})
 
 describe("Logo", () => {
   it("LG-01: 正常系: ワードマークのテキストを読み上げ可能な形で含む", () => {

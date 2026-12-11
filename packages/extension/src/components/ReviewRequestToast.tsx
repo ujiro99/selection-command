@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils"
 import { PartyPopper } from "lucide-react"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { SCREEN } from "@/const"
-import { BrandMark } from "@/components/brand/BrandMark"
+import { BrandMark } from "@shared/branding/react"
 import {
   CHROME_WEB_STORE_REVIEWS_URL,
   UTM_SOURCE,

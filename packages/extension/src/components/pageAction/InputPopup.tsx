@@ -32,7 +32,7 @@ import { t } from "@/services/i18n"
 import { INSERT, LocaleKey } from "@/services/pageAction"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
 import zc from "@/components/zoomCompensation.module.css"
-import { BrandMark } from "@/components/brand/BrandMark"
+import { BrandMark } from "@shared/branding/react"
 
 enum MENU {
   INSERT = "insert",

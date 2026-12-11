@@ -1,98 +1,11 @@
-/* Ported from packages/pages (src/components/Logo.module.css). */
-
 /* DM Sans 600 (14pt optical size, as served by Google Fonts), subset to the
-   glyphs of "Selection Command" plus "0", which defines the ch unit used
-   below. Small enough to be inlined by Vite, so the logo never renders with a
-   fallback font. See fonts/README.md. */
+   glyphs of "Selection Command" plus "0", which defines the ch unit of the
+   logo's spacing. Small enough to be inlined by Vite, so the logo never
+   renders with a fallback font. See fonts/README.md. */
 @font-face {
   font-family: "DM Sans Logo";
   font-style: normal;
   font-weight: 600;
   font-display: block;
   src: url("./fonts/dm-sans-logo-600.woff2") format("woff2");
-}
-
-.logo {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4ch;
-  font-family: "DM Sans Logo", sans-serif;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--logo-graphite);
-}
-
-.mark {
-  flex-shrink: 0;
-  margin-right: 0.04em;
-}
-
-.selection {
-  letter-spacing: -0.025em;
-}
-
-.command {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 0.34ch;
-  border-radius: 0.4ch;
-  background: color-mix(in srgb, var(--logo-soft-blue) 35%, transparent);
-}
-
-.pointer {
-  position: absolute;
-  fill: #fff;
-}
-
-/* Size variants: font size plus the pointer's size and position. */
-
-.default {
-  font-size: 16px;
-  line-height: 24px;
-}
-
-.default .pointer {
-  top: 2ex;
-  right: -1ch;
-  width: 0.9em;
-  height: 0.9em;
-}
-
-.lg {
-  font-size: 24px;
-  line-height: 32px;
-}
-
-.lg .pointer {
-  top: 1.8ex;
-  right: -0.85ch;
-  width: 0.8em;
-  height: 0.8em;
-}
-
-.xl {
-  font-size: 36px;
-  line-height: 44px;
-}
-
-.xl .pointer {
-  top: 1.7ex;
-  right: -0.7ch;
-  width: 0.75em;
-  height: 0.75em;
-}
-
-/* On dark backgrounds: white text, a light selection, and a pointer stroked
-   in the text color with a dark fill so the outline stays visible. */
-.onDark {
-  color: var(--logo-white);
-}
-
-.onDark .command {
-  background: rgb(255 255 255 / 0.22);
-}
-
-.onDark .pointer {
-  fill: var(--logo-graphite);
 }
