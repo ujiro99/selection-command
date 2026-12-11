@@ -6,7 +6,7 @@
 - 太さ 600、optical size 14pt に固定しています。pages の `next/font` 経由の DM Sans（Google Fonts の配信）と同じ字形・文字幅です。
 - 「Selection Command」に含まれる文字と「0」だけに切り詰めています。ロゴの文言を変えたら、作り直す必要があります。
 - 「0」は表示には使いませんが、削らないでください。ロゴの間隔やポインター位置は `ch`（「0」の幅）で指定しており、フォントに「0」がないと Chrome は 1ch を 0.5em とみなすため、pages より約 3 割狭くなります。
-- 4 KB 未満なので、Vite により CSS へ data URI として埋め込まれます。
+- `../logoFont.ts` が `?inline` で data URL として読み込み、`FontFace` API で document に登録します。Shadow DOM 内の `@font-face` は Chrome で無視されるため、コンテンツスクリプトでも使えるように CSS ではなくこの方法にしています。
 
 ## 作り直し方
 

@@ -1,11 +1,13 @@
 import { Logo as BrandLogo, type LogoVariant } from "@shared/branding/react"
 import { useThemeContext } from "@/hooks/useTheme"
+import { LOGO_FONT_FAMILY, registerLogoFont } from "./logoFont"
 
-// Registers the "DM Sans Logo" font face.
-import "./Logo.module.css"
+registerLogoFont()
 
 interface Props {
   variant?: LogoVariant
+  /** Draw the brand mark before the wordmark (default true). */
+  mark?: boolean
   className?: string
 }
 
@@ -13,13 +15,14 @@ interface Props {
  * The shared brand logo in the extension's logo font, following the
  * extension's color theme.
  */
-export function Logo({ variant = "default", className }: Props) {
+export function Logo({ variant = "default", mark = true, className }: Props) {
   const dark = useThemeContext() === "dark"
   return (
     <BrandLogo
       variant={variant}
+      mark={mark}
       onDark={dark}
-      fontFamily='"DM Sans Logo", sans-serif'
+      fontFamily={LOGO_FONT_FAMILY}
       {...(className ? { className } : {})}
     />
   )

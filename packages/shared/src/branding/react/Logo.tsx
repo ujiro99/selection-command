@@ -73,6 +73,11 @@ export interface LogoProps {
   fontSize?: number
   /** Append "Hub" in a light weight. The font must include weight 300. */
   hub?: boolean
+  /**
+   * Draw the brand mark before the wordmark. Turn it off where the mark is
+   * already shown next to the logo, e.g. in a title beside the icon.
+   */
+  mark?: boolean
   /** Use on dark or saturated backgrounds, with white text. */
   onDark?: boolean
   /** Mark geometry; defaults to the published tuning. */
@@ -92,6 +97,7 @@ export function Logo({
   variant = "default",
   fontSize,
   hub = false,
+  mark = true,
   onDark = false,
   tuning,
   fontFamily,
@@ -117,13 +123,15 @@ export function Logo({
         ...style,
       }}
     >
-      <BrandMark
-        asset={onDark ? "mark-dark" : "mark-light"}
-        size="1.6em"
-        {...(tuning ? { tuning } : {})}
-        style={{ flexShrink: 0, marginRight: "0.04em" }}
-        decorative
-      />
+      {mark && (
+        <BrandMark
+          asset={onDark ? "mark-dark" : "mark-light"}
+          size="1.6em"
+          {...(tuning ? { tuning } : {})}
+          style={{ flexShrink: 0, marginRight: "0.04em" }}
+          decorative
+        />
+      )}
       {/* The spaces keep the text "Selection Command Hub" readable for screen
           readers and crawlers; flex layout drops them, so the gap sets the
           visual spacing. */}
