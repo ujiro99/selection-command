@@ -6,6 +6,7 @@ import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
 /** The hover card command defined in hover-card-settings.json. */
 const HOVER_CARD_COMMAND_ID = "hc-translate"
 const HOVER_WINDOW_URL = "hover_card_window.html"
+const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
 // The menu item's show delay (400ms) and the hide grace period (500ms),
 // with room for the window to open and close.
@@ -17,6 +18,56 @@ const waitForHoverWindow = (context: BrowserContext): Promise<Page> =>
     predicate: (p) => p.url().includes(HOVER_WINDOW_URL),
     timeout: SHOW_TIMEOUT,
   })
+
+/**
+ * Chrome's on-device translation model cannot be downloaded in headless
+ * Chrome, so the Translator API is replaced with a fake one that returns
+ * "[<target>] <text>", and records the calls in __e2eTranslateCalls.
+ */
+const installFakeTranslator = async (context: BrowserContext) => {
+  await context.addInitScript(() => {
+    const calls: { text: string; source: string; target: string }[] = []
+    const fakeTranslator = {
+      availability: async () => "available",
+      create: async ({
+        sourceLanguage,
+        targetLanguage,
+      }: {
+        sourceLanguage: string
+        targetLanguage: string
+      }) => ({
+        translate: async (text: string) => {
+          calls.push({ text, source: sourceLanguage, target: targetLanguage })
+          return `[${targetLanguage}] ${text}`
+        },
+        destroy: () => {},
+      }),
+    }
+    Object.defineProperty(globalThis, "Translator", {
+      value: fakeTranslator,
+      configurable: true,
+      writable: true,
+    })
+    Object.defineProperty(globalThis, "__e2eTranslateCalls", {
+      value: calls,
+      configurable: true,
+    })
+  })
+}
+
+/** Text shown in the Picture-in-Picture window of the hover window. */
+const pipText = (hoverWindow: Page) =>
+  hoverWindow
+    .evaluate(
+      () =>
+        (
+          globalThis as typeof globalThis & {
+            documentPictureInPicture?: { window: Window | null }
+          }
+        ).documentPictureInPicture?.window?.document.body.innerText ?? "",
+    )
+    // The window may be closing or navigating: not shown yet.
+    .catch(() => "")
 
 test.describe("Hover card window", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -159,43 +210,15 @@ test.describe("Hover card window", () => {
   /**
    * E2E-132: The hover window translates the text selected on the page into
    * the target language, and shows the translation.
-   * Chrome's on-device translation model cannot be downloaded in headless
-   * Chrome, so the Translator API is replaced with a fake one that returns
-   * "[<target>] <text>": the test checks the text and languages passed to the
-   * API, and that its result is shown.
+   * The Translator API is a fake one (see installFakeTranslator): the test
+   * checks the text and languages passed to the API, and that its result is
+   * shown.
    */
   test("E2E-132: the hover window translates the selected text", async ({
     context,
     page,
   }) => {
-    await context.addInitScript(() => {
-      const calls: { text: string; source: string; target: string }[] = []
-      const fakeTranslator = {
-        availability: async () => "available",
-        create: async ({
-          sourceLanguage,
-          targetLanguage,
-        }: {
-          sourceLanguage: string
-          targetLanguage: string
-        }) => ({
-          translate: async (text: string) => {
-            calls.push({ text, source: sourceLanguage, target: targetLanguage })
-            return `[${targetLanguage}] ${text}`
-          },
-          destroy: () => {},
-        }),
-      }
-      Object.defineProperty(globalThis, "Translator", {
-        value: fakeTranslator,
-        configurable: true,
-        writable: true,
-      })
-      Object.defineProperty(globalThis, "__e2eTranslateCalls", {
-        value: calls,
-        configurable: true,
-      })
-    })
+    await installFakeTranslator(context)
 
     const { item } = await openMenu(page)
     const selectedText = await page.evaluate(() =>
@@ -224,5 +247,78 @@ test.describe("Hover card window", () => {
     })
     // ...and the translation is shown.
     await expect(main.getByText(`[ja] ${selectedText}`)).toBeVisible()
+  })
+
+  /**
+   * Opens the hover window of the translate command on the selected text,
+   * and moves it to Picture-in-Picture with "Keep on top".
+   */
+  const openPictureInPicture = async (context: BrowserContext, page: Page) => {
+    await installFakeTranslator(context)
+    const { item } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+    await hoverWindow.getByRole("button", { name: "最前面に表示" }).click()
+    await expect
+      .poll(() =>
+        hoverWindow.evaluate(
+          () =>
+            (
+              globalThis as typeof globalThis & {
+                documentPictureInPicture?: { window: Window | null }
+              }
+            ).documentPictureInPicture?.window != null,
+        ),
+      )
+      .toBe(true)
+    return hoverWindow
+  }
+
+  /**
+   * Selects the first word of the element, and returns it. The pointer is
+   * moved off the menu first, as the menu stops following the selection
+   * while it is hovered.
+   */
+  const selectWord = async (page: Page, selector: string) => {
+    await page.bringToFront()
+    await page.mouse.move(1, 1)
+    await new TestPage(page).selectText(selector)
+    return await page.evaluate(() => window.getSelection()!.toString().trim())
+  }
+
+  /**
+   * E2E-133: In the Picture-in-Picture window, the selected text is
+   * translated, and so is another text selected later, at once.
+   */
+  test("E2E-133: the picture-in-picture window translates each selected text", async ({
+    context,
+    page,
+  }) => {
+    const hoverWindow = await openPictureInPicture(context, page)
+    const first = await page.evaluate(() =>
+      window.getSelection()!.toString().trim(),
+    )
+    await expect.poll(() => pipText(hoverWindow)).toContain(`[ja] ${first}`)
+
+    const next = await selectWord(page, "h3")
+    expect(next).not.toBe(first)
+    await expect.poll(() => pipText(hoverWindow)).toContain(`[ja] ${next}`)
+  })
+
+  /**
+   * E2E-134: The Picture-in-Picture window stays after the page moves to
+   * another page, and translates the text selected there.
+   */
+  test("E2E-134: the picture-in-picture window translates the text selected after moving to another page", async ({
+    context,
+    page,
+  }) => {
+    const hoverWindow = await openPictureInPicture(context, page)
+
+    await new TestPage(page).open(`${TEST_PAGE_URL}?k=another-page`)
+    const text = await selectWord(page, "h3")
+    await expect.poll(() => pipText(hoverWindow)).toContain(`[ja] ${text}`)
+    expect(hoverWindow.isClosed()).toBe(false)
   })
 })
