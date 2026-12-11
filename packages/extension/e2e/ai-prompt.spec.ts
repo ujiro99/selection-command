@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
+import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 
 test.describe("AiPrompt Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -62,7 +63,9 @@ test.describe("AiPrompt Commands", () => {
 
     const [newPage] = await Promise.all([
       context.waitForEvent("page"),
-      page.locator("[role='menuitem'][aria-label='選択テキストの相互翻訳']").click(),
+      page
+        .locator("[role='menuitem'][aria-label='選択テキストの相互翻訳']")
+        .click(),
     ])
     await newPage.waitForLoadState("domcontentloaded")
 
@@ -108,5 +111,50 @@ test.describe("AiPrompt Commands", () => {
     const locator = popupPage.locator("text=test clipboard content").first()
     await locator.waitFor({ state: "visible", timeout: 5000 })
     expect(await locator.textContent()).toContain("test clipboard content")
+  })
+
+  /**
+   * E2E-53: Verify that an AiPrompt command with OpenMode SidePanel opens the
+   * AI service in the side panel of the current tab, with the prompt in it.
+   * The side panel is found and read through the Chrome DevTools Protocol.
+   */
+  test("E2E-53: AiPrompt command opens result in the side panel", async ({
+    context,
+    page,
+  }) => {
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.selectText("h2")
+    const menubar = await testPage.getMenuBar()
+    const pageCount = context.pages().length
+
+    await menubar.locator('[title="AI"]').click()
+    await page
+      .locator("[role='menuitem'][aria-label='ページの概要生成']")
+      .click()
+
+    const sidePanel = await waitForSidePanel(context, page, /gemini/)
+    const options = await getSidePanelOptions(context, page)
+    expect(options.enabled).toBe(true)
+    expect(options.path).toMatch(/gemini/)
+
+    // The prompt, with {{Url}} expanded to the current page, is in the AI
+    // service shown in the side panel.
+    const prompt = "以下のURLのページを日本語で要約してください。"
+    // The side panel navigates while the AI service loads, which may fail
+    // an evaluation: that counts as not found yet.
+    const hasPrompt = () =>
+      sidePanel
+        .evaluate<boolean>(
+          `(() => {
+            const text = document.body?.innerText ?? ""
+            return text.includes(${JSON.stringify(prompt)}) &&
+              text.includes(${JSON.stringify(page.url())})
+          })()`,
+        )
+        .catch(() => false)
+    await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
+    // It is not shown in a tab or a window.
+    expect(context.pages()).toHaveLength(pageCount)
   })
 })

@@ -1,0 +1,104 @@
+import type { BrowserContext, CDPSession, Page } from "@playwright/test"
+import { getServiceWorker, getTabWindowInfo } from "./windows"
+
+type TargetInfo = {
+  targetId: string
+  type: string
+  url: string
+  attached: boolean
+}
+
+/**
+ * A page shown in the side panel. Playwright does not expose side panels as
+ * pages, so it is reached through the Chrome DevTools Protocol.
+ */
+export type SidePanelTarget = {
+  url: string
+  /** Evaluates the expression in the side panel and returns its value. */
+  evaluate: <T>(expression: string) => Promise<T>
+}
+
+/** Returns the side panel options set for the tab of the given page. */
+export const getSidePanelOptions = async (
+  context: BrowserContext,
+  page: Page,
+): Promise<chrome.sidePanel.PanelOptions> => {
+  const { tabId } = await getTabWindowInfo(context, page)
+  const sw = await getServiceWorker(context)
+  return await sw.evaluate(
+    (tabId) => chrome.sidePanel.getOptions({ tabId }),
+    tabId,
+  )
+}
+
+/**
+ * Waits for a page whose URL matches the pattern to be shown outside of
+ * the tabs and windows Playwright knows of, i.e. in the side panel.
+ */
+export const waitForSidePanel = async (
+  context: BrowserContext,
+  page: Page,
+  urlPattern: RegExp,
+  timeout = 10_000,
+): Promise<SidePanelTarget> => {
+  const cdp = await context.newCDPSession(page)
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const { targetInfos } = (await cdp.send("Target.getTargets")) as {
+      targetInfos: TargetInfo[]
+    }
+    const knownUrls = new Set(context.pages().map((p) => p.url()))
+    const target = targetInfos.find(
+      (t) =>
+        t.type === "page" && urlPattern.test(t.url) && !knownUrls.has(t.url),
+    )
+    if (target) return await attach(cdp, target)
+    if (Date.now() > deadline) {
+      throw new Error(`side panel not found: ${urlPattern}`)
+    }
+    await page.waitForTimeout(200)
+  }
+}
+
+/**
+ * Attaches to the target without a flat session, which Playwright's
+ * CDPSession cannot address, and relays Runtime.evaluate to it.
+ */
+const attach = async (
+  cdp: CDPSession,
+  target: TargetInfo,
+): Promise<SidePanelTarget> => {
+  const { sessionId } = (await cdp.send("Target.attachToTarget", {
+    targetId: target.targetId,
+    flatten: false,
+  })) as { sessionId: string }
+
+  let nextId = 1
+  const evaluate = <T>(expression: string): Promise<T> =>
+    new Promise<T>((resolve, reject) => {
+      const id = nextId++
+      const onMessage = (event: { sessionId?: string; message: string }) => {
+        if (event.sessionId !== sessionId) return
+        const message = JSON.parse(event.message)
+        if (message.id !== id) return
+        cdp.off("Target.receivedMessageFromTarget", onMessage)
+        if (message.error) reject(new Error(message.error.message))
+        else if (message.result.exceptionDetails) {
+          reject(new Error(message.result.exceptionDetails.text))
+        } else resolve(message.result.result.value as T)
+      }
+      cdp.on("Target.receivedMessageFromTarget", onMessage)
+      cdp
+        .send("Target.sendMessageToTarget", {
+          sessionId,
+          message: JSON.stringify({
+            id,
+            method: "Runtime.evaluate",
+            params: { expression, returnByValue: true, awaitPromise: true },
+          }),
+        })
+        .catch(reject)
+    })
+
+  return { url: target.url, evaluate }
+}

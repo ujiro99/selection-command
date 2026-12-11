@@ -2,7 +2,10 @@ import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
+import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 import { DRAG_OPEN_MODE, LINK_COMMAND_STARTUP_METHOD } from "../src/const"
+
+const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
 test.describe("Link Preview", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -229,11 +232,47 @@ test.describe("Link Preview", () => {
   })
 
   /**
-   * E2E-65: Side panel link preview.
-   * Skipped: side panel verification is not reliably possible in headless Chrome.
+   * E2E-65: Verify that a link preview with OpenMode SidePanel shows the link
+   * in the side panel of the current tab.
+   * The side panel is found and read through the Chrome DevTools Protocol.
    */
-  test.skip("E2E-65: link preview opens in side panel", async () => {
-    // Side panel verification not reliably possible in headless Chrome
+  test("E2E-65: link preview opens in side panel", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    attachConsole(page)
+
+    const optionsPage = new OptionsPage(context, extensionId, getCommands)
+    await optionsPage.open()
+    await optionsPage.setLinkCommandOpenMode(DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL)
+    await optionsPage.close()
+
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.addLinks([`${TEST_PAGE_URL}?k=preview-sp`])
+    const pageCount = context.pages().length
+
+    await page.locator("#e2e-link-0").click({ modifiers: ["Shift"], delay: 50 })
+
+    // The link is shown in the side panel of the current tab...
+    const sidePanel = await waitForSidePanel(context, page, /\?k=preview-sp/)
+    const options = await getSidePanelOptions(context, page)
+    expect(options.enabled).toBe(true)
+    expect(options.path).toBe(sidePanel.url)
+    await expect
+      .poll(() =>
+        sidePanel
+          .evaluate<string | null>(
+            "document.querySelector('[data-testid=searchQuery]')?.textContent ?? null",
+          )
+          // The page may be navigating: not found yet.
+          .catch(() => null),
+      )
+      .toBe("preview-sp")
+    // ...not in a tab or a window.
+    expect(context.pages()).toHaveLength(pageCount)
   })
 
   /**

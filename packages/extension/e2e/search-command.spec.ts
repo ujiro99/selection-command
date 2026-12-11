@@ -2,6 +2,7 @@ import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { getTabWindowInfo } from "./utils/windows"
+import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 
 test.describe("Search Command", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
@@ -93,21 +94,42 @@ test.describe("Search Command", () => {
   })
 
   /**
-   * E2E-23: Verify that a search command with OpenMode SidePanel opens the side panel.
-   * NOTE: Verifying the Chrome side panel in headless Playwright is not straightforward.
-   * This test checks that clicking the SidePanel command does not throw an error.
+   * E2E-23: Verify that a search command with OpenMode SidePanel shows the
+   * result in the side panel of the current tab.
+   * Playwright does not expose the side panel as a page, so it is found and
+   * read through the Chrome DevTools Protocol.
    */
-  test.skip("E2E-23: search command opens result in side panel", async ({
+  test("E2E-23: search command opens result in side panel", async ({
+    context,
     page,
   }) => {
     const testPage = new TestPage(page)
     await testPage.open()
     await testPage.selectText("h2")
     const menubar = await testPage.getMenuBar()
+    const pageCount = context.pages().length
+
     await menubar
       .locator("[role='menuitem'][aria-label='テストページ (SidePanel)']")
       .click()
-    // Verification of side panel opening is not reliably possible in headless Chrome
+
+    // The result is shown in the side panel of the current tab...
+    const sidePanel = await waitForSidePanel(context, page, /\?k=Browser/)
+    const options = await getSidePanelOptions(context, page)
+    expect(options.enabled).toBe(true)
+    expect(options.path).toBe(sidePanel.url)
+    await expect
+      .poll(() =>
+        sidePanel
+          .evaluate<string | null>(
+            "document.querySelector('[data-testid=searchQuery]')?.textContent ?? null",
+          )
+          // The page may be navigating: not found yet.
+          .catch(() => null),
+      )
+      .toBe("Browser")
+    // ...not in a tab or a window.
+    expect(context.pages()).toHaveLength(pageCount)
   })
 
   /**
