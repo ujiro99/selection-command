@@ -3,6 +3,7 @@ import {
   chromium,
   Page,
   type BrowserContext,
+  type Worker,
 } from "@playwright/test"
 import path from "path"
 import { fileURLToPath } from "url"
@@ -22,6 +23,52 @@ import type { CommandMetadata } from "@/types/command"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pathToExtension = path.join(__dirname, "../dist")
+
+/**
+ * Reads the commands stored by the extension, from the sync and the local
+ * storage, in the order of the command list.
+ */
+/** A context that can use the extension's APIs: its worker or a page of it. */
+export type ExtensionContext = Pick<Worker, "evaluate">
+
+export const readCommands = (target: ExtensionContext): Promise<Command[]> =>
+  target.evaluate(
+    async ({ CMD_META_SYNC, CMD_META_LOCAL, CMD_PREFIX }) => {
+      // 1. Load commands from sync storage.
+      const { [CMD_META_SYNC]: syncMetaData } = await chrome.storage.sync.get<{
+        [CMD_META_SYNC]: CommandMetadata
+      }>(CMD_META_SYNC)
+      const syncCount = syncMetaData?.count ?? 0
+
+      const cmdSyncKey = (idx: number): string => `${CMD_PREFIX}${idx}`
+      const syncKeys = Array.from({ length: syncCount }, (_, i) =>
+        cmdSyncKey(i),
+      )
+      const syncResult = await chrome.storage.sync.get(syncKeys)
+      const syncCommands = syncKeys.map((key) => syncResult[key] as Command)
+
+      // 2. Load commands from local storage
+      const { [CMD_META_LOCAL]: localMetaData } =
+        await chrome.storage.local.get<{
+          [CMD_META_LOCAL]: CommandMetadata
+        }>(CMD_META_LOCAL)
+      const localCount = localMetaData?.count ?? 0
+
+      const cmdLocalKey = (idx: number): string => `${CMD_PREFIX}local-${idx}`
+      const localKeys = Array.from({ length: localCount }, (_, i) =>
+        cmdLocalKey(i),
+      )
+      const localResult = await chrome.storage.local.get(localKeys)
+      const localCommands = localKeys.map((key) => localResult[key] as Command)
+
+      return [...syncCommands, ...localCommands].filter((cmd) => cmd != null)
+    },
+    {
+      CMD_META_SYNC: `${STORAGE_KEY.SYNC_COMMAND_METADATA}` as const,
+      CMD_META_LOCAL: LOCAL_STORAGE_KEY.LOCAL_COMMAND_METADATA as const,
+      CMD_PREFIX,
+    },
+  )
 
 type StorageChangeMap = {
   [key: string]: chrome.storage.StorageChange
@@ -129,52 +176,7 @@ export const test = base.extend<Fixtures>({
     if (!serviceWorker) {
       serviceWorker = await context.waitForEvent("serviceworker")
     }
-    await use(async () => {
-      const result = await serviceWorker.evaluate(
-        async ({ CMD_META_SYNC, CMD_META_LOCAL, CMD_PREFIX }) => {
-          // 1. Load commands from sync storage.
-          const { [CMD_META_SYNC]: syncMetaData } =
-            await chrome.storage.sync.get<{
-              [CMD_META_SYNC]: CommandMetadata
-            }>(CMD_META_SYNC)
-          const syncCount = syncMetaData?.count ?? 0
-
-          const cmdSyncKey = (idx: number): string => `${CMD_PREFIX}${idx}`
-          const syncKeys = Array.from({ length: syncCount }, (_, i) =>
-            cmdSyncKey(i),
-          )
-          const syncResult = await chrome.storage.sync.get(syncKeys)
-          const syncCommands = syncKeys.map((key) => syncResult[key] as Command)
-
-          // 2. Load commands from local storage
-          const { [CMD_META_LOCAL]: localMetaData } =
-            await chrome.storage.local.get<{
-              [CMD_META_LOCAL]: CommandMetadata
-            }>(CMD_META_LOCAL)
-          const localCount = localMetaData?.count ?? 0
-
-          const cmdLocalKey = (idx: number): string =>
-            `${CMD_PREFIX}local-${idx}`
-          const localKeys = Array.from({ length: localCount }, (_, i) =>
-            cmdLocalKey(i),
-          )
-          const localResult = await chrome.storage.local.get(localKeys)
-          const localCommands = localKeys.map(
-            (key) => localResult[key] as Command,
-          )
-
-          return [...syncCommands, ...localCommands].filter(
-            (cmd) => cmd != null,
-          )
-        },
-        {
-          CMD_META_SYNC: `${STORAGE_KEY.SYNC_COMMAND_METADATA}` as const,
-          CMD_META_LOCAL: LOCAL_STORAGE_KEY.LOCAL_COMMAND_METADATA as const,
-          CMD_PREFIX,
-        },
-      )
-      return result
-    })
+    await use(() => readCommands(serviceWorker))
   },
 
   getUserSettings: async ({ context }, use) => {
