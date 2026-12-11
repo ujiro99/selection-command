@@ -1,8 +1,9 @@
 /* Ported from packages/pages (src/components/Logo.module.css). */
 
-/* DM Sans 600 (9pt optical size, as served by Google Fonts), subset to the
-   glyphs of "Selection Command". Small enough to be inlined by Vite, so the
-   logo never renders with a fallback font. See fonts/README.md. */
+/* DM Sans 600 (14pt optical size, as served by Google Fonts), subset to the
+   glyphs of "Selection Command" plus "0", which defines the ch unit used
+   below. Small enough to be inlined by Vite, so the logo never renders with a
+   fallback font. See fonts/README.md. */
 @font-face {
   font-family: "DM Sans Logo";
   font-style: normal;
@@ -53,7 +54,7 @@
 
 .default .pointer {
   top: 2ex;
-  right: -1.1ch;
+  right: -1ch;
   width: 0.9em;
   height: 0.9em;
 }
@@ -65,7 +66,7 @@
 
 .lg .pointer {
   top: 1.8ex;
-  right: -0.95ch;
+  right: -0.85ch;
   width: 0.8em;
   height: 0.8em;
 }
@@ -77,7 +78,7 @@
 
 .xl .pointer {
   top: 1.7ex;
-  right: -0.8ch;
+  right: -0.7ch;
   width: 0.75em;
   height: 0.75em;
 }

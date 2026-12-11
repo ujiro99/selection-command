@@ -3,8 +3,9 @@
 `dm-sans-logo-600.woff2` は、ロゴ（`../Logo.tsx`）の「Selection Command」を描画するためだけのフォントです。
 
 - 元フォント: [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans)（SIL Open Font License 1.1、`OFL.txt` を参照）
-- 太さ 600、optical size 9pt に固定しています。pages の `next/font` 経由の DM Sans（Google Fonts の配信）と同じ字形です。
-- 「Selection Command」に含まれる文字だけに切り詰めています。ロゴの文言を変えたら、作り直す必要があります。
+- 太さ 600、optical size 14pt に固定しています。pages の `next/font` 経由の DM Sans（Google Fonts の配信）と同じ字形・文字幅です。
+- 「Selection Command」に含まれる文字と「0」だけに切り詰めています。ロゴの文言を変えたら、作り直す必要があります。
+- 「0」は表示には使いませんが、削らないでください。ロゴの間隔やポインター位置は `ch`（「0」の幅）で指定しており、フォントに「0」がないと Chrome は 1ch を 0.5em とみなすため、pages より約 3 割狭くなります。
 - 4 KB 未満なので、Vite により CSS へ data URI として埋め込まれます。
 
 ## 作り直し方
@@ -13,8 +14,8 @@
 
 ```bash
 curl -L -o DMSans.ttf "https://github.com/google/fonts/raw/main/ofl/dmsans/DMSans%5Bopsz,wght%5D.ttf"
-fonttools varLib.instancer DMSans.ttf wght=600 opsz=9 -o DMSans-600.ttf
-pyftsubset DMSans-600.ttf --text='Selection Command' --flavor=woff2 \
+fonttools varLib.instancer DMSans.ttf wght=600 opsz=14 -o DMSans-600.ttf
+pyftsubset DMSans-600.ttf --text='Selection Command0' --flavor=woff2 \
   --layout-features='kern' --no-hinting --desubroutinize \
   --output-file=dm-sans-logo-600.woff2
 ```
