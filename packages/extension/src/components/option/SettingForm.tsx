@@ -55,6 +55,11 @@ import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import DefaultSettings, {
   emptySettings,
 } from "@/services/option/defaultSettings"
+import {
+  LINK_HOLD_DURATION_MIN,
+  LINK_HOLD_DURATION_MAX,
+  isLinkHoldDurationSavable,
+} from "@/services/option/holdDuration"
 
 import {
   commandSchema,
@@ -117,8 +122,12 @@ const formSchema = z
               .optional(),
             leftClickHoldParam: z
               .number({ message: t("zod_number") })
-              .min(50, { message: t("zod_number_min", ["50"]) })
-              .max(500, { message: t("zod_number_max", ["500"]) })
+              .min(LINK_HOLD_DURATION_MIN, {
+                message: t("zod_number_min", [`${LINK_HOLD_DURATION_MIN}`]),
+              })
+              .max(LINK_HOLD_DURATION_MAX, {
+                message: t("zod_number_max", [`${LINK_HOLD_DURATION_MAX}`]),
+              })
               .optional(),
           })
           .strict(),
@@ -269,8 +278,19 @@ export function SettingForm({ className }: { className?: string }) {
 
   const updateSettings = async (settings: SettingsFormType) => {
     try {
-      setIsSaving(true)
       const current = await enhancedSettings.get({ excludeOptions: true })
+      // Do not save a hold duration changed below the minimum. The field
+      // shows the validation error instead. An older value below the
+      // minimum is kept until the user changes it.
+      if (
+        !isLinkHoldDurationSavable(
+          settings.linkCommand?.startupMethod?.leftClickHoldParam,
+          current.linkCommand?.startupMethod?.leftClickHoldParam,
+        )
+      ) {
+        return
+      }
+      setIsSaving(true)
       const linkCommands = current.commands.filter(isLinkCommand).map((c) => ({
         ...c,
         openMode: settings.linkCommand.openMode,
@@ -609,8 +629,8 @@ export function SettingForm({ className }: { className?: string }) {
               unit="ms"
               inputProps={{
                 type: "number",
-                min: 50,
-                max: 500,
+                min: LINK_HOLD_DURATION_MIN,
+                max: LINK_HOLD_DURATION_MAX,
                 step: 10,
                 ...register("linkCommand.startupMethod.leftClickHoldParam", {
                   valueAsNumber: true,

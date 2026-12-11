@@ -1,12 +1,13 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useState,
-} from "react"
+import { useEffect, useLayoutEffect, useState } from "react"
 import { THEME, THEME_ATTRIBUTE } from "@/const"
 import { useUserSettings } from "@/hooks/useSettings"
+import { type ResolvedTheme } from "@/hooks/themeContext"
+
+export {
+  themeContext,
+  useThemeContext,
+  type ResolvedTheme,
+} from "@/hooks/themeContext"
 
 const QUERY = "(prefers-color-scheme: dark)"
 
@@ -21,21 +22,8 @@ const QUERY = "(prefers-color-scheme: dark)"
  */
 export const THEME_CACHE_KEY = "selectionCommand.theme"
 
-export type ResolvedTheme = "light" | "dark"
-
 const isResolvedTheme = (value: unknown): value is ResolvedTheme =>
   value === "light" || value === "dark"
-
-/**
- * The resolved theme, provided by the root that calls useTheme. Lets deeply
- * nested components (e.g. every menu icon) read it without each one loading
- * the settings.
- * Outside a provider it silently falls back to "light", so every new entry
- * point (e.g. a side panel) must provide it from its own useTheme call.
- */
-export const themeContext = createContext<ResolvedTheme>("light")
-
-export const useThemeContext = (): ResolvedTheme => useContext(themeContext)
 
 // Tracks the OS / browser level color scheme preference.
 export function usePrefersDarkScheme(): boolean {

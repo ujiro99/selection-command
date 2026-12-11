@@ -12,6 +12,8 @@ import {
 import { getInstallEnvironmentParams } from "@/services/installEnvironment"
 import { ensureOnboardingAssignment } from "@/services/experiments"
 import { openWhatsNewTab } from "@/services/whatsNew"
+import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
+import { getHubLocale } from "@/services/hubShare"
 import {
   checkAndPerformDailyBackup,
   checkAndPerformWeeklyBackup,
@@ -132,6 +134,9 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
       // tab creation (e.g. no window yet) never delays the context menu
       // setup below. Never rejects.
       void openWhatsNewTab(details.previousVersion)
+      // Drop the Hub session older versions stored (#593). Nothing writes it
+      // any more, so once per update is enough. Never rejects.
+      void removeLegacyAuthSession()
     }
 
     stage = "context_menu"
@@ -147,16 +152,20 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
       // Set uninstall survey URL with client_id for analysis. The version
       // rides along for the `uninstall` event the Hub sends on our behalf
       // (selection-command-hub#275).
+      // The URL carries the Hub locale, so the Hub opens the survey without
+      // redirecting to a localized path (#607). It is resolved only here,
+      // so a change of the browser language takes effect on the next update.
       // Wrapped in its own try/catch so a failure here (e.g. storage quota
       // error) does not skip the backup checks below.
+      const uninstallUrl = `${NEW_HUB_URL}/${getHubLocale()}/uninstall`
       try {
         const clientId = await getOrCreateClientId()
         chrome.runtime.setUninstallURL(
-          `${NEW_HUB_URL}/uninstall?client_id=${clientId}&v=${VERSION}`,
+          `${uninstallUrl}?client_id=${clientId}&v=${VERSION}`,
         )
       } catch (error) {
         console.error("Failed to set uninstall URL with client_id:", error)
-        chrome.runtime.setUninstallURL(`${NEW_HUB_URL}/uninstall`)
+        chrome.runtime.setUninstallURL(uninstallUrl)
       }
     }
 

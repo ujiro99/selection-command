@@ -68,6 +68,12 @@ const commandSourceSchema = {
   contentHash: z.string().optional(),
 }
 
+/** The size of a window opened by a command. */
+const windowSizeSchema = z.object({
+  width: z.number().min(1),
+  height: z.number().min(1),
+})
+
 const searchSchema = z.object({
   openMode: z.enum(SEARCH_OPEN_MODE),
   id: z.string(),
@@ -81,12 +87,7 @@ const searchSchema = z.object({
   openModeSecondary: z.enum(SEARCH_OPEN_MODE),
   spaceEncoding: z.nativeEnum(SPACE_ENCODING),
   ...commandSourceSchema,
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   windowState: z.nativeEnum(WINDOW_STATE).optional(),
 })
 
@@ -125,10 +126,7 @@ const linkPopupSchema = z.object({
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
     .default(LINK_POPUP_ICON_URL),
-  popupOption: z.object({
-    width: z.number().min(1),
-    height: z.number().min(1),
-  }),
+  popupOption: windowSizeSchema,
   windowState: z.nativeEnum(WINDOW_STATE).optional(),
   linkPopupOption: z
     .object({
@@ -169,6 +167,37 @@ const textStyleSchema = z.object({
     ),
 })
 
+export const HOVER_CARD_DEFAULT_ICON_URL =
+  "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-4/256/translate-light-1024.png"
+
+// HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
+// so the Hub never imports them.
+const hoverCardSchema = z.object({
+  openMode: z.enum([OPEN_MODE.HOVER_CARD]),
+  id: z.string(),
+  parentFolderId: z.string().optional(),
+  ...commandSourceSchema,
+  title: commandTitleSchema.default("Translate"),
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
+    .default(HOVER_CARD_DEFAULT_ICON_URL),
+  hoverCardOption: z
+    .object({
+      provider: z.enum(["translate"]),
+      targetLanguage: z.string().optional(),
+      wordLookup: z.boolean().optional(),
+    })
+    .default({ provider: "translate" }),
+  // Size of the hover window and the kept window, saved when the user
+  // resizes either.
+  popupOption: windowSizeSchema.optional(),
+  // Size of the content in Picture-in-Picture, saved when the user resizes
+  // the PiP window.
+  pictureInPictureOption: windowSizeSchema.optional(),
+})
+
 const PageActionStartSchema = z.object({
   type: z.literal(PAGE_ACTION_CONTROL.start),
   label: z.string(),
@@ -193,6 +222,8 @@ const PageActionClickConditionSchema = z.object({
   selector: z.string(),
   selectorType: z.nativeEnum(SelectorType),
   timeout: z.number().optional(),
+  waitMs: z.number().optional(),
+  waitWhen: z.string().optional(),
 })
 
 const PageActionClickSchema = z.object({
@@ -205,6 +236,7 @@ const PageActionClickSchema = z.object({
   selector: z.string(),
   selectorType: z.nativeEnum(SelectorType),
   condition: PageActionClickConditionSchema.optional(),
+  waitClickableMs: z.number().optional(),
 })
 
 const PageActionInputSchema = z.object({
@@ -330,12 +362,7 @@ const pageActionSchema = z.object({
     .string()
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   pageActionOption: PageActionOption,
 })
 
@@ -365,12 +392,7 @@ const aiPromptSchema = z.object({
     .string()
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
-  popupOption: z
-    .object({
-      width: z.number().min(1),
-      height: z.number().min(1),
-    })
-    .optional(),
+  popupOption: windowSizeSchema.optional(),
   aiPromptOption: AiPromptOptionSchema,
 })
 
@@ -382,6 +404,7 @@ export const commandSchema = z.discriminatedUnion("openMode", [
   linkPopupSchema,
   copySchema,
   textStyleSchema,
+  hoverCardSchema,
 ])
 
 export type CommandSchemaType = z.infer<typeof commandSchema>

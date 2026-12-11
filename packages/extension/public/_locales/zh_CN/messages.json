@@ -284,6 +284,9 @@
   "Option_searchUrl_desc": {
     "message": "将`%s`替换为选中的文本。"
   },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "可用的占位符:\n%s : 选中的文本\n%pageUrl : 当前页面的 URL\n* 两者都会进行 URL 编码。"
+  },
   "Option_iconUrl": {
     "message": "图标URL"
   },
@@ -413,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "获取选中文本的样式信息"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "翻译"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "将鼠标指针悬停在菜单项上，即可翻译选中的文本"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -421,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "网页启动器"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "悬停卡片"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "单一功能"
@@ -1132,7 +1144,7 @@
     "message": "您可以在Selection Command Hub中分享和导入页面操作命令。"
   },
   "review_request_title": {
-    "message": "感谢您使用 Selection Command！"
+    "message": "感谢您的使用！"
   },
   "review_request_message": {
     "message": "如果您觉得这个扩展有用，请在Chrome Web Store上留下评论。您的反馈帮助我们变得更好！"
@@ -1259,9 +1271,6 @@
   },
   "Option_openMode_backgroundTab_desc": {
     "message": "在后台打开标签页。<wbr>显示在当前标签页的右侧。"
-  },
-  "Option_openMode_backgroundTab_disabled_filePaste_desc": {
-    "message": "当提示词包含 HTML 附件<wbr>(当前页面/选区)时不可用。"
   },
   "Option_openMode_currentTab": {
     "message": "当前标签页"
@@ -1455,6 +1464,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "无法在此页面运行（页面URL不匹配）"
   },
+  "Menu_disabled_incognito": {
+    "message": "无法在无痕式窗口中使用"
+  },
   "Menu_disabled_notUrl": {
     "message": "所选内容中未找到网址"
   },
@@ -1644,5 +1656,125 @@
   },
   "onboarding_closeButton": {
     "message": "关闭并试用"
+  },
+  "HoverCard_loading": {
+    "message": "正在翻译…"
+  },
+  "HoverCard_downloading": {
+    "message": "正在下载语言包… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "下载语言包"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "首次翻译时会下载语言包"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "下载大小因浏览器和语言而异。\n下载后即使离线也可以翻译。"
+  },
+  "HoverCard_unavailable": {
+    "message": "此浏览器无法使用翻译"
+  },
+  "HoverCard_unsupported": {
+    "message": "不支持此语言"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "不支持从$lang$翻译",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "词典中未找到"
+  },
+  "HoverCard_notApplicable": {
+    "message": "已经是目标语言"
+  },
+  "HoverCard_failed": {
+    "message": "无法翻译。请重试"
+  },
+  "HoverCard_empty": {
+    "message": "此选中内容没有可显示的结果"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "在维基词典中打开"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "未找到词典条目，仅显示译文。"
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "置顶显示"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "正在置顶窗口中显示。关闭它也会关闭此窗口。"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary 的释义已通过 Chrome 内置翻译翻译为$lang$。",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "翻译为"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "浏览器显示语言（$lang$）",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "查找单词释义"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "只选中一个词时，显示该词的词典释义。"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 内置翻译"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "此文本无法在本设备上翻译。打开链接后，选中的文本会发送给 Google。"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "在 Google 翻译中查看"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "推荐 · 使用 Wiktionary 查看单词的含义和词性"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "打开词典设置"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "打开命令设置，使单个词在词典中查找"
+  },
+  "HoverCard_tooLong": {
+    "message": "文本过长，无法翻译"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "本设备最多可翻译 $max$ 个字符。打开链接后，选中的文本会发送给 Google。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

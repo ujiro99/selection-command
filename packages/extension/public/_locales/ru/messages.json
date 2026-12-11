@@ -284,6 +284,9 @@
   "Option_searchUrl_desc": {
     "message": "Заменяет `%s` на выбранный текст."
   },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Доступные заполнители:\n%s : Выделенный текст\n%pageUrl : URL текущей страницы\n* Оба значения кодируются для URL."
+  },
   "Option_iconUrl": {
     "message": "URL иконки"
   },
@@ -413,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Получить информацию о стиле выбранного текста"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Перевод"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Переводит выделенный текст при наведении на пункт меню"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -421,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Запуск веб-страниц"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Карточка при наведении"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Одиночные функции"
@@ -1132,7 +1144,7 @@
     "message": "Вы можете делиться и импортировать команды действий страницы в Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Спасибо за использование Selection Command!"
+    "message": "Спасибо, что пользуетесь!"
   },
   "review_request_message": {
     "message": "Если вы находите это расширение полезным, оставьте отзыв в Chrome Web Store. Ваш отзыв помогает нам улучшаться!"
@@ -1259,9 +1271,6 @@
   },
   "Option_openMode_backgroundTab_desc": {
     "message": "Открыть вкладку в фоновом режиме.<wbr>Показать справа от текущей вкладки."
-  },
-  "Option_openMode_backgroundTab_disabled_filePaste_desc": {
-    "message": "Недоступно, если запрос содержит вложение<wbr>HTML (Текущая страница / Выделение)."
   },
   "Option_openMode_currentTab": {
     "message": "Текущая вкладка"
@@ -1455,6 +1464,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Невозможно выполнить на этой странице (URL страницы не совпадает)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Недоступно в окнах в режиме инкогнито"
+  },
   "Menu_disabled_notUrl": {
     "message": "В выделении не найден URL"
   },
@@ -1644,5 +1656,125 @@
   },
   "onboarding_closeButton": {
     "message": "Закрыть и попробовать"
+  },
+  "HoverCard_loading": {
+    "message": "Перевод…"
+  },
+  "HoverCard_downloading": {
+    "message": "Скачивание языкового пакета… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Скачать языковой пакет"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "При первом переводе скачивается языковой пакет"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Размер загрузки зависит от браузера и языков.\nПосле этого перевод работает и без интернета."
+  },
+  "HoverCard_unavailable": {
+    "message": "Перевод недоступен в этом браузере"
+  },
+  "HoverCard_unsupported": {
+    "message": "Этот язык не поддерживается"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Перевод с этого языка ($lang$) не поддерживается",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Не найдено в словаре"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Выбранный текст уже на нужном языке"
+  },
+  "HoverCard_failed": {
+    "message": "Не удалось перевести. Попробуйте ещё раз"
+  },
+  "HoverCard_empty": {
+    "message": "Для этого выделения нечего показать"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Открыть в Викисловаре"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Словарная статья не найдена. Показан только перевод."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Поверх других окон"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Показано в окне поверх других. Если закрыть его, это окно тоже закроется."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Определения из Wiktionary переведены ($lang$) встроенным переводчиком Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Язык перевода"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Язык интерфейса браузера ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Словарь для одного слова"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Если выделено одно слово, ищет его в словаре."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Встроенный переводчик Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Этот текст нельзя перевести на этом устройстве. Если открыть ссылку, выделенный текст будет отправлен в Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Открыть в Google Переводчике"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Рекомендуем · Показывает значение и часть речи слова с помощью Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Открыть настройки словаря"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Открывает настройки команды, чтобы искать одно слово в словаре"
+  },
+  "HoverCard_tooLong": {
+    "message": "Этот текст слишком длинный для перевода"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "На этом устройстве можно переводить тексты длиной до $max$ символов. Если открыть ссылку, выделенный текст будет отправлен в Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

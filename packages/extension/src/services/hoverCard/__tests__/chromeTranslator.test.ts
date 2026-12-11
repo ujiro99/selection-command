@@ -1,0 +1,317 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { chromeTranslatorBackend, __test } from "../backends/chromeTranslator"
+import { HoverCardError } from "../types"
+import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
+import * as language from "../language"
+import type { DetectedLanguage } from "../language"
+
+const {
+  CREATE_STALL_TIMEOUT_MS,
+  getTranslator,
+  MAX_TRANSLATORS,
+  releaseTranslators,
+} = __test
+
+type Availability = "unavailable" | "downloadable" | "downloading" | "available"
+
+describe("chromeTranslatorBackend", () => {
+  const signal = new AbortController().signal
+  const ctx = { targetLanguage: "ja" }
+
+  let availability: Record<string, Availability>
+  let create: ReturnType<typeof vi.fn>
+
+  const mockCandidates = (languages: (string | DetectedLanguage)[]) =>
+    vi
+      .spyOn(language, "detectLanguageCandidates")
+      .mockResolvedValue(
+        languages.map((l) =>
+          typeof l === "string" ? { language: l, source: "pageLang" } : l,
+        ),
+      )
+
+  // A translator that returns the text as it is.
+  const mockEchoTranslator = () =>
+    create.mockImplementation(async () => ({
+      translate: async (text: string) => text,
+      destroy: () => {},
+    }))
+
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    availability = {}
+    create = vi.fn(async ({ sourceLanguage, targetLanguage }) => ({
+      translate: async (text: string) =>
+        `${sourceLanguage}>${targetLanguage}:${text}`,
+      destroy: () => {},
+    }))
+    vi.stubGlobal("Translator", {
+      availability: async ({
+        sourceLanguage,
+        targetLanguage,
+      }: AITranslatorLanguagePair) =>
+        availability[`${sourceLanguage}>${targetLanguage}`] ?? "unavailable",
+      create,
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("HC-T-01: skips a candidate whose pair is unsupported", async () => {
+    // e.g. CLD guessed "ky" for "Hello world".
+    mockCandidates(["ky", "en"])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "Hello world" },
+      { signal, ctx },
+    )
+    expect(output).toEqual({
+      text: "en>ja:Hello world",
+      sourceLanguage: "en",
+      targetLanguage: "ja",
+    })
+  })
+
+  it("HC-T-14: needs a click to download, naming the pair", async () => {
+    mockCandidates(["fr"])
+    availability = { "fr>ja": "downloadable" }
+    create.mockRejectedValue(
+      new DOMException("Requires a user gesture", "NotAllowedError"),
+    )
+    const error = await chromeTranslatorBackend
+      .run({ text: "Bonjour tout le monde" }, { signal, ctx })
+      .catch((e) => e)
+    expect(error).toBeInstanceOf(HoverCardError)
+    expect(error).toMatchObject({
+      kind: "needsActivation",
+      sourceLanguage: "fr",
+      targetLanguage: "ja",
+    })
+  })
+
+  it("HC-T-05: is unsupported when the detected language cannot be translated", async () => {
+    // e.g. CLD reliably detected Icelandic, which the Translator API lacks.
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "is", source: "chrome.i18n" },
+      { language: "en", source: "userLanguage" },
+    ])
+    availability = { "en>ja": "available" }
+
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "109 létust í eldsvoða í diskóteki" },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "unsupported" })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("HC-T-09: does not translate text longer than the limit", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "a".repeat(TRANSLATE_MAX_LENGTH + 1) },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "tooLong" })
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it("HC-T-06: moves on from CLD's guess for short text", async () => {
+    mockCandidates(["en", { language: "ky", source: "chrome.i18nGuess" }])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "Hello" },
+      { signal, ctx },
+    )
+    expect(output.sourceLanguage).toBe("en")
+  })
+
+  it("HC-T-10: moves on from CLD's unreliable guess when it is unsupported", async () => {
+    // Measured on Chrome: "lb" (Luxembourgish), 100%, isReliable: false.
+    mockCandidates([{ language: "lb", source: "chrome.i18nGuess" }, "en"])
+    availability = { "en>ja": "available" }
+    const output = await chromeTranslatorBackend.run(
+      { text: "Goals, the goal frame in association football" },
+      { signal, ctx },
+    )
+    expect(output.sourceLanguage).toBe("en")
+  })
+
+  it("HC-T-11: tries the next language when the text comes back as it is", async () => {
+    mockCandidates(["fr", "en"])
+    availability = { "fr>ja": "available", "en>ja": "available" }
+    create.mockImplementation(async ({ sourceLanguage }) => ({
+      // Text that is not French comes back unchanged.
+      translate: async (text: string) =>
+        sourceLanguage === "fr" ? text : `訳:${text}`,
+      destroy: () => {},
+    }))
+    const text = "Field goal, a scoring method used in football"
+    const output = await chromeTranslatorBackend.run({ text }, { signal, ctx })
+    expect(output).toMatchObject({ sourceLanguage: "en", text: `訳:${text}` })
+  })
+
+  it("HC-T-12: is unsupported when no language translates the text", async () => {
+    // Offers the translation site instead of showing the text as it is.
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    mockEchoTranslator()
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "Field goal, a scoring method used in football" },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "unsupported", sourceLanguage: "en" })
+  })
+
+  it("HC-T-13: accepts a short phrase that stays the same, e.g. a name", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    mockEchoTranslator()
+    const output = await chromeTranslatorBackend.run(
+      { text: "Barack Obama" },
+      { signal, ctx },
+    )
+    expect(output.text).toBe("Barack Obama")
+  })
+
+  it("HC-T-02: is not applicable when the text is detected in the user's language", async () => {
+    mockCandidates([{ language: "ja", source: "chrome.i18n" }, "en"])
+    availability = { "en>ja": "available" }
+
+    await expect(
+      chromeTranslatorBackend.run({ text: "翻訳" }, { signal, ctx }),
+    ).rejects.toMatchObject({ kind: "notApplicable" })
+  })
+
+  it("HC-T-16: 正常系: 推測した言語が翻訳先と同じでも、次の候補で翻訳する", async () => {
+    // A short French phrase on a Japanese page: CLD only guesses it.
+    mockCandidates([
+      { language: "ja", source: "pageLang" },
+      { language: "fr", source: "chrome.i18nGuess" },
+    ])
+    availability = { "fr>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "bon appétit" },
+      { signal, ctx },
+    )
+    expect(output.sourceLanguage).toBe("fr")
+  })
+
+  it("HC-T-17: 異常系: 推測した言語が翻訳先と同じで、ほかの候補で訳せないときは翻訳不要とする", async () => {
+    mockCandidates([
+      { language: "ja", source: "pageLang" },
+      { language: "ky", source: "chrome.i18nGuess" },
+    ])
+
+    await expect(
+      chromeTranslatorBackend.run({ text: "翻訳" }, { signal, ctx }),
+    ).rejects.toMatchObject({ kind: "notApplicable" })
+  })
+
+  it("HC-T-03: is unsupported when no candidate can be translated", async () => {
+    mockCandidates(["ky", "uz"])
+
+    await expect(
+      chromeTranslatorBackend.run({ text: "good morning" }, { signal, ctx }),
+    ).rejects.toMatchObject({ kind: "unsupported" })
+  })
+
+  it("HC-T-04: aborts create() when the download stalls", async () => {
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "downloadable" }
+    let createSignal: AbortSignal | undefined
+    create.mockImplementation(
+      ({ signal }: AITranslatorCreateOptions) =>
+        new Promise((_, reject) => {
+          createSignal = signal
+          signal?.addEventListener("abort", () => reject(signal.reason))
+        }),
+    )
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    const assertion = expect(result).rejects.toBeInstanceOf(HoverCardError)
+    await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS)
+    await assertion
+    expect(createSignal?.aborted).toBe(true)
+  })
+
+  it("HC-T-18: 異常系: 停滞で諦めた後に作成された翻訳器は解放する", async () => {
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "downloadable" }
+    const destroy = vi.fn()
+    let resolveCreate: (t: unknown) => void = () => {}
+    // create() ignores the abort and resolves later.
+    create.mockImplementation(
+      () => new Promise((resolve) => (resolveCreate = resolve)),
+    )
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    const assertion = expect(result).rejects.toBeInstanceOf(HoverCardError)
+    await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS)
+    await assertion
+
+    resolveCreate({ translate: async () => "", destroy })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(destroy).toHaveBeenCalled()
+  })
+})
+
+describe("translator instances", () => {
+  let destroyed: string[]
+
+  beforeEach(() => {
+    destroyed = []
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: vi.fn(async ({ sourceLanguage, targetLanguage }) => ({
+        translate: async (text: string) => text,
+        destroy: () => destroyed.push(`${sourceLanguage}>${targetLanguage}`),
+      })),
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    vi.unstubAllGlobals()
+  })
+
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+
+  it("HC-T-07: releases the least recently used pair beyond the limit", async () => {
+    const sources = ["en", "fr", "de", "es"].slice(0, MAX_TRANSLATORS + 1)
+    await getTranslator("en", "ja")
+    for (const source of sources.slice(1, -1)) await getTranslator(source, "ja")
+    // Using "en" again makes "fr" the least recently used.
+    await getTranslator("en", "ja")
+    await getTranslator(sources[sources.length - 1], "ja")
+    await flush()
+    expect(destroyed).toEqual(["fr>ja"])
+  })
+
+  it("HC-T-08: releases every translator when the page goes away", async () => {
+    await getTranslator("en", "ja")
+    await getTranslator("fr", "ja")
+    window.dispatchEvent(new Event("pagehide"))
+    await flush()
+    expect(destroyed.sort()).toEqual(["en>ja", "fr>ja"])
+  })
+})

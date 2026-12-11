@@ -107,6 +107,128 @@ describe("Browser zoom", () => {
   })
 })
 
+describe("Hover card windows", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.resetModules()
+  })
+
+  const loadWithShow = async () => {
+    const showHoverWindow = vi.fn().mockResolvedValue(undefined)
+    vi.doMock("@/services/hoverCard/hoverWindowService", async (orig) => ({
+      ...(await orig<object>()),
+      showHoverWindow,
+    }))
+    const { testExports } = await import("../service_worker")
+    vi.doUnmock("@/services/hoverCard/hoverWindowService")
+    return { testExports, showHoverWindow }
+  }
+
+  it("HC-SW-01: 正常系: 通常のタブからはホバーウィンドウを開く", async () => {
+    const { testExports, showHoverWindow } = await loadWithShow()
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.showHoverWindow](
+      {} as never,
+      { tab: { id: 7, incognito: false } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await vi.waitFor(() => expect(response).toHaveBeenCalledWith(true))
+    expect(showHoverWindow).toHaveBeenCalled()
+  })
+
+  it("HC-SW-02: 異常系: シークレットのタブからは開かない（通常のウィンドウに選択が出るため）", async () => {
+    const { testExports, showHoverWindow } = await loadWithShow()
+    const response = vi.fn()
+
+    const isAsync = testExports.commandFuncs[
+      ServiceWorkerCommand.showHoverWindow
+    ](
+      {} as never,
+      { tab: { id: 7, incognito: true } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    expect(isAsync).toBe(false)
+    expect(response).toHaveBeenCalledWith(false)
+    expect(showHoverWindow).not.toHaveBeenCalled()
+  })
+})
+
+describe("Wiktionary lookups", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.resetModules()
+  })
+
+  const load = async (fetchImpl: () => Promise<unknown>) => {
+    const fetchWiktionaryDefinition = vi.fn(fetchImpl)
+    vi.doMock("@/services/hoverCard/wiktionaryApi", async (orig) => ({
+      ...(await orig<object>()),
+      fetchWiktionaryDefinition,
+    }))
+    const { testExports } = await import("../service_worker")
+    vi.doUnmock("@/services/hoverCard/wiktionaryApi")
+    return { testExports, fetchWiktionaryDefinition }
+  }
+
+  it("HC-SW-03: 異常系: 取得が例外を投げても error を応答する", async () => {
+    const { testExports } = await load(() => Promise.reject(new Error("x")))
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.fetchWiktionaryDefinition](
+      { word: "apple" },
+      { tab: { id: 7, incognito: false } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await vi.waitFor(() =>
+      expect(response).toHaveBeenCalledWith(
+        expect.objectContaining({ status: "error" }),
+      ),
+    )
+  })
+
+  it("HC-SW-04: 異常系: シークレットのタブからの語は Wikimedia に送らない", async () => {
+    const { testExports, fetchWiktionaryDefinition } = await load(() =>
+      Promise.resolve({ status: "notFound" }),
+    )
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.fetchWiktionaryDefinition](
+      { word: "apple" },
+      { tab: { id: 7, incognito: true } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    expect(response).toHaveBeenCalledWith(
+      expect.objectContaining({ status: "error" }),
+    )
+    expect(fetchWiktionaryDefinition).not.toHaveBeenCalled()
+  })
+
+  it("HC-SW-05: 異常系: ホバーウィンドウの処理が失敗したら false を応答する", async () => {
+    vi.doMock("@/services/hoverCard/hoverWindowService", async (orig) => ({
+      ...(await orig<object>()),
+      showHoverWindow: vi.fn().mockRejectedValue(new Error("x")),
+    }))
+    const { testExports } = await import("../service_worker")
+    vi.doUnmock("@/services/hoverCard/hoverWindowService")
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    const response = vi.fn()
+
+    testExports.commandFuncs[ServiceWorkerCommand.showHoverWindow](
+      {} as never,
+      { tab: { id: 7, incognito: false } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await vi.waitFor(() => expect(response).toHaveBeenCalledWith(false))
+    error.mockRestore()
+  })
+})
+
 describe("Service Worker Migration", () => {
   // Common test data factory
   const createTestSettings = (overrides = {}) => ({
@@ -385,6 +507,7 @@ describe("Service Worker Migration", () => {
 
     vi.doMock("@/services/storage", () => ({
       Storage: {
+        addListener: vi.fn(),
         get: vi.fn(),
       },
       SESSION_STORAGE_KEY: {},
@@ -619,6 +742,7 @@ describe("Popup Auto-Close Delay", () => {
     const mockStorageSet = vi.fn().mockResolvedValue(undefined)
     vi.doMock("@/services/storage", () => ({
       Storage: {
+        addListener: vi.fn(),
         set: mockStorageSet,
       },
       SESSION_STORAGE_KEY: {},
@@ -681,6 +805,7 @@ describe("Popup Auto-Close Delay", () => {
     const mockStorageSet = vi.fn().mockResolvedValue(undefined)
     vi.doMock("@/services/storage", () => ({
       Storage: {
+        addListener: vi.fn(),
         set: mockStorageSet,
       },
       SESSION_STORAGE_KEY: {},
@@ -746,6 +871,7 @@ describe("Popup Auto-Close Delay", () => {
     const mockStorageSet = vi.fn().mockResolvedValue(undefined)
     vi.doMock("@/services/storage", () => ({
       Storage: {
+        addListener: vi.fn(),
         set: mockStorageSet,
       },
       SESSION_STORAGE_KEY: {},
@@ -1119,6 +1245,12 @@ describe("Uninstall URL (onInstalled)", () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    // Restore the default UI language even when a test fails midway, so a
+    // locale override never leaks into later tests.
+    vi.mocked(chrome.i18n.getUILanguage).mockReturnValue("en")
+  })
+
   it("UN-01: should set uninstall URL with client_id and version on install", async () => {
     const mockGetOrCreateClientId = vi.fn().mockResolvedValue("test-client-id")
     vi.doMock("@/services/analytics", () => ({
@@ -1144,7 +1276,7 @@ describe("Uninstall URL (onInstalled)", () => {
 
     expect(mockGetOrCreateClientId).toHaveBeenCalled()
     expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
-      `${NEW_HUB_URL}/uninstall?client_id=test-client-id&v=${VERSION}`,
+      `${NEW_HUB_URL}/en/uninstall?client_id=test-client-id&v=${VERSION}`,
     )
   })
 
@@ -1178,7 +1310,7 @@ describe("Uninstall URL (onInstalled)", () => {
     // Falls back to the URL without client_id instead of leaving the
     // uninstall URL unset.
     expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
-      `${NEW_HUB_URL}/uninstall`,
+      `${NEW_HUB_URL}/en/uninstall`,
     )
     // The client_id failure must not propagate to the outer catch, which
     // would otherwise skip the daily/weekly backup checks that follow.
@@ -1188,6 +1320,35 @@ describe("Uninstall URL (onInstalled)", () => {
     )
 
     consoleErrorSpy.mockRestore()
+  })
+
+  it("UN-03: should include the Hub locale resolved from the UI language on update", async () => {
+    vi.mocked(chrome.i18n.getUILanguage).mockReturnValue("ja")
+    const mockGetOrCreateClientId = vi.fn().mockResolvedValue("test-client-id")
+    vi.doMock("@/services/analytics", () => ({
+      ANALYTICS_EVENTS,
+      getBrowserEnvironmentParams: mockGetBrowserEnvironmentParams,
+      toErrorMessageParam: (error: unknown) => String(error),
+      sendEvent: vi.fn(),
+      getOrCreateClientId: mockGetOrCreateClientId,
+    }))
+
+    vi.resetModules()
+    await import("../service_worker")
+
+    const listenerCalls = (chrome.runtime.onInstalled.addListener as any).mock
+      .calls
+    const onInstalledListener = listenerCalls[0][0]
+
+    await onInstalledListener({
+      reason: chrome.runtime.OnInstalledReason.UPDATE,
+      previousVersion: "0.0.1",
+    })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(chrome.runtime.setUninstallURL).toHaveBeenCalledWith(
+      `${NEW_HUB_URL}/ja/uninstall?client_id=test-client-id&v=${VERSION}`,
+    )
   })
 })
 

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Settings } from "@/services/settings/settings"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
+import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
 import { registerLifecycleListeners } from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
@@ -29,6 +30,9 @@ vi.mock("@/services/experiments", () => ({
 vi.mock("@/services/whatsNew", () => ({
   openWhatsNewTab: vi.fn(),
 }))
+vi.mock("@/services/hub/serviceWorker", () => ({
+  removeLegacyAuthSession: vi.fn().mockResolvedValue(undefined),
+}))
 vi.mock("@/services/storage/backupCheck", () => ({
   checkAndPerformDailyBackup: vi.fn(),
   checkAndPerformWeeklyBackup: vi.fn(),
@@ -50,6 +54,7 @@ describe("onInstalled", () => {
     vi.mocked(openWhatsNewTab).mockReset()
     vi.mocked(Settings.saveForExistingInstall).mockReset()
     vi.mocked(ContextMenu.init).mockReset()
+    vi.mocked(removeLegacyAuthSession).mockClear()
   })
 
   it("LC-01: 更新時は更新前のバージョンを渡してWhat's Newを開く", async () => {
@@ -93,5 +98,22 @@ describe("onInstalled", () => {
     })
 
     expect(ContextMenu.init).toHaveBeenCalled()
+  })
+
+  it("LC-05: 更新時は旧バージョンが保存したHubのセッションを削除する", async () => {
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+
+    expect(removeLegacyAuthSession).toHaveBeenCalledTimes(1)
+  })
+
+  it("LC-06: インストール時はHubのセッション削除を行わない", async () => {
+    await getOnInstalled()({
+      reason: "install" as chrome.runtime.OnInstalledReason,
+    })
+
+    expect(removeLegacyAuthSession).not.toHaveBeenCalled()
   })
 })

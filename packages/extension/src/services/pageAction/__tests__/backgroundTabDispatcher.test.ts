@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest"
+import { pastedFile } from "@/test/pasteEvent"
 import {
   SelectorType,
   PAGE_ACTION_EVENT,
@@ -18,6 +19,7 @@ vi.mock("@/services/dom", async () => {
     clearInput: vi.fn(),
     // Keep the real setter so that the value assignment is observable.
     setTextControlValue: actual.setTextControlValue,
+    isTextControl: actual.isTextControl,
   }
 })
 
@@ -33,6 +35,8 @@ vi.mock("@/services/pageAction", () => ({
     URL: "url",
     CLIPBOARD: "clipboard",
     LANG: "lang",
+    PAGE_HTML: "pageHtml",
+    SELECTION_HTML: "selectionHtml",
     PROMPT: "prompt",
   },
   InsertSymbol: {
@@ -40,6 +44,8 @@ vi.mock("@/services/pageAction", () => ({
     url: "{{url}}",
     clipboard: "{{clipboard}}",
     lang: "{{lang}}",
+    pageHtml: "{{pageHtml}}",
+    selectionHtml: "{{selectionHtml}}",
     prompt: "{{prompt}}",
   },
 }))
@@ -138,11 +144,22 @@ const mockElements = {
     div.dispatchEvent = vi.fn()
     return div
   })(),
+  filePasteTarget: (() => {
+    const div = document.createElement("div")
+    div.dispatchEvent = vi.fn()
+    div.focus = vi.fn()
+    return div
+  })(),
 }
 
 // Mock global objects
 const mockDocument = {
   querySelector: vi.fn(),
+  // Follows querySelector by default, so a test only has to mock that one.
+  querySelectorAll: vi.fn((selector: string): Element[] => {
+    const el = mockDocument.querySelector(selector)
+    return el ? [el] : []
+  }),
   createRange: vi.fn(() => ({
     selectNodeContents: vi.fn(),
     collapse: vi.fn(),
@@ -184,6 +201,9 @@ describe("backgroundTabDispatcher", () => {
     mockElements.textarea.dispatchEvent = vi.fn()
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
+    // Returns false: the editor takes (cancels) the paste.
+    mockElements.filePasteTarget.dispatchEvent = vi.fn(() => false)
+    mockElements.filePasteTarget.focus = vi.fn()
   })
 
   afterEach(() => {
@@ -396,6 +416,35 @@ describe("backgroundTabDispatcher", () => {
 
       clearIntervalSpy.mockRestore()
     })
+
+    it("WEB-09: Should return 'Element not found' instead of throwing for an invalid CSS selector", async () => {
+      // The native querySelector throws a SyntaxError for an invalid
+      // selector; simulate that here. Regression test for Sentry
+      // SELECTION-COMMAND-5C: the immediate check in
+      // waitForElementInBackgroundTab used to let the error escape as an
+      // unhandled exception.
+      mockDocument.querySelector.mockImplementation(() => {
+        throw new SyntaxError(
+          "'div#drag-handle:rt6: > button' is not a valid selector",
+        )
+      })
+
+      const clickParam = {
+        type: PAGE_ACTION_EVENT.click,
+        selector: "div#drag-handle:rt6: > button",
+        selectorType: SelectorType.css,
+        label: "Invalid CSS Button",
+      }
+
+      const resultPromise = BackgroundTabPageActionDispatcher.click(
+        clickParam as any,
+      )
+      vi.advanceTimersByTime(1100) // Advance beyond timeout (1000ms)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([false, "Element not found: Invalid CSS Button"])
+    })
   })
 
   describe("BackgroundTabPageActionDispatcher.click", () => {
@@ -497,6 +546,43 @@ describe("backgroundTabDispatcher", () => {
       expect(mockConsole.warn).toHaveBeenCalledWith(
         "Element not found for: .not-found",
       )
+    })
+
+    it("BDC-04b: Should click the match that satisfied the condition, not a hidden first match", async () => {
+      const hidden = realCreateElement("button")
+      hidden.dispatchEvent = vi.fn()
+      const visible = realCreateElement("button")
+      visible.dispatchEvent = vi.fn()
+      visible.getBoundingClientRect = vi.fn(() => ({
+        width: 10,
+        height: 10,
+      })) as any
+      Object.defineProperty(visible, "isConnected", { value: true })
+      mockDocument.querySelector.mockReturnValue(hidden)
+      mockDocument.querySelectorAll.mockReturnValueOnce([hidden, visible])
+
+      const param = {
+        type: PAGE_ACTION_EVENT.click,
+        selector: ".submit",
+        selectorType: SelectorType.css,
+        label: "Submit",
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+          selector: ".submit",
+          selectorType: SelectorType.css,
+        },
+      }
+
+      const resultPromise = BackgroundTabPageActionDispatcher.click(
+        param as any,
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      const result = await resultPromise
+
+      expect(result).toEqual([true])
+      expect(visible.dispatchEvent).toHaveBeenCalled()
+      expect(hidden.dispatchEvent).not.toHaveBeenCalled()
     })
 
     it("BDC-05: Should skip the click when the condition selector's value is empty (actionType=skip)", async () => {
@@ -1069,6 +1155,31 @@ describe("backgroundTabDispatcher", () => {
       expect(mockElement.value).toBe("test text")
     })
 
+    it("BDI-clear-empty: Should clear the restored text even when the value is empty", async () => {
+      const mockElement = mockElements.input
+      mockElement.value = "restored"
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.mocked(clearInput).mockImplementation((el: any) => {
+        el.value = ""
+      })
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input-field",
+        selectorType: SelectorType.css,
+        label: "Input Field",
+        value: "",
+        clearBefore: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).toHaveBeenCalledWith(mockElement)
+      expect(mockElement.value).toBe("")
+    })
+
     it("BDI-clear-ce: Should clear a contenteditable before typing when clearBefore is set", async () => {
       const mockElement = mockElements.contentEditableDiv
       mockDocument.querySelector.mockReturnValue(mockElement)
@@ -1601,6 +1712,75 @@ describe("backgroundTabDispatcher", () => {
           "{{lang}}": "zh-CN",
         }),
       )
+    })
+  })
+
+  describe("BackgroundTabPageActionDispatcher.filePaste", () => {
+    const baseParam = {
+      type: PAGE_ACTION_EVENT.filePaste,
+      selector: ".chat-input",
+      selectorType: SelectorType.css,
+      label: "Paste page HTML",
+      value: "{{pageHtml}}",
+      fileName: "my-page.html",
+      fileType: "text/html",
+    }
+
+    it("BDF-01: Should return error when element not found", async () => {
+      mockDocument.querySelector.mockReturnValue(null)
+
+      const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        selector: ".not-found",
+      } as any)
+      vi.advanceTimersByTime(1100)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([false, "Element not found: Paste page HTML"])
+      expect(mockConsole.warn).toHaveBeenCalledWith(
+        "Element not found for: .not-found",
+      )
+    })
+
+    afterEach(() => {
+      vi.unstubAllGlobals()
+    })
+
+    it("BDF-02: Should paste into the found element", async () => {
+      const mockElement = mockElements.filePasteTarget
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      const param = { ...baseParam, pageHtml: "<h1>Page</h1>" }
+
+      const result = await BackgroundTabPageActionDispatcher.filePaste(
+        param as any,
+      )
+
+      expect(result).toEqual([true])
+      expect(mockElement.focus).toHaveBeenCalled()
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
+    })
+
+    it("BDF-03: Should wait for the element to appear without requestAnimationFrame", async () => {
+      const mockElement = mockElements.filePasteTarget
+      mockDocument.querySelector.mockReturnValue(null)
+      // requestAnimationFrame doesn't run in a hidden tab, so the polling
+      // must not depend on it.
+      const raf = vi.fn()
+      vi.stubGlobal("requestAnimationFrame", raf)
+
+      const resultPromise = BackgroundTabPageActionDispatcher.filePaste({
+        ...baseParam,
+        pageHtml: "<p>late</p>",
+      } as any)
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.advanceTimersByTime(150)
+
+      const result = await resultPromise
+
+      expect(result).toEqual([true])
+      expect(raf).not.toHaveBeenCalled()
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
     })
   })
 

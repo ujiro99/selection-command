@@ -284,6 +284,9 @@
   "Option_searchUrl_desc": {
     "message": "Ganti `%s` dengan teks yang dipilih."
   },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Placeholder yang tersedia:\n%s : Teks yang dipilih\n%pageUrl : URL halaman saat ini\n* Keduanya di-encode sebagai URL."
+  },
   "Option_iconUrl": {
     "message": "URL Ikon"
   },
@@ -413,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Dapatkan informasi gaya teks yang dipilih"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Terjemahkan"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Arahkan kursor ke item menu untuk menerjemahkan teks yang dipilih"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -421,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Peluncur Halaman Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Kartu Hover"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Fungsi Tunggal"
@@ -1132,7 +1144,7 @@
     "message": "Anda dapat berbagi dan mendapatkan perintah Tindakan Halaman dari Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Terima kasih telah menggunakan Selection Command!"
+    "message": "Terima kasih telah menggunakannya!"
   },
   "review_request_message": {
     "message": "Jika Anda merasa ekstensi ini membantu, silakan pertimbangkan untuk memberikan ulasan di Chrome Web Store. Umpan balik Anda membantu kami untuk meningkatkan!"
@@ -1262,9 +1274,6 @@
   },
   "Option_openMode_backgroundTab_desc": {
     "message": "Buka tab di latar belakang.<wbr>Tampilkan di sebelah kanan tab saat ini."
-  },
-  "Option_openMode_backgroundTab_disabled_filePaste_desc": {
-    "message": "Tidak tersedia jika prompt menyertakan<wbr>lampiran HTML (Halaman saat ini / Seleksi)."
   },
   "Option_openMode_currentTab": {
     "message": "Tab Saat Ini"
@@ -1458,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Tidak dapat dijalankan di halaman ini (URL Halaman tidak cocok)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Tidak tersedia di jendela Samaran"
+  },
   "Menu_disabled_notUrl": {
     "message": "Tidak ada URL dalam pilihan"
   },
@@ -1647,5 +1659,125 @@
   },
   "onboarding_closeButton": {
     "message": "Tutup dan coba sekarang"
+  },
+  "HoverCard_loading": {
+    "message": "Menerjemahkan…"
+  },
+  "HoverCard_downloading": {
+    "message": "Mengunduh paket bahasa… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Unduh paket bahasa"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "Paket bahasa diperlukan untuk terjemahan pertama"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Ukuran unduhan berbeda menurut browser dan bahasa.\nSetelah itu, terjemahan berfungsi meski offline."
+  },
+  "HoverCard_unavailable": {
+    "message": "Terjemahan tidak tersedia di browser ini"
+  },
+  "HoverCard_unsupported": {
+    "message": "Bahasa ini tidak didukung"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Terjemahan dari $lang$ tidak didukung",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Tidak ditemukan di kamus"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Sudah dalam bahasa tujuan"
+  },
+  "HoverCard_failed": {
+    "message": "Tidak dapat menerjemahkan. Coba lagi"
+  },
+  "HoverCard_empty": {
+    "message": "Tidak ada yang dapat ditampilkan untuk pilihan ini"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Buka di Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Entri kamus tidak ditemukan. Hanya terjemahan yang ditampilkan."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Selalu di atas"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Ditampilkan di jendela di atas jendela lain. Menutupnya juga menutup jendela ini."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Terjemahkan ke"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Bahasa tampilan browser ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Kamus untuk satu kata"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Jika hanya satu kata, akan dicari di kamus."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Penerjemah bawaan Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Lihat di Google Terjemahan"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Saat satu kata dipilih, entri kamus dari Wiktionary ditampilkan sebagai ganti terjemahan. Kata tersebut dikirim ke Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Disarankan · Menampilkan arti dan kelas kata dengan Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Buka setelan kamus"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Membuka pengaturan perintah untuk mencari satu kata di kamus"
+  },
+  "HoverCard_tooLong": {
+    "message": "Teks ini terlalu panjang untuk diterjemahkan"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Terjemahan di perangkat ini dibatasi hingga $max$ karakter. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

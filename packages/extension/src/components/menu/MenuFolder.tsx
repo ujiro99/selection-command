@@ -1,4 +1,10 @@
-import React, { useState, useRef, useLayoutEffect } from "react"
+import React, {
+  useState,
+  useRef,
+  useLayoutEffect,
+  useCallback,
+  useMemo,
+} from "react"
 import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 import { ScrollAreaConditional } from "@/components/ui/scroll-area"
 
@@ -7,8 +13,10 @@ import { MenuItem } from "./MenuItem"
 import { ChevronRight } from "lucide-react"
 import { HoverArea } from "@/components/menu/HoverArea"
 import { MenuImage } from "@/components/menu/MenuImage"
-import { usePopupContext } from "@/hooks/usePopupContext"
+import { popupContext, usePopupContext } from "@/hooks/usePopupContext"
+import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
+import { useHoverGate } from "@/hooks/useHoverGate"
 import css from "./Menu.module.css"
 import zc from "@/components/zoomCompensation.module.css"
 import type {
@@ -82,7 +90,28 @@ export const MenuFolder = (props: {
   const [triggeredFolder, setTriggeredFolder] = useState("")
   const [hoveredFolder, setHoveredFolder] = useState("")
   const childActiveFolder = triggeredFolder || hoveredFolder
-  const { inTransition } = usePopupContext()
+  const parentContext = usePopupContext()
+  const { inTransition } = parentContext
+  const hoverGate = useHoverGate()
+
+  // An item inside may hold the folder open, e.g. while its hover window is
+  // shown: the pointer leaves the folder on the way to the window, and the
+  // folder closing would unmount the item and close the window.
+  // The hold also goes up to the parent folders and the popup.
+  const { held, holdOpen: holdThis } = useHoldOpen()
+  const holdParent = parentContext.holdOpen
+  const holdOpen = useCallback(
+    (key: string, hold: boolean) => {
+      holdThis(key, hold)
+      holdParent?.(key, hold)
+    },
+    [holdThis, holdParent],
+  )
+  const childContext = useMemo(
+    () => ({ ...parentContext, holdOpen }),
+    [parentContext, holdOpen],
+  )
+  const open = isOpen || held
 
   // Resolve the effective style for this folder's content.
   // INHERIT: use parent style (isHorizontal), otherwise use folder's explicit style setting.
@@ -109,10 +138,10 @@ export const MenuFolder = (props: {
   // Re-measured when the zoom compensation changes, which resizes the button.
   const [baseSize, setBaseSize] = useState(0)
   useLayoutEffect(() => {
-    if (anchorRef.current && isOpen) {
+    if (anchorRef.current && open) {
       setBaseSize(anchorRef.current.getBoundingClientRect().height)
     }
-  }, [isOpen, z])
+  }, [open, z])
   const menubarStyle = isHorizontalContent
     ? {
         maxWidth:
@@ -130,20 +159,20 @@ export const MenuFolder = (props: {
       }
 
   return (
-    <Popover open={isOpen}>
+    <Popover open={open}>
       <PopoverAnchor asChild>
         <button
           className={cn(zc.roundedSm, css.item, css.folder, {
             [css.itemHorizontal]: isHorizontal,
             [css.folderHorizontal]: isHorizontal,
             "pointer-events-none": inTransition,
-            "text-accent-foreground": isOpen,
-            "bg-accent": isOpen,
+            "text-accent-foreground": open,
+            "bg-accent": open,
           })}
           ref={anchorRef}
           role="menuitem"
           aria-haspopup="menu"
-          aria-expanded={isOpen}
+          aria-expanded={open}
           title={folder.title}
           {...onHover(props.onHoverTrigger, folder.id)}
         >
@@ -176,6 +205,7 @@ export const MenuFolder = (props: {
         onInteractOutside={(e) => e.preventDefault()}
         role="menu"
         {...onHover(props.onHoverContent, folder.id)}
+        {...hoverGate}
       >
         <ScrollAreaConditional
           scrollEnabled={!isHorizontalContent}
@@ -190,25 +220,27 @@ export const MenuFolder = (props: {
             data-orientation={isHorizontalContent ? "horizontal" : "vertical"}
             role="menubar"
           >
-            {children?.map((child) => (
-              <MenuTreeNode
-                node={child}
-                isHorizontal={isHorizontalContent}
-                side={props.side}
-                menuRef={props.menuRef}
-                onHoverTrigger={setTriggeredFolder}
-                onHoverContent={setHoveredFolder}
-                activeFolder={childActiveFolder}
-                depth={depth + 1}
-                key={child.content.id}
-              />
-            ))}
+            <popupContext.Provider value={childContext}>
+              {children?.map((child) => (
+                <MenuTreeNode
+                  node={child}
+                  isHorizontal={isHorizontalContent}
+                  side={props.side}
+                  menuRef={props.menuRef}
+                  onHoverTrigger={setTriggeredFolder}
+                  onHoverContent={setHoveredFolder}
+                  activeFolder={childActiveFolder}
+                  depth={depth + 1}
+                  key={child.content.id}
+                />
+              ))}
+            </popupContext.Provider>
           </div>
         </ScrollAreaConditional>
         {/* Unmount while closing so the bridge of a folder being closed does
             not capture the pointer over neighboring folders during the exit
             animation, which would toggle the open folder back and forth. */}
-        {isOpen && (
+        {open && (
           <HoverArea
             anchorRef={anchorRef}
             contentRef={contentRef}

@@ -4,6 +4,7 @@ import fs from "fs"
 import { expect, Page, type BrowserContext } from "@playwright/test"
 
 import { TEST_IDS } from "@/testIds"
+import { getServiceWorker } from "../utils/windows"
 import { fileURLToPath } from "url"
 import type { UserSettings } from "@/types"
 
@@ -18,6 +19,10 @@ const TEST_SETTINGS_PATH = path.join(__dirname, "../data/test-settings.json")
 export const MENU_STYLE_SETTINGS_PATH = path.join(
   __dirname,
   "../data/menu-layout-settings.json",
+)
+export const HOVER_CARD_SETTINGS_PATH = path.join(
+  __dirname,
+  "../data/hover-card-settings.json",
 )
 export const COMMAND_SEARCH_SETTINGS_PATH = path.join(
   __dirname,
@@ -70,15 +75,65 @@ export class OptionsPage {
    */
   async importSettings(
     settings: string | Record<string, unknown> = TEST_SETTINGS_PATH,
+    { via = "storage" }: { via?: "storage" | "ui" } = {},
   ): Promise<void> {
+    const rawJson =
+      typeof settings === "string"
+        ? fs.readFileSync(settings, "utf-8")
+        : JSON.stringify(settings)
+    const settingsJson = JSON.parse(rawJson)
+
+    if (via === "storage") {
+      await this.importThroughWorker(settingsJson)
+    } else {
+      await this.importThroughUi(rawJson)
+    }
+
+    // Use the settings we just imported to know the expected command count.
+    // Note: the migrate1_1_0 step backfills the "Search Commands on Hub"
+    // command for settings that predate it, so account for that here.
+    const commands: Array<{ id: string }> = settingsJson.commands ?? []
+    const hasCommandSearch = commands.some((c) => c.id === COMMAND_SEARCH_ID)
+    const expectedCommandCount = commands.length + (hasCommandSearch ? 0 : 1)
+
+    // Wait for the settings to be loaded with commands
+    await expect
+      .poll(async () => await this.getCommands(), {
+        message: "User settings should be loaded with commands after import",
+        timeout: 5000,
+        intervals: [40],
+      })
+      .toHaveLength(expectedCommandCount)
+  }
+
+  /**
+   * Imports the settings in the service worker, with the same function the
+   * options page uses (exposed only in the E2E build). Much faster than the
+   * UI, which most tests don't test.
+   */
+  private async importThroughWorker(
+    settings: Record<string, unknown>,
+  ): Promise<void> {
+    const worker = await getServiceWorker(this.context)
+    await worker.evaluate(async (settings) => {
+      const workerGlobal = globalThis as typeof globalThis & {
+        __e2eImportSettings: (settings: unknown) => Promise<void>
+      }
+      await workerGlobal.__e2eImportSettings(settings)
+    }, settings)
+    // An open options page shows the settings it loaded: reload it.
+    if (this.page) {
+      await this.page.reload()
+      await this.page.waitForLoadState("domcontentloaded")
+    }
+  }
+
+  /** Imports the settings through the import dialog of the options page. */
+  private async importThroughUi(rawJson: string): Promise<void> {
     if (!this.page) {
       await this.open()
     }
     const page = this.page!
-    const isPath = typeof settings === "string"
-    const rawJson = isPath
-      ? fs.readFileSync(settings, "utf-8")
-      : JSON.stringify(settings)
 
     // Open the import dialog
     await page.locator(`[data-testid="${TEST_IDS.importButton}"]`).click()
@@ -87,15 +142,11 @@ export class OptionsPage {
     const fileInput = page.locator(
       `[data-testid="${TEST_IDS.importFileInput}"]`,
     )
-    if (isPath) {
-      await fileInput.setInputFiles(settings)
-    } else {
-      await fileInput.setInputFiles({
-        name: "settings.json",
-        mimeType: "application/json",
-        buffer: Buffer.from(rawJson, "utf-8"),
-      })
-    }
+    await fileInput.setInputFiles({
+      name: "settings.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(rawJson, "utf-8"),
+    })
 
     // Wait for the file to be read and OK button to be enabled
     const okButton = page.locator(`[data-testid="${TEST_IDS.optionDialogOk}"]`)
@@ -120,23 +171,6 @@ export class OptionsPage {
     await okButton.click()
     await navPromise
     await page.waitForLoadState("domcontentloaded")
-
-    // Use the settings we just imported to know the expected command count.
-    // Note: the migrate1_1_0 step backfills the "Search Commands on Hub"
-    // command for settings that predate it, so account for that here.
-    const settingsJson = JSON.parse(rawJson)
-    const commands: Array<{ id: string }> = settingsJson.commands ?? []
-    const hasCommandSearch = commands.some((c) => c.id === COMMAND_SEARCH_ID)
-    const expectedCommandCount = commands.length + (hasCommandSearch ? 0 : 1)
-
-    // Wait for the settings to be loaded with commands
-    await expect
-      .poll(async () => await this.getCommands(), {
-        message: "User settings should be loaded with commands after import",
-        timeout: 5000,
-        intervals: [40],
-      })
-      .toHaveLength(expectedCommandCount)
   }
 
   /**

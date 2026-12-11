@@ -1,8 +1,5 @@
 import { SPACE_ENCODING } from "@/const"
-import { isEmpty, safeInterpolate } from "@/lib/utils"
-// Imported from the standalone module (not the barrel) to avoid a cycle back
-// into lib/utils through @/services/pageAction.
-import { INSERT, InsertSymbol } from "@/services/pageAction/insertSymbols"
+import { isEmpty } from "@/lib/utils"
 import type { UrlParam, PageRule } from "@/types"
 
 /**
@@ -71,14 +68,16 @@ export function toUrl(
   } = param
   let text = selectionText
   if (param.clipboardTemplate) {
-    // selectionText is a pre-expanded prompt whose clipboard-dependent
-    // placeholders were left unresolved, because the clipboard can only be
-    // read here in the service worker.
-    const clipboard = clipboardText ?? ""
-    text = safeInterpolate(text, {
-      [InsertSymbol[INSERT.CLIPBOARD]]: clipboard,
-      [InsertSymbol[INSERT.SELECTED_TEXT]]: clipboard,
-    })
+    // selectionText is an expanded prompt with the clipboard text left as a
+    // marker, because the clipboard can only be read here in the service
+    // worker. Only the marker is replaced: interpolating placeholders again
+    // would also expand {{...}} written in the selected text.
+    // A replacer function, so that "$&", "$'" etc. in the clipboard text are
+    // inserted literally instead of as replacement patterns.
+    text = text.replaceAll(
+      param.clipboardTemplate.marker,
+      () => clipboardText ?? "",
+    )
     if (param.clipboardTemplate.urlToMarkdown) {
       text = convertUrlsToMarkdown(text)
     }
@@ -111,6 +110,26 @@ export function toUrl(
 export function isUrl(str: string | undefined): boolean {
   if (!str) return false
   return /^https?:\/\//.test(str)
+}
+
+/**
+ * Check if the URL is a Chrome Web Store page, where Chrome does not run
+ * content scripts. Only the hostname is compared, so that a URL containing
+ * the store's hostname elsewhere (e.g. in its query) is not mistaken for it.
+ *
+ * @param {string | undefined} url The URL to check.
+ * @returns {boolean} True if the URL is a Chrome Web Store page.
+ */
+export function isChromeWebStoreUrl(url: string | undefined): boolean {
+  if (!url) return false
+  try {
+    // A fully qualified hostname may end with a dot, which Chrome still
+    // treats as the store.
+    const hostname = new URL(url).hostname.replace(/\.$/, "")
+    return hostname === "chromewebstore.google.com"
+  } catch {
+    return false
+  }
 }
 
 /**

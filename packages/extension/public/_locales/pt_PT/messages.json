@@ -284,6 +284,9 @@
   "Option_searchUrl_desc": {
     "message": "Substitua `%s` pelo texto selecionado."
   },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Marcadores disponíveis:\n%s : Texto selecionado\n%pageUrl : URL da página atual\n* Ambos são codificados em URL."
+  },
   "Option_iconUrl": {
     "message": "URL do Ícone"
   },
@@ -413,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Obter informações de estilo do texto selecionado"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Traduzir"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Traduz o texto selecionado ao passar o rato por cima da opção do menu"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -421,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Lançadores de Página Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Cartão flutuante"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Funções Individuais"
@@ -1132,7 +1144,7 @@
     "message": "Pode partilhar e obter comandos de Ação de Página do Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Obrigado por usar o Selection Command!"
+    "message": "Obrigado por utilizar!"
   },
   "review_request_message": {
     "message": "Se achar esta extensão útil, por favor considere deixar uma avaliação na Chrome Web Store. O seu feedback ajuda-nos a melhorar!"
@@ -1262,9 +1274,6 @@
   },
   "Option_openMode_backgroundTab_desc": {
     "message": "Abrir separador em segundo plano.<wbr>Mostrar à direita do separador atual."
-  },
-  "Option_openMode_backgroundTab_disabled_filePaste_desc": {
-    "message": "Não disponível quando o prompt inclui<wbr>um anexo HTML (Página atual / Seleção)."
   },
   "Option_openMode_currentTab": {
     "message": "Separador atual"
@@ -1458,6 +1467,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Não é possível executar nesta página (URL da página não corresponde)"
   },
+  "Menu_disabled_incognito": {
+    "message": "Indisponível em janelas de navegação anónima"
+  },
   "Menu_disabled_notUrl": {
     "message": "Nenhum URL encontrado na seleção"
   },
@@ -1647,5 +1659,125 @@
   },
   "onboarding_closeButton": {
     "message": "Fechar e experimentar"
+  },
+  "HoverCard_loading": {
+    "message": "A traduzir…"
+  },
+  "HoverCard_downloading": {
+    "message": "A transferir pacote de idioma… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Transferir pacote de idioma"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "A primeira tradução transfere um pacote de idioma"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "O tamanho da transferência varia consoante o navegador e os idiomas.\nDepois disso, a tradução funciona mesmo offline."
+  },
+  "HoverCard_unavailable": {
+    "message": "A tradução não está disponível neste navegador"
+  },
+  "HoverCard_unsupported": {
+    "message": "Este idioma não é suportado"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "A tradução a partir deste idioma ($lang$) não é suportada",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Não encontrado no dicionário"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Já está no idioma de destino"
+  },
+  "HoverCard_failed": {
+    "message": "Não foi possível traduzir. Tente novamente"
+  },
+  "HoverCard_empty": {
+    "message": "Nada para mostrar nesta seleção"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Abrir no Wikcionário"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Nenhuma entrada de dicionário encontrada. A mostrar apenas a tradução."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Manter em primeiro plano"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Apresentado numa janela por cima das outras. Fechá-la também fecha esta janela."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "As definições do Wiktionary são traduzidas para $lang$ com o tradutor integrado do Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Traduzir para"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Idioma de apresentação do navegador ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Dicionário para uma única palavra"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Se for uma única palavra, procura no dicionário."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Tradutor integrado do Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Este texto não pode ser traduzido neste dispositivo. Ao abrir a ligação, o texto selecionado será enviado para a Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Ver no Google Tradutor"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Ao selecionar uma única palavra, é apresentada a entrada do dicionário Wiktionary em vez de uma tradução. A palavra é enviada para o Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Recomendado · Mostra o significado e a classe gramatical com o Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Abrir as definições do dicionário"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Abre as definições do comando para procurar uma única palavra no dicionário"
+  },
+  "HoverCard_tooLong": {
+    "message": "Este texto é demasiado longo para traduzir"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "A tradução neste dispositivo está limitada a $max$ carateres. Ao abrir a ligação, o texto selecionado será enviado para a Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import type { PopupProps } from "@/components/Popup"
 import { useUserSettings } from "@/hooks/useSettings"
 import { useLeftClickHold } from "@/hooks/useLeftClickHold"
@@ -51,6 +51,22 @@ export function useDetectStartup(props: Props) {
   }
 
   visible = visible || isHover === true
+
+  // Esc closes the menu while it is shown, until the selection changes.
+  // Only while shown: hiding it otherwise would keep it from showing,
+  // e.g. on the key of the keyboard startup method.
+  const visibleRef = useRef(visible)
+  visibleRef.current = visible
+  useEffect(() => {
+    if (isPreview) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.isComposing && visibleRef.current) {
+        setHide(true)
+      }
+    }
+    document.addEventListener("keydown", onKeyDown)
+    return () => document.removeEventListener("keydown", onKeyDown)
+  }, [isPreview])
 
   const isContextMenu = method === STARTUP_METHOD.CONTEXT_MENU
   const isKeyboard = method === STARTUP_METHOD.KEYBOARD

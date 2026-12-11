@@ -259,6 +259,25 @@ export class TestPage {
     )
   }
 
+  /**
+   * Add links to the given URLs right after the first h2, as the test page
+   * has only one link. The links get the ids "e2e-link-0", "e2e-link-1", ...
+   */
+  async addLinks(urls: string[]): Promise<void> {
+    await this.page.evaluate((urls) => {
+      const container = document.createElement("p")
+      container.id = "e2e-links"
+      urls.forEach((url, i) => {
+        const a = document.createElement("a")
+        a.id = `e2e-link-${i}`
+        a.href = url
+        a.textContent = `Link ${i + 1}`
+        container.append(a, " ")
+      })
+      document.querySelector("h2")!.after(container)
+    }, urls)
+  }
+
   async getMenuBar(): Promise<ReturnType<Page["locator"]>> {
     return this.page.locator(`[data-testid="${TEST_IDS.menuBar}"]`)
   }

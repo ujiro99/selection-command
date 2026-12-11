@@ -10,6 +10,12 @@ export default mergeConfig(
     test: {
       setupFiles: ["./src/test/setup.ts"],
       exclude: ["**/node_modules/**", "**/e2e/**"],
+      // Blank out the GA4 keys a local .env may hold, so unit tests never
+      // send analytics events. Tests that need them stub them explicitly.
+      env: {
+        VITE_MEASUREMENT_ID: "",
+        VITE_API_SECRET: "",
+      },
     },
     define: {
       __APP_NAME__: JSON.stringify(packageJson.name),

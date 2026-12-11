@@ -2,59 +2,24 @@ import {
   inputContentEditable,
   clearInput,
   setTextControlValue,
+  isTextControl,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { PageAction, ActionReturn } from "./dispatcher"
-import { queryElement } from "./queryElement"
 import { SelectorType, PAGE_ACTION_TIMEOUT as TIMEOUT } from "@/const"
-import { resolveClickCondition, BACKGROUND_TAB_POLL } from "./elementWait"
-import { resolveActionVariables } from "./helper"
+import {
+  waitForElement,
+  resolveClickTarget,
+  BACKGROUND_TAB_POLL,
+} from "./elementWait"
+import { resolveActionVariables, runFilePaste } from "./helper"
 
-/**
- * Wait for an element to appear in the DOM for background tab execution.
- * Similar to dispatcher.ts's waitForElement but with longer intervals and no
- * requestAnimationFrame.
- * @param selector - CSS selector or XPath
- * @param selectorType - Type of selector
- * @param timeout - Maximum waiting time (milliseconds)
- * @returns Promise<HTMLElement | null> - Found element (null if not found)
- */
-async function waitForElementInBackgroundTab(
+// Waits for an element to appear, polling the way a background tab allows.
+const waitForElementInBackgroundTab = (
   selector: string,
   selectorType: SelectorType,
-  timeout: number = TIMEOUT,
-): Promise<HTMLElement | null> {
-  // Check immediately before starting polling (performance optimization)
-  const elm = queryElement(selector, selectorType)
-  if (elm) {
-    return elm
-  }
-
-  // Start polling if element not found immediately
-  const startTime = Date.now()
-
-  return new Promise((resolve, reject) => {
-    const interval = setInterval(() => {
-      const elapsedTime = Date.now() - startTime
-      if (elapsedTime > timeout) {
-        clearInterval(interval)
-        resolve(null)
-        return
-      }
-
-      try {
-        const element = queryElement(selector, selectorType)
-        if (element) {
-          clearInterval(interval)
-          resolve(element)
-        }
-      } catch (e) {
-        clearInterval(interval)
-        reject(String(e))
-      }
-    }, 100) // Background tabs use longer intervals
-  })
-}
+): Promise<HTMLElement | null> =>
+  waitForElement(selector, selectorType, TIMEOUT, BACKGROUND_TAB_POLL)
 
 /**
  * Background tab dispatcher for PageAction execution
@@ -69,18 +34,14 @@ export const BackgroundTabPageActionDispatcher = {
   click: async (param: PageAction.Click): ActionReturn => {
     const { selector, selectorType } = param
 
-    if (param.condition) {
-      const { skip, error } = await resolveClickCondition(
-        param.condition,
-        param.label,
-        BACKGROUND_TAB_POLL,
-      )
-      if (skip) return [true]
-      if (error) return [false, error]
-    }
-
-    // Background tab element resolution (no visibility check)
-    const element = await waitForElementInBackgroundTab(selector, selectorType)
+    const { skip, error, element } = await resolveClickTarget(
+      param,
+      // Background tab element resolution (no visibility check)
+      () => waitForElementInBackgroundTab(selector, selectorType),
+      BACKGROUND_TAB_POLL,
+    )
+    if (skip) return [true]
+    if (error) return [false, error]
     if (element) {
       // Direct event dispatch instead of userEvent
       const clickEvent = new MouseEvent("click", {
@@ -199,13 +160,19 @@ export const BackgroundTabPageActionDispatcher = {
         userVariables,
       })
 
+      // Discard text restored from a previous session (e.g. ChatGPT), even
+      // when there is nothing to type: it would be submitted instead.
+      if (
+        param.clearBefore &&
+        (isTextControl(element) || element.isContentEditable)
+      )
+        clearInput(element)
       if (!isEmpty(value)) {
         // Direct value assignment for background tabs
         if (
           element instanceof HTMLInputElement ||
           element instanceof HTMLTextAreaElement
         ) {
-          if (param.clearBefore) clearInput(element)
           // Set via the prototype setter so that React-managed inputs notice
           // the change; it also dispatches the input event.
           setTextControlValue(element, element.value + value)
@@ -214,7 +181,6 @@ export const BackgroundTabPageActionDispatcher = {
           element.selectionEnd = element.value.length
           element.dispatchEvent(new Event("change", { bubbles: true }))
         } else if (element.isContentEditable) {
-          if (param.clearBefore) clearInput(element)
           await inputContentEditable(element, value, 1, null)
         }
       }
@@ -226,13 +192,10 @@ export const BackgroundTabPageActionDispatcher = {
     return [true]
   },
 
-  filePaste: async (_param: PageAction.FilePasteExec): ActionReturn => {
-    // File paste via ClipboardEvent is not supported in background tabs.
-    console.warn(
-      "[BackgroundDispatcher] filePaste is not supported in background tab mode.",
-    )
-    return [false, "filePaste is not supported in background tab mode"]
-  },
+  // A synthetic paste event reaches a hidden tab as well; only the polling
+  // must avoid requestAnimationFrame, which doesn't run there.
+  filePaste: (param: PageAction.FilePasteExec): ActionReturn =>
+    runFilePaste(param, BACKGROUND_TAB_POLL),
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {
     return new Promise((resolve) => {

@@ -6,7 +6,12 @@ import {
   findUrlsInText,
   toLinkUrl,
 } from "@/lib/urlExtractor"
-import { APP_ID, PAGE_HTML_MAX_CHARS, POPUP_DISABLED_ATTR } from "@/const"
+import {
+  APP_ID,
+  PAGE_HTML_MAX_CHARS,
+  POPUP_DISABLED_ATTR,
+  PAGE_ACTION_RENDER_WAIT_MAX,
+} from "@/const"
 
 export function linksInSelection(): string[] {
   const selection = document.getSelection()
@@ -704,7 +709,7 @@ export const debounceDOMChange = (name: string): Promise<boolean> => {
       observer.disconnect()
       clearTimeout(mutationTimeout)
       clearTimeout(noChangeTimeout)
-    }, 1000)
+    }, PAGE_ACTION_RENDER_WAIT_MAX)
   })
 }
 

@@ -79,6 +79,10 @@ export const ANALYTICS_EVENTS = {
   INSTALL_INIT_ERROR: "install_init_error",
   // The Hub's What's New page opened after an update (#563).
   WHATS_NEW_TAB_OPENED: "whats_new_tab_opened",
+  // Hover card (#558): the outcome of each load (which backend was used, or
+  // where it failed), and the actions on the card. Never the selected text.
+  HOVER_CARD_RESULT: "hover_card_result",
+  HOVER_CARD_ACTION: "hover_card_action",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const
@@ -157,8 +161,8 @@ export async function sendEvent(
 
   const endpoint = isDebug ? GA_DEBUG_ENDPOINT : GA_ENDPOINT
   try {
-    const [{ clientId, userId }, sessionId] = await Promise.all([
-      getClientIdAndUserId(),
+    const [{ clientId, hubLoggedIn }, sessionId] = await Promise.all([
+      getClientIdAndHubLoggedIn(),
       getOrCreateSessionId(),
     ])
     const res = await fetch(
@@ -166,18 +170,22 @@ export async function sendEvent(
       {
         method: "POST",
         body: JSON.stringify({
+          // No `user_id`: usage data isn't linked to Hub accounts. Only
+          // whether the user is logged in is sent, as `hub_logged_in`.
           client_id: clientId,
-          ...(userId ? { user_id: userId } : {}),
           events: [
             {
               name: name,
               params: {
+                // Spread first so that callers can't override the fixed
+                // fields below (e.g. `hub_logged_in`).
+                ...params,
                 page_title: APP_ID,
                 app_version: VERSION,
                 screen: screen,
                 session_id: sessionId,
                 engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
-                ...params,
+                hub_logged_in: String(hubLoggedIn),
               },
             },
           ],
@@ -205,9 +213,10 @@ export function sendHubLinkClick(route: HubLinkRoute) {
 
 // Reads CLIENT_ID and HUB_USER in a single chrome.storage.local.get call
 // instead of two separate round trips, generating a client_id on first use.
-async function getClientIdAndUserId(): Promise<{
+// Only whether a Hub user is stored is returned, never the user's id.
+export async function getClientIdAndHubLoggedIn(): Promise<{
   clientId: string
-  userId?: string
+  hubLoggedIn: boolean
 }> {
   const result = await chrome.storage.local.get([
     LOCAL_STORAGE_KEY.CLIENT_ID,
@@ -217,7 +226,8 @@ async function getClientIdAndUserId(): Promise<{
     (result[LOCAL_STORAGE_KEY.CLIENT_ID] as string | undefined) ||
     (await getOrCreateClientId())
   const hubUser = result[LOCAL_STORAGE_KEY.HUB_USER] as HubUser | null
-  return { clientId, userId: hubUser?.id || undefined }
+  // A stored user with an id means the user is logged in to the Hub.
+  return { clientId, hubLoggedIn: Boolean(hubUser?.id) }
 }
 
 // In-flight creation shared by concurrent callers in this context.

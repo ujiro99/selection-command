@@ -22,6 +22,7 @@ import {
   isSidePanelCloseSupported,
 } from "@/services/sidePanelSupport"
 import {
+  SIDE_PANEL_RELAY_PATH,
   toSidePanelPath,
   markDirectUrlSupported,
 } from "@/services/sidePanelUrl"
@@ -685,14 +686,58 @@ export type UpdateSidePanelUrlProps = {
   tabId: number
 }
 
+// Orders the openSidePanel() calls that opened the side panel, and the
+// closes of the side panel.
+// Kept in memory only: if the service worker stops while the clipboard is
+// read, the call in progress is lost with it, so no call is left to order.
+let sidePanelSeq = 0
+// Per tab ID, the sequence number of the latest call that set the page of
+// the side panel, or of the latest close.
+const sidePanelSettledSeqs = new Map<number, number>()
+
+const markSidePanelSettled = (tabId: number, seq: number): void => {
+  if ((sidePanelSettledSeqs.get(tabId) ?? 0) < seq) {
+    sidePanelSettledSeqs.set(tabId, seq)
+  }
+}
+
+/**
+ * Whether a later call has set the page of the side panel, or the side panel
+ * has been closed, since the call of the sequence number opened it.
+ */
+const isSidePanelSuperseded = (tabId: number, seq: number): boolean =>
+  (sidePanelSettledSeqs.get(tabId) ?? 0) > seq
+
+/**
+ * Record that the side panel of the tab was closed, so that a call still
+ * reading the clipboard does not set its page or register the tab as open.
+ */
+export const markSidePanelClosed = (tabId: number): void => {
+  markSidePanelSettled(tabId, ++sidePanelSeq)
+}
+
+/**
+ * Forget the side panel calls of a removed tab, so that the map does not
+ * grow with every tab.
+ */
+export const forgetSidePanelGeneration = (tabId: number): void => {
+  sidePanelSettledSeqs.delete(tabId)
+}
+
 /**
  * Open a side panel with the specified URL (service worker context only)
  * @param {OpenSidePanelProps} param - Parameters for opening the side panel
- * @returns {Promise<OpenResult>} Result containing tab ID and clipboard text
+ * @param {boolean} alreadyOpened - True if the side panel was already opened
+ * for the tab (see services/sidePanelPreOpen.ts). Then only the page is set,
+ * because open() fails without the user gesture.
+ * @returns The tab ID and the URL shown in the side panel, or no tab ID when
+ * there is no tab to open it for, or when, while the clipboard was read, a
+ * later call for the same tab set its page or the side panel was closed.
  */
 export const openSidePanel = async (
   param: OpenSidePanelProps,
-): Promise<{ tabId: number | undefined }> => {
+  alreadyOpened = false,
+): Promise<{ tabId: number; url: string } | { tabId: undefined }> => {
   const { url, tabId } = param
 
   if (!isSidePanelSupported()) {
@@ -706,23 +751,70 @@ export const openSidePanel = async (
     }
   }
 
-  // Set the side panel options for the tab
-  // Do not await here because sidePanel.open() must be executed within a user gesture.
-  chrome.sidePanel.setOptions({
-    tabId,
-    path: toSidePanelPath(toUrl(url), tabId),
-    enabled: true,
-  })
+  // The clipboard is read here, through the offscreen document, as for the
+  // popups: the page can't read it once the side panel has the focus, e.g.
+  // when the side panel was pre-opened for a shortcut.
+  // Reading the clipboard takes time, and open() must be called within the
+  // user gesture. So the side panel opens with the relay page first, and the
+  // page is set once the clipboard is read.
+  const withClipboard = needsClipboard(url)
+  const directUrl = withClipboard ? undefined : toUrl(url)
+  const firstPath =
+    directUrl == null
+      ? SIDE_PANEL_RELAY_PATH
+      : toSidePanelPath(directUrl, tabId)
 
-  // Open the side panel
-  try {
-    await chrome.sidePanel.open({ tabId })
-  } catch (e) {
-    console.error("Failed to open side panel:", e)
-    throw e
+  if (alreadyOpened) {
+    // With the clipboard, the page shown until it is read is the one the
+    // pre-open set: the relay page, or, when the side panel was already
+    // open, the page it showed (see services/sidePanelPreOpen.ts).
+    if (directUrl != null) {
+      await chrome.sidePanel.setOptions({
+        tabId,
+        path: firstPath,
+        enabled: true,
+      })
+    }
+  } else {
+    // Do not await setOptions(), to keep the user gesture for open().
+    chrome.sidePanel
+      .setOptions({ tabId, path: firstPath, enabled: true })
+      .catch((e) => console.warn("Failed to set the side panel options:", e))
+    try {
+      await chrome.sidePanel.open({ tabId })
+    } catch (e) {
+      console.error("Failed to open side panel:", e)
+      throw e
+    }
+  }
+  // Numbered only once the side panel is open: a later call that fails to
+  // open it does not drop this one.
+  const seq = ++sidePanelSeq
+  if (directUrl != null) {
+    markSidePanelSettled(tabId, seq)
+    return { tabId, url: directUrl }
   }
 
-  return { tabId }
+  const clipboard = await readClipboard()
+  // While the clipboard was read, a later command for this tab set its page,
+  // which must stay, or the user closed the side panel. This call is dropped,
+  // its clipboard error included.
+  if (isSidePanelSuperseded(tabId, seq)) {
+    return { tabId: undefined }
+  }
+  if (clipboard.err) {
+    showClipboardErrorToast(tabId).catch((e) =>
+      console.warn("Failed to show the clipboard error:", e),
+    )
+  }
+  const resolved = toUrl(url, clipboard.clipboardText)
+  await chrome.sidePanel.setOptions({
+    tabId,
+    path: toSidePanelPath(resolved, tabId),
+    enabled: true,
+  })
+  markSidePanelSettled(tabId, seq)
+  return { tabId, url: resolved }
 }
 
 const SIDE_PANEL_CLOSE_ANIMATION = 1000
@@ -730,9 +822,15 @@ const SIDE_PANEL_CLOSE_ANIMATION = 1000
 /**
  * Close the side panel for the specified tab
  * @param {number} tabId - The ID of the tab to close the side panel for
+ * @param {() => boolean} shouldDisable - Checked after the close animation.
+ * Return false to keep the side panel enabled, e.g. when it was opened again
+ * while closing.
  * @returns {Promise<void>} A promise that resolves when the side panel is closed
  */
-export const closeSidePanel = async (tabId: number): Promise<void> => {
+export const closeSidePanel = async (
+  tabId: number,
+  shouldDisable: () => boolean = () => true,
+): Promise<void> => {
   if (!isSidePanelSupported()) return
   // close() is detected separately because it is newer than open(). When it
   // is unavailable, setOptions({ enabled: false }) below closes the panel by
@@ -746,6 +844,7 @@ export const closeSidePanel = async (tabId: number): Promise<void> => {
     // Wait for the side panel close animation to finish before disabling it to prevent visual glitches.
     await sleep(SIDE_PANEL_CLOSE_ANIMATION)
   }
+  if (!shouldDisable()) return
   try {
     await chrome.sidePanel.setOptions({
       tabId: tabId,

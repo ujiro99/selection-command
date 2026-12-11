@@ -1,4 +1,10 @@
-import { useState, useEffect, forwardRef, type CSSProperties } from "react"
+import {
+  useState,
+  useEffect,
+  useMemo,
+  forwardRef,
+  type CSSProperties,
+} from "react"
 import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 import { Menu } from "@/components/menu/Menu"
 import { useUserSettings } from "@/hooks/useSettings"
@@ -10,6 +16,8 @@ import { useSelectContext } from "@/hooks/useSelectContext"
 import { popupContext } from "@/hooks/usePopupContext"
 import { useThemeContext } from "@/hooks/useTheme"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
+import { useHoverGate } from "@/hooks/useHoverGate"
+import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { isMac, onHover, cn } from "@/lib/utils"
 import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
@@ -40,9 +48,11 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const [inTransition, setInTransition] = useState(false)
     const [shouldRender, setShouldRender] = useState(false)
     const [isHover, setIsHover] = useState(false)
+    const { held, holdOpen } = useHoldOpen()
+    const hoverOrHeld = isHover || held
     const { visible, isContextMenu } = useDetectStartup({
       ...props,
-      isHover,
+      isHover: hoverOrHeld,
     })
 
     const isPreview = props.isPreview === true
@@ -52,6 +62,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const sideOffset = isPreview ? 0 : (placement?.sideOffset ?? 0)
     const alignOffset = isPreview ? 0 : (placement?.alignOffset ?? 0)
 
+    const hoverGate = useHoverGate()
     const zoomCompensation = useZoomCompensation()
     const userStyles = {
       ...toCssVariables(userSettings?.userStyles),
@@ -100,10 +111,12 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       }
     }, [visible, props.positionElm, setDetectSelectionEnabled])
 
-    const handleOnHover = (hover: boolean) => {
-      setIsHover(hover)
-      setDetectSelectionEnabled(!hover)
-    }
+    // While hovered or held, the selection must stay as it is.
+    useEffect(() => {
+      setDetectSelectionEnabled(!hoverOrHeld)
+    }, [hoverOrHeld, setDetectSelectionEnabled])
+
+    const handleOnHover = (hover: boolean) => setIsHover(hover)
 
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they
@@ -112,18 +125,32 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       userSettings?.userStyles,
       useThemeContext() === "dark",
     )
+    // Stable while these are, so that the folders' contexts built on it
+    // are too.
+    const inOnboarding = props.inOnboarding
+    const context = useMemo(
+      () => ({
+        isPreview,
+        inTransition,
+        inOnboarding,
+        side,
+        align,
+        hasIconColor,
+        holdOpen,
+      }),
+      [
+        isPreview,
+        inTransition,
+        inOnboarding,
+        side,
+        align,
+        hasIconColor,
+        holdOpen,
+      ],
+    )
 
     return (
-      <popupContext.Provider
-        value={{
-          isPreview,
-          inTransition,
-          inOnboarding: props.inOnboarding,
-          side,
-          align,
-          hasIconColor,
-        }}
-      >
+      <popupContext.Provider value={context}>
         {isPreview && <PreviewDesc {...props} />}
         <Popover open={visible}>
           <PopoverAnchor virtualRef={{ current: props.positionElm }} />
@@ -142,6 +169,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
               )}
               style={userStyles}
               {...onHover(handleOnHover, true)}
+              {...hoverGate}
             >
               {!isContextMenu ? <Menu /> : null}
             </PopoverContent>
