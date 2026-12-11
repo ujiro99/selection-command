@@ -1,6 +1,41 @@
 import { render, screen, fireEvent } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
+import { COLORS } from "@shared/branding"
+import { themeContext, type ResolvedTheme } from "@/hooks/useTheme"
 import { InputMenu } from "../InputPopup"
+
+// Stroke colors of the brand mark at the head of the menu.
+const markStrokes = (theme: ResolvedTheme) => {
+  const { container } = render(
+    <themeContext.Provider value={theme}>
+      <InputMenu targetElm={null} />
+    </themeContext.Provider>,
+  )
+  const mark = container.querySelector("svg[aria-hidden='true']")
+  // No tile: the mark is drawn without a filled background.
+  expect(mark?.querySelector("rect")).toBeNull()
+  return Array.from(mark?.querySelectorAll("path") ?? []).map((p) =>
+    p.getAttribute("stroke"),
+  )
+}
+
+describe("InputMenu brand mark", () => {
+  it("IM-09: draws the primary mark in the light theme", () => {
+    expect(markStrokes("light")).toEqual([
+      COLORS.graphite,
+      COLORS.deepBlue,
+      COLORS.graphite,
+    ])
+  })
+
+  it("IM-10: draws the reverse mark in the dark theme", () => {
+    expect(markStrokes("dark")).toEqual([
+      COLORS.white,
+      COLORS.softBlue,
+      COLORS.white,
+    ])
+  })
+})
 
 describe("InputMenu file attach menu", () => {
   it("IM-01: enables the file attach menu by default", () => {

@@ -31,6 +31,7 @@ import {
 import { t } from "@/services/i18n"
 import { INSERT, LocaleKey } from "@/services/pageAction"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
+import { useThemeContext } from "@/hooks/useTheme"
 import zc from "@/components/zoomCompensation.module.css"
 import { BrandMark } from "@shared/branding/react"
 
@@ -203,7 +204,7 @@ export function InputPopup(props: {
       if (isHtmlElement(e.target)) {
         setDisabled(
           e.target.children.length > 0 &&
-            e.target.innerText.trim().length !== 0,
+          e.target.innerText.trim().length !== 0,
         )
       }
     }
@@ -274,6 +275,7 @@ export function InputMenu(props: MenuProps): JSX.Element {
   const disabled = props.disabled ?? false
   const [selectedMenu, setSelectedMenu] = useState("")
   const zoomCompensation = useZoomCompensation()
+  const dark = useThemeContext() === "dark"
   // Whether the file-attach menu is rendered alongside the insert-text menu.
   // When both are shown (the option editor's toolbar), triggers get tighter
   // padding and no chevrons to keep the two-menu row compact; the standalone
@@ -315,10 +317,12 @@ export function InputMenu(props: MenuProps): JSX.Element {
       onValueChange={onSelectedMenuChange}
     >
       <MenubarMenu value={MENU.INSERT}>
+        {/* The tileless mark follows the color theme. Its padding is part of
+            the 128 grid, so it is drawn a little larger than the old tile. */}
         <BrandMark
-          asset="toolbar-icon"
-          size={18}
-          className="ml-1.5 mr-0.5 shrink-0"
+          asset={dark ? "mark-dark" : "mark-light"}
+          size={22}
+          className="ml-1 shrink-0"
           decorative
         />
         <MenubarTrigger
