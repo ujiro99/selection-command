@@ -245,7 +245,6 @@ export const registerShortcutListeners = (): void => {
   // Expose only in the E2E worker for Playwright evaluation, without a message endpoint.
   if (import.meta.env.MODE === "e2e") {
     Object.assign(globalThis, {
-      __e2eHandleShortcutCommand: handleShortcutCommand,
       // The listener of chrome.commands.onCommand, which pre-opens the side
       // panel before running the command, as a real key press does.
       __e2eOnCommand: onCommand,

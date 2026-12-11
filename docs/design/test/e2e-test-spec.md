@@ -1202,11 +1202,13 @@ Hub 上のコマンドを別ユーザーで更新するには Hub のアカウ�
 
 ### ショートカット（shortcut.spec.ts）
 
-`chrome.commands.onCommand` に登録する `handleShortcutCommand` 以降を検証する。
-E2EビルドでのみService Workerのグローバルへ関数を公開し、Playwrightの
-`Worker.evaluate()` から呼び出す。IPCや外部Webページ向けの受付経路は追加しない。
-本番ビルドでは公開処理が除去される。OSのキー入力・Chromeのイベント発火、
-サイドパネルは対象外。各テストでOptionsPageから設定をインポートする。
+`chrome.commands.onCommand` に登録するリスナー（`onCommand`）以降を検証する。
+E2EビルドでのみService Workerのグローバルへ `__e2eOnCommand` として公開し、Playwrightの
+`Worker.evaluate()` から、Chrome と同じくアクティブなタブを渡して呼び出す。
+これにより、サイドパネルを使うコマンドでは実際のキー操作と同じくサイドパネルを先に開く処理
+（`preOpenSidePanel`）も通る。IPCや外部Webページ向けの受付経路は追加しない。
+本番ビルドでは公開処理が除去される。OSのキー入力・Chromeのイベント発火は対象外。
+各テストでOptionsPageから設定をインポートする。
 
 headless Chrome ではフォーカス移動で `chrome.windows.onFocusChanged` が発火しないため、
 E2E-100 のポップアップ自動クローズは、E2Eビルドでのみ公開する
@@ -1252,8 +1254,6 @@ Offscreen Documentの `documentId` が同一であること（再利用）も検
 
 AiPrompt コマンド「Gemini - 日本語」（`{{SelectedText}}` を使用）の OpenMode を変えた複製を `slot_1` に割り当てる。
 未選択時の設定は `USE_CLIPBOARD`。サイドパネルは E2E-23 と同じ方法で確認する。
-`__e2eHandleShortcutCommand` は `onCommand` を経由しないため、サイドパネルを先に開く処理
-（`preOpenSidePanel`）は対象外。
 
 | テストID | 選択状態 | OpenMode  | 期待動作                                                                          |
 | -------- | -------- | --------- | --------------------------------------------------------------------------------- |
@@ -1277,8 +1277,8 @@ AiPrompt コマンド「Gemini - 日本語」（`{{SelectedText}}` を使用）�
 リグレッションテスト仕様書では「コマンドが実行されないこと」となっているが、仕様書が古い。
 未選択時の設定が `USE_CLIPBOARD` の場合は、クリップボードの内容で実行されるのが正しい動作。
 
-実際のキー操作と同じく、`onCommand`（E2Eビルドでのみ `__e2eOnCommand` として公開）から実行し、
-サイドパネルを先に開く処理（`preOpenSidePanel`）も通す。実機では先に開いたサイドパネルに
+ほかのショートカットのテストと同じく `onCommand` から実行し、サイドパネルを先に開く処理
+（`preOpenSidePanel`）も通す。実機では先に開いたサイドパネルに
 フォーカスが移り、ページ（content script）ではクリップボードを読めなくなる。headless Chrome では
 フォーカスが移らないため、CDP で content script の isolated world の `navigator.clipboard.readText` を
 「Document is not focused」で失敗させて再現する（`e2e/utils/clipboard.ts`）。

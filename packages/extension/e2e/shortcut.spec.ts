@@ -12,14 +12,24 @@ const testSettings = JSON.parse(
   readFileSync(new URL("./data/test-settings.json", import.meta.url), "utf-8"),
 )
 
-async function runShortcut(context: BrowserContext) {
+/**
+ * Runs the shortcut as a key press does: through the service worker's
+ * chrome.commands.onCommand listener (exposed only in the E2E worker), with
+ * the active tab, so that the side panel is pre-opened for the commands that
+ * use it. Chrome passes the active tab to the listener.
+ */
+async function runShortcut(context: BrowserContext, commandName = "slot_1") {
   const worker = context.serviceWorkers()[0]
-  await worker.evaluate(async () => {
+  await worker.evaluate(async (commandName) => {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      lastFocusedWindow: true,
+    })
     const workerGlobal = globalThis as typeof globalThis & {
-      __e2eHandleShortcutCommand: (commandName: string) => Promise<void>
+      __e2eOnCommand: (name: string, tab?: chrome.tabs.Tab) => Promise<void>
     }
-    await workerGlobal.__e2eHandleShortcutCommand("slot_1")
-  })
+    await workerGlobal.__e2eOnCommand(commandName, tab)
+  }, commandName)
 }
 
 async function expectSearch(context: BrowserContext, text: string) {
@@ -125,12 +135,7 @@ test.describe("Search shortcuts", () => {
     await page.evaluate(() => window.getSelection()!.removeAllRanges())
     const worker = context.serviceWorkers()[0]
     const before = await worker.evaluate(() => chrome.tabs.query({}))
-    await worker.evaluate(async () => {
-      const workerGlobal = globalThis as typeof globalThis & {
-        __e2eHandleShortcutCommand: (commandName: string) => Promise<void>
-      }
-      await workerGlobal.__e2eHandleShortcutCommand("slot_2")
-    })
+    await runShortcut(context, "slot_2")
     const after = await worker.evaluate(() => chrome.tabs.query({}))
     expect(after.map(({ id, url }) => ({ id, url }))).toEqual(
       before.map(({ id, url }) => ({ id, url })),
@@ -516,8 +521,8 @@ test("E2E-113: shortcut command options follow the order of the command list", a
  * E2E-114: Without a selection, a search command with OpenMode SidePanel
  * runs with the clipboard text, and shows the result in the side panel of
  * the current tab (noSelectionBehavior: useClipboard).
- * As a key press does, it runs through the onCommand listener, which
- * pre-opens the side panel. The side panel then has the focus, and the page
+ * As all the shortcut tests do, it runs through the onCommand listener,
+ * which pre-opens the side panel. The side panel then has the focus, and the page
  * can't read the clipboard: headless Chrome does not move the focus, so the
  * content script's clipboard read is made to fail as it does then.
  */
@@ -553,16 +558,7 @@ test("E2E-114: SidePanel shortcut runs with the clipboard when nothing is select
   }, clipboardText)
   const pageCount = context.pages().length
 
-  await context.serviceWorkers()[0].evaluate(async () => {
-    const [tab] = await chrome.tabs.query({
-      active: true,
-      lastFocusedWindow: true,
-    })
-    const workerGlobal = globalThis as typeof globalThis & {
-      __e2eOnCommand: (name: string, tab?: chrome.tabs.Tab) => Promise<void>
-    }
-    await workerGlobal.__e2eOnCommand("slot_1", tab)
-  })
+  await runShortcut(context)
 
   const sidePanel = await waitForSidePanel(
     context,
