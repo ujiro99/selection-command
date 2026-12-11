@@ -6,9 +6,9 @@ import { themeContext, type ResolvedTheme } from "@/hooks/useTheme"
 import { showReviewRequestToast } from "../ReviewRequestToast"
 
 // Hoisted with vi.mock, which runs before the module body.
+// Hoisted with vi.mock, which runs before the module body.
 const messages = vi.hoisted<Record<string, string>>(() => ({
-  review_request_title:
-    "Selection Commandを使っていただき、ありがとうございます！",
+  review_request_title: "ご利用いただき、ありがとうございます！",
 }))
 
 vi.mock("@/services/i18n", () => ({
@@ -32,41 +32,40 @@ const showToast = async (theme: ResolvedTheme) => {
     </themeContext.Provider>,
   )
   act(() => showReviewRequestToast(vi.fn()))
-  return (await screen.findByText(/ありがとうございます/)).closest("span")!
+  // The toast card: the title's parent.
+  return (await screen.findByText(messages.review_request_title)).parentElement!
 }
 
-// Stroke colors of every brand mark path in the toast.
+// Stroke colors of the brand mark paths in the toast.
 const markStrokes = (root: ParentNode) =>
   Array.from(root.querySelectorAll("svg path[stroke]")).map((p) =>
     p.getAttribute("stroke"),
   )
 
 describe("showReviewRequestToast", () => {
-  it("RRT-01: 正常系: タイトルの製品名をマークなしのロゴで表示する", async () => {
-    const title = await showToast("light")
-    expect(title.textContent).toBe(
-      "Selection Commandを使っていただき、ありがとうございます！",
+  it("RRT-01: 正常系: ロゴを単独で表示し、タイトルは翻訳文をそのまま表示する", async () => {
+    const card = await showToast("light")
+    // The logo comes first and holds the product name.
+    expect(card.firstElementChild?.textContent).toBe("Selection Command")
+    expect(screen.getByText(messages.review_request_title).textContent).toBe(
+      messages.review_request_title,
     )
-    // The wordmark draws no mark; only the toast icon does.
-    expect(markStrokes(title)).toHaveLength(0)
   })
 
-  it("RRT-02: 正常系: ライトテーマでは縁なしの通常マークを表示する", async () => {
-    const title = await showToast("light")
-    const toastRoot = title.parentElement!.parentElement!
-    expect(toastRoot.querySelector("rect")).toBeNull()
-    expect(markStrokes(toastRoot)).toEqual([
+  it("RRT-02: 正常系: ライトテーマでは通常のマークのロゴを表示する", async () => {
+    const card = await showToast("light")
+    expect(card.querySelector("rect")).toBeNull()
+    expect(markStrokes(card)).toEqual([
       COLORS.graphite,
       COLORS.deepBlue,
       COLORS.graphite,
     ])
   })
 
-  it("RRT-03: 正常系: ダークテーマでは縁なしの反転マークを表示する", async () => {
-    const title = await showToast("dark")
-    const toastRoot = title.parentElement!.parentElement!
-    expect(toastRoot.querySelector("rect")).toBeNull()
-    expect(markStrokes(toastRoot)).toEqual([
+  it("RRT-03: 正常系: ダークテーマでは反転したマークのロゴを表示する", async () => {
+    const card = await showToast("dark")
+    expect(card.querySelector("rect")).toBeNull()
+    expect(markStrokes(card)).toEqual([
       COLORS.white,
       COLORS.softBlue,
       COLORS.white,

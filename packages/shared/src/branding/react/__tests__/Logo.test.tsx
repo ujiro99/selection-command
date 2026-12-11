@@ -68,13 +68,6 @@ describe("Logo", () => {
     expect(container.textContent).toBe("Selection Command Hub")
   })
 
-  it("LG-07: leaves out the brand mark when mark is off", () => {
-    const { container } = render(<Logo mark={false} />)
-    expect(container.textContent).toBe("Selection Command")
-    // Only the pointer svg remains.
-    expect(container.querySelectorAll("svg")).toHaveLength(1)
-  })
-
   it("LG-05: sizes the text and places the pointer per variant", () => {
     const { container } = render(<Logo variant="xl" />)
     const { fontSize, pointer } = LOGO_VARIANT_METRICS.xl
