@@ -4,6 +4,33 @@ import { test, expect } from "./fixtures"
 import { OptionsPage, COMMAND_SEARCH_SETTINGS_PATH } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
 import { NEW_HUB_URL } from "./const"
+import { calcContentHash } from "@/services/hub/commandContent"
+import type { BrowserContext } from "@playwright/test"
+import type { SelectionCommand } from "@/types"
+
+/**
+ * Overwrites the stored command that has the same id, wherever it is stored
+ * (sync or local storage).
+ */
+async function overwriteStoredCommand(
+  context: BrowserContext,
+  command: SelectionCommand,
+): Promise<void> {
+  const [sw] = context.serviceWorkers()
+  const found = await sw.evaluate(async (command) => {
+    for (const area of ["sync", "local"] as const) {
+      const items = await chrome.storage[area].get(null)
+      for (const [key, value] of Object.entries(items)) {
+        if ((value as { id?: string } | null)?.id === command.id) {
+          await chrome.storage[area].set({ [key]: command })
+          return true
+        }
+      }
+    }
+    return false
+  }, command)
+  if (!found) throw new Error(`stored command not found: ${command.id}`)
+}
 
 test.describe("Command Hub", () => {
   test.setTimeout(60000)
@@ -246,5 +273,82 @@ test.describe("Command Hub", () => {
       .locator("[data-testid='download-btn']")
       .count()
     expect(resultCount).toBeGreaterThan(1)
+  })
+
+  /**
+   * E2E-95: Verify that a command updated on the Hub shows the update button,
+   * and clicking it updates the installed command.
+   * Updating the command on the Hub needs another user's account, so the
+   * installed command is made older instead: its content and
+   * contentUpdatedAt are set back, as if it was installed before the update.
+   */
+  test("E2E-95: update button updates the installed command", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+    cfAccessCookie: _cfAccessCookie,
+  }) => {
+    const optionsPage = new OptionsPage(context, extensionId, getCommands)
+    await optionsPage.open()
+    await optionsPage.resetSettings()
+    await optionsPage.close()
+
+    // Step 1: Install a command from the Hub
+    const url =
+      NEW_HUB_URL + "/en/commands/019e6759-9700-75b8-bf5d-30e8f7b5aa43"
+    await page.goto(url, { waitUntil: "domcontentloaded" })
+    await page
+      .locator("button[data-testid='open-option-page-btn']")
+      .waitFor({ timeout: 10000 })
+
+    const downloadButton = page
+      .locator("button[data-testid='download-btn']")
+      .filter({ hasNot: page.locator('[data-installed="true"]') })
+      .first()
+    await downloadButton.waitFor({ state: "visible", timeout: 5000 })
+    const commandId = await downloadButton.getAttribute("data-id")
+    await downloadButton.click()
+
+    const findInstalled = async () =>
+      (await getCommands())?.find((cmd) => cmd.id === commandId) as
+        SelectionCommand | undefined
+    await expect.poll(findInstalled, { timeout: 5000 }).toBeDefined()
+    const latest = (await findInstalled())!
+    expect(latest.contentUpdatedAt).toBeTruthy()
+
+    // Step 2: Make the installed command an older version of the Hub's one.
+    // The hash is recalculated, so it is not taken as edited locally.
+    const older = {
+      ...latest,
+      title: "Older title",
+      contentUpdatedAt: "2000-01-01T00:00:00.000Z",
+    }
+    older.contentHash = calcContentHash(older)
+    await overwriteStoredCommand(context, older)
+
+    // Step 3: The Hub shows the update button for the command
+    await page.reload({ waitUntil: "domcontentloaded" })
+    await page
+      .locator("button[data-testid='open-option-page-btn']")
+      .waitFor({ timeout: 10000 })
+    const updateButton = page.locator(
+      `button[data-testid='update-btn'][data-id='${commandId}'][data-update-available='true']`,
+    )
+    await expect(updateButton.first()).toBeVisible({ timeout: 10000 })
+
+    // Step 4: Clicking it updates the installed command to the latest one,
+    // and the button is no longer an update button.
+    await updateButton.first().click()
+    await expect
+      .poll(async () => {
+        const cmd = await findInstalled()
+        return { title: cmd?.title, contentUpdatedAt: cmd?.contentUpdatedAt }
+      })
+      .toEqual({
+        title: latest.title,
+        contentUpdatedAt: latest.contentUpdatedAt,
+      })
+    await expect(updateButton).toHaveCount(0, { timeout: 10000 })
   })
 })
