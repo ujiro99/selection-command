@@ -251,11 +251,15 @@ test.describe("AiPrompt HTML attachments", () => {
     await options.close()
   }
 
-  /** Runs the command on the selected h2, and returns the attached file. */
+  /**
+   * Runs the command on the selected h2, and returns the attached file and
+   * the prompt, once the prompt is typed up to promptText.
+   */
   const runAndGetAttachment = async (
     context: BrowserContext,
     page: Page,
     title: string,
+    promptText: string,
   ) => {
     await addFakeAiService(context, AI_SERVICE_URL)
     const testPage = new TestPage(page)
@@ -282,7 +286,11 @@ test.describe("AiPrompt HTML attachments", () => {
         })
         .catch(() => null)
     await expect.poll(readAttachment, { timeout: 15_000 }).not.toBeNull()
-    const prompt = await aiPage.locator("textarea").first().inputValue()
+    // The prompt is typed a character at a time, and may still be typed
+    // when the file is attached.
+    const readPrompt = () => aiPage.locator("textarea").first().inputValue()
+    await expect.poll(readPrompt, { timeout: 15_000 }).toContain(promptText)
+    const prompt = await readPrompt()
     return { attachment: (await readAttachment())!, prompt, selection }
   }
 
@@ -304,6 +312,7 @@ test.describe("AiPrompt HTML attachments", () => {
       context,
       page,
       "AI Page HTML",
+      "Summarize this page:",
     )
 
     expect(attachment.type).toBe("text/html")
@@ -336,6 +345,7 @@ test.describe("AiPrompt HTML attachments", () => {
       context,
       page,
       "AI Selection HTML",
+      "Explain the selection:",
     )
 
     expect(selection).not.toBe("")
