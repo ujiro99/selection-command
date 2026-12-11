@@ -1,7 +1,16 @@
+import type { BrowserContext, Page } from "@playwright/test"
+import { readFileSync } from "node:fs"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { attachConsole } from "./utils/logConsole"
+import { addFakeAiService, FAKE_AI_SERVICE_ID } from "./utils/aiServices"
+
+const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
+
+const testSettings = JSON.parse(
+  readFileSync(new URL("./data/test-settings.json", import.meta.url), "utf-8"),
+)
 import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 
 test.describe("AiPrompt Commands", () => {
@@ -156,5 +165,137 @@ test.describe("AiPrompt Commands", () => {
     await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
     // It is not shown in a tab or a window.
     expect(context.pages()).toHaveLength(pageCount)
+  })
+})
+
+/**
+ * HTML attachments of AiPrompt commands. The test page is used as a fake AI
+ * service (see addFakeAiService), and the attached file is read from its
+ * file input.
+ */
+test.describe("AiPrompt HTML attachments", () => {
+  const AI_SERVICE_URL = `${TEST_PAGE_URL}?k=ai-service`
+
+  const importHtmlCommand = async (
+    options: OptionsPage,
+    id: string,
+    prompt: string,
+  ) => {
+    await options.importSettings({
+      ...testSettings,
+      commands: [
+        ...testSettings.commands,
+        {
+          id,
+          title: id,
+          openMode: "aiPrompt",
+          parentFolderId: "RootFolder",
+          iconUrl: "https://www.google.com/favicon.ico",
+          aiPromptOption: {
+            serviceId: FAKE_AI_SERVICE_ID,
+            openMode: "tab",
+            prompt,
+          },
+        },
+      ],
+    })
+    await options.close()
+  }
+
+  /** Runs the command on the selected h2, and returns the attached file. */
+  const runAndGetAttachment = async (
+    context: BrowserContext,
+    page: Page,
+    title: string,
+  ) => {
+    await addFakeAiService(context, AI_SERVICE_URL)
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.selectText("h2")
+    const selection = await page.evaluate(() =>
+      window.getSelection()!.toString().trim(),
+    )
+    const menubar = await testPage.getMenuBar()
+    const [aiPage] = await Promise.all([
+      context.waitForEvent("page"),
+      menubar.locator(`[role='menuitem'][aria-label='${title}']`).click(),
+    ])
+    await aiPage.waitForURL(/\?k=ai-service/)
+
+    const readAttachment = () =>
+      aiPage
+        .evaluate(async () => {
+          const input = document.getElementById("fileInput") as HTMLInputElement
+          const file = input?.files?.[0]
+          return file
+            ? { name: file.name, type: file.type, text: await file.text() }
+            : null
+        })
+        .catch(() => null)
+    await expect.poll(readAttachment, { timeout: 15_000 }).not.toBeNull()
+    const prompt = await aiPage.locator("textarea").first().inputValue()
+    return { attachment: (await readAttachment())!, prompt, selection }
+  }
+
+  /**
+   * E2E-54: {{PageHtml}} attaches the HTML of the whole page as a file.
+   */
+  test("E2E-54: AiPrompt attaches the page HTML", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    await importHtmlCommand(
+      new OptionsPage(context, extensionId, getCommands),
+      "AI Page HTML",
+      "Summarize this page: {{PageHtml}}",
+    )
+    const { attachment, prompt } = await runAndGetAttachment(
+      context,
+      page,
+      "AI Page HTML",
+    )
+
+    expect(attachment.type).toBe("text/html")
+    expect(attachment.name).toMatch(/\.html$/)
+    // The whole page: the document with the head and the page's content.
+    expect(attachment.text).toMatch(/^<html/)
+    expect(attachment.text).toContain("<head")
+    expect(attachment.text).toContain("Browser Feature Test")
+    expect(attachment.text).toContain("WYSIWYG Editor Test")
+    // The prompt is typed, without the placeholder.
+    expect(prompt).toContain("Summarize this page:")
+    expect(prompt).not.toContain("{{")
+  })
+
+  /**
+   * E2E-55: {{SelectionHtml}} attaches the HTML of the selected range only.
+   */
+  test("E2E-55: AiPrompt attaches the selection HTML", async ({
+    context,
+    extensionId,
+    getCommands,
+    page,
+  }) => {
+    await importHtmlCommand(
+      new OptionsPage(context, extensionId, getCommands),
+      "AI Selection HTML",
+      "Explain the selection: {{SelectionHtml}}",
+    )
+    const { attachment, prompt, selection } = await runAndGetAttachment(
+      context,
+      page,
+      "AI Selection HTML",
+    )
+
+    expect(selection).not.toBe("")
+    expect(attachment.type).toBe("text/html")
+    // Only the selected range: the selected text, but not the rest of the page.
+    expect(attachment.text).toContain(selection)
+    expect(attachment.text).not.toContain("<head")
+    expect(attachment.text).not.toContain("WYSIWYG Editor Test")
+    expect(prompt).toContain("Explain the selection:")
+    expect(prompt).not.toContain("{{")
   })
 })

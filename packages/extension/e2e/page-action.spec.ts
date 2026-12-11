@@ -241,6 +241,51 @@ test.describe("PageAction Commands", () => {
   })
 
   /**
+   * E2E-39: Verify that pressing Ctrl+K on the page (outside of an input)
+   * during PageAction recording creates a keyboard step with the modifier.
+   */
+  test("E2E-39: PageAction recording captures Ctrl+K", async ({
+    context,
+    extensionId,
+    page,
+  }) => {
+    attachConsole(page)
+
+    const { optionsPage, recorderPage, completeButton } = await openRecorder(
+      context,
+      extensionId,
+    )
+
+    // Click a heading, which is not an input, so that Ctrl+K is recorded
+    // (keys in inputs are recorded as text input instead).
+    await recorderPage.locator("h2").first().click()
+    await recorderPage.keyboard.press("Control+k")
+
+    // The keyboard step appears in the Controller's step list.
+    await expect(
+      recorderPage.locator(
+        `[data-testid="${TEST_IDS.pageActionStep("keyboard")}"]`,
+      ),
+    ).toBeVisible({ timeout: 5_000 })
+
+    // The recorded step has the key and the modifier, labeled "Ctrl+k".
+    const worker = context.serviceWorkers()[0]
+    const keyboardSteps = await worker.evaluate(async () => {
+      const key = "pageActionRecording"
+      const data = (await chrome.storage.session.get(key))[key] as {
+        steps: { param: Record<string, unknown> }[]
+      }
+      return data.steps.map((s) => s.param).filter((p) => p.type === "keyboard")
+    })
+    expect(keyboardSteps).toEqual([
+      expect.objectContaining({ key: "k", ctrlKey: true, label: "Ctrl+k" }),
+    ])
+
+    await completeButton.click()
+    await optionsPage.close()
+  })
+
+  /**
    * E2E-42: Verify that typing text into an input element during PageAction
    * recording creates an input step in the step list.
    */
