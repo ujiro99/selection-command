@@ -4,6 +4,7 @@ import { OptionsPage } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
 import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
 import { waitForSidePanel } from "./utils/sidePanel"
+import { TEST_IDS } from "@/testIds"
 import { readFileSync } from "node:fs"
 
 const testSettings = JSON.parse(
@@ -469,4 +470,43 @@ test.describe("AiPrompt shortcuts", () => {
     await expect.poll(hasPrompt, { timeout: 15_000 }).toBe(true)
     expect(context.pages()).toHaveLength(pageCount)
   })
+})
+
+/**
+ * E2E-113: The commands to choose for a shortcut on the options page are
+ * listed in the same order as the command list, folders included.
+ */
+test("E2E-113: shortcut command options follow the order of the command list", async ({
+  context,
+  extensionId,
+  getCommands,
+  page,
+}) => {
+  const options = new OptionsPage(context, extensionId, getCommands)
+  await options.importSettings()
+  await options.close()
+  await page.goto(`chrome-extension://${extensionId}/src/options_page.html`)
+
+  // Titles of the folders and commands in the command list section.
+  const rows = page.locator("p.text-lg > span.text-base.truncate")
+  await rows.first().waitFor()
+  const listTitles = await rows.allInnerTexts()
+  expect(listTitles.length).toBeGreaterThan(1)
+
+  // Options of the first shortcut, without the placeholder. An option may
+  // have a second line (e.g. "only with a text selection").
+  const trigger = page.getByTestId(
+    TEST_IDS.selectTrigger("shortcuts.shortcuts.0.commandId"),
+  )
+  await trigger.scrollIntoViewIfNeeded()
+  await trigger.click()
+  const items = page.locator(
+    '[data-testid^="select-item-"]:not([data-testid="select-item-_placeholder_"])',
+  )
+  await items.first().waitFor()
+  const optionTitles = (await items.allInnerTexts()).map(
+    (text) => text.split("\n")[0],
+  )
+
+  expect(optionTitles).toEqual(listTitles)
 })
