@@ -5,12 +5,14 @@ import {
   TabCommand,
   CONNECTION_APP,
 } from "@/services/ipc"
+import type { UserSettings } from "@/types"
 import type {
   IpcCallback,
   OpenOptionProps,
   ZoomChangedProps,
 } from "@/services/ipc"
 import { Settings } from "@/services/settings/settings"
+import { importSettings } from "@/services/settings/importExport"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import * as PageActionServiceWorker from "@/services/pageAction/serviceWorker"
@@ -21,6 +23,8 @@ import {
   windowExists,
   getCurrentTab,
   openOptionPage,
+  forgetSidePanelGeneration,
+  markSidePanelClosed,
 } from "@/services/chrome"
 import { WindowStackManager } from "@/services/windowStackManager"
 import { PopupAutoClose } from "@/services/popupAutoClose"
@@ -609,7 +613,7 @@ chrome.action.onClicked.addListener(() => {
   openOptionPage().catch((e) => console.error("Failed to open option page", e))
 })
 
-chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
+const handleWindowFocusChanged = async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
 
   // The hover card windows take the focus when shown, e.g. on hover over a
@@ -629,7 +633,21 @@ chrome.windows.onFocusChanged.addListener(async (windowId: number) => {
 
   // Schedule popup windows to close with configured delay.
   await PopupAutoClose.scheduleClose(windowsToClose)
-})
+}
+
+chrome.windows.onFocusChanged.addListener(handleWindowFocusChanged)
+
+// In headless Chrome every window reports focused, so focusing a window does
+// not fire onFocusChanged. Expose the handler only in the E2E worker so that
+// Playwright can simulate a focus change.
+if (import.meta.env.MODE === "e2e") {
+  Object.assign(globalThis, {
+    __e2eHandleWindowFocusChanged: handleWindowFocusChanged,
+    // Imports settings as the options page does, without its UI, so that
+    // tests can set up their settings quickly.
+    __e2eImportSettings: (settings: UserSettings) => importSettings(settings),
+  })
+}
 
 chrome.windows.onRemoved.addListener(async (windowId: number) => {
   // Stop following the selection once the hover card window is closed.
@@ -786,12 +804,14 @@ chrome.tabs.onZoomChange.addListener(({ tabId, newZoomFactor }) => {
 // Track tabs with active side panels
 chrome.tabs.onRemoved.addListener((tabId) => {
   ActionHelper.sidePanelClosed(tabId)
+  forgetSidePanelGeneration(tabId)
   updateActiveTabId()
   PageActionServiceWorker.unregisterSidePanelHostTab(tabId)
 })
-getSidePanelEvent("onClosed")?.addListener(({ tabId }) =>
-  ActionHelper.sidePanelClosed(tabId),
-)
+getSidePanelEvent("onClosed")?.addListener(({ tabId }) => {
+  if (tabId != null) markSidePanelClosed(tabId)
+  ActionHelper.sidePanelClosed(tabId)
+})
 
 // Export functions for testing
 export const testExports = {

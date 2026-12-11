@@ -75,22 +75,16 @@ const willUseClipboard = (command: Command): boolean =>
 const isTextSelectionOnly = (command: Command) => {
   const { openMode } = command
 
-  if (isSearchCommand(command)) {
-    // Clipboard access doesn't work in SidePanel mode, so a selection is
-    // required only when the command actually needs text (%s).
-    return openMode === OPEN_MODE.SIDE_PANEL && willUseClipboard(command)
+  // Search and AiPrompt commands can use the clipboard in every open mode,
+  // the side panel included: the service worker reads it through the
+  // offscreen document, which works while the side panel has the focus.
+  if (isSearchCommand(command) || isAiPromptCommand(command)) {
+    return false
   }
 
   if (isPageActionCommand(command)) {
     return (
       command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.CURRENT_TAB &&
-      willUseClipboard(command)
-    )
-  }
-
-  if (isAiPromptCommand(command)) {
-    return (
-      command.aiPromptOption.openMode === OPEN_MODE.SIDE_PANEL &&
       willUseClipboard(command)
     )
   }

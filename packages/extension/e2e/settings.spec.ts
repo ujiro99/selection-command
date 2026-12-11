@@ -25,7 +25,7 @@ test.describe("Settings Page", () => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
     await optionsPage.open()
     // importSettings validates command count; if this succeeds, import worked
-    await optionsPage.importSettings()
+    await optionsPage.importSettings(undefined, { via: "ui" })
     await optionsPage.close()
 
     const commands = await getCommands()
@@ -48,7 +48,7 @@ test.describe("Settings Page", () => {
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
     await optionsPage.open()
-    await optionsPage.importSettings(LINK_PREVIEW_SETTINGS_PATH)
+    await optionsPage.importSettings(LINK_PREVIEW_SETTINGS_PATH, { via: "ui" })
     await optionsPage.close()
 
     const userSettings = await getUserSettings()
@@ -69,7 +69,9 @@ test.describe("Settings Page", () => {
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
     await optionsPage.open()
-    await optionsPage.importSettings(HUNDRED_COMMANDS_SETTINGS_PATH)
+    await optionsPage.importSettings(HUNDRED_COMMANDS_SETTINGS_PATH, {
+      via: "ui",
+    })
     await optionsPage.close()
 
     const commands = await getCommands()
