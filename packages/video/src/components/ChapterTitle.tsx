@@ -10,7 +10,7 @@ type ChapterTitleProps = {
   title: string
   subtitle?: string
   /**
-   * Frames of the transition into the card. The subtitle and the bar start
+   * Frames of the transition into the card. The texts and the bar start
    * after it, so that their animation is not hidden by the transition.
    */
   enterFrames?: number
@@ -20,7 +20,7 @@ type ChapterTitleProps = {
 const TEXT_WIDTH = 0.9
 /** Letter spacing of the large text, in em (scaled by the locale tracking). */
 const TIGHT = -0.02
-/** Pause after the transition before the subtitle and the bar, in seconds. */
+/** Pause after the title before the subtitle and the bar, in seconds. */
 const SUB_DELAY = 0.2
 
 /**
@@ -35,11 +35,10 @@ export function ChapterTitle({
 }: ChapterTitleProps) {
   const frame = useCurrentFrame()
   const { width, fps } = useVideoConfig()
-  const titleIn = progress(frame, 0, 18, easeOut)
-  // The title animates during the transition; the rest waits for its end
-  // and a short pause after it.
-  const subStart = Math.max(enterFrames + sec(SUB_DELAY, fps), 8)
-  const subIn = progress(frame, subStart, 18, easeOut)
+  // Everything waits for the transition; the subtitle and the bar follow the
+  // title after a short pause.
+  const titleIn = progress(frame, enterFrames, 18, easeOut)
+  const subIn = progress(frame, enterFrames + sec(SUB_DELAY, fps), 18, easeOut)
   const base = width / 1920
   const { fontFamily, fontReady, tracking } = useLocaleStyle()
   const withinWidth = width * TEXT_WIDTH
