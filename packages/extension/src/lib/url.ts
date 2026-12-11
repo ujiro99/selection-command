@@ -123,7 +123,10 @@ export function isUrl(str: string | undefined): boolean {
 export function isChromeWebStoreUrl(url: string | undefined): boolean {
   if (!url) return false
   try {
-    return new URL(url).hostname === "chromewebstore.google.com"
+    // A fully qualified hostname may end with a dot, which Chrome still
+    // treats as the store.
+    const hostname = new URL(url).hostname.replace(/\.$/, "")
+    return hostname === "chromewebstore.google.com"
   } catch {
     return false
   }

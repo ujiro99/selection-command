@@ -155,6 +155,41 @@ describe("toMarkdown", () => {
     expect(md).not.toContain("second line")
   })
 
+  it("keeps the row of a blocked service intact", () => {
+    const md = toMarkdown([
+      {
+        id: "claude",
+        name: "Claude",
+        url: "https://claude.ai",
+        finalUrl: "https://claude.ai/a|b",
+        pageState: PAGE_STATE.BLOCKED,
+        classification: {
+          state: PAGE_STATE.BLOCKED,
+          reason: "first\r\nsecond | third",
+        },
+        groups: [],
+        verdict: VERDICT.BLOCKED,
+      },
+    ])
+    expect(md).toContain(
+      "| Claude (`claude`) | ⚠️ blocked | page state: `blocked` (https://claude.ai/a\\|b) — first second \\| third |",
+    )
+  })
+
+  it("drops the rest of an error after a CRLF line break", () => {
+    const md = toMarkdown([
+      {
+        id: "claude",
+        name: "Claude",
+        url: "https://claude.ai",
+        groups: [],
+        verdict: VERDICT.ERROR,
+        error: "first line\r\nsecond line",
+      },
+    ])
+    expect(md).toContain("| Claude (`claude`) | 💥 error | first line |")
+  })
+
   it("lists selector details only for failed services", () => {
     const md = toMarkdown(results)
     expect(md).toContain("#### ChatGPT")

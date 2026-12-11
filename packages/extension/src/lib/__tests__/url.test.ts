@@ -512,6 +512,9 @@ describe("isChromeWebStoreUrl", () => {
     expect(
       isChromeWebStoreUrl("https://chromewebstore.google.com/detail/abc"),
     ).toBe(true)
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com./detail/abc"),
+    ).toBe(true)
   })
 
   it("CWS-02: returns false when the hostname appears outside the host", () => {
