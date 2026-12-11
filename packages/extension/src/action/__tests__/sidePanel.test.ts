@@ -23,7 +23,7 @@ describe("SidePanel", () => {
     searchUrl: "https://example.com/search?q=%s",
   } as any
 
-  it("SP-01: 選択テキストの URL パラメータを Service Worker へ送る", async () => {
+  it("SP-01: 正常系: 選択テキストの URL パラメータを Service Worker へ送る", async () => {
     await SidePanel.execute({
       command,
       selectionText: "hello",
@@ -41,7 +41,7 @@ describe("SidePanel", () => {
     })
   })
 
-  it("SP-02: クリップボードはページで読まず、Service Worker に読ませる", async () => {
+  it("SP-02: 正常系: クリップボードはページで読まず、Service Worker に読ませる", async () => {
     const readText = vi.spyOn(navigator.clipboard, "readText")
 
     await SidePanel.execute({
@@ -59,7 +59,7 @@ describe("SidePanel", () => {
     )
   })
 
-  it("SP-03: searchUrl が不正なら送らない", async () => {
+  it("SP-03: 異常系: searchUrl が不正なら送らない", async () => {
     await SidePanel.execute({
       command: { ...command, searchUrl: "" },
       selectionText: "hello",
