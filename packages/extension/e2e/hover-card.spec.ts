@@ -259,7 +259,11 @@ test.describe("Hover card window", () => {
     const opened = waitForHoverWindow(context)
     await item.hover()
     const hoverWindow = await opened
-    await hoverWindow.getByRole("button", { name: "最前面に表示" }).click()
+    // The label follows the browser's language: Japanese locally, English
+    // in CI.
+    await hoverWindow
+      .getByRole("button", { name: /^(最前面に表示|Keep on top)$/ })
+      .click()
     await expect
       .poll(() =>
         hoverWindow.evaluate(
