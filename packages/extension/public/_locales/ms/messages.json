@@ -545,6 +545,12 @@
   "Option_userVariables_desc": {
     "message": "Takrifkan pembolehubah tersuai untuk medan input (maks 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Kosongkan input pertama"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Sebelum input pertama, padam teks yang tertinggal dalam medan (cth. mesej belum dihantar yang dipulihkan oleh tapak). Matikan untuk menambah pada teks sedia ada."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Takrifkan pemboleh ubah tersuai untuk medan input."
   },

@@ -215,6 +215,7 @@ const getDefault = (
         openMode: PAGE_ACTION_OPEN_MODE.POPUP,
         steps: [],
         userVariables: [],
+        clearFirstInput: true,
       },
     }
   }
@@ -459,6 +460,7 @@ const CommandEditDialogInner = ({
         size: getValues("popupOption") ?? POPUP_OPTION,
         steps: getValues("pageActionOption.steps"),
         userVariables: getValues("pageActionOption.userVariables"),
+        clearFirstInput: getValues("pageActionOption.clearFirstInput"),
       },
     )
     await Ipc.send(ServiceWorkerCommand.startPageActionRecorder, {

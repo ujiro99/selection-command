@@ -545,6 +545,12 @@
   "Option_userVariables_desc": {
     "message": "Definisci variabili personalizzate per i campi di input (max 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Svuota il primo input"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Prima del primo input, cancella il testo rimasto nel campo (ad es. un messaggio non inviato ripristinato dal sito). Disattiva per aggiungere al testo esistente."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Definisci una variabile personalizzata per i campi di input."
   },

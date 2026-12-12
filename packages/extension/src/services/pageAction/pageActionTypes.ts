@@ -72,10 +72,18 @@ export namespace PageAction {
     value: string
     /**
      * Clear the text already in the element before inputting.
-     * Internal flag set by aiPrompt only; intentionally not exposed in the
-     * page action editor UI.
+     * Internal flag set at run time on the first input step (by aiPrompt and
+     * withClearBeforeFirstInput); intentionally not exposed in the page
+     * action editor UI.
      */
     clearBefore?: boolean
+    /**
+     * Best-effort variant of `clearBefore`: clears only text left in the
+     * input and never fails. When the element takes a chosen value (select,
+     * date, ...), the clear is deferred to the next input step.
+     * Internal flag set at run time by withClearBeforeFirstInput.
+     */
+    clearBeforeIfPossible?: boolean
   }
 
   export type InputExec = Input & {
@@ -124,4 +132,10 @@ export namespace PageAction {
   }
 }
 
-export type ActionReturn = Promise<[boolean, string?]>
+/** Extra outcome of an action, reported back to the runner. */
+export type ActionDetail = {
+  /** The input could not take the clear; apply it to the next input step. */
+  clearDeferred?: boolean
+}
+
+export type ActionReturn = Promise<[boolean, string?, ActionDetail?]>

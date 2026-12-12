@@ -550,6 +550,12 @@
   "Option_userVariables_desc": {
     "message": "Define custom variables for input fields (max 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Clear the first input"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Before the first input, clear any text left in the field (e.g. an unsent message restored by the site). Turn off to add to the existing text."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Define a custom variable for input fields."
   },

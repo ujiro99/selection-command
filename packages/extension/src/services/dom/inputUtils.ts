@@ -127,6 +127,40 @@ export const isTextControl = (
 ): el is HTMLTextAreaElement | HTMLInputElement =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement
 
+/** Input types whose value is chosen rather than typed as text. */
+const NON_TEXT_INPUT_TYPES = [
+  "range",
+  "color",
+  "date",
+  "datetime-local",
+  "month",
+  "week",
+  "time",
+]
+
+/**
+ * Input types whose value is not text entered by the user, so there is no
+ * leftover text to clear.
+ */
+const NON_TYPED_INPUT_TYPES = [
+  "checkbox",
+  "radio",
+  "file",
+  "hidden",
+  "button",
+  "submit",
+  "reset",
+  "image",
+]
+
+/**
+ * Whether the element takes a chosen value (select, date, color, ...)
+ * instead of typed text.
+ */
+export const isNonTextInput = (el: Element): boolean =>
+  el instanceof HTMLSelectElement ||
+  (el instanceof HTMLInputElement && NON_TEXT_INPUT_TYPES.includes(el.type))
+
 /**
  * Placeholders drawn with CSS (Quill's `.ql-blank::before`, ProseMirror's
  * `[data-placeholder]::before`, ...) are not part of textContent anyway;
@@ -202,4 +236,28 @@ export const clearInput = (el: Element) => {
       bubbles: true,
     }),
   )
+}
+
+/**
+ * Whether the input holds text entered by the user (or restored by the page).
+ * Whitespace-only text nodes are part of the editor structure, not entered
+ * text, and placeholders are ignored.
+ */
+export const hasEnteredText = (el: Element): boolean => {
+  if (isTextControl(el)) return el.value !== ""
+  return enteredTextNodes(el).some((node) => node.data.trim() !== "")
+}
+
+/**
+ * Clear text left in the input, as a best effort: does nothing when the input
+ * is empty, so an editor's structure is not touched needlessly, and skips
+ * elements that do not hold typed text.
+ */
+export const clearLeftoverInput = (el: Element) => {
+  if (isNonTextInput(el)) return
+  // Checkbox, radio, file, ... keep a fixed value, not typed text.
+  if (el instanceof HTMLInputElement && NON_TYPED_INPUT_TYPES.includes(el.type))
+    return
+  if (!isTextControl(el) && !isEditable(el)) return
+  if (hasEnteredText(el)) clearInput(el)
 }

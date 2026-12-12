@@ -818,7 +818,10 @@ function getPath(elm: Element, uniqueElement?: Element): string[] {
 export {
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
   setTextControlValue,
   isTextControl,
+  isNonTextInput,
   enteredTextNodes,
+  hasEnteredText,
 } from "./inputUtils"
