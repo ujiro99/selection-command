@@ -788,6 +788,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Si se activa, el menú emergente se amplía y reduce con el zoom de la página. Si configura el zoom por sitio, el tamaño del menú emergente varía según el sitio. Si se desactiva, el menú emergente siempre mantiene el mismo tamaño independientemente del zoom."
   },
+  "Option_privacy": {
+    "message": "Privacidad"
+  },
+  "Option_privacy_desc": {
+    "message": "Elige si se envían datos de uso."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Enviar datos de uso e informes de errores"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Envía qué funciones usas y los errores que ocurren, para ayudar a mejorar la extensión."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Envía a Google Analytics eventos como el tipo de comando que ejecutas y la versión de la extensión, junto con un ID de instalación que no está vinculado a tu cuenta. No se envían el texto seleccionado ni el contenido de los comandos. Cuando ocurre un error en la extensión, sus detalles y la información del navegador se envían a Sentry. Si está desactivado, no se envía nada a ninguno de los dos y la encuesta de desinstalación no recibe el ID de instalación."
+  },
   "Option_userStyles_add": {
     "message": "Editar Estilo de Usuario"
   },

@@ -1,4 +1,5 @@
 import { ONBOARDING_PAGE_PATH, NEW_HUB_URL, SCREEN, VERSION } from "@/const"
+import type { UserSettings } from "@/types"
 import { Settings } from "@/services/settings/settings"
 import { syncAiPromptFavicons } from "@/services/aiPromptFaviconSync"
 import { ContextMenu } from "@/services/contextMenus"
@@ -6,9 +7,12 @@ import {
   ANALYTICS_EVENTS,
   sendEvent,
   getOrCreateClientId,
+  isAnalyticsEnabled,
+  isAnalyticsAllowedIn,
   getBrowserEnvironmentParams,
   toErrorMessageParam,
 } from "@/services/analytics"
+import { Storage, STORAGE_KEY } from "@/services/storage"
 import { getInstallEnvironmentParams } from "@/services/installEnvironment"
 import { ensureOnboardingAssignment } from "@/services/experiments"
 import { openWhatsNewTab } from "@/services/whatsNew"
@@ -70,6 +74,60 @@ const openOnboardingTab = async () => {
       SCREEN.SERVICE_WORKER,
     )
   }
+}
+
+/**
+ * Set the uninstall survey URL. While usage data is allowed, it carries the
+ * client_id for analysis, and the version for the `uninstall` event the Hub
+ * sends on our behalf (selection-command-hub#275). Once the user turns usage
+ * data off, neither is sent (selection-command-hub#393).
+ * The URL carries the Hub locale, so the Hub opens the survey without
+ * redirecting to a localized path (#607). It is resolved only when the URL
+ * is set, so a change of the browser language takes effect on the next
+ * update or change of the usage data setting.
+ * Never throws, so a failure here (e.g. storage quota error) does not skip
+ * the steps that follow.
+ */
+const applyUninstallUrl = async (): Promise<void> => {
+  const uninstallUrl = `${NEW_HUB_URL}/${getHubLocale()}/uninstall`
+  try {
+    if (await isAnalyticsEnabled()) {
+      const clientId = await getOrCreateClientId()
+      await chrome.runtime.setUninstallURL(
+        `${uninstallUrl}?client_id=${clientId}&v=${VERSION}`,
+      )
+      return
+    }
+  } catch (error) {
+    console.error("Failed to set uninstall URL with client_id:", error)
+  }
+  try {
+    await chrome.runtime.setUninstallURL(uninstallUrl)
+  } catch (error) {
+    console.error("Failed to set uninstall URL:", error)
+  }
+}
+
+// Serializes the updates. Each update reads the setting and then awaits the
+// client_id, so two overlapping updates (e.g. the setting turned on and then
+// off right away) could otherwise finish out of order and leave the install
+// ID on the URL after the user turned usage data off.
+let uninstallUrlUpdate: Promise<void> = Promise.resolve()
+
+const updateUninstallUrl = (): Promise<void> => {
+  // applyUninstallUrl never rejects, so the chain keeps running.
+  uninstallUrlUpdate = uninstallUrlUpdate.then(applyUninstallUrl)
+  return uninstallUrlUpdate
+}
+
+// Follow the usage data setting, including changes synced from another
+// device, so the uninstall URL never carries the install ID once turned off.
+const onUserSettingsChanged = (
+  newVal: UserSettings | undefined,
+  oldVal: UserSettings | undefined,
+) => {
+  if (isAnalyticsAllowedIn(newVal) === isAnalyticsAllowedIn(oldVal)) return
+  void updateUninstallUrl()
 }
 
 const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
@@ -149,24 +207,7 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
       details.reason === chrome.runtime.OnInstalledReason.INSTALL ||
       details.reason === chrome.runtime.OnInstalledReason.UPDATE
     ) {
-      // Set uninstall survey URL with client_id for analysis. The version
-      // rides along for the `uninstall` event the Hub sends on our behalf
-      // (selection-command-hub#275).
-      // The URL carries the Hub locale, so the Hub opens the survey without
-      // redirecting to a localized path (#607). It is resolved only here,
-      // so a change of the browser language takes effect on the next update.
-      // Wrapped in its own try/catch so a failure here (e.g. storage quota
-      // error) does not skip the backup checks below.
-      const uninstallUrl = `${NEW_HUB_URL}/${getHubLocale()}/uninstall`
-      try {
-        const clientId = await getOrCreateClientId()
-        chrome.runtime.setUninstallURL(
-          `${uninstallUrl}?client_id=${clientId}&v=${VERSION}`,
-        )
-      } catch (error) {
-        console.error("Failed to set uninstall URL with client_id:", error)
-        chrome.runtime.setUninstallURL(uninstallUrl)
-      }
+      await updateUninstallUrl()
     }
 
     // Check for daily and weekly backups. They write separate keys, so they
@@ -217,4 +258,8 @@ const onStartup = () => {
 export const registerLifecycleListeners = (): void => {
   chrome.runtime.onInstalled.addListener(onInstalled)
   chrome.runtime.onStartup.addListener(onStartup)
+  Storage.addListener<UserSettings | undefined>(
+    STORAGE_KEY.USER,
+    onUserSettingsChanged,
+  )
 }

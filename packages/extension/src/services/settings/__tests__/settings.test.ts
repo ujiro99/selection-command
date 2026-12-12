@@ -567,6 +567,15 @@ describe("Settings", () => {
         DefaultSettings.shortcuts,
       )
     })
+
+    it("ST-23-b: should keep the given values over the defaults", async () => {
+      await Settings.reset({ analyticsEnabled: false })
+
+      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER, {
+        ...DefaultSettings,
+        analyticsEnabled: false,
+      })
+    })
   })
 
   describe("callback functionality", () => {

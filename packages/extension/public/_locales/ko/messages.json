@@ -788,6 +788,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "켜면 페이지의 확대/축소 배율에 맞춰 팝업 메뉴도 확대·축소됩니다. 사이트별로 확대/축소를 설정한 경우 사이트마다 팝업 메뉴 크기가 달라집니다. 끄면 확대/축소 배율과 관계없이 팝업 메뉴가 항상 같은 크기로 표시됩니다."
   },
+  "Option_privacy": {
+    "message": "개인정보 보호"
+  },
+  "Option_privacy_desc": {
+    "message": "사용 데이터 전송 여부를 설정합니다."
+  },
+  "Option_analyticsEnabled": {
+    "message": "사용 데이터 및 오류 보고 전송"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "확장 프로그램 개선을 위해 사용한 기능 등의 사용 현황과 발생한 오류 정보를 전송합니다."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "실행한 명령의 종류, 확장 프로그램 버전 등의 이벤트를 계정과 연결되지 않은 설치 ID와 함께 Google Analytics로 전송합니다. 선택한 텍스트와 명령 내용은 전송하지 않습니다. 확장 프로그램에서 오류가 발생하면 오류 내용과 브라우저 정보를 Sentry로 전송합니다. 끄면 어느 쪽으로도 전송하지 않으며, 제거 시 설문에도 설치 ID를 전달하지 않습니다."
+  },
   "Option_userStyles_add": {
     "message": "사용자 스타일 편집"
   },

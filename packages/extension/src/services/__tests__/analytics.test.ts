@@ -9,12 +9,15 @@ import {
   getClientIdAndHubLoggedIn,
   getBrowserEnvironmentParams,
   toErrorMessageParam,
+  isAnalyticsAllowedIn,
+  isAnalyticsEnabled,
   sendHubLinkClick,
   HUB_LINK_ROUTE,
 } from "@/services/analytics"
 
 vi.mock("@/services/storage", () => ({
   Storage: { get: vi.fn(), set: vi.fn() },
+  STORAGE_KEY: { USER: 0 },
   LOCAL_STORAGE_KEY: { CLIENT_ID: "clientId", HUB_USER: "hubUser" },
   SESSION_STORAGE_KEY: { SESSION_DATA: "sessionData" },
 }))
@@ -110,6 +113,43 @@ describe("getOrCreateClientId", () => {
 
     await expect(getOrCreateClientId()).rejects.toThrow("storage error")
     await expect(getOrCreateClientId()).resolves.toBe("stored-id")
+  })
+})
+
+describe("isAnalyticsAllowedIn", () => {
+  it.each([
+    [{ analyticsEnabled: true }, true],
+    [{ analyticsEnabled: false }, false],
+    // Settings saved before the option existed lack it.
+    [{}, true],
+    [undefined, true],
+    [null, true],
+  ])("returns the allowed state for %o", (settings, expected) => {
+    expect(isAnalyticsAllowedIn(settings)).toBe(expected)
+  })
+})
+
+describe("isAnalyticsEnabled", () => {
+  beforeEach(() => {
+    vi.mocked(Storage.get).mockReset()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it("reads the setting from the user settings", async () => {
+    vi.mocked(Storage.get).mockResolvedValue({ analyticsEnabled: false })
+
+    await expect(isAnalyticsEnabled()).resolves.toBe(false)
+    expect(Storage.get).toHaveBeenCalledWith(0)
+  })
+
+  it("sends nothing when the setting cannot be read", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    vi.mocked(Storage.get).mockRejectedValue(new Error("storage error"))
+
+    await expect(isAnalyticsEnabled()).resolves.toBe(false)
   })
 })
 
@@ -230,6 +270,13 @@ describe("sendEvent payload", () => {
     return (await import("@/services/analytics")).sendEvent
   }
 
+  // The storage mock is re-created by resetModules, so it is read from the
+  // module that the re-imported analytics module sees.
+  const mockUserSettings = async (settings: unknown) => {
+    const { Storage: FreshStorage } = await import("@/services/storage")
+    vi.mocked(FreshStorage.get).mockResolvedValue(settings)
+  }
+
   const sentBody = (fetchMock: ReturnType<typeof vi.fn>) =>
     JSON.parse(fetchMock.mock.calls[0][1].body as string)
 
@@ -292,5 +339,33 @@ describe("sendEvent payload", () => {
     await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, { hub_logged_in: "true" })
 
     expect(sentBody(fetchMock).events[0].params.hub_logged_in).toBe("false")
+  })
+
+  it("sends nothing when the user turned usage data off", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+    const sendEvent = await loadSendEvent()
+    await mockUserSettings({ analyticsEnabled: false })
+
+    await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, {})
+
+    expect(fetchMock).not.toHaveBeenCalled()
+    // The install ID is neither read nor created.
+    expect(chrome.storage.local.get).not.toHaveBeenCalled()
+  })
+
+  it("sends events when settings predate the usage data option", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+    const sendEvent = await loadSendEvent()
+    await mockUserSettings({ style: "horizontal" })
+
+    await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, {})
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })

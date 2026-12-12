@@ -8,6 +8,7 @@ import {
   Paintbrush,
   Keyboard,
   AppWindow,
+  ShieldCheck,
 } from "lucide-react"
 import styles from "./TableOfContents.module.css"
 import optionCss from "./Option.module.css"
@@ -25,6 +26,7 @@ export const TableOfContents = (props: Props) => {
     "windowSettings",
     "pageRules",
     "userStyles",
+    "privacy",
   ]
 
   const labels = properties.reduce(
@@ -85,6 +87,8 @@ const Icon = ({
       return <BookOpen size={size} className={className} />
     case "userStyles":
       return <Paintbrush size={size} className={className} />
+    case "privacy":
+      return <ShieldCheck size={size} className={className} />
     default:
       return null
   }

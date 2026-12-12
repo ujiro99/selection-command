@@ -794,6 +794,21 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "When on, the pop-up menu grows and shrinks with the zoom level of the page. If you set the zoom per site, the pop-up menu size differs from site to site. When off, the pop-up menu always keeps the same size regardless of the zoom."
   },
+  "Option_privacy": {
+    "message": "Privacy"
+  },
+  "Option_privacy_desc": {
+    "message": "Choose whether to send usage data."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Send usage data and error reports"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Sends which features you use and errors that occur, to help improve the extension."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Sends events such as the type of command you run and the extension version to Google Analytics, with an install ID that is not linked to your account. The selected text and command contents are not sent. When an error occurs in the extension, its details and browser information are sent to Sentry. When off, nothing is sent to either, and the uninstall survey is not given the install ID."
+  },
   "Option_userStyles_add": {
     "message": "Edit User Style"
   },

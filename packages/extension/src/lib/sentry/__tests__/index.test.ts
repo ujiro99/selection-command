@@ -234,16 +234,110 @@ describe("Sentry Initialization Control Tests", () => {
       )
     })
 
-    it("should initialize with default settings when configuration retrieval fails", async () => {
+    it("should not initialize Sentry when configuration retrieval fails", async () => {
       // Arrange
+      vi.spyOn(console, "warn").mockImplementation(() => {})
       mockChromeStorageSync.get.mockRejectedValue(new Error("Storage error"))
 
       // Act
       await initSentry()
 
-      // Assert
+      // Assert: without the settings, the user's choice is unknown.
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(false)
+    })
+  })
+
+  describe("ST-01-d: Sentry should follow the usage data setting", () => {
+    type OnChanged = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ) => void
+
+    // The listener registered by the latest initSentry call.
+    const lastOnChanged = (): OnChanged =>
+      mockChromeStorageOnChanged.addListener.mock.calls.at(-1)?.[0]
+
+    const changeSetting = (analyticsEnabled: boolean) =>
+      lastOnChanged()(
+        { [STORAGE_KEY.USER]: { newValue: { analyticsEnabled } } },
+        "sync",
+      )
+
+    beforeEach(() => {
+      mockChromeStorageOnChanged.addListener.mockClear()
+    })
+
+    it("should not initialize Sentry when the user turned usage data off", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [], analyticsEnabled: false },
+      })
+
+      await initSentry()
+
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(false)
+    })
+
+    it("should initialize Sentry when settings predate the option", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [] },
+      })
+
+      await initSentry()
+
       expect(mockSentryClient.init).toHaveBeenCalled()
       expect(TestUtils.isInitialized()).toBe(true)
+    })
+
+    it("should stop reporting once the setting is turned off, and resume when turned back on", async () => {
+      await initSentry()
+
+      changeSetting(false)
+      Sentry.captureException(new Error("while off"))
+      expect(mockSentryScope.captureException).not.toHaveBeenCalled()
+
+      changeSetting(true)
+      Sentry.captureException(new Error("while on"))
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
+    })
+
+    it("should initialize Sentry once the setting is turned back on", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [], analyticsEnabled: false },
+      })
+      await initSentry()
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [], analyticsEnabled: true },
+      })
+      lastOnChanged()(
+        {
+          [STORAGE_KEY.USER]: {
+            oldValue: { analyticsEnabled: false },
+            newValue: { analyticsEnabled: true },
+          },
+        },
+        "sync",
+      )
+      await vi.waitFor(() => expect(TestUtils.isInitialized()).toBe(true))
+
+      Sentry.captureException(new Error("after turned on"))
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
+    })
+
+    it("should ignore changes of other keys and storage areas", async () => {
+      await initSentry()
+
+      lastOnChanged()(
+        { [STORAGE_KEY.USER]: { newValue: { analyticsEnabled: false } } },
+        "local",
+      )
+      lastOnChanged()({ other: { newValue: 1 } }, "sync")
+      Sentry.captureException(new Error("still on"))
+
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
     })
   })
 })
@@ -415,6 +509,36 @@ describe("Sentry Privacy Protection Tests", () => {
 
       // Assert
       expect(sanitizedUrl).toBe(expectedUrl)
+    })
+
+    it("should remove parameters from the Referer header", () => {
+      const event = {
+        request: {
+          url: "https://example.com/page",
+          headers: {
+            Referer: "https://example.com/search?q=secret",
+            "User-Agent": "UA",
+          },
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.request?.headers).toEqual({
+        Referer: "https://example.com/search",
+        "User-Agent": "UA",
+      })
+    })
+
+    it("should drop a Referer header that is not a valid URL", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {})
+      const event = {
+        request: { headers: { Referer: "not a url" } },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.request?.headers).toEqual({})
     })
 
     it("should remove both parameters and hash from URLs simultaneously", () => {
@@ -1145,7 +1269,7 @@ describe("Sentry Configuration Management Tests", () => {
       expect(Array.isArray(normalized.pageRules)).toBe(true)
     })
 
-    it("should initialize Sentry with default behavior when storage error occurs", async () => {
+    it("should not throw when a storage error occurs", async () => {
       // Arrange
       mockChromeStorageSync.get.mockRejectedValue(new Error("Storage error"))
 

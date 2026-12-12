@@ -233,8 +233,13 @@ export const Settings = {
     )
   },
 
-  reset: async () => {
-    await Storage.set(STORAGE_KEY.USER, DefaultSettings)
+  /**
+   * Reset the settings to the defaults.
+   * @param keep Values that survive the reset (e.g. the user's choice on
+   *   sending usage data).
+   */
+  reset: async (keep: Partial<UserSettings> = {}) => {
+    await Storage.set(STORAGE_KEY.USER, { ...DefaultSettings, ...keep })
     await Storage.setCommands(getDefaultCommands(getUILanguage()))
     await Storage.set<ShortcutSettings>(
       STORAGE_KEY.SHORTCUTS,

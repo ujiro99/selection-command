@@ -9,6 +9,7 @@ import {
   Eye,
   BookOpen,
   Paintbrush,
+  ShieldCheck,
   AppWindow,
 } from "lucide-react"
 
@@ -101,6 +102,7 @@ const formSchema = z
     style: z.nativeEnum(STYLE),
     theme: z.nativeEnum(THEME),
     followBrowserZoom: z.boolean(),
+    analyticsEnabled: z.boolean(),
     commands: z.array(commandSchema).min(1),
     folders: z.array(folderSchema),
     linkCommand: z
@@ -185,6 +187,7 @@ export function SettingForm({ className }: { className?: string }) {
       style: emptySettings.style,
       theme: emptySettings.theme,
       followBrowserZoom: emptySettings.followBrowserZoom,
+      analyticsEnabled: emptySettings.analyticsEnabled,
       commands: [], // Empty array to avoid type conflicts
       folders: emptySettings.folders,
       linkCommand: emptySettings.linkCommand,
@@ -234,6 +237,8 @@ export function SettingForm({ className }: { className?: string }) {
     settings.theme = settings.theme ?? THEME.SYSTEM
     // Settings saved before the zoom option existed lack it.
     settings.followBrowserZoom = settings.followBrowserZoom ?? true
+    // Settings saved before the usage data option existed lack it.
+    settings.analyticsEnabled = settings.analyticsEnabled ?? true
     return settings as FormValues
   }
 
@@ -737,6 +742,24 @@ export function SettingForm({ className }: { className?: string }) {
             tooltip={t("followBrowserZoom_tooltip")}
           />
           <UserStyleList control={form.control} />
+        </section>
+        <hr />
+        <section id="privacy" className="space-y-3">
+          <h3 className="text-xl font-semibold flex items-center">
+            <ShieldCheck
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
+            {t("privacy")}
+          </h3>
+          <p className="text-base">{t("privacy_desc")}</p>
+          <SwitchField
+            control={form.control}
+            name="analyticsEnabled"
+            formLabel={t("analyticsEnabled")}
+            description={t("analyticsEnabled_desc")}
+            tooltip={t("analyticsEnabled_tooltip")}
+          />
         </section>
       </form>
     </Form>

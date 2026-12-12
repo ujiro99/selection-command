@@ -102,10 +102,26 @@ describe("importExport", () => {
   })
 
   describe("resetSettings", () => {
-    it("IE-04: should call Settings.reset", async () => {
+    beforeEach(() => {
+      mockSettings.reset.mockReset()
       mockSettings.reset.mockResolvedValue(undefined as any)
+    })
+
+    it("IE-04: should call Settings.reset", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({} as any)
       await resetSettings()
       expect(mockSettings.reset).toHaveBeenCalledTimes(1)
+      expect(mockSettings.reset).toHaveBeenCalledWith({})
+    })
+
+    it("IE-04-b: should keep the choice to stop sending usage data", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({
+        analyticsEnabled: false,
+      } as any)
+      await resetSettings()
+      expect(mockSettings.reset).toHaveBeenCalledWith({
+        analyticsEnabled: false,
+      })
     })
   })
 
@@ -119,6 +135,20 @@ describe("importExport", () => {
       mockStorage.getCommands.mockResolvedValue(commands)
       mockEnhancedSettings.getSection.mockResolvedValue(caches)
     }
+
+    it("IE-05-b: should leave out the usage data choice (#618)", async () => {
+      setup([], { images: {} })
+      mockStorage.get.mockImplementation(async (key: any) => {
+        if (key === STORAGE_KEY.USER)
+          return { folders: [], analyticsEnabled: false }
+        if (key === STORAGE_KEY.SHORTCUTS) return { shortcuts: [] }
+        return undefined
+      })
+
+      const data = await buildExportData()
+
+      expect(data).not.toHaveProperty("analyticsEnabled")
+    })
 
     it("IE-05: should merge user settings, commands and shortcuts", async () => {
       const commands = [{ id: "1", iconUrl: "" }]
@@ -327,6 +357,36 @@ describe("importExport", () => {
         hasShownOnboarding: false,
         stars: [],
       })
+    })
+
+    // The usage data choice is never taken from a file (#618).
+    it.each([
+      ["lacks it", false, {}],
+      ["turns it on", false, { analyticsEnabled: true }],
+      ["turns it off", true, { analyticsEnabled: false }],
+    ])(
+      "IE-15-b: should keep the usage data choice when the file %s",
+      async (_, current, fromFile) => {
+        mockEnhancedSettings.get.mockResolvedValue({
+          analyticsEnabled: current,
+        } as any)
+
+        await importSettings({ folders: [], ...fromFile } as any)
+
+        expect(mockMigrate).toHaveBeenCalledWith(
+          expect.objectContaining({ analyticsEnabled: current }),
+        )
+      },
+    )
+
+    it("IE-15-c: should not take the usage data choice from the file before one is made", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({} as any)
+
+      await importSettings({ folders: [], analyticsEnabled: false } as any)
+
+      expect(mockMigrate.mock.calls[0][0]).not.toHaveProperty(
+        "analyticsEnabled",
+      )
     })
 
     it("IE-16: should propagate migrate error without saving", async () => {

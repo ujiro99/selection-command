@@ -76,7 +76,12 @@ export function getTimestamp(date = new Date()): string {
  * Reset all settings to default.
  */
 export async function resetSettings(): Promise<void> {
-  await Settings.reset()
+  // Keep the user's choice on sending usage data, so a reset never turns it
+  // back on silently (selection-command-hub#393).
+  const { analyticsEnabled } = await enhancedSettings.get()
+  await Settings.reset(
+    analyticsEnabled === undefined ? {} : { analyticsEnabled },
+  )
 }
 
 /**
@@ -86,6 +91,9 @@ export async function buildExportData(): Promise<UserSettings> {
   const data = await Storage.get<UserSettings>(STORAGE_KEY.USER)
   data.commands = await Storage.getCommands()
   data.shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
+  // The choice on sending usage data is the user's own consent, not part of
+  // a shareable configuration, so it is left out (#618).
+  delete data.analyticsEnabled
 
   // for back compatibility
   // cache key to image data url
@@ -149,9 +157,16 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
     hasDismissedPromptHistoryBanner = false,
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
+    analyticsEnabled,
   } = await enhancedSettings.get()
+  // The choice on sending usage data is the user's own consent, so it is never
+  // taken from a file, which may come from someone else (#618). The current
+  // choice is kept instead.
+  const importData = { ...importJson }
+  delete importData.analyticsEnabled
   const data = await migrate({
-    ...importJson,
+    ...importData,
+    ...(analyticsEnabled === undefined ? {} : { analyticsEnabled }),
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,

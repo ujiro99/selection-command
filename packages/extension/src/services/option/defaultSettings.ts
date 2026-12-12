@@ -43,6 +43,7 @@ export const emptySettings: SettingsType = {
   style: STYLE.HORIZONTAL,
   theme: THEME.SYSTEM,
   followBrowserZoom: false,
+  analyticsEnabled: true,
   popupPlacement: {
     side: SIDE.top,
     align: ALIGN.start,
@@ -158,6 +159,7 @@ export default {
   style: STYLE.HORIZONTAL,
   theme: THEME.SYSTEM,
   followBrowserZoom: false,
+  analyticsEnabled: true,
   startupMethod: {
     method: STARTUP_METHOD.TEXT_SELECTION,
     keepMenuOpenOnFocusChange: false,
