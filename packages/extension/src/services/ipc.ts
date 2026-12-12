@@ -4,6 +4,7 @@ import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
 import { isServiceWorker } from "@/lib/utils"
+import { isChromeWebStoreUrl } from "@/lib/url"
 
 // Constants for connection
 const CONNECTION_TIMEOUT = 3000
@@ -81,6 +82,14 @@ export enum ServiceWorkerCommand {
   getZoom = "getZoom",
   closeTab = "closeTab",
   resolveIconColors = "resolveIconColors",
+  openHoverCardWindow = "openHoverCardWindow",
+  showHoverWindow = "showHoverWindow",
+  hideHoverWindow = "hideHoverWindow",
+  moveHoverWindow = "moveHoverWindow",
+  hoverWindowPointer = "hoverWindowPointer",
+  promoteHoverWindow = "promoteHoverWindow",
+  savePictureInPictureSize = "savePictureInPictureSize",
+  fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
@@ -115,6 +124,11 @@ export enum TabCommand {
   execPageAction = "execPageAction",
   // Developer tools
   checkAiSelectors = "checkAiSelectors",
+}
+
+export type OpenOptionProps = {
+  /** Opens the edit dialog of this command. */
+  editCommandId?: string
 }
 
 /** Asks the user whether to overwrite a locally edited command. */
@@ -547,7 +561,7 @@ export const Ipc = {
       .filter(
         (t) =>
           t.id != null &&
-          !t.url?.includes("chromewebstore.google.com") &&
+          !isChromeWebStoreUrl(t.url) &&
           t.status === "complete",
       )
       .map((tab) =>

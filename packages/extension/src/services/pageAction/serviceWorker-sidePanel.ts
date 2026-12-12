@@ -14,7 +14,7 @@ import {
 } from "@/const"
 import { generateRandomID, sleep } from "@/lib/utils"
 import type { PageActionStep } from "@/types"
-import { getStepTimeout } from "./status"
+import { getStepReplyTimeout } from "./status"
 import { withClearBeforeIfPossible } from "./helper"
 
 /**
@@ -76,7 +76,7 @@ export const runViaPort = (
       const timeout = setTimeout(() => {
         port.onMessage.removeListener(onMsg)
         reject(new Error(`Timeout executing step: ${step.id}`))
-      }, getStepTimeout(step))
+      }, getStepReplyTimeout(step))
 
       const onMsg = (msg: Record<string, unknown>) => {
         if (msg?.id !== id) return

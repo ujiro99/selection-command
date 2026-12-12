@@ -184,7 +184,7 @@ export const PageActionSection = ({
         name="pageActionOption.clearFirstInput"
         formLabel={t("clearFirstInput")}
         description={t("clearFirstInput_desc")}
-        defaultChecked
+        fallbackValue
       />
 
       <div className="w-full flex items-center gap-1 pt-4">

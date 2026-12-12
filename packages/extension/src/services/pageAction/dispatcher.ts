@@ -1,15 +1,15 @@
 import userEvent from "@testing-library/user-event"
 import {
   isEditable,
+  isTextControl,
   inputContentEditable,
   clearInput,
   clearLeftoverInput,
   isNonTextInput,
 } from "@/services/dom"
-import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
-import { INSERT, InsertSymbol } from "@/services/pageAction"
-import { waitForElement, resolveClickCondition } from "./elementWait"
-import { resolveActionVariables } from "./helper"
+import { isMac, isEmpty } from "@/lib/utils"
+import { waitForElement, resolveClickTarget } from "./elementWait"
+import { resolveActionVariables, runFilePaste } from "./helper"
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -22,16 +22,11 @@ export const PageActionDispatcher = {
 
   click: async (param: PageAction.Click): ActionReturn => {
     console.debug(`Clicking element: ${param.label} (${param.selector})`)
-    if (param.condition) {
-      const { skip, error } = await resolveClickCondition(
-        param.condition,
-        param.label,
-      )
-      if (skip) return [true]
-      if (error) return [false, error]
-    }
-
-    const element = await waitForElement(param.selector, param.selectorType)
+    const { skip, error, element } = await resolveClickTarget(param, () =>
+      waitForElement(param.selector, param.selectorType),
+    )
+    if (skip) return [true]
+    if (error) return [false, error]
     if (!element) {
       console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
@@ -113,6 +108,21 @@ export const PageActionDispatcher = {
         clipboardText,
         userVariables,
       })
+      // Discard text restored from a previous session (e.g. ChatGPT), even
+      // when there is nothing to type: it would be submitted instead.
+      if (
+        param.clearBefore &&
+        (isEditable(element) || isTextControl(element))
+      ) {
+        clearInput(element)
+      } else if (
+        param.clearBeforeIfPossible &&
+        !isEmpty(value) &&
+        !isNonTextInput(element)
+      ) {
+        // Best effort: a select or date input holds no typed text to clear.
+        clearLeftoverInput(element)
+      }
       if (!isEmpty(value)) {
         // Select and non-text inputs (date, color, ...) take a chosen value.
         if (isNonTextInput(element)) {
@@ -129,25 +139,17 @@ export const PageActionDispatcher = {
         }
 
         if (isEditable(element)) {
-          // Discard text restored from a previous session (e.g. ChatGPT).
-          if (param.clearBefore) clearInput(element)
-          else if (param.clearBeforeIfPossible) clearLeftoverInput(element)
           await inputContentEditable(element, value, 10, null)
         } else {
           // Treat input text literally instead of user-event keyboard descriptors.
           value = value.replaceAll("{", "{{").replaceAll("[", "[[")
-          const isTextControl =
-            element instanceof HTMLInputElement ||
-            element instanceof HTMLTextAreaElement
-          if (param.clearBefore && !isTextControl) {
+          if (param.clearBefore && !isTextControl(element)) {
             // Fail rather than send the new text appended to a stale input.
             return [false, `Cannot clear the input: ${param.label}`]
           }
           // Ensure focus before typing, since preceding click may have been
           // removed by recording optimization in serviceWorker.ts.
           element.focus()
-          if (param.clearBefore) clearInput(element)
-          else if (param.clearBeforeIfPossible) clearLeftoverInput(element)
           await user.type(element, value, { skipClick: true })
         }
       } else if (param.clearBeforeIfPossible) {
@@ -162,42 +164,8 @@ export const PageActionDispatcher = {
     return [true]
   },
 
-  filePaste: async (param: PageAction.FilePasteExec): ActionReturn => {
-    const {
-      selector,
-      selectorType,
-      pageHtml,
-      selectionHtml,
-      fileName,
-      fileType,
-    } = param
-
-    const content = safeInterpolate(param.value, {
-      [InsertSymbol[INSERT.PAGE_HTML]]: pageHtml ?? "",
-      [InsertSymbol[INSERT.SELECTION_HTML]]: selectionHtml ?? "",
-    })
-
-    const element = await waitForElement(selector, selectorType)
-    if (!element) {
-      console.warn(`Element not found for: ${selector}`)
-      return [false, `Element not found: ${param.label}`]
-    }
-
-    const blob = new Blob([content], { type: fileType })
-    const file = new File([blob], fileName, { type: fileType })
-    const dt = new DataTransfer()
-    dt.items.add(file)
-
-    element.focus()
-    element.dispatchEvent(
-      new ClipboardEvent("paste", {
-        clipboardData: dt,
-        bubbles: true,
-        cancelable: true,
-      }),
-    )
-    return [true]
-  },
+  filePaste: (param: PageAction.FilePasteExec): ActionReturn =>
+    runFilePaste(param),
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {
     return new Promise((resolve) => {

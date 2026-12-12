@@ -113,10 +113,8 @@ export function StepLinkPreview({ onboarding }: Props) {
     userSettings.linkCommand?.startupMethod ??
     DefaultSettings.linkCommand.startupMethod
   // Hold the callout until the settings are loaded, so it never shows the
-  // default gesture to a user who set another one. A later refetch keeps the
-  // loaded settings, so it does not hide the callout again.
-  const settingsReady =
-    !settingsLoading || userSettings.linkCommand?.startupMethod != null
+  // default gesture to a user who set another one.
+  const settingsReady = !settingsLoading
   const [linkElm, setLinkElm] = useState<HTMLElement | null>(null)
   const [returnCalloutElm, setReturnCalloutElm] = useState<Element | null>(null)
 

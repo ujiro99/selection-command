@@ -8,6 +8,12 @@ export type ContextType = {
   side: SIDE
   align: ALIGN
   hasIconColor?: boolean
+  /**
+   * Keep the popup open as if hovered, e.g. while a window opened from an
+   * item on hover is shown: the pointer leaves the page on the way to it.
+   * Each key holds it until released with false.
+   */
+  holdOpen?: (key: string, hold: boolean) => void
 }
 
 export const popupContext = createContext<ContextType>({} as ContextType)

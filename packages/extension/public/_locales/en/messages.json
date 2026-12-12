@@ -419,6 +419,13 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Get style information of selected text"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Translate",
+    "description": "Command type, in the hover card group, that translates the selected text in a window shown when the menu item is hovered."
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Translate the selected text just by hovering over the menu item"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -427,6 +434,10 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Web Page Launchers"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Hover Card",
+    "description": "Group of command types that show a result when the menu item is hovered."
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Single Functions"
@@ -1153,7 +1164,7 @@
     "message": "You can share and get Page Action commands from the Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Thank you for using Selection Command!"
+    "message": "Thank you for using it!"
   },
   "review_request_message": {
     "message": "If you find this extension helpful, please consider leaving a review on the Chrome Web Store. Your feedback helps us improve!"
@@ -1286,10 +1297,6 @@
   },
   "Option_openMode_backgroundTab_desc": {
     "message": "Open tab in background.<wbr>Show to the right of current tab."
-  },
-  "Option_openMode_backgroundTab_disabled_filePaste_desc": {
-    "message": "Not available when the prompt includes an<wbr>HTML attachment (Current Page / Selection).",
-    "description": "Tooltip shown on the disabled Background Tab option when the AI prompt contains a PageHtml or SelectionHtml placeholder, since background tabs cannot receive pasted files"
   },
   "Option_openMode_currentTab": {
     "message": "Current Tab"
@@ -1482,6 +1489,9 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "Cannot run on this page (page URL does not match)"
+  },
+  "Menu_disabled_incognito": {
+    "message": "Not available in Incognito windows"
   },
   "Menu_disabled_notUrl": {
     "message": "No URL found in the selection"
@@ -1718,5 +1728,145 @@
   "onboarding_closeButton": {
     "message": "Close and try it out",
     "description": "Onboarding Step5 button that closes the onboarding tab and returns the user to the page they were on - doubles as the step's main call to action."
+  },
+  "HoverCard_loading": {
+    "message": "Translating…"
+  },
+  "HoverCard_downloading": {
+    "message": "Downloading language pack… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Download language pack",
+    "description": "Button shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "The first translation needs a language pack",
+    "description": "Title of the language pack download, above the language pair and the button."
+  },
+  "HoverCard_languagePackNote": {
+    "message": "The download size depends on the browser and the languages.\nAfter that, translation works offline.",
+    "description": "Shown below the button that downloads the language pack. One sentence per line."
+  },
+  "HoverCard_unavailable": {
+    "message": "Translation isn't available in this browser",
+    "description": "Shown when the browser does not provide the built-in Translator API."
+  },
+  "HoverCard_unsupported": {
+    "message": "This language isn't supported"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Translation from $lang$ isn't supported",
+    "description": "Shown when the on-device translation cannot translate from the detected language. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "No dictionary entry found"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Already in the target language",
+    "description": "Shown when the selected text is already in the language to translate into."
+  },
+  "HoverCard_failed": {
+    "message": "Couldn't translate. Please try again"
+  },
+  "HoverCard_empty": {
+    "message": "Nothing to show for this selection",
+    "description": "Shown in the hover card window when the selection does not apply (e.g. the text is too long)."
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Open in Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "No dictionary entry found. Showing the translation only."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Keep on top",
+    "description": "Button in the hover card window. Keeps the window open and moves it into an always-on-top picture-in-picture window."
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Shown in a window on top of the others. Closing it closes this window too.",
+    "description": "Message in the minimized hover card window while its content is shown in picture-in-picture."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definitions from Wiktionary are translated into $lang$ with Chrome's built-in translator.",
+    "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Translate into"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Browser display language ($lang$)",
+    "description": "Default choice of the target language. $1 is the name of the browser's UI language.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Look up single words"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "When you select one word, look it up in Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome built-in translator",
+    "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
+  },
+  "HoverCard_translateSite_message": {
+    "message": "This text can’t be translated on this device. Opening the link sends the selected text to Google.",
+    "description": "Shown in the hover card when the browser's built-in translator cannot translate the text (not supported in this browser or for this language), above the link to Google Translate."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "View in Google Translate",
+    "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary.",
+    "description": "Tooltip of the \"Look up single words\" option in the command editor."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Recommended · Shows the meaning and part of speech of a word with Wiktionary",
+    "description": "Badge under the \"Look up single words\" switch while it is off. Encourages turning it on."
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Open dictionary settings",
+    "description": "Button in the hover card under the translation of a single word, while the dictionary is off. Opens the command's edit dialog."
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Opens the command settings to look up a single word in the dictionary",
+    "description": "Tooltip of the \"Open dictionary settings\" button in the hover card."
+  },
+  "HoverCard_tooLong": {
+    "message": "This text is too long to translate",
+    "description": "Shown in the hover card when the selected text is too long even for the translation site."
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "On-device translation supports up to $max$ characters. Opening the link sends the selected text to Google.",
+    "description": "Shown in the hover card when the selected text is longer than the browser's built-in translator handles, above the link to Google Translate. $max$ is the character limit, e.g. 2,000.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

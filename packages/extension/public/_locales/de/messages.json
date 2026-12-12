@@ -416,6 +416,12 @@
   "Option_commandType_getTextStyles_desc": {
     "message": "Stilinformationen des ausgewählten Textes abrufen"
   },
+  "Option_commandType_hoverCard_title": {
+    "message": "Übersetzen"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Übersetzt den ausgewählten Text, sobald du mit der Maus über den Menüeintrag fährst"
+  },
   "Option_commandType_api_title": {
     "message": "API"
   },
@@ -424,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Webseiten-Starter"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Hover-Karte"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Einzelfunktionen"
@@ -1141,7 +1150,7 @@
     "message": "Sie können Seitenaktionsbefehle vom Selection Command Hub teilen und abrufen."
   },
   "review_request_title": {
-    "message": "Vielen Dank für die Nutzung von Selection Command!"
+    "message": "Vielen Dank für die Nutzung!"
   },
   "review_request_message": {
     "message": "Wenn Sie diese Erweiterung nützlich finden, erwägen Sie bitte, eine Bewertung im Chrome Web Store zu hinterlassen. Ihr Feedback hilft uns, uns zu verbessern!"
@@ -1268,9 +1277,6 @@
   },
   "Option_openMode_backgroundTab_desc": {
     "message": "Tab im Hintergrund öffnen.<wbr>Rechts vom aktuellen Tab anzeigen."
-  },
-  "Option_openMode_backgroundTab_disabled_filePaste_desc": {
-    "message": "Nicht verfügbar, wenn der Prompt einen<wbr>HTML-Anhang enthält (Aktuelle Seite / Auswahl)."
   },
   "Option_openMode_currentTab": {
     "message": "Aktueller Tab"
@@ -1464,6 +1470,9 @@
   "Menu_disabled_urlNotMatch": {
     "message": "Kann auf dieser Seite nicht ausgeführt werden (Seiten-URL stimmt nicht überein)"
   },
+  "Menu_disabled_incognito": {
+    "message": "In Inkognitofenstern nicht verfügbar"
+  },
   "Menu_disabled_notUrl": {
     "message": "Keine URL in der Auswahl gefunden"
   },
@@ -1653,5 +1662,125 @@
   },
   "onboarding_closeButton": {
     "message": "Schließen und ausprobieren"
+  },
+  "HoverCard_loading": {
+    "message": "Wird übersetzt…"
+  },
+  "HoverCard_downloading": {
+    "message": "Sprachpaket wird heruntergeladen… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Sprachpaket herunterladen"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "Für die erste Übersetzung wird ein Sprachpaket heruntergeladen"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Die Downloadgröße hängt vom Browser und von den Sprachen ab.\nDanach funktioniert die Übersetzung auch offline."
+  },
+  "HoverCard_unavailable": {
+    "message": "Übersetzung ist in diesem Browser nicht verfügbar"
+  },
+  "HoverCard_unsupported": {
+    "message": "Diese Sprache wird nicht unterstützt"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Übersetzung aus dieser Sprache ($lang$) wird nicht unterstützt",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Kein Wörterbucheintrag gefunden"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Bereits in der Zielsprache"
+  },
+  "HoverCard_failed": {
+    "message": "Übersetzung fehlgeschlagen. Bitte versuche es erneut"
+  },
+  "HoverCard_empty": {
+    "message": "Für diese Auswahl gibt es nichts anzuzeigen"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "In Wiktionary öffnen"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Kein Wörterbucheintrag gefunden. Nur die Übersetzung wird angezeigt."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Im Vordergrund halten"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Wird in einem Fenster im Vordergrund angezeigt. Wenn du es schließt, wird auch dieses Fenster geschlossen."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Die Definitionen aus Wiktionary wurden mit dem integrierten Chrome-Übersetzer übersetzt. Zielsprache: $lang$.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Übersetzen in"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Anzeigesprache des Browsers ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Wörterbuch für einzelne Wörter"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Integrierter Chrome-Übersetzer"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Dieser Text kann auf diesem Gerät nicht übersetzt werden. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "In Google Übersetzer ansehen"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Empfohlen · Zeigt mit Wiktionary Bedeutung und Wortart eines Wortes"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Wörterbucheinstellungen öffnen"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Öffnet die Befehlseinstellungen, um einzelne Wörter im Wörterbuch nachzuschlagen"
+  },
+  "HoverCard_tooLong": {
+    "message": "Dieser Text ist zu lang zum Übersetzen"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Die Übersetzung auf diesem Gerät ist auf $max$ Zeichen begrenzt. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

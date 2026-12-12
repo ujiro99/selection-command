@@ -45,6 +45,7 @@ export type SelectionCommand =
   | PageActionCommand
   | AiPromptCommand
   | LinkPopupCommand
+  | HoverCardCommand
 
 export type SearchCommand = {
   id: string
@@ -100,6 +101,26 @@ export type LinkPopupCommand = SearchCommand & {
   // Optional for commands created before this option was added,
   // which are opened in popups.
   linkPopupOption?: LinkPopupOption
+}
+
+/** Identifier of the feature that produces the hover card content. */
+export type HoverCardProviderId = "translate"
+
+export type HoverCardOption = {
+  provider: HoverCardProviderId
+  /**
+   * Language to translate into (BCP 47). Omitted or "system" follows the
+   * browser's UI language.
+   */
+  targetLanguage?: string
+  /** Look up a single word in the dictionary instead of translating it. */
+  wordLookup?: boolean
+}
+
+export type HoverCardCommand = SearchCommand & {
+  hoverCardOption: HoverCardOption
+  /** Size of the content in Picture-in-Picture, last set by the user. */
+  pictureInPictureOption?: PopupOption
 }
 
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {
@@ -368,12 +389,18 @@ export type UrlParam = {
    */
   clipboardForSteps?: boolean
   /**
-   * Set when selectionText is a prompt template (AI prompt query URL) that
-   * still contains {{Clipboard}} / {{SelectedText}} placeholders. They are
-   * resolved with the clipboard text read in the service worker, since the
-   * clipboard is not available when the template is built.
+   * Set when selectionText is an expanded prompt (AI prompt query URL) that
+   * still needs the clipboard text. The clipboard is not available when the
+   * prompt is built, so the places it goes are left as `marker` and filled in
+   * with the clipboard text read in the service worker.
    */
   clipboardTemplate?: {
+    /**
+     * Random token standing in for the clipboard text. Unlike a
+     * {{Clipboard}} placeholder it can't be produced by the selected text or
+     * page URL already expanded into the prompt.
+     */
+    marker: string
     urlToMarkdown?: boolean
   }
 }
@@ -410,6 +437,21 @@ export type AiService = {
   queryUrl?: string
   /** When true, the service processes the prompt automatically after navigation (no submit click needed). */
   autoSubmit?: boolean
+  /**
+   * With autoSubmit, selectors of an element that is shown only while the
+   * service submits the prompt automatically (e.g. ChatGPT's login button:
+   * it auto-submits only when logged out). Without it, the service is
+   * expected to always auto-submit. Not matched means a submit click is
+   * needed, so the prompt is submitted at once without waiting.
+   */
+  autoSubmitWhen?: string[]
+  /**
+   * Selectors of an element shown only while an attached file is still
+   * uploading (e.g. a spinner on the attachment). The send button is already
+   * enabled during the upload on some services, so the Submit click waits
+   * until none of these is visible when a file has been attached.
+   */
+  uploadingSelectors?: string[]
   /** When true, bare URLs in the prompt are converted to Markdown link format [URL](URL) before sending via queryUrl. */
   urlToMarkdown?: boolean
 }
@@ -417,5 +459,11 @@ export type AiService = {
 export type AiServicesCache = {
   /** Fetch date in "YYYY-MM-DD" format for daily TTL */
   date: string
+  /**
+   * Extension version that normalized `services`. A cache from another
+   * version may lack fields this version reads (normalizeServices drops the
+   * fields it doesn't know), so it is not used.
+   */
+  version?: string
   services: AiService[]
 }

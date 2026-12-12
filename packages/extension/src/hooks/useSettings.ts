@@ -64,24 +64,31 @@ function useAsyncData<T>(
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
   const mountedRef = useRef(true)
+  // The number of loads started. A load that finishes after a later one
+  // started is dropped, so older data never replaces newer data.
+  const loadIdRef = useRef(0)
 
   const loadData = useCallback(async () => {
     if (!mountedRef.current) return
+    const loadId = ++loadIdRef.current
+    const isLatest = () => mountedRef.current && loadId === loadIdRef.current
 
+    // Only the first load reports loading: a refetch after a change keeps
+    // the data loaded until the new one arrives, so the users do not flash
+    // their loading state (e.g. the menu emptying) on every change.
     try {
-      setLoading(true)
       setError(null)
       const result = await loader()
 
-      if (mountedRef.current) {
+      if (isLatest()) {
         setData(result)
       }
     } catch (err) {
-      if (mountedRef.current) {
+      if (isLatest()) {
         setError(err instanceof Error ? err : new Error("Unknown error"))
       }
     } finally {
-      if (mountedRef.current) {
+      if (isLatest()) {
         setLoading(false)
       }
     }
@@ -94,6 +101,9 @@ function useAsyncData<T>(
   // Initial load and cleanup
   useEffect(() => {
     mountedRef.current = true
+    // Report loading again when the deps change: the data loaded for the
+    // previous deps is not the one asked for.
+    setLoading(true)
     loadData()
 
     return () => {

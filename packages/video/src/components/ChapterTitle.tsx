@@ -1,6 +1,6 @@
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
 import { useFitFontSize } from "../lib/fitText"
-import { easeOut, progress } from "../lib/timeline"
+import { easeOut, progress, sec } from "../lib/timeline"
 import { useLocaleStyle } from "../i18n/locale"
 import { colors } from "../theme"
 
@@ -9,22 +9,36 @@ type ChapterTitleProps = {
   index?: number
   title: string
   subtitle?: string
+  /**
+   * Frames of the transition into the card. The texts and the bar start
+   * after it, so that their animation is not hidden by the transition.
+   */
+  enterFrames?: number
 }
 
 /** Part of the width the text may use. */
 const TEXT_WIDTH = 0.9
 /** Letter spacing of the large text, in em (scaled by the locale tracking). */
 const TIGHT = -0.02
+/** Pause after the title before the subtitle and the bar, in seconds. */
+const SUB_DELAY = 0.2
 
 /**
  * Full-screen chapter card in the style of the LP videos. The text is large
  * enough to read at half the output size, and shrinks to fit the width.
  */
-export function ChapterTitle({ index, title, subtitle }: ChapterTitleProps) {
+export function ChapterTitle({
+  index,
+  title,
+  subtitle,
+  enterFrames = 0,
+}: ChapterTitleProps) {
   const frame = useCurrentFrame()
-  const { width } = useVideoConfig()
-  const titleIn = progress(frame, 0, 18, easeOut)
-  const subIn = progress(frame, 8, 18, easeOut)
+  const { width, fps } = useVideoConfig()
+  // Everything waits for the transition; the subtitle and the bar follow the
+  // title after a short pause.
+  const titleIn = progress(frame, enterFrames, 18, easeOut)
+  const subIn = progress(frame, enterFrames + sec(SUB_DELAY, fps), 18, easeOut)
   const base = width / 1920
   const { fontFamily, fontReady, tracking } = useLocaleStyle()
   const withinWidth = width * TEXT_WIDTH
