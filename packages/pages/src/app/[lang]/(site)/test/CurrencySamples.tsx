@@ -139,8 +139,9 @@ export function CurrencySamples() {
 
       <h4 className={css.subheading}>Ambiguous symbols</h4>
       <p className={css.description}>
-        The page&apos;s lang attribute decides the currency. Change it, then
-        select the amount again.
+        The page&apos;s lang attribute decides the currency. This page sets no
+        lang by default (&quot;none&quot;); change it, then select the amount
+        again.
       </p>
       <PageLanguageButtons />
       <table className={css.table}>

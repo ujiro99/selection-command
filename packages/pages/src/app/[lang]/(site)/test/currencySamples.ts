@@ -1,6 +1,8 @@
 /**
  * Amounts of money for checking the extension's currency conversion by
  * hand. Keep in step with packages/extension/src/services/currency.
+ * The 50 currencies below are the ones to convert into; an amount may be in
+ * any currency of the rate table.
  */
 
 /** A currency that can be converted into, with ways to write its amounts. */
@@ -184,12 +186,12 @@ export const UNSUPPORTED_SAMPLES: CurrencySample[] = [
   {
     text: "₸5,000",
     currency: null,
-    note: "Kazakh tenge symbol: not recognized (KZT 5,000 works)",
+    note: "Kazakh tenge symbol: not recognized. KZT 5,000 converts: an amount can be in any currency of the rate table, not only the 50 targets",
   },
   {
     text: "₲50.000",
     currency: null,
-    note: "Paraguayan guaraní symbol: not recognized",
+    note: "Paraguayan guaraní symbol: not recognized (PYG 50.000 works)",
   },
   {
     text: "৳1,200",
