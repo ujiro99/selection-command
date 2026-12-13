@@ -1064,6 +1064,37 @@ describe("Sentry Page Error Filtering Tests", () => {
       expect(result?.tags).toEqual({ other: "x" })
     })
   })
+
+  describe("ST-FILTER-02: customBeforeSend should drop known environment errors", () => {
+    const eventWithMessage = (value: string) => {
+      const event = eventWithFrames([
+        "chrome-extension://abc/assets/index.js",
+      ])
+      event.exception.values[0].value = value
+      return event
+    }
+
+    it.each([
+      "Access to storage is not allowed from this context.",
+      "Could not establish connection. Receiving end does not exist.",
+      "The browser is shutting down.",
+      "Failed to fetch",
+    ])("should return null for %s", (message) => {
+      expect(TestUtils.customBeforeSend(eventWithMessage(message))).toBeNull()
+    })
+
+    it("should pass through wrapped fetch errors with context", () => {
+      const event = eventWithMessage(
+        "Failed to fetch AI services from https://example.com: HTTP 500",
+      )
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through unrelated errors", () => {
+      const event = eventWithMessage("Cannot read properties of null")
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+  })
 })
 
 describe("Sentry Configuration Management Tests", () => {

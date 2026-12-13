@@ -168,6 +168,31 @@ function hasExtensionFrame(event: ErrorEvent): boolean | null {
   return urlFrames.some(isExtensionFrame)
 }
 
+// Error messages caused by the browser environment rather than by a bug in
+// the extension. They are not actionable and, at their observed volume,
+// exhaust the Sentry quota on their own (the top issues in the 2026-12-05
+// to 2026-12-12 weekly report were almost entirely these).
+const IGNORED_ERROR_SUBSTRINGS = [
+  // The extension was updated while content scripts are still running.
+  // Users need to reload the page.
+  "Extension context invalidated",
+  // chrome.storage called from a context where storage access is denied
+  // (e.g. a sandboxed or opaque-origin frame the content script runs in).
+  "Access to storage is not allowed from this context",
+  // A message was sent to a tab or frame with no listener (no content
+  // script there, chrome:// page, tab already closed, ...).
+  "Could not establish connection. Receiving end does not exist",
+  // An API call raced with the browser shutting down.
+  "The browser is shutting down",
+]
+
+// Exact-match counterpart of the list above. Every fetch call site in the
+// extension already handles its own errors (analytics, Hub, ai-services,
+// Wiktionary), so a bare "Failed to fetch" reaching Sentry is a network
+// failure nobody can act on. Exact matching keeps wrapped messages such as
+// "Failed to fetch AI services from ..." visible.
+const IGNORED_ERROR_MESSAGES = ["Failed to fetch"]
+
 // Custom beforeSend hook to sanitize data
 const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   const values = event.exception?.values
@@ -180,11 +205,13 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
       return null
     }
 
-    // Ignore "Extension context invalidated" errors - these occur when the extension
-    // is updated while content scripts are still running. Users need to reload the page.
+    const message = values[0].value ?? ""
+    const type = values[0].type ?? ""
     if (
-      values[0].value?.includes("Extension context invalidated") ||
-      values[0].type?.includes("Extension context invalidated")
+      IGNORED_ERROR_SUBSTRINGS.some(
+        (ignored) => message.includes(ignored) || type.includes(ignored),
+      ) ||
+      IGNORED_ERROR_MESSAGES.includes(message)
     ) {
       return null
     }
