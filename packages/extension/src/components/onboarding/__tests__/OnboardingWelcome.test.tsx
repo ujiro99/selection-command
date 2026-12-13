@@ -37,7 +37,7 @@ describe("OnboardingWelcome", () => {
     const onDone = vi.fn()
     // A duration distinct from the default, so the test fails if `ui` is
     // ignored (every live variant currently shares variant C's timing).
-    const ui = { ...getVariantUi("F").welcome, durationMs: WELCOME_MS + 1000 }
+    const ui = { ...getVariantUi("G").welcome, durationMs: WELCOME_MS + 1000 }
     render(<OnboardingWelcome onDone={onDone} ui={ui} />)
 
     await advance(ui.durationMs - 1)

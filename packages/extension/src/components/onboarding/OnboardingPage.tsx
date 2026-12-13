@@ -62,6 +62,8 @@ function OnboardingFlow({ variant }: { variant: ExperimentVariant }) {
         step={onboarding.step}
         phase={onboarding.phase}
         background={onboarding.ui.background}
+        glowCenter={onboarding.ui.welcome.glowCenter}
+        glowDelay={onboarding.ui.welcome.glowDelay}
         onSkip={onboarding.skip}
       >
         {!isWelcome && (

@@ -10,6 +10,11 @@ type Props = {
   step: OnboardingStep
   phase: StepPhase
   background: OnboardingBackground
+  // Center and bloom delay of the "glow" background. Taken from the welcome
+  // overlay's settings so both glows sit on the same spot and bloom
+  // together: the overlay then fades out onto an identical glow.
+  glowCenter: string
+  glowDelay: number
   onSkip: () => void
   children: ReactNode
 }
@@ -17,7 +22,7 @@ type Props = {
 // Shared chrome around every onboarding step: a constant-strength vignette
 // (unlike the old per-step OnboardingOverlay spotlight, this never changes
 // between screens, so nothing about the background shifts on transition) or,
-// for variant F, the welcome overlay's blue glow kept in place for the whole
+// for variant G, the welcome overlay's blue glow kept in place for the whole
 // flow, a header with the brand mark and a 4-segment progress indicator, and
 // a Skip button fixed to the bottom-right corner. Individual step components
 // now render only their own content.
@@ -25,6 +30,8 @@ export function OnboardingLayout({
   step,
   phase,
   background,
+  glowCenter,
+  glowDelay,
   onSkip,
   children,
 }: Props) {
@@ -38,6 +45,8 @@ export function OnboardingLayout({
         <OnboardingGlow
           data-testid="onboarding-layout-glow"
           className="fixed z-0"
+          center={glowCenter}
+          delay={glowDelay}
         />
       ) : (
         <div

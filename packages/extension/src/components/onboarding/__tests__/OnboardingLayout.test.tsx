@@ -10,6 +10,8 @@ const renderLayout = (background: OnboardingBackground) =>
       step={OnboardingStep.SEARCH}
       phase={StepPhase.EXPLAIN}
       background={background}
+      glowCenter="50% 46%"
+      glowDelay={100}
       onSkip={vi.fn()}
     >
       <div />
@@ -29,5 +31,13 @@ describe("OnboardingLayout", () => {
 
     expect(screen.getByTestId("onboarding-layout-glow")).toBeTruthy()
     expect(screen.queryByTestId("onboarding-layout-vignette")).toBeNull()
+  })
+
+  it("centers the glow where it is told, so it lines up with the welcome glow", () => {
+    renderLayout("glow")
+
+    const glow = screen.getByTestId("onboarding-layout-glow")
+    expect(glow.style.transformOrigin).toBe("50% 46%")
+    expect(glow.style.animationDelay).toBe("100ms")
   })
 })

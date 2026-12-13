@@ -21,8 +21,8 @@ describe("useOnboardingState", () => {
     expect(result.current.phase).toBe(StepPhase.WELCOME)
   })
 
-  it("UOS-02: opens on the welcome overlay for variant F too", () => {
-    const { result } = renderHook(() => useOnboardingState("F"))
+  it("UOS-02: opens on the welcome overlay for variant G too", () => {
+    const { result } = renderHook(() => useOnboardingState("G"))
 
     expect(result.current.step).toBe(OnboardingStep.SEARCH)
     expect(result.current.phase).toBe(StepPhase.WELCOME)
@@ -34,31 +34,17 @@ describe("useOnboardingState", () => {
     expect(result.current.ui.background).toBe("vignette")
   })
 
-  it("UOS-04: uses the glow background for variant F", () => {
-    const { result } = renderHook(() => useOnboardingState("F"))
+  it("UOS-04: uses the glow background for variant G", () => {
+    const { result } = renderHook(() => useOnboardingState("G"))
 
     expect(result.current.ui.background).toBe("glow")
   })
 
-  it("UOS-05: asks for a drag on Step 1 for variant C", () => {
-    const { result } = renderHook(() => useOnboardingState("C"))
-
-    expect(result.current.ui.searchSelectGesture).toBe("drag")
-  })
-
-  it("UOS-06: asks for a double-click on Step 1 for variant F", () => {
-    const { result } = renderHook(() => useOnboardingState("F"))
-
-    expect(result.current.ui.searchSelectGesture).toBe("doubleClick")
-  })
-
-  it("UOS-07: keeps variant C's welcome timing for variant F", () => {
+  it("UOS-05: differs from variant C only in the background for variant G", () => {
     const c = renderHook(() => useOnboardingState("C")).result.current.ui
-    const f = renderHook(() => useOnboardingState("F")).result.current.ui
+    const g = renderHook(() => useOnboardingState("G")).result.current.ui
 
-    expect({ ...f.welcome, glowCenter: c.welcome.glowCenter }).toEqual(
-      c.welcome,
-    )
+    expect({ ...g, background: c.background }).toEqual(c)
   })
 
   it("UOS-08: sends onboarding_welcome_done once, with how the welcome was dismissed", () => {
@@ -74,7 +60,7 @@ describe("useOnboardingState", () => {
   })
 
   it("UOS-09: sends onboarding_target_interact once per step", () => {
-    const { result } = renderHook(() => useOnboardingState("F"))
+    const { result } = renderHook(() => useOnboardingState("G"))
 
     result.current.recordTargetInteract(OnboardingStep.SEARCH)
     result.current.recordTargetInteract(OnboardingStep.SEARCH)
@@ -90,7 +76,7 @@ describe("useOnboardingState", () => {
   })
 
   it("UOS-10: does not send onboarding_target_interact after the step's first selection", () => {
-    const { result } = renderHook(() => useOnboardingState("F"))
+    const { result } = renderHook(() => useOnboardingState("G"))
 
     result.current.recordFirstSelection(OnboardingStep.SEARCH)
     result.current.recordTargetInteract(OnboardingStep.SEARCH)

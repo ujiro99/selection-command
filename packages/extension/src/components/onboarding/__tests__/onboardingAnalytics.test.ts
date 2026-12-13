@@ -59,7 +59,7 @@ describe("sendOnboardingEvent", () => {
   })
 
   it("tags the event with the experiment id and the assigned A/B variant", () => {
-    overrideOnboardingAssignment("F")
+    overrideOnboardingAssignment("G")
 
     sendOnboardingEvent(ANALYTICS_EVENTS.ONBOARDING_SKIP, {
       step: OnboardingStep.SEARCH,
@@ -67,7 +67,7 @@ describe("sendOnboardingEvent", () => {
 
     expect(sendEvent).toHaveBeenCalledWith(
       ANALYTICS_EVENTS.ONBOARDING_SKIP,
-      { step: "search", experiment_id: "onboarding_v6", variant: "F" },
+      { step: "search", experiment_id: "onboarding_v7", variant: "G" },
       SCREEN.ONBOARDING,
     )
   })
