@@ -28,6 +28,12 @@ const SESSION_EXPIRATION_IN_MIN = 30
 const IS_CI =
   typeof process !== "undefined" && process.env && process.env.CI === "true"
 const DISABLE_ANALYTICS = IS_CI || isE2E
+// Events are only logged, not sent, when analytics is disabled or the build
+// has no GA credentials.
+const SENDING_DISABLED = DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET
+
+const logEvent = (name: AnalyticsEventName, params: unknown, screen: SCREEN) =>
+  console.debug(`[analytics] sendEvent: ${name}`, params, screen)
 
 export const ANALYTICS_EVENTS = {
   INSTALLED: "installed",
@@ -192,12 +198,8 @@ export async function sendEvent(
   params: any,
   screen = SCREEN.CONTENT_SCRIPT,
 ) {
-  console.debug(`[analytics] sendEvent: ${name}`, params, screen)
-
-  // Do not send analytics data if running in CI or e2e build.
-  if (DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET) {
-    return
-  }
+  logEvent(name, params, screen)
+  if (SENDING_DISABLED) return
 
   // Respect the user's choice to stop sending this kind of data.
   if (!(await isAnalyticsEnabled(name))) {
@@ -285,18 +287,15 @@ export async function prepareUnloadEventSender(
   screen: SCREEN,
 ): Promise<UnloadEventSender> {
   const logOnly: UnloadEventSender = (name, params) =>
-    console.debug(`[analytics] sendEvent: ${name}`, params, screen)
-  if (DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET) {
-    return logOnly
-  }
+    logEvent(name, params, screen)
   // The setting is read here, as it cannot be read once the page is going
   // away. Usage data events follow the general setting.
-  if (!(await isAnalyticsEnabled())) {
+  if (SENDING_DISABLED || !(await isAnalyticsEnabled())) {
     return logOnly
   }
   const sender = await resolveSender()
   return (name, params) => {
-    console.debug(`[analytics] sendEvent: ${name}`, params, screen)
+    logEvent(name, params, screen)
     postEvent(sender, name, params, screen).catch((e) => console.warn(e))
   }
 }

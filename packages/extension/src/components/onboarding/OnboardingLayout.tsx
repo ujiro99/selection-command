@@ -10,11 +10,6 @@ type Props = {
   step: OnboardingStep
   phase: StepPhase
   background: OnboardingBackground
-  // Center and bloom delay of the "glow" background. Taken from the welcome
-  // overlay's settings so both glows sit on the same spot and bloom
-  // together: the overlay then fades out onto an identical glow.
-  glowCenter: string
-  glowDelay: number
   onSkip: () => void
   children: ReactNode
 }
@@ -30,8 +25,6 @@ export function OnboardingLayout({
   step,
   phase,
   background,
-  glowCenter,
-  glowDelay,
   onSkip,
   children,
 }: Props) {
@@ -45,8 +38,6 @@ export function OnboardingLayout({
         <OnboardingGlow
           data-testid="onboarding-layout-glow"
           className="fixed z-0"
-          center={glowCenter}
-          delay={glowDelay}
         />
       ) : (
         <div

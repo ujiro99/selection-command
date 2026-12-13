@@ -115,10 +115,9 @@ export function useOnboardingState(variant: ExperimentVariant) {
   // background.
   useEffect(() => {
     let unloadSender: OnboardingUnloadSender | null = null
-    let cancelled = false
     prepareOnboardingUnloadSender()
       .then((sender) => {
-        if (!cancelled) unloadSender = sender
+        unloadSender = sender
       })
       .catch((error) => console.warn(error))
 
@@ -148,10 +147,7 @@ export function useOnboardingState(variant: ExperimentVariant) {
     }
 
     window.addEventListener("pagehide", onPageHide)
-    return () => {
-      cancelled = true
-      window.removeEventListener("pagehide", onPageHide)
-    }
+    return () => window.removeEventListener("pagehide", onPageHide)
   }, [])
 
   const setPhase = useCallback((next: StepPhase, delay?: number) => {

@@ -8,10 +8,6 @@ export type OnboardingBackground = "vignette" | "glow"
 export type OnboardingWelcomeUi = {
   // How long the overlay stays up before advancing on its own.
   durationMs: number
-  glowDelay: number
-  // Center of the glow, also used as its bloom transform origin. The "glow"
-  // page background uses the same center, so the two line up at handoff.
-  glowCenter: string
   logoDelay: number
   messageDelay: number
   introductionDelay: number
@@ -36,8 +32,6 @@ export type OnboardingVariantUi = {
 // Variant C's welcome overlay, unchanged so the control arm stays as shipped.
 export const DEFAULT_WELCOME_UI: OnboardingWelcomeUi = {
   durationMs: 2200,
-  glowDelay: 100,
-  glowCenter: "50% 46%",
   logoDelay: 100,
   messageDelay: 300,
   introductionDelay: 600,
