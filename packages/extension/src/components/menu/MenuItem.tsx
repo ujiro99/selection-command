@@ -5,6 +5,7 @@ import { Tooltip } from "../Tooltip"
 import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
 import { useHoverCard } from "@/hooks/useHoverCard"
+import { useCurrencyLabel } from "@/hooks/useCurrencyLabel"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
 import { getCommandEnabled } from "@/lib/commandEnabled"
@@ -42,6 +43,13 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
   const message = onlyIcon
     ? itemState.message || [title, detail].filter(Boolean).join("\n")
     : (detail ?? "")
+  // A currency command shows the converted amount at once, in place of its
+  // title; the hover card tells the details.
+  const currencyLabel = useCurrencyLabel(
+    props.command,
+    selectionText,
+    enabled && !isPreview,
+  )
   const hoverCard = useHoverCard({
     command: props.command,
     selectionText,
@@ -102,7 +110,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           zc.roundedSm,
         )}
         role="menuitem"
-        aria-label={title}
+        aria-label={currencyLabel ? `${title}: ${currencyLabel}` : title}
         data-command-id={props.command.id}
         ref={buttonRef}
         onClick={handleClick}
@@ -115,7 +123,15 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           excludeFromGlobalIconColor={props.command.excludeFromGlobalIconColor}
           preserveOriginalColor={preserveOriginalColor}
         />
-        {!onlyIcon && <span className={css.itemTitle}>{title}</span>}
+        {currencyLabel != null ? (
+          <span
+            className={clsx(css.itemTitle, "whitespace-nowrap tabular-nums")}
+          >
+            {currencyLabel}
+          </span>
+        ) : (
+          !onlyIcon && <span className={css.itemTitle}>{title}</span>
+        )}
       </button>
       <Tooltip
         text={message}

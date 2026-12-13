@@ -52,6 +52,12 @@ export type HoverCardContext = {
    */
   targetLanguage: string
   /**
+   * Currency to convert into, as an ISO 4217 code (e.g. "JPY").
+   * The command's setting, or the currency of the user's region by default.
+   * Only the currency provider reads it.
+   */
+  targetCurrency?: string
+  /**
    * Language of the page the text was selected on (its lang attribute).
    * Passed explicitly because the hover card window is not that page.
    */
@@ -82,6 +88,17 @@ export type HoverCardResultMeta = {
   backendId: string
 }
 
+/**
+ * Message keys of a provider that replace the default ones, which are
+ * written for the translation.
+ */
+export type HoverCardMessages = {
+  loading?: string
+  /** For a selection that the provider does not apply to. */
+  empty?: string
+  errors?: Partial<Record<HoverCardErrorKind, string>>
+}
+
 /** One feature shown in a hover card (translate, currency, ...). */
 export interface HoverCardProvider<I, O> {
   /**
@@ -95,6 +112,7 @@ export interface HoverCardProvider<I, O> {
   backends: HoverCardBackend<I, O>[]
   cacheKey(input: I, ctx: HoverCardContext): string
   render(output: O, meta: HoverCardResultMeta): React.ReactNode
+  messages?: HoverCardMessages
 }
 
 export type HoverCardAttempt = {

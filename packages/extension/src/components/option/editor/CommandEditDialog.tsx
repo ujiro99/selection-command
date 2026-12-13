@@ -51,6 +51,7 @@ import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
 import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
 import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
+import { CURRENCY_SYSTEM } from "@/services/currency/currencies"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
 import { SearchUrlAssistButton } from "@/components/option/editor/SearchUrlAssistButton"
@@ -105,6 +106,7 @@ import {
   commandSchema,
   CommandSchemaType,
   HOVER_CARD_DEFAULT_ICON_URL,
+  CURRENCY_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
   SelectionCommand,
@@ -131,10 +133,35 @@ const LINK_POPUP_OPTION_DEFAULTS = {
   },
 }
 
+// Defaults of the HOVER_CARD command types, which share the open mode.
+const TRANSLATE_DEFAULTS = {
+  title: "Translate",
+  iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+  hoverCardOption: {
+    provider: "translate" as const,
+    targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+    // Sends the word to Wiktionary; the user turns it on (opt-in).
+    wordLookup: false,
+  },
+}
+
+const CURRENCY_DEFAULTS = {
+  title: "Currency",
+  iconUrl: CURRENCY_DEFAULT_ICON_URL,
+  hoverCardOption: {
+    provider: "currency" as const,
+    targetCurrency: CURRENCY_SYSTEM,
+  },
+  // The result is short: a smaller window than for a translation.
+  popupOption: { width: 300, height: 220 },
+}
+
 const getDefault = (
   openMode: OPEN_MODE,
   base?: CommandSchemaType,
   preOpenMode?: OPEN_MODE,
+  // Tells the HOVER_CARD commands apart, which share the open mode.
+  type?: COMMAND_TYPE,
 ) => {
   const sourceDefaults = isEmpty(base?.id)
     ? {
@@ -260,15 +287,10 @@ const getDefault = (
     return {
       ...base,
       ...sourceDefaults,
-      title: "Translate",
-      iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+      ...(type === COMMAND_TYPE.CURRENCY
+        ? CURRENCY_DEFAULTS
+        : TRANSLATE_DEFAULTS),
       openMode: OPEN_MODE.HOVER_CARD as const,
-      hoverCardOption: {
-        provider: "translate" as const,
-        targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
-        // Sends the word to Wiktionary; the user turns it on (opt-in).
-        wordLookup: false,
-      },
       parentFolderId: ROOT_FOLDER,
     }
   }
@@ -349,11 +371,16 @@ const CommandEditDialogInner = ({
 
   const InitialValues = useMemo(
     () =>
-      getDefault(initialOpenMode, {
-        id: "",
-        title: "",
-      } as CommandSchemaType),
-    [initialOpenMode],
+      getDefault(
+        initialOpenMode,
+        {
+          id: "",
+          title: "",
+        } as CommandSchemaType,
+        undefined,
+        selectedType,
+      ),
+    [initialOpenMode, selectedType],
   )
 
   const form = useForm<CommandSchemaType>({
@@ -505,8 +532,15 @@ const CommandEditDialogInner = ({
     if (openMode === initialCommand?.openMode) return
     // Update initial values when the open mode changes,
     // but only when the openMode has changed
-    reset(getDefault(openMode, getValues(), preOpenMode))
-  }, [initialCommand?.openMode, preOpenMode, openMode, reset, getValues])
+    reset(getDefault(openMode, getValues(), preOpenMode, selectedType))
+  }, [
+    initialCommand?.openMode,
+    preOpenMode,
+    openMode,
+    reset,
+    getValues,
+    selectedType,
+  ])
 
   useEffect(() => {
     if (!initialized) return

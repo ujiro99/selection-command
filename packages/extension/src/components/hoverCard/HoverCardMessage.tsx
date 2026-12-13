@@ -2,9 +2,13 @@ import { Download, LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { t, getUILanguage } from "@/services/i18n"
-import type { HoverCardErrorKind } from "@/services/hoverCard"
+import {
+  hoverCardMessages,
+  type HoverCardErrorKind,
+} from "@/services/hoverCard"
 import { languageName } from "@/services/hoverCard/language"
 import { messageClass } from "./styles"
+import type { HoverCardProviderId } from "@/types"
 
 const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   needsActivation: "HoverCard_needsActivation",
@@ -16,6 +20,7 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   failed: "HoverCard_failed",
 }
 
+
 type ErrorProps = {
   kind: HoverCardErrorKind
   /**
@@ -26,6 +31,8 @@ type ErrorProps = {
   targetLanguage?: string
   /** Loads again with the click as a user activation, e.g. to download. */
   onActivate?: () => void
+  /** The command's provider, whose messages are shown. */
+  provider?: HoverCardProviderId
 }
 
 export function HoverCardError({
@@ -33,7 +40,12 @@ export function HoverCardError({
   sourceLanguage,
   targetLanguage,
   onActivate,
+  provider,
 }: ErrorProps) {
+  const providerKey = hoverCardMessages(provider).errors?.[kind]
+  if (providerKey) {
+    return <p className={messageClass}>{t(providerKey)}</p>
+  }
   if (kind === "needsActivation") {
     const languages =
       sourceLanguage && targetLanguage
@@ -124,7 +136,14 @@ function LanguageBadge({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function HoverCardLoading({ progress }: { progress?: number }) {
+export function HoverCardLoading({
+  progress,
+  provider,
+}: {
+  progress?: number
+  provider?: HoverCardProviderId
+}) {
+  const loadingKey = hoverCardMessages(provider).loading ?? "HoverCard_loading"
   // Progress is only reported while the model is being downloaded.
   const downloading = progress != null && progress < 1
   return (
@@ -136,10 +155,10 @@ export function HoverCardLoading({ progress }: { progress?: number }) {
           <span aria-hidden>
             {t("HoverCard_downloading", [String(Math.round(progress * 100))])}
           </span>
-          <span className="sr-only">{t("HoverCard_loading")}</span>
+          <span className="sr-only">{t(loadingKey)}</span>
         </>
       ) : (
-        t("HoverCard_loading")
+        t(loadingKey)
       )}
     </p>
   )

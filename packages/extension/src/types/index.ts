@@ -1,3 +1,4 @@
+import type { HoverCardProviderId } from "@/services/hoverCard/providerIds"
 import type {
   OPEN_MODE,
   DRAG_OPEN_MODE,
@@ -104,7 +105,7 @@ export type LinkPopupCommand = SearchCommand & {
 }
 
 /** Identifier of the feature that produces the hover card content. */
-export type HoverCardProviderId = "translate"
+export type { HoverCardProviderId }
 
 export type HoverCardOption = {
   provider: HoverCardProviderId
@@ -115,6 +116,11 @@ export type HoverCardOption = {
   targetLanguage?: string
   /** Look up a single word in the dictionary instead of translating it. */
   wordLookup?: boolean
+  /**
+   * Currency to convert into (ISO 4217), for the currency provider.
+   * Omitted or "system" follows the region of the browser's UI language.
+   */
+  targetCurrency?: string
 }
 
 export type HoverCardCommand = SearchCommand & {
