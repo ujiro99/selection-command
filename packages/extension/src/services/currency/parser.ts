@@ -34,11 +34,13 @@ const MULTIPLIERS: Record<string, number> = {
 /**
  * A number with optional grouping (",", ".", "'", or a space before three
  * digits) and decimals, then an optional multiplier ("1.2万", "$5M").
+ * Space grouping is only taken in the integer part ("1 234,56"), so that a
+ * number after a price ("£1.25 500g") is not joined to its decimals.
  * Not preceded by a digit or a separator, so that a match starts at the
  * number's first digit.
  */
 const NUMBER_RE =
-  /(?<![\d.,'’])(\d+(?:[.,'’]\d+|[ ]\d{3}(?!\d))*)(?:[ ]?([千万億]))?(?:(k|K|M|bn|B)(?![A-Za-z]))?/g
+  /(?<![\d.,'’])(\d{1,3}(?:[ ]\d{3}(?!\d))+(?:[.,]\d+)?|\d+(?:[.,'’]\d+)*)(?:[ ]?([千万億]))?(?:(k|K|M|bn|B)(?![A-Za-z]))?/g
 
 type Tables = {
   /** ISO codes recognized in uppercase: every code the browser knows. */
@@ -65,6 +67,19 @@ const WORD_LIKE_CODES: ReadonlySet<string> = new Set([
   "TOP", // Tongan paʻanga
 ])
 
+/**
+ * Codes that are English words in lowercase ("1 pen", "2 cop", "3 mad"):
+ * they are only taken as currencies in uppercase.
+ */
+const LOWERCASE_WORD_CODES: ReadonlySet<string> = new Set([
+  "cad",
+  "cop",
+  "mad",
+  "pen",
+  "rub",
+  "try",
+])
+
 // Built on the first parse, not when the content script loads on a page.
 let tables: Tables | null = null
 const getTables = (): Tables =>
@@ -75,15 +90,30 @@ const getTables = (): Tables =>
         : TARGET_CURRENCIES
       ).filter((code) => !WORD_LIKE_CODES.has(code)),
     ),
-    lowerCodes: new Set(TARGET_CURRENCIES.map((c) => c.toLowerCase())),
+    lowerCodes: new Set(
+      TARGET_CURRENCIES.map((c) => c.toLowerCase()).filter(
+        (c) => !LOWERCASE_WORD_CODES.has(c),
+      ),
+    ),
     symbols: Object.keys(CURRENCY_SYMBOLS).sort((a, b) => b.length - a.length),
   })
 
 const isLetter = (ch: string | undefined): boolean =>
   ch != null && /\p{L}/u.test(ch)
 
-/** Whether a symbol is made of letters, so it needs a word boundary. */
+/**
+ * Whether a symbol is made of letters, so it needs a word boundary before
+ * the number ("Hours 10" is not "Rs", "单元 10" is not "元").
+ */
 const isWordSymbol = (symbol: string): boolean => /^\p{L}/u.test(symbol)
+
+/**
+ * Whether a symbol needs a word boundary after the number: only Latin ones
+ * ("kr", "zł"). CJK ones ("円", "元", "원") are written right before other
+ * letters, as in "1,000円です".
+ */
+const isLatinWordSymbol = (symbol: string): boolean =>
+  /^\p{Script=Latin}/u.test(symbol)
 
 type CurrencyToken = {
   symbol: string
@@ -133,7 +163,7 @@ function tokenAfter(text: string, start: number): CurrencyToken | null {
   }
   for (const symbol of getTables().symbols) {
     if (!tail.startsWith(symbol)) continue
-    if (isWordSymbol(symbol) && isLetter(tail[symbol.length])) continue
+    if (isLatinWordSymbol(symbol) && isLetter(tail[symbol.length])) continue
     // "kr." ends with a period, which may also end the sentence ("100 kr."
     // on a Swedish page): the currencies of "kr" follow its own ones, so
     // that the page's language can still pick one of them.

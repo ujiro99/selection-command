@@ -149,4 +149,26 @@ describe("parseMoney", () => {
     expect(parseMoney("PHP 8.3")?.currency).toBe("PHP")
     expect(parseMoney("TRY 3")?.currency).toBe("TRY")
   })
+
+  it("CU-PM-15: 正常系: 円・元・원 の直後に文字が続いても金額を読む", () => {
+    expect(parseMoney("価格は1,000円です")).toMatchObject({
+      amount: 1000,
+      currency: "JPY",
+    })
+    expect(parseMoney("100元人民币")?.currency).toBe("CNY")
+    expect(parseMoney("1000원입니다")?.currency).toBe("KRW")
+    // Before the number, a word ending in "元" is not the currency.
+    expect(parseMoney("第一单元 10")).toBeNull()
+  })
+
+  it("CU-PM-16: 異常系: 数の後の英単語と同じ小文字のコードは通貨としない", () => {
+    expect(parseMoney("Buy 1 pen")).toBeNull()
+    expect(parseMoney("2 cop cars")).toBeNull()
+    expect(parseMoney("10 PEN")?.currency).toBe("PEN")
+  })
+
+  it("CU-PM-17: 正常系: 小数のあとの数をスペース区切りの桁としない", () => {
+    expect(parseMoney("£1.25 500g")?.amount).toBe(1.25)
+    expect(parseMoney("€1 234 567,89")?.amount).toBe(1234567.89)
+  })
 })
