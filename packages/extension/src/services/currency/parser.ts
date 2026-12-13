@@ -1,0 +1,196 @@
+import { CURRENCY_SYMBOLS, TARGET_CURRENCIES, pickCurrency } from "./currencies"
+
+/**
+ * Longest selection searched for an amount. An amount is selected alone or
+ * with a few words ("Price: £44.99"); a paragraph is not converted.
+ */
+export const MONEY_TEXT_MAX_LENGTH = 100
+
+/** An amount of money found in the selection. */
+export type Money = {
+  amount: number
+  /** ISO 4217 code, e.g. "GBP". */
+  currency: string
+  /** The symbol or code as written, e.g. "£" or "USD". */
+  symbol: string
+  /**
+   * Whether the symbol may mean other currencies, e.g. "$": the currency
+   * was picked from the page's language, which the card tells.
+   */
+  ambiguous: boolean
+}
+
+const MULTIPLIERS: Record<string, number> = {
+  千: 1e3,
+  万: 1e4,
+  億: 1e8,
+  k: 1e3,
+  K: 1e3,
+  M: 1e6,
+  B: 1e9,
+  bn: 1e9,
+}
+
+/**
+ * A number with optional grouping (",", ".", "'", or a space before three
+ * digits) and decimals, then an optional multiplier ("1.2万", "$5M").
+ * Not preceded by a digit or a separator, so that a match starts at the
+ * number's first digit.
+ */
+const NUMBER_RE =
+  /(?<![\d.,'’])(\d+(?:[.,'’]\d+|[ ]\d{3}(?!\d))*)(?:[ ]?([千万億]))?(?:(k|K|M|bn|B)(?![A-Za-z]))?/g
+
+/** ISO codes recognized in uppercase: every code the browser knows. */
+const UPPERCASE_CODES: ReadonlySet<string> = new Set(
+  typeof Intl.supportedValuesOf === "function"
+    ? Intl.supportedValuesOf("currency")
+    : TARGET_CURRENCIES,
+)
+
+/** ISO codes recognized in lowercase too ("44.99 usd"): the common ones. */
+const LOWERCASE_CODES: ReadonlySet<string> = new Set(
+  TARGET_CURRENCIES.map((c) => c.toLowerCase()),
+)
+
+// Longest first, so that "US$" is found before "$".
+const SYMBOLS = Object.keys(CURRENCY_SYMBOLS).sort(
+  (a, b) => b.length - a.length,
+)
+
+const isLetter = (ch: string | undefined): boolean =>
+  ch != null && /\p{L}/u.test(ch)
+
+/** Whether a symbol is made of letters, so it needs a word boundary. */
+const isWordSymbol = (symbol: string): boolean => /^\p{L}/u.test(symbol)
+
+type CurrencyToken = {
+  symbol: string
+  candidates: readonly string[]
+}
+
+const codeToken = (word: string): CurrencyToken | null => {
+  if (UPPERCASE_CODES.has(word)) return { symbol: word, candidates: [word] }
+  if (LOWERCASE_CODES.has(word)) {
+    const code = word.toUpperCase()
+    return { symbol: word, candidates: [code] }
+  }
+  return null
+}
+
+/** The currency written right before the position, if any. */
+function tokenBefore(text: string, end: number): CurrencyToken | null {
+  // One space is allowed between the currency and the number.
+  const at = text[end - 1] === " " ? end - 1 : end
+  const head = text.slice(0, at)
+  const code = /(?<!\p{L})(\p{L}{3})$/u.exec(head)
+  if (code) {
+    const token = codeToken(code[1])
+    if (token) return token
+  }
+  for (const symbol of SYMBOLS) {
+    if (!head.endsWith(symbol)) continue
+    if (isWordSymbol(symbol) && isLetter(head[head.length - symbol.length - 1]))
+      continue
+    return { symbol, candidates: CURRENCY_SYMBOLS[symbol] }
+  }
+  return null
+}
+
+/** The currency written right after the position, if any. */
+function tokenAfter(text: string, start: number): CurrencyToken | null {
+  const at = text[start] === " " ? start + 1 : start
+  const tail = text.slice(at)
+  const code = /^(\p{L}{3})(?!\p{L})/u.exec(tail)
+  if (code) {
+    const token = codeToken(code[1])
+    if (token) return token
+  }
+  for (const symbol of SYMBOLS) {
+    if (!tail.startsWith(symbol)) continue
+    // "kr." ends with a period, which may also end the sentence.
+    if (isWordSymbol(symbol) && isLetter(tail[symbol.length])) continue
+    return { symbol, candidates: CURRENCY_SYMBOLS[symbol] }
+  }
+  return null
+}
+
+/**
+ * Parse a number written with grouping and decimal separators of any
+ * locale: "1,234.56", "1.234,56", "1 234,56", "1'234.50", "44,99".
+ * One separator followed by three digits is taken as grouping ("1,000"),
+ * except after a zero ("0.125").
+ */
+export function parseNumber(written: string): number | null {
+  const s = written.replace(/[ '’]/g, "")
+  const lastDot = s.lastIndexOf(".")
+  const lastComma = s.lastIndexOf(",")
+  let normalized: string
+  if (lastDot >= 0 && lastComma >= 0) {
+    // Both: the one that comes last is the decimal separator.
+    const decimal = lastDot > lastComma ? "." : ","
+    const group = decimal === "." ? "," : "."
+    const [int, frac] = s.split(decimal)
+    if (s.split(decimal).length > 2) return null
+    normalized = `${int.split(group).join("")}.${frac}`
+  } else if (lastDot >= 0 || lastComma >= 0) {
+    const sep = lastDot >= 0 ? "." : ","
+    const parts = s.split(sep)
+    const [int, frac] = parts
+    const isGrouping =
+      parts.length > 2 || (frac.length === 3 && int !== "0" && int.length <= 3)
+    normalized = isGrouping ? parts.join("") : `${int}.${frac}`
+  } else {
+    normalized = s
+  }
+  if (!/^\d+(\.\d+)?$/.test(normalized)) return null
+  const value = Number(normalized)
+  return Number.isFinite(value) ? value : null
+}
+
+/**
+ * Find the amount of money in the selection, e.g. "£44.99", "44,99 €",
+ * "USD 10", "1,000円" or "1.2万円".
+ * Returns null unless the selection has exactly one amount with a currency:
+ * a number alone is not money, and a list of prices has no single answer.
+ * @param pageLang - Language of the page, which tells what "$" or "¥" means.
+ */
+export function parseMoney(
+  selectionText: string,
+  pageLang?: string,
+): Money | null {
+  // NFKC turns full-width digits and symbols ("１，０００円", "￥") and
+  // no-break spaces into their plain forms.
+  const text = selectionText.normalize("NFKC").trim()
+  if (text.length === 0 || text.length > MONEY_TEXT_MAX_LENGTH) return null
+
+  const found: Money[] = []
+  for (const m of text.matchAll(NUMBER_RE)) {
+    const start = m.index ?? 0
+    const end = start + m[0].length
+    const before = tokenBefore(text, start)
+    const after = tokenAfter(text, end)
+    // "$10 USD": the unambiguous one wins; "€10 USD" names no currency.
+    let token = before ?? after
+    if (before && after) {
+      const common = before.candidates.filter((c) =>
+        after.candidates.includes(c),
+      )
+      if (common.length === 0) continue
+      token =
+        after.candidates.length <= before.candidates.length ? after : before
+    }
+    if (token == null) continue
+
+    const value = parseNumber(m[1])
+    if (value == null || value <= 0) continue
+    const multiplier =
+      (m[2] ? MULTIPLIERS[m[2]] : 1) * (m[3] ? MULTIPLIERS[m[3]] : 1)
+    found.push({
+      amount: value * multiplier,
+      currency: pickCurrency(token.candidates, pageLang),
+      symbol: token.symbol,
+      ambiguous: token.candidates.length > 1,
+    })
+  }
+  return found.length === 1 ? found[0] : null
+}

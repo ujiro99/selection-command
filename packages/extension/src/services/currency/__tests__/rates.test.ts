@@ -1,0 +1,103 @@
+import { describe, it, expect, vi, afterEach } from "vitest"
+import { convertAmount, fetchExchangeRates, isExchangeRates } from "../rates"
+import { convertMoney } from "../conversion"
+
+const json = (body: unknown, status = 200) => ({
+  status,
+  ok: status >= 200 && status < 300,
+  json: async () => body,
+})
+
+describe("fetchExchangeRates", () => {
+  const fetchMock = vi.fn()
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    fetchMock.mockReset()
+  })
+  const run = () => {
+    vi.stubGlobal("fetch", fetchMock)
+    return fetchExchangeRates(() => 1000)
+  }
+
+  it("CU-RT-01: 正常系: exchange-api の表を大文字コードに正規化する", async () => {
+    fetchMock.mockResolvedValueOnce(
+      json({ date: "2026-12-11", usd: { jpy: 160, eur: 0.9, "1inch": 20 } }),
+    )
+    const result = await run()
+    expect(result).toEqual({
+      status: "ok",
+      data: {
+        date: "2026-12-11",
+        fetchedAt: 1000,
+        source: "exchangeApi",
+        rates: { JPY: 160, EUR: 0.9, USD: 1 },
+      },
+    })
+    // Only the rate table is requested: no selection in the URL.
+    expect(fetchMock.mock.calls[0][0]).toMatch(/currencies\/usd\.min\.json$/)
+  })
+
+  it("CU-RT-02: 正常系: 失敗したらミラー、次に Frankfurter を使う", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(null, 503))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(
+        json({ base: "USD", date: "2026-12-11", rates: { JPY: 161.2 } }),
+      )
+    const result = await run()
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(result).toMatchObject({
+      status: "ok",
+      data: { source: "frankfurter", rates: { JPY: 161.2, USD: 1 } },
+    })
+  })
+
+  it("CU-RT-03: 異常系: すべて失敗したら error を返す", async () => {
+    fetchMock.mockResolvedValue(json({ unexpected: true }))
+    const result = await run()
+    expect(result.status).toBe("error")
+  })
+})
+
+describe("convert", () => {
+  const rates = {
+    date: "2026-12-11",
+    fetchedAt: 0,
+    source: "exchangeApi" as const,
+    rates: { USD: 1, JPY: 160, GBP: 0.8 },
+  }
+
+  it("CU-CV-01: 正常系: USD 基準の表で2通貨間を換算する", () => {
+    expect(convertAmount(rates, 10, "GBP", "JPY")).toBeCloseTo(2000)
+  })
+
+  it("CU-CV-02: 異常系: 表にない通貨は null", () => {
+    expect(convertAmount(rates, 10, "XXX", "JPY")).toBeNull()
+  })
+
+  it("CU-CV-03: 正常系: 換算結果にレートと日付を含める", () => {
+    const money = {
+      amount: 44.99,
+      currency: "GBP",
+      symbol: "£",
+      ambiguous: false,
+    }
+    expect(convertMoney(money, "JPY", rates)).toMatchObject({
+      to: "JPY",
+      rate: 200,
+      date: "2026-12-11",
+    })
+  })
+
+  it("CU-CV-04: 異常系: 同じ通貨と表にない通貨は理由を返す", () => {
+    const money = { amount: 1, currency: "JPY", symbol: "円", ambiguous: false }
+    expect(convertMoney(money, "JPY", rates)).toBe("sameCurrency")
+    expect(convertMoney(money, "EUR", rates)).toBe("unsupported")
+  })
+
+  it("CU-CV-05: 異常系: 形の違う保存値は表とみなさない", () => {
+    expect(isExchangeRates(rates)).toBe(true)
+    expect(isExchangeRates({ date: "x" })).toBe(false)
+    expect(isExchangeRates(null)).toBe(false)
+  })
+})
