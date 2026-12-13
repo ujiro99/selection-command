@@ -6,6 +6,7 @@ import {
   sidePanelClosed,
   sidePanelRelayFallback,
   registerSidePanelHostTab,
+  execApi,
 } from "../helper"
 import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import {
@@ -984,6 +985,51 @@ describe("helper", () => {
       expect(_registerSidePanelHostTab).not.toHaveBeenCalled()
       expect(response).toHaveBeenCalledWith(false)
       consoleWarnSpy.mockRestore()
+    })
+  })
+
+  describe("execApi", () => {
+    const param = {
+      url: "https://api.example.com",
+      pageUrl: "",
+      pageTitle: "",
+      selectionText: "text",
+      fetchOptions: "{}",
+      variables: [],
+    }
+
+    it("HE-API-01: fetchが失敗しても失敗を応答する", async () => {
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+      const fetchSpy = vi
+        .spyOn(globalThis, "fetch")
+        .mockRejectedValue(new TypeError("Failed to fetch"))
+      const response = vi.fn()
+
+      expect(execApi(param, {} as any, response)).toBe(true)
+
+      await vi.waitFor(() =>
+        expect(response).toHaveBeenCalledWith({
+          ok: false,
+          res: "Failed to fetch",
+        }),
+      )
+      fetchSpy.mockRestore()
+      warnSpy.mockRestore()
+    })
+
+    it("HE-API-02: 成功時はレスポンスのJSONを応答する", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ result: 1 }),
+      } as Response)
+      const response = vi.fn()
+
+      execApi(param, {} as any, response)
+
+      await vi.waitFor(() =>
+        expect(response).toHaveBeenCalledWith({ ok: true, res: { result: 1 } }),
+      )
+      fetchSpy.mockRestore()
     })
   })
 })

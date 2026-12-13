@@ -118,6 +118,13 @@ const isContextInvalidated = (error: unknown): boolean =>
   error instanceof Error &&
   error.message.includes("Extension context invalidated")
 
+// chrome.storage.session rejects content scripts until the service worker
+// grants them access. Right after the browser starts, content scripts in
+// restored tabs can run before it does, so treat it like an empty storage.
+const isSessionAccessDenied = (error: unknown): boolean =>
+  error instanceof Error &&
+  error.message.includes("Access to storage is not allowed from this context")
+
 const detectStorageArea = (key: KEY): chrome.storage.StorageArea => {
   if (Object.values(STORAGE_KEY).includes(key)) {
     return chrome.storage.sync
@@ -176,6 +183,10 @@ export const BaseStorage = {
         console.debug("Extension context invalidated, ignoring storage get")
         return getDefault()
       }
+      if (isSessionAccessDenied(error)) {
+        console.debug("Session storage not accessible yet, ignoring get")
+        return getDefault()
+      }
       throw error
     }
   },
@@ -202,6 +213,10 @@ export const BaseStorage = {
     } catch (error) {
       if (isContextInvalidated(error)) {
         console.debug("Extension context invalidated, ignoring storage set")
+        return false
+      }
+      if (isSessionAccessDenied(error)) {
+        console.debug("Session storage not accessible yet, ignoring set")
         return false
       }
       throw error

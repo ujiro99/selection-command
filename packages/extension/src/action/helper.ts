@@ -404,11 +404,18 @@ export const execApi = (
     })
     const opt = JSON.parse(str)
     const exec = async () => {
-      const res = await fetch(url, opt)
-      const json = await res.json()
-      response({ ok: res.ok, res: json })
+      try {
+        const res = await fetch(url, opt)
+        const json = await res.json()
+        response({ ok: res.ok, res: json })
+      } catch (e) {
+        // Always respond, or the caller waits forever. An Error does not
+        // survive the message passing, so send its message instead.
+        console.warn("execApi failed:", e)
+        response({ ok: false, res: e instanceof Error ? e.message : String(e) })
+      }
     }
-    exec()
+    void exec()
   } catch (e) {
     console.error(e)
     response({ ok: false, res: e })

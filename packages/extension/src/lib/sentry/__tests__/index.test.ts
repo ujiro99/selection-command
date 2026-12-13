@@ -1067,15 +1067,19 @@ describe("Sentry Page Error Filtering Tests", () => {
 
   describe("ST-FILTER-02: customBeforeSend should drop known environment errors", () => {
     const eventWithMessage = (value: string) => {
-      const event = eventWithFrames([
-        "chrome-extension://abc/assets/index.js",
-      ])
+      const event = eventWithFrames(["chrome-extension://abc/assets/index.js"])
       event.exception.values[0].value = value
       return event
     }
 
+    // Linked errors: causes come first, the thrown error last.
+    const chainedEvent = (cause: string, thrown: string) => {
+      const event = eventWithMessage(thrown)
+      event.exception.values.unshift({ value: cause, type: "TypeError" })
+      return event
+    }
+
     it.each([
-      "Access to storage is not allowed from this context.",
       "Could not establish connection. Receiving end does not exist.",
       "The browser is shutting down.",
       "Failed to fetch",
@@ -1092,6 +1096,29 @@ describe("Sentry Page Error Filtering Tests", () => {
 
     it("should pass through unrelated errors", () => {
       const event = eventWithMessage("Cannot read properties of null")
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through a wrapped error whose cause is a bare fetch error", () => {
+      const event = chainedEvent(
+        "Failed to fetch",
+        "Failed to load CSS file: assets/index.css",
+      )
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should drop a wrapped error whose cause is a known environment error", () => {
+      const event = chainedEvent(
+        "Extension context invalidated.",
+        "Failed to read settings",
+      )
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through storage access errors so that their fix can be verified", () => {
+      const event = eventWithMessage(
+        "Access to storage is not allowed from this context.",
+      )
       expect(TestUtils.customBeforeSend(event)).not.toBeNull()
     })
   })

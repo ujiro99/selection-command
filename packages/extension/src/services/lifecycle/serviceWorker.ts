@@ -35,7 +35,11 @@ const getWindowCount = async (): Promise<number> => {
   }
 }
 
-// Let content scripts read and write chrome.storage.session.
+// Let content scripts read and write chrome.storage.session. Until this is
+// applied they get "Access to storage is not allowed from this context".
+// The level does not outlive the browser session, and neither onInstalled
+// nor onStartup fires when the extension is re-enabled, so it is applied
+// every time the service worker starts.
 // Never throws, so callers may run it without awaiting.
 const allowSessionStorageInContentScripts = async () => {
   try {
@@ -199,8 +203,6 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
     await ContextMenu.init()
 
     stage = "post_init"
-    void allowSessionStorageInContentScripts()
-
     if (
       details.reason === chrome.runtime.OnInstalledReason.INSTALL ||
       details.reason === chrome.runtime.OnInstalledReason.UPDATE
@@ -233,10 +235,6 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
 const onStartup = () => {
   console.debug("Service worker started")
 
-  // Re-apply on every browser startup, as the access level of the session
-  // storage may not outlive the browser session.
-  void allowSessionStorageInContentScripts()
-
   // Check for daily backup on browser startup
   void checkAndPerformDailyBackup()
 
@@ -250,7 +248,8 @@ const onStartup = () => {
 }
 
 /**
- * Register the install and startup listeners.
+ * Register the install and startup listeners, and let content scripts use
+ * the session storage.
  * Must be called synchronously while the service worker starts.
  */
 // Save back the settings removed by uninstalling the extension on another
@@ -282,6 +281,7 @@ const onStorageChanged = (
 }
 
 export const registerLifecycleListeners = (): void => {
+  void allowSessionStorageInContentScripts()
   chrome.runtime.onInstalled.addListener(onInstalled)
   chrome.runtime.onStartup.addListener(onStartup)
   // Registered here, so that a removal synced while the worker is stopped

@@ -172,13 +172,12 @@ function hasExtensionFrame(event: ErrorEvent): boolean | null {
 // the extension. They are not actionable and, at their observed volume,
 // exhaust the Sentry quota on their own (the top issues in the 2026-12-05
 // to 2026-12-12 weekly report were almost entirely these).
+// Matched against every exception of the chain, so they are dropped even
+// when wrapped by another error.
 const IGNORED_ERROR_SUBSTRINGS = [
   // The extension was updated while content scripts are still running.
   // Users need to reload the page.
   "Extension context invalidated",
-  // chrome.storage called from a context where storage access is denied
-  // (e.g. a sandboxed or opaque-origin frame the content script runs in).
-  "Access to storage is not allowed from this context",
   // A message was sent to a tab or frame with no listener (no content
   // script there, chrome:// page, tab already closed, ...).
   "Could not establish connection. Receiving end does not exist",
@@ -186,11 +185,11 @@ const IGNORED_ERROR_SUBSTRINGS = [
   "The browser is shutting down",
 ]
 
-// Exact-match counterpart of the list above. Every fetch call site in the
-// extension already handles its own errors (analytics, Hub, ai-services,
-// Wiktionary), so a bare "Failed to fetch" reaching Sentry is a network
-// failure nobody can act on. Exact matching keeps wrapped messages such as
-// "Failed to fetch AI services from ..." visible.
+// Exact-match counterpart of the list above, matched against the thrown
+// (outermost) exception only. A bare "Failed to fetch" is a network failure
+// nobody can act on, while call sites that matter wrap it with context
+// (e.g. "Failed to load CSS file: ..." with the fetch error as its cause),
+// and those must stay visible.
 const IGNORED_ERROR_MESSAGES = ["Failed to fetch"]
 
 // Custom beforeSend hook to sanitize data
@@ -205,13 +204,17 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
       return null
     }
 
-    const message = values[0].value ?? ""
-    const type = values[0].type ?? ""
-    if (
+    const isIgnoredValue = (value: (typeof values)[number]) =>
       IGNORED_ERROR_SUBSTRINGS.some(
-        (ignored) => message.includes(ignored) || type.includes(ignored),
-      ) ||
-      IGNORED_ERROR_MESSAGES.includes(message)
+        (ignored) =>
+          value.value?.includes(ignored) || value.type?.includes(ignored),
+      )
+    // Linked errors put each cause before the error that wraps it, so the
+    // thrown exception is the last one, not values[0].
+    const thrown = values[values.length - 1]
+    if (
+      values.some(isIgnoredValue) ||
+      IGNORED_ERROR_MESSAGES.includes(thrown.value ?? "")
     ) {
       return null
     }

@@ -37,7 +37,7 @@ vi.stubGlobal("chrome", {
 
 // Import module after mocking
 import { debouncedSyncSet, BaseStorage } from "../index"
-import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "../const"
+import { LOCAL_STORAGE_KEY, SESSION_STORAGE_KEY, STORAGE_KEY } from "../const"
 
 describe("debouncedSyncSet", () => {
   beforeEach(() => {
@@ -326,6 +326,21 @@ describe("BaseStorage.get", () => {
     consoleSpy.mockRestore()
   })
 
+  it("BS-GET-03: returns default value when the session storage is not accessible yet", async () => {
+    const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
+    mockChromeStorageSession.get.mockRejectedValue(
+      new Error("Access to storage is not allowed from this context."),
+    )
+
+    const result = await BaseStorage.get(SESSION_STORAGE_KEY.PA_RECORDING)
+
+    expect(result).toEqual([]) // default value for PA_RECORDING
+    expect(consoleSpy).toHaveBeenCalledWith(
+      "Session storage not accessible yet, ignoring get",
+    )
+    consoleSpy.mockRestore()
+  })
+
   it("BS-GET-02: re-throws when error is not Extension context invalidated", async () => {
     const storageError = new Error("Quota exceeded")
     mockChromeStorageLocal.get.mockRejectedValue(storageError)
@@ -375,6 +390,21 @@ describe("BaseStorage.set", () => {
     expect(result).toBe(false)
     expect(consoleSpy).toHaveBeenCalledWith(
       "Extension context invalidated, ignoring storage set",
+    )
+    consoleSpy.mockRestore()
+  })
+
+  it("BS-SET-03: returns false when the session storage is not accessible yet", async () => {
+    const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
+    mockChromeStorageSession.set.mockRejectedValue(
+      new Error("Access to storage is not allowed from this context."),
+    )
+
+    const result = await BaseStorage.set(SESSION_STORAGE_KEY.PA_RECORDING, [])
+
+    expect(result).toBe(false)
+    expect(consoleSpy).toHaveBeenCalledWith(
+      "Session storage not accessible yet, ignoring set",
     )
     consoleSpy.mockRestore()
   })
