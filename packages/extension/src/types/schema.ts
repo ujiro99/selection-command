@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { HOVER_CARD_PROVIDER_IDS } from "@/services/hoverCard/providerIds"
 import {
   ALIGN,
   SIDE,
@@ -189,7 +190,7 @@ const hoverCardSchema = z.object({
     .default(HOVER_CARD_DEFAULT_ICON_URL),
   hoverCardOption: z
     .object({
-      provider: z.enum(["translate", "currency"]),
+      provider: z.enum(HOVER_CARD_PROVIDER_IDS),
       targetLanguage: z.string().optional(),
       wordLookup: z.boolean().optional(),
       targetCurrency: z.string().optional(),

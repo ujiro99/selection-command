@@ -1,3 +1,5 @@
+import { getUILanguage } from "@/services/i18n"
+
 /**
  * Currencies the currency conversion knows: the ones to convert into, the
  * symbols that name them in text, and the currency of each region.
@@ -153,31 +155,31 @@ const REGION_CURRENCIES: Record<string, string> = {
   ZA: "ZAR",
 }
 
-/** Region of a language tag, filled in when omitted: "ja" → "JP". */
-export function regionOf(languageTag: string | undefined): string | null {
+/**
+ * Region of a language tag. With maximize, an omitted region is filled in
+ * ("ja" → "JP"); otherwise only an explicit one counts ("en" → null).
+ */
+function regionOf(
+  languageTag: string | undefined,
+  maximize: boolean,
+): string | null {
   if (!languageTag) return null
   try {
-    return new Intl.Locale(languageTag).maximize().region ?? null
+    const locale = new Intl.Locale(languageTag)
+    return (maximize ? locale.maximize() : locale).region ?? null
   } catch {
     return null
   }
 }
 
-/** Currency of the region of a language tag, e.g. "en-CA" → "CAD". */
-export function currencyOfLanguage(
-  languageTag: string | undefined,
-): string | null {
-  const region = regionOf(languageTag)
-  return region ? (REGION_CURRENCIES[region] ?? null) : null
-}
-
 /** The currency to convert into: the setting, or that of the UI language. */
 export function resolveTargetCurrency(
   setting: string | undefined,
-  uiLanguage: string,
+  uiLanguage: string = getUILanguage(),
 ): string {
   if (setting && setting !== CURRENCY_SYSTEM) return setting
-  return currencyOfLanguage(uiLanguage) ?? "USD"
+  const region = regionOf(uiLanguage, true)
+  return (region && REGION_CURRENCIES[region]) || "USD"
 }
 
 /**
@@ -255,14 +257,7 @@ export function pickCurrency(
 ): string {
   if (candidates.length === 1) return candidates[0]
   // Only an explicit region counts: "en" alone is not the US.
-  const explicitRegion = (() => {
-    if (!pageLang) return null
-    try {
-      return new Intl.Locale(pageLang).region ?? null
-    } catch {
-      return null
-    }
-  })()
+  const explicitRegion = regionOf(pageLang, false)
   const byRegion = explicitRegion ? REGION_CURRENCIES[explicitRegion] : null
   if (byRegion && candidates.includes(byRegion)) return byRegion
   const language = pageLang?.split(/[-_]/)[0]?.toLowerCase()

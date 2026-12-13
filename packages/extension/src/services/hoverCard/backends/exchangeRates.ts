@@ -1,9 +1,19 @@
-import { HoverCardError, type HoverCardBackend } from "../types"
+import {
+  HoverCardError,
+  type HoverCardBackend,
+  type HoverCardContext,
+} from "../types"
 import { loadExchangeRates } from "@/services/currency/exchangeRateStore"
 import { convertMoney, type Conversion } from "@/services/currency/conversion"
 import { resolveTargetCurrency } from "@/services/currency/currencies"
 import type { Money } from "@/services/currency/parser"
-import { getUILanguage } from "@/services/i18n"
+
+/**
+ * The currency to convert into. The loader always sets it; the setting's
+ * default applies when called without it.
+ */
+export const targetCurrencyOf = (ctx: HoverCardContext): string =>
+  ctx.targetCurrency ?? resolveTargetCurrency(undefined)
 
 /**
  * Converts the amount with the stored rate table, which the service worker
@@ -17,8 +27,7 @@ export const exchangeRatesBackend: HoverCardBackend<Money, Conversion> = {
   },
 
   async run(input, { signal, ctx }) {
-    const to =
-      ctx.targetCurrency ?? resolveTargetCurrency(undefined, getUILanguage())
+    const to = targetCurrencyOf(ctx)
     let rates
     try {
       rates = await loadExchangeRates()

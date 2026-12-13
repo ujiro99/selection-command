@@ -39,7 +39,10 @@ const languageLabel = (code: string, locale: string): string => {
   return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
 }
 
-type LanguageOption = { value: string; label: string; sortKey: string }
+/** An option of the select of what to convert into. */
+type TargetOption = { value: string; label: string }
+
+type LanguageOption = TargetOption & { sortKey: string }
 
 /**
  * Each language in its own name and in the UI language,
@@ -70,74 +73,97 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
   )
 }
 
-type CurrencyOption = { value: string; label: string }
-
 /** Each currency as "JPY · Japanese Yen", in the UI language, by code. */
-const buildCurrencyOptions = (uiLanguage: string): CurrencyOption[] =>
+const buildCurrencyOptions = (uiLanguage: string): TargetOption[] =>
   TARGET_CURRENCIES.map((code) => ({
     value: code as string,
     label: `${code} · ${currencyName(code, uiLanguage)}`,
   }))
 
+type TargetSelectFieldProps = HoverCardSectionProps & {
+  name: string
+  label: string
+  /** Value that follows the browser, and its label. */
+  systemValue: string
+  systemLabel: string
+  options: TargetOption[]
+}
+
+/** Select of what to convert into: a language or a currency. */
+const TargetSelectField = ({
+  form,
+  name,
+  label,
+  systemValue,
+  systemLabel,
+  options,
+}: TargetSelectFieldProps) => (
+  <FormField
+    control={form.control}
+    name={name}
+    render={({ field }) => (
+      <FormItem className="flex items-center gap-1">
+        <div className="w-2/6">
+          <FormLabel>
+            <span>{label}</span>
+          </FormLabel>
+        </div>
+        <div className="w-4/6">
+          <Select
+            onValueChange={field.onChange}
+            value={field.value ?? systemValue}
+          >
+            <FormControl>
+              <SelectTrigger
+                className="hover:bg-hover relative transition-colors duration-150"
+                data-testid={TEST_IDS.selectTrigger(field.name)}
+              >
+                <SelectValue />
+              </SelectTrigger>
+            </FormControl>
+            {/* Many options: lay them out in columns, not one long list. */}
+            <SelectContent className="w-[min(720px,90vw)]">
+              <SelectItem
+                value={systemValue}
+                className="hover:bg-hover focus:bg-hover"
+              >
+                {systemLabel}
+              </SelectItem>
+              <SelectGroup className="mt-1 grid grid-cols-3 border-t pt-1">
+                {options.map((o) => (
+                  <SelectItem
+                    key={o.value}
+                    value={o.value}
+                    className="hover:bg-hover focus:bg-hover"
+                    data-testid={TEST_IDS.selectItem(o.value)}
+                  >
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+          <FormMessage />
+        </div>
+      </FormItem>
+    )}
+  />
+)
+
 /** Options of the currency conversion. */
 const CurrencySection = ({ form }: HoverCardSectionProps) => {
   const uiLanguage = getUILanguage()
-  const currencyOptions = useMemo(
-    () => buildCurrencyOptions(uiLanguage),
-    [uiLanguage],
-  )
-  const systemLabel = t("hoverCardTargetCurrency_system", [
-    resolveTargetCurrency(undefined, uiLanguage),
-  ])
+  const options = useMemo(() => buildCurrencyOptions(uiLanguage), [uiLanguage])
   return (
-    <FormField
-      control={form.control}
+    <TargetSelectField
+      form={form}
       name="hoverCardOption.targetCurrency"
-      render={({ field }) => (
-        <FormItem className="flex items-center gap-1">
-          <div className="w-2/6">
-            <FormLabel>
-              <span>{t("hoverCardTargetCurrency")}</span>
-            </FormLabel>
-          </div>
-          <div className="w-4/6">
-            <Select
-              onValueChange={field.onChange}
-              value={field.value ?? CURRENCY_SYSTEM}
-            >
-              <FormControl>
-                <SelectTrigger
-                  className="hover:bg-hover relative transition-colors duration-150"
-                  data-testid={TEST_IDS.selectTrigger(field.name)}
-                >
-                  <SelectValue />
-                </SelectTrigger>
-              </FormControl>
-              <SelectContent className="w-[min(720px,90vw)]">
-                <SelectItem
-                  value={CURRENCY_SYSTEM}
-                  className="hover:bg-hover focus:bg-hover"
-                >
-                  {systemLabel}
-                </SelectItem>
-                <SelectGroup className="mt-1 grid grid-cols-3 border-t pt-1">
-                  {currencyOptions.map((o) => (
-                    <SelectItem
-                      key={o.value}
-                      value={o.value}
-                      className="hover:bg-hover focus:bg-hover"
-                      data-testid={TEST_IDS.selectItem(o.value)}
-                    >
-                      {o.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-            <FormMessage />
-          </div>
-        </FormItem>
-      )}
+      label={t("hoverCardTargetCurrency")}
+      systemValue={CURRENCY_SYSTEM}
+      systemLabel={t("hoverCardTargetCurrency_system", [
+        resolveTargetCurrency(undefined, uiLanguage),
+      ])}
+      options={options}
     />
   )
 }
@@ -145,65 +171,19 @@ const CurrencySection = ({ form }: HoverCardSectionProps) => {
 /** Options of the translation. */
 const TranslateSection = ({ form }: HoverCardSectionProps) => {
   const uiLanguage = getUILanguage()
-  const languageOptions = useMemo(
-    () => buildLanguageOptions(uiLanguage),
-    [uiLanguage],
-  )
-  const systemLabel = t("hoverCardTargetLanguage_system", [
-    languageLabel(uiLanguage, uiLanguage),
-  ])
+  const options = useMemo(() => buildLanguageOptions(uiLanguage), [uiLanguage])
 
   return (
     <>
-      <FormField
-        control={form.control}
+      <TargetSelectField
+        form={form}
         name="hoverCardOption.targetLanguage"
-        render={({ field }) => (
-          <FormItem className="flex items-center gap-1">
-            <div className="w-2/6">
-              <FormLabel>
-                <span>{t("hoverCardTargetLanguage")}</span>
-              </FormLabel>
-            </div>
-            <div className="w-4/6">
-              <Select
-                onValueChange={field.onChange}
-                value={field.value ?? HOVER_CARD_SYSTEM_LANGUAGE}
-              >
-                <FormControl>
-                  <SelectTrigger
-                    className="hover:bg-hover relative transition-colors duration-150"
-                    data-testid={TEST_IDS.selectTrigger(field.name)}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                {/* Many languages: lay them out in columns, not one long list. */}
-                <SelectContent className="w-[min(720px,90vw)]">
-                  <SelectItem
-                    value={HOVER_CARD_SYSTEM_LANGUAGE}
-                    className="hover:bg-hover focus:bg-hover"
-                  >
-                    {systemLabel}
-                  </SelectItem>
-                  <SelectGroup className="mt-1 grid grid-cols-3 border-t pt-1">
-                    {languageOptions.map((o) => (
-                      <SelectItem
-                        key={o.value}
-                        value={o.value}
-                        className="hover:bg-hover focus:bg-hover"
-                        data-testid={TEST_IDS.selectItem(o.value)}
-                      >
-                        {o.label}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </div>
-          </FormItem>
-        )}
+        label={t("hoverCardTargetLanguage")}
+        systemValue={HOVER_CARD_SYSTEM_LANGUAGE}
+        systemLabel={t("hoverCardTargetLanguage_system", [
+          languageLabel(uiLanguage, uiLanguage),
+        ])}
+        options={options}
       />
       <SwitchField
         control={form.control}

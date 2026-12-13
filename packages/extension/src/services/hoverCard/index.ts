@@ -1,8 +1,8 @@
 import { translateProvider } from "./providers/translate"
 import { dictionaryProvider } from "./providers/dictionary"
 import { currencyProvider } from "./providers/currency"
-import { resolveTargetCurrency as resolveCurrency } from "@/services/currency/currencies"
 import { runWithFallback } from "./runWithFallback"
+import { isKnownHoverCardProvider } from "./providerIds"
 import { logHoverCard } from "./log"
 import { reportHoverCardResult } from "./analytics"
 import { getUILanguage } from "@/services/i18n"
@@ -12,21 +12,22 @@ import {
   HoverCardError,
   type HoverCardAttempt,
   type HoverCardContext,
+  type HoverCardMessages,
   type HoverCardProvider,
 } from "./types"
 
 export { HoverCardError } from "./types"
-export type { HoverCardContext, HoverCardErrorKind } from "./types"
+export type {
+  HoverCardContext,
+  HoverCardErrorKind,
+  HoverCardMessages,
+} from "./types"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const providers: Record<HoverCardProviderId, HoverCardProvider<any, any>> = {
   translate: translateProvider,
   currency: currencyProvider,
 }
-
-/** Whether this version knows the provider, e.g. of a synced command. */
-export const isKnownHoverCardProvider = (id: unknown): boolean =>
-  typeof id === "string" && Object.hasOwn(providers, id)
 
 /**
  * Providers that a command's provider delegates to, tried in order.
@@ -42,15 +43,17 @@ const delegates: Partial<
   translate: [dictionaryProvider],
 }
 
+/** Message keys of the command's provider; none for an unknown one. */
+export function hoverCardMessages(
+  id: HoverCardProviderId | undefined,
+): HoverCardMessages {
+  return (isKnownHoverCardProvider(id) && providers[id].messages) || {}
+}
+
 /** Language to translate into: the command's setting or the UI language. */
 export function resolveTargetLanguage(option: HoverCardOption): string {
   const lang = option.targetLanguage
   return lang && lang !== HOVER_CARD_SYSTEM_LANGUAGE ? lang : getUILanguage()
-}
-
-/** Currency to convert into: the command's setting or the UI language's. */
-export function resolveTargetCurrency(option: HoverCardOption): string {
-  return resolveCurrency(option.targetCurrency, getUILanguage())
 }
 
 /** The provider and its input for the selection, or null if none applies. */

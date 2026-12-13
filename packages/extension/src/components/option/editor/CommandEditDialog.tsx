@@ -133,6 +133,29 @@ const LINK_POPUP_OPTION_DEFAULTS = {
   },
 }
 
+// Defaults of the HOVER_CARD command types, which share the open mode.
+const TRANSLATE_DEFAULTS = {
+  title: "Translate",
+  iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+  hoverCardOption: {
+    provider: "translate" as const,
+    targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+    // Sends the word to Wiktionary; the user turns it on (opt-in).
+    wordLookup: false,
+  },
+}
+
+const CURRENCY_DEFAULTS = {
+  title: "Currency",
+  iconUrl: CURRENCY_DEFAULT_ICON_URL,
+  hoverCardOption: {
+    provider: "currency" as const,
+    targetCurrency: CURRENCY_SYSTEM,
+  },
+  // The result is short: a smaller window than for a translation.
+  popupOption: { width: 300, height: 220 },
+}
+
 const getDefault = (
   openMode: OPEN_MODE,
   base?: CommandSchemaType,
@@ -260,35 +283,14 @@ const getDefault = (
       parentFolderId: ROOT_FOLDER,
     }
   }
-  if (openMode === OPEN_MODE.HOVER_CARD && type === COMMAND_TYPE.CURRENCY) {
-    return {
-      ...base,
-      ...sourceDefaults,
-      title: "Currency",
-      iconUrl: CURRENCY_DEFAULT_ICON_URL,
-      openMode: OPEN_MODE.HOVER_CARD as const,
-      hoverCardOption: {
-        provider: "currency" as const,
-        targetCurrency: CURRENCY_SYSTEM,
-      },
-      // The result is short: a smaller window than for a translation.
-      popupOption: { width: 300, height: 220 },
-      parentFolderId: ROOT_FOLDER,
-    }
-  }
   if (openMode === OPEN_MODE.HOVER_CARD) {
     return {
       ...base,
       ...sourceDefaults,
-      title: "Translate",
-      iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+      ...(type === COMMAND_TYPE.CURRENCY
+        ? CURRENCY_DEFAULTS
+        : TRANSLATE_DEFAULTS),
       openMode: OPEN_MODE.HOVER_CARD as const,
-      hoverCardOption: {
-        provider: "translate" as const,
-        targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
-        // Sends the word to Wiktionary; the user turns it on (opt-in).
-        wordLookup: false,
-      },
       parentFolderId: ROOT_FOLDER,
     }
   }

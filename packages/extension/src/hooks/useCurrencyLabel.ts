@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
-import { isHoverCardCommand } from "@/lib/commandGuards"
-import { parseMoney } from "@/services/currency/parser"
+import { isCurrencyCommand } from "@/lib/commandGuards"
+import { parseMoney, documentLanguage } from "@/services/currency/parser"
 import { resolveTargetCurrency } from "@/services/currency/currencies"
 import { convertMoney, isConversion } from "@/services/currency/conversion"
 import { formatMoney } from "@/services/currency/format"
@@ -19,19 +19,17 @@ export function useCurrencyLabel(
   selectionText: string,
   enabled: boolean,
 ): string | null {
-  const option =
-    isHoverCardCommand(command) &&
-    command.hoverCardOption.provider === "currency"
-      ? command.hoverCardOption
-      : null
-  const isCurrency = option != null
-  const targetSetting = option?.targetCurrency
+  const isCurrency = isCurrencyCommand(command)
+  const targetSetting = isCurrency
+    ? command.hoverCardOption.targetCurrency
+    : undefined
   const [label, setLabel] = useState<string | null>(null)
 
   useEffect(() => {
     setLabel(null)
     if (!isCurrency || !enabled) return
-    const money = parseMoney(selectionText, document.documentElement.lang)
+    // Parsed already for the enabled check: this reuses the result.
+    const money = parseMoney(selectionText, documentLanguage())
     if (money == null) return
     const locale = getUILanguage()
     const to = resolveTargetCurrency(targetSetting, locale)

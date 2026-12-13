@@ -22,6 +22,14 @@ const isFresh = (rates: ExchangeRates, now: number) =>
 let inFlight: Promise<FetchExchangeRatesResult> | null = null
 
 /**
+ * After a failed fetch, e.g. offline, the next one waits this long: each
+ * fetch may try every endpoint with its timeout. An older table is used
+ * meanwhile.
+ */
+const RETRY_AFTER_MS = 5 * 60 * 1000
+let lastFailureAt = -Infinity
+
+/**
  * Service worker: fetch the rate table unless a fresh one is stored, and
  * store it. Returns the stored one when it is fresh.
  */
@@ -31,9 +39,14 @@ export function refreshExchangeRates(): Promise<FetchExchangeRatesResult> {
     if (stored && isFresh(stored, Date.now())) {
       return { status: "ok", data: stored }
     }
+    if (Date.now() - lastFailureAt < RETRY_AFTER_MS) {
+      return { status: "error", message: "Failed recently; retrying later" }
+    }
     const result = await fetchExchangeRates()
     if (result.status === "ok") {
       await Storage.set(LOCAL_STORAGE_KEY.EXCHANGE_RATES, result.data)
+    } else {
+      lastFailureAt = Date.now()
     }
     return result
   })().finally(() => {
@@ -42,26 +55,23 @@ export function refreshExchangeRates(): Promise<FetchExchangeRatesResult> {
   return inFlight
 }
 
-export class ExchangeRatesUnavailableError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = "ExchangeRatesUnavailableError"
-  }
-}
-
 // The menu items of one page share a load.
 let pageLoad: Promise<ExchangeRates> | null = null
 
+// The last fresh table, so that each selection does not read the storage.
+let loaded: ExchangeRates | null = null
+
 async function load(): Promise<ExchangeRates> {
-  const stored = await readStored()
   const now = Date.now()
-  if (stored && isFresh(stored, now)) return stored
+  if (loaded && isFresh(loaded, now)) return loaded
+  const stored = await readStored()
+  if (stored && isFresh(stored, now)) return (loaded = stored)
   let message = "No exchange rates"
   try {
     const res = await Ipc.send<undefined, FetchExchangeRatesResult>(
       ServiceWorkerCommand.fetchExchangeRates,
     )
-    if (res?.status === "ok") return res.data
+    if (res?.status === "ok") return (loaded = res.data)
     if (res?.status === "error") message = res.message
   } catch (e) {
     message = String(e)
@@ -70,17 +80,27 @@ async function load(): Promise<ExchangeRates> {
   if (stored && now - stored.fetchedAt < EXCHANGE_RATES_STALE_MAX_MS) {
     return stored
   }
-  throw new ExchangeRatesUnavailableError(message)
+  throw new Error(message)
 }
 
 /**
  * The rate table, for the menu and the hover card window: the stored one
  * while it is fresh, otherwise one the service worker fetches.
- * Throws ExchangeRatesUnavailableError when there is none to use.
+ * Throws when there is none to use.
  */
 export function loadExchangeRates(): Promise<ExchangeRates> {
   pageLoad ??= load().finally(() => {
     pageLoad = null
   })
   return pageLoad
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  reset() {
+    inFlight = null
+    lastFailureAt = -Infinity
+    pageLoad = null
+    loaded = null
+  },
 }

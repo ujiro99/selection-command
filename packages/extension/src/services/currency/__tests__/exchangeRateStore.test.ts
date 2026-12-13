@@ -1,7 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import { Ipc } from "@/services/ipc"
-import { loadExchangeRates } from "../exchangeRateStore"
+import {
+  loadExchangeRates,
+  refreshExchangeRates,
+  __test,
+} from "../exchangeRateStore"
 import { EXCHANGE_RATES_FRESH_MS, EXCHANGE_RATES_STALE_MAX_MS } from "../rates"
 
 const NOW = 10 * EXCHANGE_RATES_STALE_MAX_MS
@@ -15,6 +19,7 @@ const table = (fetchedAt: number) => ({
 describe("loadExchangeRates", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    __test.reset()
     vi.spyOn(Date, "now").mockReturnValue(NOW)
   })
   afterEach(() => vi.restoreAllMocks())
@@ -50,5 +55,33 @@ describe("loadExchangeRates", () => {
     store(table(NOW - EXCHANGE_RATES_STALE_MAX_MS - 1))
     vi.spyOn(Ipc, "send").mockRejectedValue(new Error("offline"))
     await expect(loadExchangeRates()).rejects.toThrow("offline")
+  })
+
+  it("CU-ST-05: 正常系: 読み込んだ表は次の選択で storage を読まずに使う", async () => {
+    const get = store(table(NOW - 1000))
+    await loadExchangeRates()
+    await loadExchangeRates()
+    expect(get).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("refreshExchangeRates", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    __test.reset()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it("CU-ST-06: 異常系: 取得に失敗した直後は取得し直さない", async () => {
+    vi.spyOn(Storage, "get").mockResolvedValue(null as never)
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError("offline"))
+    vi.stubGlobal("fetch", fetchMock)
+    expect((await refreshExchangeRates()).status).toBe("error")
+    const calls = fetchMock.mock.calls.length
+    expect((await refreshExchangeRates()).status).toBe("error")
+    expect(fetchMock.mock.calls.length).toBe(calls)
   })
 })

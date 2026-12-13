@@ -94,16 +94,20 @@ export function isHoverCardCommand(
   )
 }
 
+/** A HOVER_CARD command that converts an amount of money. */
+export function isCurrencyCommand(
+  data: unknown,
+): data is WithOpenMode<HoverCardCommand, OPEN_MODE.HOVER_CARD> {
+  return (
+    isHoverCardCommand(data) && data.hoverCardOption.provider === "currency"
+  )
+}
+
 /**
  * The command type shown in the editor. A HOVER_CARD command is the type of
  * its provider, as the currency conversion has a type of its own.
  */
 export function commandTypeOf(command: SelectionCommand): COMMAND_TYPE {
-  if (
-    isHoverCardCommand(command) &&
-    command.hoverCardOption.provider === "currency"
-  ) {
-    return COMMAND_TYPE.CURRENCY
-  }
+  if (isCurrencyCommand(command)) return COMMAND_TYPE.CURRENCY
   return OPEN_MODE_TYPE_MAP[command.openMode]
 }

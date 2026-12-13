@@ -40,22 +40,27 @@ const MULTIPLIERS: Record<string, number> = {
 const NUMBER_RE =
   /(?<![\d.,'’])(\d+(?:[.,'’]\d+|[ ]\d{3}(?!\d))*)(?:[ ]?([千万億]))?(?:(k|K|M|bn|B)(?![A-Za-z]))?/g
 
-/** ISO codes recognized in uppercase: every code the browser knows. */
-const UPPERCASE_CODES: ReadonlySet<string> = new Set(
-  typeof Intl.supportedValuesOf === "function"
-    ? Intl.supportedValuesOf("currency")
-    : TARGET_CURRENCIES,
-)
+type Tables = {
+  /** ISO codes recognized in uppercase: every code the browser knows. */
+  upperCodes: ReadonlySet<string>
+  /** ISO codes recognized in lowercase too ("44.99 usd"): the common ones. */
+  lowerCodes: ReadonlySet<string>
+  /** Symbols, longest first, so that "US$" is found before "$". */
+  symbols: readonly string[]
+}
 
-/** ISO codes recognized in lowercase too ("44.99 usd"): the common ones. */
-const LOWERCASE_CODES: ReadonlySet<string> = new Set(
-  TARGET_CURRENCIES.map((c) => c.toLowerCase()),
-)
-
-// Longest first, so that "US$" is found before "$".
-const SYMBOLS = Object.keys(CURRENCY_SYMBOLS).sort(
-  (a, b) => b.length - a.length,
-)
+// Built on the first parse, not when the content script loads on a page.
+let tables: Tables | null = null
+const getTables = (): Tables =>
+  (tables ??= {
+    upperCodes: new Set(
+      typeof Intl.supportedValuesOf === "function"
+        ? Intl.supportedValuesOf("currency")
+        : TARGET_CURRENCIES,
+    ),
+    lowerCodes: new Set(TARGET_CURRENCIES.map((c) => c.toLowerCase())),
+    symbols: Object.keys(CURRENCY_SYMBOLS).sort((a, b) => b.length - a.length),
+  })
 
 const isLetter = (ch: string | undefined): boolean =>
   ch != null && /\p{L}/u.test(ch)
@@ -69,10 +74,10 @@ type CurrencyToken = {
 }
 
 const codeToken = (word: string): CurrencyToken | null => {
-  if (UPPERCASE_CODES.has(word)) return { symbol: word, candidates: [word] }
-  if (LOWERCASE_CODES.has(word)) {
-    const code = word.toUpperCase()
-    return { symbol: word, candidates: [code] }
+  const { upperCodes, lowerCodes } = getTables()
+  if (upperCodes.has(word)) return { symbol: word, candidates: [word] }
+  if (lowerCodes.has(word)) {
+    return { symbol: word, candidates: [word.toUpperCase()] }
   }
   return null
 }
@@ -87,7 +92,7 @@ function tokenBefore(text: string, end: number): CurrencyToken | null {
     const token = codeToken(code[1])
     if (token) return token
   }
-  for (const symbol of SYMBOLS) {
+  for (const symbol of getTables().symbols) {
     if (!head.endsWith(symbol)) continue
     if (isWordSymbol(symbol) && isLetter(head[head.length - symbol.length - 1]))
       continue
@@ -105,7 +110,7 @@ function tokenAfter(text: string, start: number): CurrencyToken | null {
     const token = codeToken(code[1])
     if (token) return token
   }
-  for (const symbol of SYMBOLS) {
+  for (const symbol of getTables().symbols) {
     if (!tail.startsWith(symbol)) continue
     // "kr." ends with a period, which may also end the sentence.
     if (isWordSymbol(symbol) && isLetter(tail[symbol.length])) continue
@@ -129,8 +134,9 @@ export function parseNumber(written: string): number | null {
     // Both: the one that comes last is the decimal separator.
     const decimal = lastDot > lastComma ? "." : ","
     const group = decimal === "." ? "," : "."
-    const [int, frac] = s.split(decimal)
-    if (s.split(decimal).length > 2) return null
+    const parts = s.split(decimal)
+    if (parts.length > 2) return null
+    const [int, frac] = parts
     normalized = `${int.split(group).join("")}.${frac}`
   } else if (lastDot >= 0 || lastComma >= 0) {
     const sep = lastDot >= 0 ? "." : ","
@@ -158,6 +164,32 @@ export function parseMoney(
   selectionText: string,
   pageLang?: string,
 ): Money | null {
+  // The menu checks and labels the same selection: parse it once.
+  if (
+    lastParse &&
+    lastParse.text === selectionText &&
+    lastParse.pageLang === pageLang
+  ) {
+    return lastParse.money
+  }
+  const money = parse(selectionText, pageLang)
+  lastParse = { text: selectionText, pageLang, money }
+  return money
+}
+
+let lastParse: {
+  text: string
+  pageLang?: string
+  money: Money | null
+} | null = null
+
+/** Language of this page, which tells what "$" or "¥" means. */
+export const documentLanguage = (): string | undefined =>
+  typeof document === "undefined"
+    ? undefined
+    : document.documentElement.lang || undefined
+
+function parse(selectionText: string, pageLang?: string): Money | null {
   // NFKC turns full-width digits and symbols ("１，０００円", "￥") and
   // no-break spaces into their plain forms.
   const text = selectionText.normalize("NFKC").trim()

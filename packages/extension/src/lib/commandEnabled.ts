@@ -1,11 +1,16 @@
 import { OPEN_MODE, PAGE_ACTION_OPEN_MODE, LINK_POPUP_MAX_URLS } from "@/const"
 import { urlsInSelection } from "@/services/dom"
 import { matchesPageActionUrl } from "@/lib/url"
-import { isPageActionCommand, isHoverCardCommand } from "@/lib/commandGuards"
-import { parseMoney } from "@/services/currency/parser"
+import {
+  isPageActionCommand,
+  isHoverCardCommand,
+  isCurrencyCommand,
+} from "@/lib/commandGuards"
+import { parseMoney, documentLanguage } from "@/services/currency/parser"
+import { isKnownHoverCardProvider } from "@/services/hoverCard/providerIds"
 import { resolveTargetCurrency } from "@/services/currency/currencies"
 import { truncateMiddle } from "@/lib/utils"
-import { getUILanguage, t } from "@/services/i18n"
+import { t } from "@/services/i18n"
 import type { Command, LinkPopupCommand } from "@/types"
 
 // Maximum length of each URL shown in the tooltip.
@@ -126,38 +131,30 @@ export function getCommandEnabled(
     }
   }
 
-  if (openMode === OPEN_MODE.HOVER_CARD && isHoverCardCommand(command)) {
-    const option = command.hoverCardOption
-    if (option.provider !== "translate" && option.provider !== "currency") {
-      // A provider of a newer version, e.g. from synced settings.
-      return { enabled: false, detail: t("Menu_disabled_unknownProvider") }
+  if (
+    isHoverCardCommand(command) &&
+    !isKnownHoverCardProvider(command.hoverCardOption.provider)
+  ) {
+    // A provider of a newer version, e.g. from synced settings.
+    return { enabled: false, detail: t("Menu_disabled_unknownProvider") }
+  }
+
+  if (isCurrencyCommand(command)) {
+    const money = parseMoney(selectionText, documentLanguage())
+    if (money == null) {
+      return { enabled: false, detail: t("Menu_disabled_notMoney") }
     }
-    if (option.provider === "currency") {
-      const money = parseMoney(selectionText, pageLang())
-      if (money == null) {
-        return { enabled: false, detail: t("Menu_disabled_notMoney") }
-      }
-      const target = resolveTargetCurrency(
-        option.targetCurrency,
-        getUILanguage(),
-      )
-      if (money.currency === target) {
-        return {
-          enabled: false,
-          detail: t("Menu_disabled_sameCurrency", [target]),
-        }
+    const target = resolveTargetCurrency(command.hoverCardOption.targetCurrency)
+    if (money.currency === target) {
+      return {
+        enabled: false,
+        detail: t("Menu_disabled_sameCurrency", [target]),
       }
     }
   }
 
   return { enabled: true }
 }
-
-/** Language of the page, which tells what "$" or "¥" means. */
-const pageLang = (): string | undefined =>
-  typeof document === "undefined"
-    ? undefined
-    : document.documentElement.lang || undefined
 
 /**
  * Whether this page is in incognito. The extension runs in the "spanning"

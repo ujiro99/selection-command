@@ -28,10 +28,16 @@ export const EXCHANGE_RATES_FRESH_MS = 12 * 60 * 60 * 1000
 /** When no table can be fetched, an older one is used up to this age. */
 export const EXCHANGE_RATES_STALE_MAX_MS = 7 * 24 * 60 * 60 * 1000
 
-/** Page that tells where the rates come from, linked from the card. */
-export const EXCHANGE_RATE_SOURCE_URLS: Record<ExchangeRateSource, string> = {
-  exchangeApi: "https://github.com/fawazahmed0/exchange-api",
-  frankfurter: "https://frankfurter.dev/",
+/** Where the rates come from, named and linked in the card. */
+export const EXCHANGE_RATE_SOURCES: Record<
+  ExchangeRateSource,
+  { name: string; url: string }
+> = {
+  exchangeApi: {
+    name: "fawazahmed0/exchange-api",
+    url: "https://github.com/fawazahmed0/exchange-api",
+  },
+  frankfurter: { name: "Frankfurter", url: "https://frankfurter.dev/" },
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -56,7 +62,8 @@ export function isExchangeRates(v: unknown): v is ExchangeRates {
     isRecord(v) &&
     typeof v.date === "string" &&
     typeof v.fetchedAt === "number" &&
-    (v.source === "exchangeApi" || v.source === "frankfurter") &&
+    typeof v.source === "string" &&
+    Object.hasOwn(EXCHANGE_RATE_SOURCES, v.source) &&
     isRecord(v.rates)
   )
 }

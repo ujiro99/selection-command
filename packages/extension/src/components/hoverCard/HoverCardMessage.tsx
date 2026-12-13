@@ -2,7 +2,10 @@ import { Download, LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { t, getUILanguage } from "@/services/i18n"
-import type { HoverCardErrorKind } from "@/services/hoverCard"
+import {
+  hoverCardMessages,
+  type HoverCardErrorKind,
+} from "@/services/hoverCard"
 import { languageName } from "@/services/hoverCard/language"
 import { messageClass } from "./styles"
 import type { HoverCardProviderId } from "@/types"
@@ -17,29 +20,6 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   failed: "HoverCard_failed",
 }
 
-/** Messages of a provider that differ from those of the translation. */
-const PROVIDER_ERROR_KEYS: Partial<
-  Record<HoverCardProviderId, Partial<Record<HoverCardErrorKind, string>>>
-> = {
-  currency: {
-    unavailable: "HoverCard_currency_unavailable",
-    unsupported: "HoverCard_currency_unsupported",
-    notApplicable: "HoverCard_currency_notApplicable",
-    failed: "HoverCard_currency_failed",
-  },
-}
-
-const LOADING_KEYS: Partial<Record<HoverCardProviderId, string>> = {
-  currency: "HoverCard_currency_loading",
-}
-
-const EMPTY_KEYS: Partial<Record<HoverCardProviderId, string>> = {
-  currency: "HoverCard_currency_empty",
-}
-
-/** Message for a selection that the provider has no result for. */
-export const emptyMessage = (provider?: HoverCardProviderId): string =>
-  t((provider && EMPTY_KEYS[provider]) ?? "HoverCard_empty")
 
 type ErrorProps = {
   kind: HoverCardErrorKind
@@ -62,7 +42,7 @@ export function HoverCardError({
   onActivate,
   provider,
 }: ErrorProps) {
-  const providerKey = provider && PROVIDER_ERROR_KEYS[provider]?.[kind]
+  const providerKey = hoverCardMessages(provider).errors?.[kind]
   if (providerKey) {
     return <p className={messageClass}>{t(providerKey)}</p>
   }
@@ -163,7 +143,7 @@ export function HoverCardLoading({
   progress?: number
   provider?: HoverCardProviderId
 }) {
-  const loadingKey = (provider && LOADING_KEYS[provider]) ?? "HoverCard_loading"
+  const loadingKey = hoverCardMessages(provider).loading ?? "HoverCard_loading"
   // Progress is only reported while the model is being downloaded.
   const downloading = progress != null && progress < 1
   return (

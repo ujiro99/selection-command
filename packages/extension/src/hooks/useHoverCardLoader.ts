@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import {
   loadHoverCard,
   resolveTargetLanguage,
-  resolveTargetCurrency,
   HoverCardError,
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
+import { resolveTargetCurrency } from "@/services/currency/currencies"
 import type { HoverCardOption } from "@/types"
 
 // Only for the hover card window: the content script does not load the
@@ -62,7 +62,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
           signal: ac.signal,
           ctx: {
             targetLanguage: resolveTargetLanguage(opt),
-            targetCurrency: resolveTargetCurrency(opt),
+            targetCurrency: resolveTargetCurrency(opt.targetCurrency),
             pageLang,
             onProgress: (progress) => {
               if (!ac.signal.aborted) setState({ status: "loading", progress })

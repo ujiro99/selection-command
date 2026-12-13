@@ -1,13 +1,11 @@
-import { exchangeRatesBackend } from "../backends/exchangeRates"
+import {
+  exchangeRatesBackend,
+  targetCurrencyOf,
+} from "../backends/exchangeRates"
 import type { HoverCardProvider } from "../types"
 import { parseMoney, type Money } from "@/services/currency/parser"
 import type { Conversion } from "@/services/currency/conversion"
-import { resolveTargetCurrency } from "@/services/currency/currencies"
 import { CurrencyResult } from "@/components/hoverCard/CurrencyResult"
-import { getUILanguage } from "@/services/i18n"
-
-const targetOf = (targetCurrency: string | undefined) =>
-  targetCurrency ?? resolveTargetCurrency(undefined, getUILanguage())
 
 export const currencyProvider: HoverCardProvider<Money, Conversion> = {
   id: "currency",
@@ -20,10 +18,21 @@ export const currencyProvider: HoverCardProvider<Money, Conversion> = {
 
   cacheKey(input, ctx) {
     // The rates change daily; the cache lasts for the page only.
-    return `${targetOf(ctx.targetCurrency)}:${input.currency}:${input.amount}`
+    return `${targetCurrencyOf(ctx)}:${input.currency}:${input.amount}`
   },
 
   render(output) {
     return <CurrencyResult conversion={output} />
+  },
+
+  messages: {
+    loading: "HoverCard_currency_loading",
+    empty: "HoverCard_currency_empty",
+    errors: {
+      unavailable: "HoverCard_currency_unavailable",
+      unsupported: "HoverCard_currency_unsupported",
+      notApplicable: "HoverCard_currency_notApplicable",
+      failed: "HoverCard_currency_failed",
+    },
   },
 }

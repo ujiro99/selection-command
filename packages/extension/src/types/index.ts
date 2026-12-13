@@ -1,3 +1,4 @@
+import type { HoverCardProviderId } from "@/services/hoverCard/providerIds"
 import type {
   OPEN_MODE,
   DRAG_OPEN_MODE,
@@ -104,7 +105,7 @@ export type LinkPopupCommand = SearchCommand & {
 }
 
 /** Identifier of the feature that produces the hover card content. */
-export type HoverCardProviderId = "translate" | "currency"
+export type { HoverCardProviderId }
 
 export type HoverCardOption = {
   provider: HoverCardProviderId
