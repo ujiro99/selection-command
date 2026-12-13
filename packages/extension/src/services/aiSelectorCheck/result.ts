@@ -17,6 +17,10 @@ export const SELECTOR_KIND = {
   SUBMIT_INITIAL: "submitSelectors (initial)",
   /** submitSelectors after a dummy text was typed into the input. */
   SUBMIT_AFTER_INPUT: "submitSelectors (after input)",
+  /** autoSubmitWhen on the initial page (e.g. a login button). */
+  AUTO_SUBMIT_WHEN: "autoSubmitWhen",
+  /** uploadingSelectors while a dummy file attachment is uploading. */
+  UPLOADING: "uploadingSelectors",
 } as const
 type SelectorKind = (typeof SELECTOR_KIND)[keyof typeof SELECTOR_KIND]
 

@@ -8,7 +8,12 @@
  *   2. Check `submitSelectors` on the initial page, then type a dummy text
  *      (never submitted) and check them again, since the button often
  *      changes on input (e.g. voice mode button -> send button).
- *   3. When the input was not found, classify the page (ok / blocked /
+ *   3. Check `autoSubmitWhen` (when defined) on the initial page.
+ *   4. Check `uploadingSelectors` (when defined) by attaching a dummy file
+ *      (never submitted), observing the uploading state, and removing the
+ *      attachment from the composer afterwards. When attaching is not
+ *      possible (e.g. signed out), the group is skipped.
+ *   5. When the input was not found, classify the page (ok / blocked /
  *      login_required) with Gemini from its text and screenshot, so that a
  *      challenge or login page is not reported as a broken selector.
  *      Set GEMINI_API_KEY to enable it; otherwise such pages are reported
@@ -26,8 +31,10 @@
  *
  * Usage: yarn check:ai-selectors [--only=gemini,chatgpt] [--headless]
  */
+import crypto from "crypto"
 import fs from "fs"
 import path from "path"
+import zlib from "zlib"
 import { fileURLToPath } from "url"
 import { chromium, type Page } from "@playwright/test"
 import {
@@ -69,6 +76,10 @@ const SUBMIT_TIMEOUT_MS = 5_000
 /** Time for the page to react to the dummy text before matching again. */
 const SETTLE_MS = 1_000
 const DUMMY_TEXT = "selector check"
+/** How long to watch for the uploading state after attaching the dummy file. */
+const UPLOAD_OBSERVE_TIMEOUT_MS = 15_000
+/** How long to wait for the upload to finish before removing the attachment. */
+const UPLOAD_SETTLE_TIMEOUT_MS = 15_000
 
 type AiServiceJson = {
   id: string
@@ -76,6 +87,8 @@ type AiServiceJson = {
   url: string
   inputSelectors?: string[]
   submitSelectors?: string[]
+  autoSubmitWhen?: string[]
+  uploadingSelectors?: string[]
 }
 
 const parseArgs = () => {
@@ -111,6 +124,259 @@ const matchSelectors = (
 ): Promise<SelectorGroupResult["matches"]> =>
   page.evaluate(matchEach, selectors)
 
+/** Wait until none of the selectors match anymore (upload finished). */
+const waitForNone = async (
+  page: Page,
+  selectors: string[],
+  timeout: number,
+): Promise<void> => {
+  if (selectors.length === 0) return
+  await page
+    .waitForFunction(
+      (sels: string[]) =>
+        // Match individually like the observation side: an invalid selector
+        // must not make the whole wait succeed immediately.
+        sels.every((sel) => {
+          try {
+            return document.querySelector(sel) == null
+          } catch {
+            return true
+          }
+        }),
+      selectors,
+      { timeout, polling: 200 },
+    )
+    .catch(() => {})
+}
+
+const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
+  let c = n
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1
+  return c >>> 0
+})
+
+const crc32 = (buf: Buffer): number => {
+  let crc = 0xffffffff
+  for (const byte of buf)
+    crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8)
+  return (crc ^ 0xffffffff) >>> 0
+}
+
+const pngChunk = (type: string, data: Buffer): Buffer => {
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(data.length)
+  const body = Buffer.concat([Buffer.from(type, "ascii"), data])
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(body))
+  return Buffer.concat([length, body, crc])
+}
+
+let dummyPngCache: Buffer | null = null
+
+/**
+ * A valid PNG of random noise (~3 MB). The size keeps the uploading state
+ * observable long enough to match selectors against it; a tiny file would
+ * finish uploading before the first poll. Generated once and reused.
+ */
+const makeDummyPng = (size = 1024): Buffer => {
+  if (dummyPngCache) return dummyPngCache
+  const raw = crypto.randomFillSync(Buffer.alloc(size * (size * 3 + 1)))
+  for (let y = 0; y < size; y++) raw[y * (size * 3 + 1)] = 0 // filter: none
+  const ihdr = Buffer.alloc(13)
+  ihdr.writeUInt32BE(size, 0)
+  ihdr.writeUInt32BE(size, 4)
+  ihdr[8] = 8 // bit depth
+  ihdr[9] = 2 // color type: RGB
+  dummyPngCache = Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", zlib.deflateSync(raw, { level: 0 })),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ])
+  return dummyPngCache
+}
+
+/**
+ * Poll the page for the uploading selectors (self-contained for
+ * page.evaluate). Stops shortly after the first match so that the other
+ * selectors get a chance to appear too, or at the timeout.
+ */
+const observeUploadingMatches = (args: {
+  selectors: string[]
+  timeoutMs: number
+}): Promise<SelectorGroupResult["matches"]> =>
+  new Promise((resolve) => {
+    const results = args.selectors.map((selector) => ({
+      selector,
+      found: false,
+      invalid: false,
+    }))
+    const deadline = Date.now() + args.timeoutMs
+    let firstFoundAt: number | null = null
+    const tick = () => {
+      for (const r of results) {
+        if (r.found || r.invalid) continue
+        try {
+          if (document.querySelector(r.selector) != null) {
+            r.found = true
+            firstFoundAt ??= Date.now()
+          }
+        } catch {
+          r.invalid = true
+        }
+      }
+      const settled =
+        firstFoundAt != null && Date.now() - firstFoundAt >= 500
+      if (settled || Date.now() >= deadline) {
+        resolve(
+          results.map(({ selector, found, invalid }) =>
+            invalid ? { selector, found, invalid } : { selector, found },
+          ),
+        )
+      } else {
+        setTimeout(tick, 50)
+      }
+    }
+    tick()
+  })
+
+/**
+ * Click a button whose aria-label matches one of the patterns
+ * (self-contained for page.evaluate). The search is limited to the
+ * composer container around the input element, so that unrelated buttons
+ * elsewhere on the page (e.g. "Delete chat" in a sidebar) are never
+ * clicked. When the composer cannot be located, nothing is clicked.
+ */
+const clickComposerButtonByLabel = (args: {
+  inputSelectors: string[]
+  patterns: string[]
+}): boolean => {
+  let input: Element | null = null
+  for (const sel of args.inputSelectors) {
+    try {
+      input = document.querySelector(sel)
+    } catch {
+      input = null
+    }
+    if (input) break
+  }
+  if (!input) return false
+  // The composer is the form around the input, or a few ancestors up when
+  // there is no form.
+  let root: Element = input
+  for (let i = 0; i < 5 && root.parentElement; i++) {
+    root = root.parentElement
+    if (root.tagName === "FORM") break
+  }
+  const patterns = args.patterns.map((p) => new RegExp(p, "i"))
+  const target = Array.from(root.querySelectorAll("button")).find(
+    (button) => {
+      const label = button.getAttribute("aria-label") ?? ""
+      return patterns.some((pattern) => pattern.test(label))
+    },
+  )
+  target?.click()
+  return target != null
+}
+
+/**
+ * Index of the first file input that accepts images, or -1
+ * (self-contained for page.evaluate). Attaching to an input meant for
+ * something else (documents, folders) would not exercise the uploading
+ * state the selectors describe.
+ */
+const findImageFileInputIndex = (): number => {
+  const inputs = Array.from(
+    document.querySelectorAll<HTMLInputElement>('input[type="file"]'),
+  )
+  return inputs.findIndex((input) => {
+    const accept = (input.getAttribute("accept") ?? "").toLowerCase()
+    return (
+      accept === "" ||
+      accept.includes("image") ||
+      accept.includes(".png") ||
+      accept.includes("*/*")
+    )
+  })
+}
+
+/**
+ * Check `uploadingSelectors` by attaching a dummy file. The attachment is
+ * removed from the composer once the upload finishes and is never
+ * submitted. When attaching is not possible (no file input, e.g. signed
+ * out), the group is skipped instead of failing. Any unexpected error
+ * also skips the group, so the input / submit results already collected
+ * are not lost.
+ */
+const checkUploading = async (
+  page: Page,
+  selectors: string[],
+  inputSelectors: string[],
+): Promise<SelectorGroupResult> => {
+  const skipped: SelectorGroupResult = {
+    kind: SELECTOR_KIND.UPLOADING,
+    matches: [],
+    skipped: true,
+  }
+  try {
+    const dummyFile = {
+      name: "selector-check.png",
+      mimeType: "image/png",
+      buffer: makeDummyPng(),
+    }
+    const attachViaFileInput = async (): Promise<boolean> => {
+      const index = await page.evaluate(findImageFileInputIndex)
+      if (index < 0) return false
+      await page
+        .locator('input[type="file"]')
+        .nth(index)
+        .setInputFiles(dummyFile)
+      return true
+    }
+
+    let attached = await attachViaFileInput()
+    if (!attached) {
+      // Some composers only render the file input (or open the native file
+      // dialog) after the attach button is clicked.
+      const chooserPromise = page
+        .waitForEvent("filechooser", { timeout: SETTLE_MS })
+        .catch(() => null)
+      const clicked = await page
+        .evaluate(clickComposerButtonByLabel, {
+          inputSelectors,
+          patterns: ["attach", "upload", "添付"],
+        })
+        .catch(() => false)
+      const chooser = await chooserPromise
+      if (chooser) {
+        await chooser.setFiles(dummyFile)
+        attached = true
+      } else if (clicked) {
+        await page.waitForTimeout(SETTLE_MS)
+        attached = await attachViaFileInput()
+      }
+    }
+    if (!attached) return skipped
+
+    const matches = await page.evaluate(observeUploadingMatches, {
+      selectors,
+      timeoutMs: UPLOAD_OBSERVE_TIMEOUT_MS,
+    })
+    // Let the upload finish, then remove the attachment from the chat
+    // composer so nothing is left behind.
+    await waitForNone(page, selectors, UPLOAD_SETTLE_TIMEOUT_MS)
+    await page
+      .evaluate(clickComposerButtonByLabel, {
+        inputSelectors,
+        patterns: ["remove", "削除", "取り消"],
+      })
+      .catch(() => {})
+    return { kind: SELECTOR_KIND.UPLOADING, matches }
+  } catch {
+    return skipped
+  }
+}
+
 const checkService = async (
   page: Page,
   service: AiServiceJson,
@@ -118,6 +384,8 @@ const checkService = async (
   const base = { id: service.id, name: service.name, url: service.url }
   const inputSelectors = service.inputSelectors ?? []
   const submitSelectors = service.submitSelectors ?? []
+  const autoSubmitWhen = service.autoSubmitWhen ?? []
+  const uploadingSelectors = service.uploadingSelectors ?? []
 
   await page.goto(service.url, {
     waitUntil: "domcontentloaded",
@@ -140,6 +408,13 @@ const checkService = async (
       kind: SELECTOR_KIND.SUBMIT_INITIAL,
       matches: await matchSubmit(),
     }
+    const groups: SelectorGroupResult[] = [inputGroup, initial]
+    if (autoSubmitWhen.length > 0) {
+      groups.push({
+        kind: SELECTOR_KIND.AUTO_SUBMIT_WHEN,
+        matches: await matchSelectors(page, autoSubmitWhen),
+      })
+    }
     // Type into the input so that the submit button switches its state.
     await page.evaluate(
       (sel) => (document.querySelector(sel) as HTMLElement | null)?.focus(),
@@ -147,11 +422,15 @@ const checkService = async (
     )
     await page.keyboard.type(DUMMY_TEXT)
     await page.waitForTimeout(SETTLE_MS)
-    const afterInput: SelectorGroupResult = {
+    groups.push({
       kind: SELECTOR_KIND.SUBMIT_AFTER_INPUT,
       matches: await matchSubmit(),
+    })
+    if (uploadingSelectors.length > 0) {
+      groups.push(
+        await checkUploading(page, uploadingSelectors, inputSelectors),
+      )
     }
-    const groups = [inputGroup, initial, afterInput]
     return {
       ...base,
       finalUrl: page.url(),
@@ -169,6 +448,20 @@ const checkService = async (
     },
     { kind: SELECTOR_KIND.SUBMIT_AFTER_INPUT, matches: [], skipped: true },
   ]
+  if (autoSubmitWhen.length > 0) {
+    groups.push({
+      kind: SELECTOR_KIND.AUTO_SUBMIT_WHEN,
+      matches: [],
+      skipped: true,
+    })
+  }
+  if (uploadingSelectors.length > 0) {
+    groups.push({
+      kind: SELECTOR_KIND.UPLOADING,
+      matches: [],
+      skipped: true,
+    })
+  }
 
   // The input was not found: classify the page to tell a broken selector
   // from a challenge / login page.
