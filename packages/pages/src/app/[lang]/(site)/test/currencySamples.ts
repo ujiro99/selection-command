@@ -200,6 +200,31 @@ export const UNSUPPORTED_SAMPLES: CurrencySample[] = [
   { text: "0.5 BTC", currency: null, note: "Not an ISO 4217 code" },
   { text: "100 USDT", currency: null, note: "Not an ISO 4217 code" },
   {
+    text: "TOP 10",
+    currency: null,
+    note: "Tongan paʻanga code, skipped as a word",
+  },
+  {
+    text: "ALL 3",
+    currency: null,
+    note: "Albanian lek code, skipped as a word",
+  },
+  {
+    text: "AMD 7",
+    currency: null,
+    note: "Armenian dram code, skipped as a brand name",
+  },
+  {
+    text: "CVE 2024",
+    currency: null,
+    note: "Cape Verdean escudo code, skipped as a label",
+  },
+  {
+    text: "try 3",
+    currency: null,
+    note: "Lowercase code before the number: a word (TRY 3 works)",
+  },
+  {
     text: "XSU 100",
     currency: "XSU",
     amount: 100,
