@@ -326,19 +326,42 @@ describe("BaseStorage.get", () => {
     consoleSpy.mockRestore()
   })
 
-  it("BS-GET-03: returns default value when the session storage is not accessible yet", async () => {
+  it("BS-GET-03: retries until the session storage becomes accessible", async () => {
+    vi.useFakeTimers()
+    const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
+    mockChromeStorageSession.get
+      .mockRejectedValueOnce(
+        new Error("Access to storage is not allowed from this context."),
+      )
+      .mockResolvedValueOnce({
+        [SESSION_STORAGE_KEY.PA_RECORDING]: ["saved"],
+      })
+
+    const promise = BaseStorage.get(SESSION_STORAGE_KEY.PA_RECORDING)
+    await vi.runAllTimersAsync()
+
+    // The saved value, not the default one, so a following write back
+    // does not overwrite it.
+    expect(await promise).toEqual(["saved"])
+    expect(mockChromeStorageSession.get).toHaveBeenCalledTimes(2)
+    consoleSpy.mockRestore()
+    vi.useRealTimers()
+  })
+
+  it("BS-GET-04: throws when the session storage stays inaccessible", async () => {
+    vi.useFakeTimers()
     const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
     mockChromeStorageSession.get.mockRejectedValue(
       new Error("Access to storage is not allowed from this context."),
     )
 
-    const result = await BaseStorage.get(SESSION_STORAGE_KEY.PA_RECORDING)
-
-    expect(result).toEqual([]) // default value for PA_RECORDING
-    expect(consoleSpy).toHaveBeenCalledWith(
-      "Session storage not accessible yet, ignoring get",
-    )
+    const promise = BaseStorage.get(SESSION_STORAGE_KEY.PA_RECORDING)
+    const assertion = expect(promise).rejects.toThrow("Access to storage")
+    await vi.runAllTimersAsync()
+    await assertion
+    expect(mockChromeStorageSession.get).toHaveBeenCalledTimes(4)
     consoleSpy.mockRestore()
+    vi.useRealTimers()
   })
 
   it("BS-GET-02: re-throws when error is not Extension context invalidated", async () => {
@@ -394,19 +417,22 @@ describe("BaseStorage.set", () => {
     consoleSpy.mockRestore()
   })
 
-  it("BS-SET-03: returns false when the session storage is not accessible yet", async () => {
+  it("BS-SET-03: retries until the session storage becomes accessible", async () => {
+    vi.useFakeTimers()
     const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
-    mockChromeStorageSession.set.mockRejectedValue(
-      new Error("Access to storage is not allowed from this context."),
-    )
+    mockChromeStorageSession.set
+      .mockRejectedValueOnce(
+        new Error("Access to storage is not allowed from this context."),
+      )
+      .mockResolvedValueOnce(undefined)
 
-    const result = await BaseStorage.set(SESSION_STORAGE_KEY.PA_RECORDING, [])
+    const promise = BaseStorage.set(SESSION_STORAGE_KEY.PA_RECORDING, [])
+    await vi.runAllTimersAsync()
 
-    expect(result).toBe(false)
-    expect(consoleSpy).toHaveBeenCalledWith(
-      "Session storage not accessible yet, ignoring set",
-    )
+    expect(await promise).toBe(true)
+    expect(mockChromeStorageSession.set).toHaveBeenCalledTimes(2)
     consoleSpy.mockRestore()
+    vi.useRealTimers()
   })
 
   it("BS-SET-02: re-throws when error is not Extension context invalidated", async () => {

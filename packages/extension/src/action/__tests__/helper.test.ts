@@ -1031,5 +1031,20 @@ describe("helper", () => {
       )
       fetchSpy.mockRestore()
     })
+
+    it("HE-API-03: 成功時はJSONでない本文でも成功を応答する", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: () => Promise.reject(new SyntaxError("Unexpected end of JSON")),
+      } as unknown as Response)
+      const response = vi.fn()
+
+      execApi(param, {} as any, response)
+
+      await vi.waitFor(() =>
+        expect(response).toHaveBeenCalledWith({ ok: true, res: null }),
+      )
+      fetchSpy.mockRestore()
+    })
   })
 })

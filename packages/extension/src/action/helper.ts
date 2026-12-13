@@ -406,7 +406,14 @@ export const execApi = (
     const exec = async () => {
       try {
         const res = await fetch(url, opt)
-        const json = await res.json()
+        // A successful API may answer with an empty or non-JSON body (e.g.
+        // 204 No Content), so judge the result by the status, not the body.
+        let json: unknown = null
+        try {
+          json = await res.json()
+        } catch {
+          // Not JSON: keep null
+        }
         response({ ok: res.ok, res: json })
       } catch (e) {
         // Always respond, or the caller waits forever. An Error does not
