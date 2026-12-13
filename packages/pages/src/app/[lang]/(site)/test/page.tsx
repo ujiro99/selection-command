@@ -7,6 +7,7 @@ import dynamic from "next/dynamic"
 import "quill/dist/quill.snow.css"
 import { useSearchParams } from "next/navigation"
 import { Suspense } from "react"
+import { CurrencySamples } from "./CurrencySamples"
 
 // Dynamically import Quill editor for client-side only
 const QuillWrapper = dynamic(() => import("./QuillWrapper"), {
@@ -270,6 +271,9 @@ export default function Page() {
             Request Notification
           </button>
         </div>
+
+        {/* Last, so that the e2e tests still select the headings above. */}
+        <CurrencySamples />
       </div>
     </main>
   )
