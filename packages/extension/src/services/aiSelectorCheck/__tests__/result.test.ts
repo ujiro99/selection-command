@@ -80,6 +80,33 @@ describe("decideVerdict", () => {
       ]),
     ).toBe(VERDICT.FAIL)
   })
+
+  it("returns fail when autoSubmitWhen does not match", () => {
+    expect(
+      decideVerdict(PAGE_STATE.OK, [
+        group(SELECTOR_KIND.INPUT, [true]),
+        group(SELECTOR_KIND.AUTO_SUBMIT_WHEN, [false]),
+      ]),
+    ).toBe(VERDICT.FAIL)
+  })
+
+  it("returns fail when uploadingSelectors do not match", () => {
+    expect(
+      decideVerdict(PAGE_STATE.OK, [
+        group(SELECTOR_KIND.INPUT, [true]),
+        group(SELECTOR_KIND.UPLOADING, [false, false]),
+      ]),
+    ).toBe(VERDICT.FAIL)
+  })
+
+  it("passes when the uploading group is skipped (attach not possible)", () => {
+    expect(
+      decideVerdict(PAGE_STATE.OK, [
+        group(SELECTOR_KIND.INPUT, [true]),
+        { kind: SELECTOR_KIND.UPLOADING, matches: [], skipped: true },
+      ]),
+    ).toBe(VERDICT.PASS)
+  })
 })
 
 describe("toMarkdown", () => {
@@ -136,6 +163,22 @@ describe("toMarkdown", () => {
       },
     ])
     expect(md).toContain("- `submitSelectors (after input)` (skipped)")
+  })
+
+  it("reports uploadingSelectors that did not match", () => {
+    const md = toMarkdown([
+      {
+        id: "gemini",
+        name: "Gemini",
+        url: "https://gemini.google.com/app",
+        groups: [
+          group(SELECTOR_KIND.INPUT, [true]),
+          group(SELECTOR_KIND.UPLOADING, [false]),
+        ],
+        verdict: VERDICT.FAIL,
+      },
+    ])
+    expect(md).toContain("`uploadingSelectors` not found")
   })
 
   it("escapes backslashes and pipes in an error so the row stays intact", () => {
