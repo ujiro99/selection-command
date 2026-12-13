@@ -1,11 +1,13 @@
 import { useRef, useState } from "react"
 
-import { STYLE, SIDE } from "@/const"
+import { STYLE, SIDE, ROOT_FOLDER } from "@/const"
 import { TEST_IDS } from "@/testIds"
 import { useSettingsWithImageCache } from "@/hooks/useSettingsWithImageCache"
 import { cn } from "@/lib/utils"
 import { isSelectionCommand } from "@/lib/commandGuards"
 import { toCommandTree } from "@/services/option/commandTree"
+import { usePopupContext } from "@/hooks/usePopupContext"
+import type { Command } from "@/types"
 import css from "./Menu.module.css"
 import zc from "@/components/zoomCompensation.module.css"
 import { MenuTreeNode } from "./MenuFolder"
@@ -15,11 +17,12 @@ export function Menu(): JSX.Element {
   const [hoverTrigger, setHoverTrigger] = useState("")
   const [hoverContent, setHoverContent] = useState("")
   const { commands, folders, userSettings } = useSettingsWithImageCache()
+  const { extraCommands } = usePopupContext()
   const isHorizontal = userSettings.style === STYLE.HORIZONTAL
   const side = userSettings.popupPlacement?.side ?? SIDE.top
 
   const commandTree = toCommandTree(
-    commands.filter(isSelectionCommand),
+    mergeExtraCommands(commands, extraCommands).filter(isSelectionCommand),
     folders,
   )
   const activeFolder = hoverTrigger || hoverContent
@@ -51,4 +54,26 @@ export function Menu(): JSX.Element {
       ))}
     </div>
   )
+}
+
+/**
+ * Inserts unsaved extra commands right after the first root-level selection
+ * command (e.g. "Google"), so they appear near the start of the menu without
+ * displacing it. Extras the user already has are skipped.
+ */
+export function mergeExtraCommands(
+  commands: Command[],
+  extraCommands?: Command[],
+): Command[] {
+  if (!extraCommands?.length) return commands
+  const ids = new Set(commands.map((c) => c.id))
+  const extras = extraCommands.filter((c) => !ids.has(c.id))
+  if (extras.length === 0) return commands
+  const firstRoot = commands.findIndex(
+    (c) =>
+      isSelectionCommand(c) &&
+      (c.parentFolderId == null || c.parentFolderId === ROOT_FOLDER),
+  )
+  const at = firstRoot + 1
+  return [...commands.slice(0, at), ...extras, ...commands.slice(at)]
 }

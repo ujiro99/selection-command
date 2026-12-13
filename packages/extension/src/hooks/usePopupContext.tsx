@@ -1,10 +1,13 @@
 import { createContext, useContext } from "react"
 import { SIDE, ALIGN } from "@/const"
+import type { Command } from "@/types"
 
 export type ContextType = {
   isPreview?: boolean
   inTransition?: boolean
   inOnboarding?: boolean
+  /** Unsaved commands to show in the menu besides the user's own. */
+  extraCommands?: Command[]
   side: SIDE
   align: ALIGN
   hasIconColor?: boolean
