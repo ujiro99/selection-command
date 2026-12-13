@@ -1779,5 +1779,87 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Moeda"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Converta um preço selecionado para a sua moeda"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Converter para"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Moeda da sua região ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Nenhum montante encontrado na seleção"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "O montante já está em $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Indisponível nesta versão. Atualize a extensão."
+  },
+  "HoverCard_currency_header": {
+    "message": "Taxa de referência · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" foi interpretado como $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Taxas: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_loading": {
+    "message": "A converter…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Não foi possível obter as taxas de câmbio. Verifique a sua ligação."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Esta moeda não é suportada"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "O montante já está na moeda de destino"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Não foi possível converter. Tente novamente"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Nenhum montante encontrado na seleção"
   }
 }

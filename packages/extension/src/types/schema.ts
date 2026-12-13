@@ -170,6 +170,10 @@ const textStyleSchema = z.object({
 export const HOVER_CARD_DEFAULT_ICON_URL =
   "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-4/256/translate-light-1024.png"
 
+/** Default icon of the currency conversion command (Lucide "coins"). */
+export const CURRENCY_DEFAULT_ICON_URL =
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjgiIGN5PSI4IiByPSI2Ii8+PHBhdGggZD0iTTE4LjA5IDEwLjM3QTYgNiAwIDEgMSAxMC4zNCAxOCIvPjxwYXRoIGQ9Ik03IDZoMXY0Ii8+PHBhdGggZD0ibTE2LjcxIDEzLjg4LjcuNzEtMi44MiAyLjgyIi8+PC9zdmc+"
+
 // HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
 // so the Hub never imports them.
 const hoverCardSchema = z.object({
@@ -185,9 +189,10 @@ const hoverCardSchema = z.object({
     .default(HOVER_CARD_DEFAULT_ICON_URL),
   hoverCardOption: z
     .object({
-      provider: z.enum(["translate"]),
+      provider: z.enum(["translate", "currency"]),
       targetLanguage: z.string().optional(),
       wordLookup: z.boolean().optional(),
+      targetCurrency: z.string().optional(),
     })
     .default({ provider: "translate" }),
   // Size of the hover window and the kept window, saved when the user

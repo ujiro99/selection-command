@@ -1779,5 +1779,87 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Mata Wang"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Tukar harga yang dipilih kepada mata wang anda"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Tukar kepada"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Mata wang wilayah anda ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Tiada jumlah wang ditemui dalam pilihan"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Jumlah sudah dalam $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Tidak tersedia dalam versi ini. Kemas kini sambungan."
+  },
+  "HoverCard_currency_header": {
+    "message": "Kadar rujukan · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" dianggap sebagai $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Kadar: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_loading": {
+    "message": "Menukar…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Tidak dapat mendapatkan kadar pertukaran. Semak sambungan anda."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Mata wang ini tidak disokong"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Jumlah sudah dalam mata wang sasaran"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Tidak dapat menukar. Sila cuba lagi"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Tiada jumlah wang ditemui dalam pilihan"
   }
 }

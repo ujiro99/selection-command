@@ -51,6 +51,7 @@ import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
 import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
 import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
+import { CURRENCY_SYSTEM } from "@/services/currency/currencies"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
 import { SearchUrlAssistButton } from "@/components/option/editor/SearchUrlAssistButton"
@@ -105,6 +106,7 @@ import {
   commandSchema,
   CommandSchemaType,
   HOVER_CARD_DEFAULT_ICON_URL,
+  CURRENCY_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
   SelectionCommand,
@@ -135,6 +137,8 @@ const getDefault = (
   openMode: OPEN_MODE,
   base?: CommandSchemaType,
   preOpenMode?: OPEN_MODE,
+  // Tells the HOVER_CARD commands apart, which share the open mode.
+  type?: COMMAND_TYPE,
 ) => {
   const sourceDefaults = isEmpty(base?.id)
     ? {
@@ -256,6 +260,22 @@ const getDefault = (
       parentFolderId: ROOT_FOLDER,
     }
   }
+  if (openMode === OPEN_MODE.HOVER_CARD && type === COMMAND_TYPE.CURRENCY) {
+    return {
+      ...base,
+      ...sourceDefaults,
+      title: "Currency",
+      iconUrl: CURRENCY_DEFAULT_ICON_URL,
+      openMode: OPEN_MODE.HOVER_CARD as const,
+      hoverCardOption: {
+        provider: "currency" as const,
+        targetCurrency: CURRENCY_SYSTEM,
+      },
+      // The result is short: a smaller window than for a translation.
+      popupOption: { width: 300, height: 220 },
+      parentFolderId: ROOT_FOLDER,
+    }
+  }
   if (openMode === OPEN_MODE.HOVER_CARD) {
     return {
       ...base,
@@ -349,11 +369,16 @@ const CommandEditDialogInner = ({
 
   const InitialValues = useMemo(
     () =>
-      getDefault(initialOpenMode, {
-        id: "",
-        title: "",
-      } as CommandSchemaType),
-    [initialOpenMode],
+      getDefault(
+        initialOpenMode,
+        {
+          id: "",
+          title: "",
+        } as CommandSchemaType,
+        undefined,
+        selectedType,
+      ),
+    [initialOpenMode, selectedType],
   )
 
   const form = useForm<CommandSchemaType>({
@@ -505,8 +530,15 @@ const CommandEditDialogInner = ({
     if (openMode === initialCommand?.openMode) return
     // Update initial values when the open mode changes,
     // but only when the openMode has changed
-    reset(getDefault(openMode, getValues(), preOpenMode))
-  }, [initialCommand?.openMode, preOpenMode, openMode, reset, getValues])
+    reset(getDefault(openMode, getValues(), preOpenMode, selectedType))
+  }, [
+    initialCommand?.openMode,
+    preOpenMode,
+    openMode,
+    reset,
+    getValues,
+    selectedType,
+  ])
 
   useEffect(() => {
     if (!initialized) return

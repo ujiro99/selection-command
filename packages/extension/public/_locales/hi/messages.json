@@ -1776,5 +1776,87 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "मुद्रा"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "चुनी गई राशि को अपनी मुद्रा में बदलें"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "इसमें बदलें"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "आपके क्षेत्र की मुद्रा ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "चयन में कोई राशि नहीं मिली"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "राशि पहले से $currency$ में है",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "इस संस्करण में उपलब्ध नहीं है। एक्सटेंशन अपडेट करें।"
+  },
+  "HoverCard_currency_header": {
+    "message": "संदर्भ दर · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" को $currency$ माना गया है।",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "दरें: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_loading": {
+    "message": "बदला जा रहा है…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "विनिमय दरें नहीं मिल सकीं। अपना कनेक्शन जांचें।"
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "यह मुद्रा समर्थित नहीं है"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "राशि पहले से लक्ष्य मुद्रा में है"
+  },
+  "HoverCard_currency_failed": {
+    "message": "बदला नहीं जा सका। कृपया फिर से प्रयास करें"
+  },
+  "HoverCard_currency_empty": {
+    "message": "चयन में कोई राशि नहीं मिली"
   }
 }

@@ -52,6 +52,12 @@ export type HoverCardContext = {
    */
   targetLanguage: string
   /**
+   * Currency to convert into, as an ISO 4217 code (e.g. "JPY").
+   * The command's setting, or the currency of the user's region by default.
+   * Only the currency provider reads it.
+   */
+  targetCurrency?: string
+  /**
    * Language of the page the text was selected on (its lang attribute).
    * Passed explicitly because the hover card window is not that page.
    */

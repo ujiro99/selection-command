@@ -1776,5 +1776,87 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "통화 환산"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "선택한 금액을 지정한 통화로 환산합니다"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "환산할 통화"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "내 지역 통화 ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "선택 영역에서 금액을 찾을 수 없습니다"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "이미 $currency$ 금액입니다",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "이 버전에서는 사용할 수 없습니다. 확장 프로그램을 업데이트하세요."
+  },
+  "HoverCard_currency_header": {
+    "message": "참고 환율 · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\"을(를) $currency$(으)로 간주했습니다.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "환율 출처: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_loading": {
+    "message": "환산 중…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "환율을 가져올 수 없습니다. 연결을 확인하세요."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "지원하지 않는 통화입니다"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "이미 환산할 통화의 금액입니다"
+  },
+  "HoverCard_currency_failed": {
+    "message": "환산하지 못했습니다. 다시 시도하세요"
+  },
+  "HoverCard_currency_empty": {
+    "message": "선택 영역에서 금액을 찾을 수 없습니다"
   }
 }

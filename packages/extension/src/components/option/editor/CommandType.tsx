@@ -9,6 +9,7 @@ import {
   EllipsisVertical,
   BotMessageSquare,
   Languages,
+  Coins,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -29,6 +30,7 @@ const IconMap = {
   EllipsisVertical,
   BotMessageSquare,
   Languages,
+  Coins,
 } as const
 
 interface CommandTypeProps {

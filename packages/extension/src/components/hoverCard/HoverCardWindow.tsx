@@ -30,6 +30,7 @@ import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
 import { messageClass } from "./styles"
+import { emptyMessage } from "./HoverCardMessage"
 import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
 
@@ -260,9 +261,13 @@ export function HoverCardWindow() {
            * a selection: say so instead of loading forever.
            */}
           {state.status === "empty" || (input != null && !text) ? (
-            <p className={messageClass}>{t("HoverCard_empty")}</p>
+            <p className={messageClass}>{emptyMessage(option?.provider)}</p>
           ) : (
-            <HoverCardBody state={state} onActivate={activate} />
+            <HoverCardBody
+              state={state}
+              onActivate={activate}
+              provider={option?.provider}
+            />
           )}
           {wordLookupHint && (
             <div className="mt-3">

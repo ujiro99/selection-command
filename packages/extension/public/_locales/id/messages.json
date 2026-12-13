@@ -1779,5 +1779,87 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Mata Uang"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Konversi harga yang dipilih ke mata uang Anda"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Konversi ke"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Mata uang wilayah Anda ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Tidak ada jumlah uang dalam pilihan"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Jumlahnya sudah dalam $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Tidak tersedia di versi ini. Perbarui ekstensi."
+  },
+  "HoverCard_currency_header": {
+    "message": "Kurs acuan · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" dianggap sebagai $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Kurs: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_loading": {
+    "message": "Mengonversi…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Tidak dapat mengambil kurs. Periksa koneksi Anda."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Mata uang ini tidak didukung"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Jumlahnya sudah dalam mata uang tujuan"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Tidak dapat mengonversi. Silakan coba lagi"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Tidak ada jumlah uang dalam pilihan"
   }
 }

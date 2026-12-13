@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import {
   loadHoverCard,
   resolveTargetLanguage,
+  resolveTargetCurrency,
   HoverCardError,
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
@@ -40,11 +41,17 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
   const provider = option?.provider
   const targetLanguage = option?.targetLanguage
   const wordLookup = option?.wordLookup
+  const targetCurrency = option?.targetCurrency
 
   const load = useCallback(
     async (text: string, pageLang?: string) => {
       if (!provider) return
-      const opt: HoverCardOption = { provider, targetLanguage, wordLookup }
+      const opt: HoverCardOption = {
+        provider,
+        targetLanguage,
+        wordLookup,
+        targetCurrency,
+      }
       controller.current?.abort()
       const ac = new AbortController()
       controller.current = ac
@@ -55,6 +62,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
           signal: ac.signal,
           ctx: {
             targetLanguage: resolveTargetLanguage(opt),
+            targetCurrency: resolveTargetCurrency(opt),
             pageLang,
             onProgress: (progress) => {
               if (!ac.signal.aborted) setState({ status: "loading", progress })
@@ -77,7 +85,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         setState({ status: "error", kind, sourceLanguage, targetLanguage })
       }
     },
-    [provider, targetLanguage, wordLookup],
+    [provider, targetLanguage, wordLookup, targetCurrency],
   )
 
   return { state, load }

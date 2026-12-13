@@ -1,5 +1,7 @@
 import { translateProvider } from "./providers/translate"
 import { dictionaryProvider } from "./providers/dictionary"
+import { currencyProvider } from "./providers/currency"
+import { resolveTargetCurrency as resolveCurrency } from "@/services/currency/currencies"
 import { runWithFallback } from "./runWithFallback"
 import { logHoverCard } from "./log"
 import { reportHoverCardResult } from "./analytics"
@@ -19,7 +21,12 @@ export type { HoverCardContext, HoverCardErrorKind } from "./types"
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const providers: Record<HoverCardProviderId, HoverCardProvider<any, any>> = {
   translate: translateProvider,
+  currency: currencyProvider,
 }
+
+/** Whether this version knows the provider, e.g. of a synced command. */
+export const isKnownHoverCardProvider = (id: unknown): boolean =>
+  typeof id === "string" && Object.hasOwn(providers, id)
 
 /**
  * Providers that a command's provider delegates to, tried in order.
@@ -41,6 +48,11 @@ export function resolveTargetLanguage(option: HoverCardOption): string {
   return lang && lang !== HOVER_CARD_SYSTEM_LANGUAGE ? lang : getUILanguage()
 }
 
+/** Currency to convert into: the command's setting or the UI language's. */
+export function resolveTargetCurrency(option: HoverCardOption): string {
+  return resolveCurrency(option.targetCurrency, getUILanguage())
+}
+
 /** The provider and its input for the selection, or null if none applies. */
 function resolveHoverCardProvider(
   option: HoverCardOption,
@@ -49,7 +61,9 @@ function resolveHoverCardProvider(
 ) {
   const id = option.provider
   const delegated = option.wordLookup === true ? (delegates[id] ?? []) : []
-  for (const provider of [...delegated, providers[id]]) {
+  // A provider of a newer version, e.g. from synced settings, is skipped.
+  const own = isKnownHoverCardProvider(id) ? [providers[id]] : []
+  for (const provider of [...delegated, ...own]) {
     const input = provider.match(selectionText, ctx)
     if (input != null) return { provider, input }
   }

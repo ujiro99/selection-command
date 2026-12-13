@@ -1,4 +1,10 @@
-import { OPEN_MODE, DRAG_OPEN_MODE, SEARCH_OPEN_MODE } from "@/const"
+import {
+  OPEN_MODE,
+  DRAG_OPEN_MODE,
+  SEARCH_OPEN_MODE,
+  COMMAND_TYPE,
+  OPEN_MODE_TYPE_MAP,
+} from "@/const"
 import type {
   SelectionCommand,
   LinkCommand,
@@ -86,4 +92,18 @@ export function isHoverCardCommand(
     "hoverCardOption" in data &&
     data.hoverCardOption != null
   )
+}
+
+/**
+ * The command type shown in the editor. A HOVER_CARD command is the type of
+ * its provider, as the currency conversion has a type of its own.
+ */
+export function commandTypeOf(command: SelectionCommand): COMMAND_TYPE {
+  if (
+    isHoverCardCommand(command) &&
+    command.hoverCardOption.provider === "currency"
+  ) {
+    return COMMAND_TYPE.CURRENCY
+  }
+  return OPEN_MODE_TYPE_MAP[command.openMode]
 }
