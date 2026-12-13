@@ -181,6 +181,22 @@ describe("toMarkdown", () => {
     expect(md).toContain("`uploadingSelectors` not found")
   })
 
+  it("reports autoSubmitWhen that did not match", () => {
+    const md = toMarkdown([
+      {
+        id: "chatgpt",
+        name: "ChatGPT",
+        url: "https://chatgpt.com",
+        groups: [
+          group(SELECTOR_KIND.INPUT, [true]),
+          group(SELECTOR_KIND.AUTO_SUBMIT_WHEN, [false]),
+        ],
+        verdict: VERDICT.FAIL,
+      },
+    ])
+    expect(md).toContain("`autoSubmitWhen` not found")
+  })
+
   it("escapes backslashes and pipes in an error so the row stays intact", () => {
     const md = toMarkdown([
       {

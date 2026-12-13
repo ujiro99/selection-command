@@ -31,6 +31,7 @@
  *
  * Usage: yarn check:ai-selectors [--only=gemini,chatgpt] [--headless]
  */
+import crypto from "crypto"
 import fs from "fs"
 import path from "path"
 import zlib from "zlib"
@@ -132,13 +133,16 @@ const waitForNone = async (
   if (selectors.length === 0) return
   await page
     .waitForFunction(
-      (sels: string[]) => {
-        try {
-          return document.querySelector(sels.join(", ")) == null
-        } catch {
-          return true
-        }
-      },
+      (sels: string[]) =>
+        // Match individually like the observation side: an invalid selector
+        // must not make the whole wait succeed immediately.
+        sels.every((sel) => {
+          try {
+            return document.querySelector(sel) == null
+          } catch {
+            return true
+          }
+        }),
       selectors,
       { timeout, polling: 200 },
     )
@@ -167,30 +171,29 @@ const pngChunk = (type: string, data: Buffer): Buffer => {
   return Buffer.concat([length, body, crc])
 }
 
+let dummyPngCache: Buffer | null = null
+
 /**
- * A valid PNG of random noise (~3 MB at the default size). The size keeps
- * the uploading state observable long enough to match selectors against it;
- * a tiny file would finish uploading before the first poll.
+ * A valid PNG of random noise (~3 MB). The size keeps the uploading state
+ * observable long enough to match selectors against it; a tiny file would
+ * finish uploading before the first poll. Generated once and reused.
  */
 const makeDummyPng = (size = 1024): Buffer => {
-  const raw = Buffer.alloc(size * (size * 3 + 1))
-  for (let y = 0; y < size; y++) {
-    const rowStart = y * (size * 3 + 1)
-    raw[rowStart] = 0 // filter: none
-    for (let i = 1; i < size * 3 + 1; i++)
-      raw[rowStart + i] = Math.floor(Math.random() * 256)
-  }
+  if (dummyPngCache) return dummyPngCache
+  const raw = crypto.randomFillSync(Buffer.alloc(size * (size * 3 + 1)))
+  for (let y = 0; y < size; y++) raw[y * (size * 3 + 1)] = 0 // filter: none
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(size, 0)
   ihdr.writeUInt32BE(size, 4)
   ihdr[8] = 8 // bit depth
   ihdr[9] = 2 // color type: RGB
-  return Buffer.concat([
+  dummyPngCache = Buffer.concat([
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
     pngChunk("IHDR", ihdr),
     pngChunk("IDAT", zlib.deflateSync(raw, { level: 0 })),
     pngChunk("IEND", Buffer.alloc(0)),
   ])
+  return dummyPngCache
 }
 
 /**
@@ -238,13 +241,35 @@ const observeUploadingMatches = (args: {
   })
 
 /**
- * Remove the attachment from the composer (self-contained for
- * page.evaluate). Best effort: services label the remove button
- * differently, so match common aria-label patterns.
+ * Click a button whose aria-label matches one of the patterns
+ * (self-contained for page.evaluate). The search is limited to the
+ * composer container around the input element, so that unrelated buttons
+ * elsewhere on the page (e.g. "Delete chat" in a sidebar) are never
+ * clicked. When the composer cannot be located, nothing is clicked.
  */
-const clickRemoveAttachment = (): boolean => {
-  const patterns = [/remove/i, /delete/i, /削除/, /取り消/]
-  const target = Array.from(document.querySelectorAll("button")).find(
+const clickComposerButtonByLabel = (args: {
+  inputSelectors: string[]
+  patterns: string[]
+}): boolean => {
+  let input: Element | null = null
+  for (const sel of args.inputSelectors) {
+    try {
+      input = document.querySelector(sel)
+    } catch {
+      input = null
+    }
+    if (input) break
+  }
+  if (!input) return false
+  // The composer is the form around the input, or a few ancestors up when
+  // there is no form.
+  let root: Element = input
+  for (let i = 0; i < 5 && root.parentElement; i++) {
+    root = root.parentElement
+    if (root.tagName === "FORM") break
+  }
+  const patterns = args.patterns.map((p) => new RegExp(p, "i"))
+  const target = Array.from(root.querySelectorAll("button")).find(
     (button) => {
       const label = button.getAttribute("aria-label") ?? ""
       return patterns.some((pattern) => pattern.test(label))
@@ -255,58 +280,101 @@ const clickRemoveAttachment = (): boolean => {
 }
 
 /**
+ * Index of the first file input that accepts images, or -1
+ * (self-contained for page.evaluate). Attaching to an input meant for
+ * something else (documents, folders) would not exercise the uploading
+ * state the selectors describe.
+ */
+const findImageFileInputIndex = (): number => {
+  const inputs = Array.from(
+    document.querySelectorAll<HTMLInputElement>('input[type="file"]'),
+  )
+  return inputs.findIndex((input) => {
+    const accept = (input.getAttribute("accept") ?? "").toLowerCase()
+    return (
+      accept === "" ||
+      accept.includes("image") ||
+      accept.includes(".png") ||
+      accept.includes("*/*")
+    )
+  })
+}
+
+/**
  * Check `uploadingSelectors` by attaching a dummy file. The attachment is
  * removed from the composer once the upload finishes and is never
  * submitted. When attaching is not possible (no file input, e.g. signed
- * out), the group is skipped instead of failing.
+ * out), the group is skipped instead of failing. Any unexpected error
+ * also skips the group, so the input / submit results already collected
+ * are not lost.
  */
 const checkUploading = async (
   page: Page,
   selectors: string[],
+  inputSelectors: string[],
 ): Promise<SelectorGroupResult> => {
   const skipped: SelectorGroupResult = {
     kind: SELECTOR_KIND.UPLOADING,
     matches: [],
     skipped: true,
   }
-  let fileInput = page.locator('input[type="file"]').first()
-  if ((await fileInput.count()) === 0) {
-    // Some composers only render the file input after the attach button is
-    // clicked.
-    await page
-      .evaluate(() => {
-        const patterns = [/attach/i, /upload/i, /添付/, /ファイル/]
-        const target = Array.from(document.querySelectorAll("button")).find(
-          (button) => {
-            const label = button.getAttribute("aria-label") ?? ""
-            return patterns.some((pattern) => pattern.test(label))
-          },
-        )
-        target?.click()
-      })
-      .catch(() => {})
-    await page.waitForTimeout(SETTLE_MS)
-    fileInput = page.locator('input[type="file"]').first()
-    if ((await fileInput.count()) === 0) return skipped
-  }
   try {
-    await fileInput.setInputFiles({
+    const dummyFile = {
       name: "selector-check.png",
       mimeType: "image/png",
       buffer: makeDummyPng(),
+    }
+    const attachViaFileInput = async (): Promise<boolean> => {
+      const index = await page.evaluate(findImageFileInputIndex)
+      if (index < 0) return false
+      await page
+        .locator('input[type="file"]')
+        .nth(index)
+        .setInputFiles(dummyFile)
+      return true
+    }
+
+    let attached = await attachViaFileInput()
+    if (!attached) {
+      // Some composers only render the file input (or open the native file
+      // dialog) after the attach button is clicked.
+      const chooserPromise = page
+        .waitForEvent("filechooser", { timeout: SETTLE_MS })
+        .catch(() => null)
+      const clicked = await page
+        .evaluate(clickComposerButtonByLabel, {
+          inputSelectors,
+          patterns: ["attach", "upload", "添付"],
+        })
+        .catch(() => false)
+      const chooser = await chooserPromise
+      if (chooser) {
+        await chooser.setFiles(dummyFile)
+        attached = true
+      } else if (clicked) {
+        await page.waitForTimeout(SETTLE_MS)
+        attached = await attachViaFileInput()
+      }
+    }
+    if (!attached) return skipped
+
+    const matches = await page.evaluate(observeUploadingMatches, {
+      selectors,
+      timeoutMs: UPLOAD_OBSERVE_TIMEOUT_MS,
     })
+    // Let the upload finish, then remove the attachment from the chat
+    // composer so nothing is left behind.
+    await waitForNone(page, selectors, UPLOAD_SETTLE_TIMEOUT_MS)
+    await page
+      .evaluate(clickComposerButtonByLabel, {
+        inputSelectors,
+        patterns: ["remove", "削除", "取り消"],
+      })
+      .catch(() => {})
+    return { kind: SELECTOR_KIND.UPLOADING, matches }
   } catch {
     return skipped
   }
-  const matches = await page.evaluate(observeUploadingMatches, {
-    selectors,
-    timeoutMs: UPLOAD_OBSERVE_TIMEOUT_MS,
-  })
-  // Let the upload finish, then remove the attachment from the chat
-  // composer so nothing is left behind.
-  await waitForNone(page, selectors, UPLOAD_SETTLE_TIMEOUT_MS)
-  await page.evaluate(clickRemoveAttachment).catch(() => {})
-  return { kind: SELECTOR_KIND.UPLOADING, matches }
 }
 
 const checkService = async (
@@ -359,7 +427,9 @@ const checkService = async (
       matches: await matchSubmit(),
     })
     if (uploadingSelectors.length > 0) {
-      groups.push(await checkUploading(page, uploadingSelectors))
+      groups.push(
+        await checkUploading(page, uploadingSelectors, inputSelectors),
+      )
     }
     return {
       ...base,
