@@ -115,4 +115,38 @@ describe("parseMoney", () => {
     expect(parseMoney("Hours 10")).toBeNull()
     expect(parseMoney("10 krone")).toBeNull()
   })
+
+  it("CU-PM-09: 異常系: 数の前の小文字の単語は通貨コードとしない", () => {
+    expect(parseMoney("try 3")).toBeNull()
+    expect(parseMoney("cop 5")).toBeNull()
+  })
+
+  it("CU-PM-10: 正常系: 漢数字の単位を重ねた金額を読む", () => {
+    expect(parseMoney("1万2000円")?.amount).toBe(12000)
+    expect(parseMoney("1億2000万円")?.amount).toBe(120_000_000)
+  })
+
+  it("CU-PM-11: 正常系: 文末のピリオドが付いた kr をページの言語で選ぶ", () => {
+    expect(parseMoney("100 kr.", "sv-SE")?.currency).toBe("SEK")
+    expect(parseMoney("100 kr.", "nb")?.currency).toBe("NOK")
+    expect(parseMoney("100 kr.")?.currency).toBe("DKK")
+  })
+
+  it("CU-PM-12: 正常系: $ のペソをページの地域から選ぶ", () => {
+    expect(parseMoney("$10", "es-AR")?.currency).toBe("ARS")
+    expect(parseMoney("$10", "es-CL")?.currency).toBe("CLP")
+    expect(parseMoney("$10", "es-CO")?.currency).toBe("COP")
+  })
+
+  it.each([["TOP 10"], ["ALL 3"], ["AMD 7"], ["CVE 2024"], ["SOS 5"]])(
+    "CU-PM-13-%#: 異常系: 単語やラベルと紛らわしいコード %j は通貨としない",
+    (text) => {
+      expect(parseMoney(text)).toBeNull()
+    },
+  )
+
+  it("CU-PM-14: 正常系: 実際に使われる通貨のコードは大文字なら通貨とする", () => {
+    expect(parseMoney("PHP 8.3")?.currency).toBe("PHP")
+    expect(parseMoney("TRY 3")?.currency).toBe("TRY")
+  })
 })

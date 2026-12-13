@@ -49,14 +49,31 @@ type Tables = {
   symbols: readonly string[]
 }
 
+/**
+ * ISO codes that are not taken as currencies: they are also common words or
+ * labels ("TOP 10", "ALL 3", "AMD 7", "CVE 2024"), and their currencies are
+ * rarely priced on the web. Their amounts still convert with a symbol.
+ */
+const WORD_LIKE_CODES: ReadonlySet<string> = new Set([
+  "ALL", // Albanian lek
+  "AMD", // Armenian dram
+  "BOB", // Bolivian boliviano
+  "CUP", // Cuban peso
+  "CVE", // Cape Verdean escudo
+  "MOP", // Macanese pataca
+  "SOS", // Somali shilling
+  "TOP", // Tongan paʻanga
+])
+
 // Built on the first parse, not when the content script loads on a page.
 let tables: Tables | null = null
 const getTables = (): Tables =>
   (tables ??= {
     upperCodes: new Set(
-      typeof Intl.supportedValuesOf === "function"
+      (typeof Intl.supportedValuesOf === "function"
         ? Intl.supportedValuesOf("currency")
-        : TARGET_CURRENCIES,
+        : TARGET_CURRENCIES
+      ).filter((code) => !WORD_LIKE_CODES.has(code)),
     ),
     lowerCodes: new Set(TARGET_CURRENCIES.map((c) => c.toLowerCase())),
     symbols: Object.keys(CURRENCY_SYMBOLS).sort((a, b) => b.length - a.length),
@@ -73,10 +90,14 @@ type CurrencyToken = {
   candidates: readonly string[]
 }
 
-const codeToken = (word: string): CurrencyToken | null => {
+/**
+ * @param allowLower - Whether a lowercase code counts. Only after the number
+ *   ("44.99 usd"): before it, words such as "try 3" or "cop 5" are not money.
+ */
+const codeToken = (word: string, allowLower: boolean): CurrencyToken | null => {
   const { upperCodes, lowerCodes } = getTables()
   if (upperCodes.has(word)) return { symbol: word, candidates: [word] }
-  if (lowerCodes.has(word)) {
+  if (allowLower && lowerCodes.has(word)) {
     return { symbol: word, candidates: [word.toUpperCase()] }
   }
   return null
@@ -89,7 +110,7 @@ function tokenBefore(text: string, end: number): CurrencyToken | null {
   const head = text.slice(0, at)
   const code = /(?<!\p{L})(\p{L}{3})$/u.exec(head)
   if (code) {
-    const token = codeToken(code[1])
+    const token = codeToken(code[1], false)
     if (token) return token
   }
   for (const symbol of getTables().symbols) {
@@ -107,14 +128,22 @@ function tokenAfter(text: string, start: number): CurrencyToken | null {
   const tail = text.slice(at)
   const code = /^(\p{L}{3})(?!\p{L})/u.exec(tail)
   if (code) {
-    const token = codeToken(code[1])
+    const token = codeToken(code[1], true)
     if (token) return token
   }
   for (const symbol of getTables().symbols) {
     if (!tail.startsWith(symbol)) continue
-    // "kr." ends with a period, which may also end the sentence.
     if (isWordSymbol(symbol) && isLetter(tail[symbol.length])) continue
-    return { symbol, candidates: CURRENCY_SYMBOLS[symbol] }
+    // "kr." ends with a period, which may also end the sentence ("100 kr."
+    // on a Swedish page): the currencies of "kr" follow its own ones, so
+    // that the page's language can still pick one of them.
+    const base = symbol.endsWith(".")
+      ? CURRENCY_SYMBOLS[symbol.slice(0, -1)]
+      : null
+    const candidates = base
+      ? [...new Set([...CURRENCY_SYMBOLS[symbol], ...base])]
+      : CURRENCY_SYMBOLS[symbol]
+    return { symbol, candidates }
   }
   return null
 }
@@ -189,11 +218,38 @@ export const documentLanguage = (): string | undefined =>
     ? undefined
     : document.documentElement.lang || undefined
 
+const KANJI_UNITS: Record<string, number> = { 千: 1e3, 万: 1e4, 億: 1e8 }
+
+/**
+ * A number written with several kanji units, or with digits after one:
+ * "1万2000", "1億2000万". A single unit alone ("1.2万") is left as it is.
+ */
+const KANJI_NUMBER_RE =
+  /(?<![\d.,])(?:\d+(?:\.\d+)?[千万億]){2,}\d*|(?<![\d.,])\d+(?:\.\d+)?[千万億]\d+/g
+
+/** Write the kanji numbers as plain digits: "1万2000円" becomes "12000円". */
+function joinKanjiNumbers(text: string): string {
+  return text.replace(KANJI_NUMBER_RE, (written) => {
+    let total = 0
+    let rest = written
+    for (const m of written.matchAll(/(\d+(?:\.\d+)?)([千万億])/g)) {
+      total += Number(m[1]) * KANJI_UNITS[m[2]]
+      rest = rest.slice(m[0].length)
+    }
+    if (rest) total += Number(rest)
+    return Number.isFinite(total)
+      ? String(Math.round(total * 100) / 100)
+      : written
+  })
+}
+
 function parse(selectionText: string, pageLang?: string): Money | null {
   // NFKC turns full-width digits and symbols ("１，０００円", "￥") and
   // no-break spaces into their plain forms.
-  const text = selectionText.normalize("NFKC").trim()
-  if (text.length === 0 || text.length > MONEY_TEXT_MAX_LENGTH) return null
+  const normalized = selectionText.normalize("NFKC").trim()
+  if (normalized.length === 0 || normalized.length > MONEY_TEXT_MAX_LENGTH)
+    return null
+  const text = joinKanjiNumbers(normalized)
 
   const found: Money[] = []
   for (const m of text.matchAll(NUMBER_RE)) {

@@ -189,7 +189,20 @@ export function resolveTargetCurrency(
  * ISO codes are recognized separately.
  */
 export const CURRENCY_SYMBOLS: Record<string, readonly string[]> = {
-  $: ["USD", "CAD", "AUD", "NZD", "MXN", "SGD", "HKD", "TWD"],
+  $: [
+    "USD",
+    "CAD",
+    "AUD",
+    "NZD",
+    "MXN",
+    "SGD",
+    "HKD",
+    "TWD",
+    // Pesos written with "$", picked only from the page's region.
+    "ARS",
+    "CLP",
+    "COP",
+  ],
   US$: ["USD"],
   C$: ["CAD"],
   CA$: ["CAD"],

@@ -5,6 +5,7 @@ import {
 import type { HoverCardProvider } from "../types"
 import { parseMoney, type Money } from "@/services/currency/parser"
 import type { Conversion } from "@/services/currency/conversion"
+import { EXCHANGE_RATES_FRESH_MS } from "@/services/currency/rates"
 import { CurrencyResult } from "@/components/hoverCard/CurrencyResult"
 
 export const currencyProvider: HoverCardProvider<Money, Conversion> = {
@@ -17,8 +18,11 @@ export const currencyProvider: HoverCardProvider<Money, Conversion> = {
   backends: [exchangeRatesBackend],
 
   cacheKey(input, ctx) {
-    // The rates change daily; the cache lasts for the page only.
-    return `${targetCurrencyOf(ctx)}:${input.currency}:${input.amount}`
+    // The rates change daily, and a kept window lives for days: a cached
+    // result lasts only as long as a rate table stays fresh. The symbol is
+    // in the key too, as the card tells how an ambiguous one ("$") was read.
+    const period = Math.floor(Date.now() / EXCHANGE_RATES_FRESH_MS)
+    return `${period}:${targetCurrencyOf(ctx)}:${input.currency}:${input.symbol}:${input.amount}`
   },
 
   render(output) {
