@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { OnboardingStep, StepPhase } from "@/types/onboarding"
 import { ANALYTICS_EVENTS } from "@/services/analytics"
-import { sendOnboardingEvent } from "./onboardingAnalytics"
+import {
+  sendOnboardingEvent,
+  prepareOnboardingUnloadSender,
+  type OnboardingUnloadSender,
+} from "./onboardingAnalytics"
 import { Settings } from "@/services/settings/settings"
 import { getCurrentLocale } from "@/services/i18n"
 import { VERSION } from "@/const"
@@ -40,6 +44,9 @@ function readStepAndPhaseOverride(): {
   return { step, phase }
 }
 
+// Milliseconds to seconds, to one decimal place.
+const toSeconds = (ms: number) => Math.round(ms / 100) / 10
+
 // Every variant opens on the first real step behind a short welcome overlay
 // (see OnboardingWelcome).
 const INITIAL_STEP_AND_PHASE = {
@@ -61,6 +68,12 @@ export function useOnboardingState(variant: ExperimentVariant) {
   const welcomeDoneRef = useRef(false)
   const finishedRef = useRef(false)
   const hasEventSendRef = useRef(false)
+  const leaveSentRef = useRef(false)
+  // When the current step came on screen; null while the welcome overlay is
+  // still up.
+  const stepShownAtRef = useRef<number | null>(null)
+  // Latest step and phase, for the pagehide handler registered once on mount.
+  const currentRef = useRef({ step, phase })
   const phaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -81,6 +94,64 @@ export function useOnboardingState(variant: ExperimentVariant) {
       // separated out when the results are analyzed.
       config_source: getOnboardingAssignmentSync()?.configSource ?? "unknown",
     })
+  }, [])
+
+  useEffect(() => {
+    currentRef.current = { step, phase }
+  }, [step, phase])
+
+  // Restarts on every step change, and for the first step once the welcome
+  // overlay has handed off to it.
+  const isWelcome = phase === StepPhase.WELCOME
+  useEffect(() => {
+    stepShownAtRef.current = isWelcome ? null : Date.now()
+  }, [step, isWelcome])
+
+  // Reports leaving the page (closing the tab, navigating away) before the
+  // flow was completed or skipped, with how long the current step was on
+  // screen and whether the user touched its sample card. Separates users who
+  // looked at a step without realizing they could act on it from those who
+  // left right away (#635). The time includes any time the tab spent in the
+  // background.
+  useEffect(() => {
+    let unloadSender: OnboardingUnloadSender | null = null
+    let cancelled = false
+    prepareOnboardingUnloadSender()
+      .then((sender) => {
+        if (!cancelled) unloadSender = sender
+      })
+      .catch((error) => console.warn(error))
+
+    const onPageHide = () => {
+      if (finishedRef.current || leaveSentRef.current) return
+      leaveSentRef.current = true
+      const now = Date.now()
+      const { step: currentStep, phase: currentPhase } = currentRef.current
+      const shownAt = stepShownAtRef.current
+      const params = {
+        step: currentStep,
+        phase: currentPhase,
+        elapsed_sec: toSeconds(now - startedAtRef.current),
+        ...(shownAt != null && { step_elapsed_sec: toSeconds(now - shownAt) }),
+        target_interacted: String(
+          seenInteractStepsRef.current.has(currentStep),
+        ),
+        text_selected: String(seenSelectionStepsRef.current.has(currentStep)),
+      }
+      // The sender is normally ready long before anyone leaves; if not, fall
+      // back to the regular path, which may not finish while unloading.
+      if (unloadSender) {
+        unloadSender(ANALYTICS_EVENTS.ONBOARDING_LEAVE, params)
+      } else {
+        sendOnboardingEvent(ANALYTICS_EVENTS.ONBOARDING_LEAVE, params)
+      }
+    }
+
+    window.addEventListener("pagehide", onPageHide)
+    return () => {
+      cancelled = true
+      window.removeEventListener("pagehide", onPageHide)
+    }
   }, [])
 
   const setPhase = useCallback((next: StepPhase, delay?: number) => {
@@ -184,8 +255,7 @@ export function useOnboardingState(variant: ExperimentVariant) {
     // effect invocation would otherwise run twice, sending this event twice.
     if (finishedRef.current) return
     sendOnboardingEvent(ANALYTICS_EVENTS.ONBOARDING_COMPLETE, {
-      completion_time_sec:
-        Math.round((Date.now() - startedAtRef.current) / 100) / 10,
+      completion_time_sec: toSeconds(Date.now() - startedAtRef.current),
     })
     markFinished()
   }, [markFinished])

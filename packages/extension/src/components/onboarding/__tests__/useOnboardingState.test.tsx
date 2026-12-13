@@ -1,10 +1,18 @@
-import { describe, it, expect, vi, beforeEach } from "vitest"
-import { renderHook } from "@testing-library/react"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import { act, renderHook } from "@testing-library/react"
 import { OnboardingStep, StepPhase } from "@/types/onboarding"
 
 const sendOnboardingEvent = vi.fn()
+const unloadSend = vi.fn()
 vi.mock("../onboardingAnalytics", () => ({
   sendOnboardingEvent: (...args: unknown[]) => sendOnboardingEvent(...args),
+  prepareOnboardingUnloadSender: async () => unloadSend,
+}))
+vi.mock("@/services/settings/settings", () => ({
+  Settings: { updateUserStats: vi.fn(async () => {}) },
+}))
+vi.mock("../onboardingWindow", () => ({
+  closeOnboardingTab: vi.fn(async () => {}),
 }))
 
 const { useOnboardingState } = await import("../useOnboardingState")
@@ -12,6 +20,11 @@ const { useOnboardingState } = await import("../useOnboardingState")
 describe("useOnboardingState", () => {
   beforeEach(() => {
     sendOnboardingEvent.mockClear()
+    unloadSend.mockClear()
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it("UOS-01: opens on the welcome overlay for variant C", () => {
@@ -85,5 +98,101 @@ describe("useOnboardingState", () => {
       ([name]) => name === "onboarding_target_interact",
     )
     expect(calls).toEqual([])
+  })
+
+  // Resolves the unload sender, which is prepared asynchronously on mount.
+  const flushSender = () => act(async () => {})
+
+  const pageHide = () =>
+    act(() => {
+      window.dispatchEvent(new Event("pagehide"))
+    })
+
+  it("UOS-11: sends onboarding_leave on pagehide with the time on the current step", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] })
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+
+    vi.setSystemTime(2_000)
+    act(() => result.current.setPhase(StepPhase.EXPLAIN))
+    result.current.recordTargetInteract(OnboardingStep.SEARCH)
+    vi.setSystemTime(9_500)
+    pageHide()
+
+    expect(unloadSend).toHaveBeenCalledTimes(1)
+    expect(unloadSend).toHaveBeenCalledWith("onboarding_leave", {
+      step: OnboardingStep.SEARCH,
+      phase: StepPhase.EXPLAIN,
+      elapsed_sec: 9.5,
+      step_elapsed_sec: 7.5,
+      target_interacted: "true",
+      text_selected: "false",
+    })
+  })
+
+  it("UOS-12: leaves out the step time when leaving during the welcome overlay", async () => {
+    renderHook(() => useOnboardingState("C"))
+    await flushSender()
+    pageHide()
+
+    const params = unloadSend.mock.calls[0][1]
+    expect(params.phase).toBe(StepPhase.WELCOME)
+    expect(params).not.toHaveProperty("step_elapsed_sec")
+  })
+
+  it("UOS-13: restarts the step time when moving to the next step", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] })
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+
+    act(() => result.current.setPhase(StepPhase.EXPLAIN))
+    vi.setSystemTime(10_000)
+    act(() => result.current.goToStep(OnboardingStep.AI_PROMPT))
+    vi.setSystemTime(13_000)
+    pageHide()
+
+    expect(unloadSend.mock.calls[0][1]).toMatchObject({
+      step: OnboardingStep.AI_PROMPT,
+      elapsed_sec: 13,
+      step_elapsed_sec: 3,
+    })
+  })
+
+  it("UOS-14: sends onboarding_leave only once", async () => {
+    renderHook(() => useOnboardingState("C"))
+    await flushSender()
+    pageHide()
+    pageHide()
+
+    expect(unloadSend).toHaveBeenCalledTimes(1)
+  })
+
+  it("UOS-15: does not send onboarding_leave after the onboarding was skipped", async () => {
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+    await act(() => result.current.skip())
+    pageHide()
+
+    expect(unloadSend).not.toHaveBeenCalled()
+  })
+
+  it("UOS-16: does not send onboarding_leave after the onboarding was completed", async () => {
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+    act(() => result.current.complete())
+    pageHide()
+
+    expect(unloadSend).not.toHaveBeenCalled()
+  })
+
+  it("UOS-17: falls back to the regular sender before the unload sender is ready", () => {
+    renderHook(() => useOnboardingState("C"))
+    pageHide()
+
+    expect(unloadSend).not.toHaveBeenCalled()
+    expect(sendOnboardingEvent).toHaveBeenCalledWith(
+      "onboarding_leave",
+      expect.objectContaining({ phase: StepPhase.WELCOME }),
+    )
   })
 })
