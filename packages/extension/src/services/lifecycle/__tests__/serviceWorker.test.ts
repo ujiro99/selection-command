@@ -116,4 +116,15 @@ describe("onInstalled", () => {
 
     expect(removeLegacyAuthSession).not.toHaveBeenCalled()
   })
+
+  it("LC-07: 更新時は旧バージョンが保存したスターを削除する", async () => {
+    const remove = vi.spyOn(chrome.storage.local, "remove")
+
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+
+    expect(remove).toHaveBeenCalledWith(["stars"])
+  })
 })

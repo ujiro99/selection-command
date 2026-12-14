@@ -280,7 +280,7 @@ describe("importExport", () => {
       mockSettings.set.mockResolvedValue(true as any)
     })
 
-    it("IE-14: should keep local-only states and reset stars", async () => {
+    it("IE-14: should keep local-only states", async () => {
       mockEnhancedSettings.get.mockResolvedValue({
         commandExecutionCount: 10,
         hasShownReviewRequest: true,
@@ -292,7 +292,6 @@ describe("importExport", () => {
         folders: [{ id: "f1" }],
         commandExecutionCount: 999,
         hasShownOnboarding: false,
-        stars: [{ id: "s1" }],
       } as any
 
       await importSettings(importJson)
@@ -304,7 +303,6 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: true,
         hasShownHubShareToast: true,
         hasShownOnboarding: true,
-        stars: [],
       }
       expect(mockMigrate).toHaveBeenCalledWith(expected)
       expect(mockSettings.set).toHaveBeenCalledWith({
@@ -325,7 +323,6 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: false,
         hasShownHubShareToast: false,
         hasShownOnboarding: false,
-        stars: [],
       })
     })
 
@@ -474,7 +471,17 @@ describe("importExport", () => {
       folders: [{ id: "old" }],
       pageRules: [{ urlPattern: "current" }],
       commandExecutionCount: 5,
-      stars: [{ id: "s1" }],
+      hasShownReviewRequest: true,
+      hasDismissedPromptHistoryBanner: true,
+      hasShownHubShareToast: true,
+      hasShownOnboarding: true,
+    }
+    const localStates = {
+      commandExecutionCount: 5,
+      hasShownReviewRequest: true,
+      hasDismissedPromptHistoryBanner: true,
+      hasShownHubShareToast: true,
+      hasShownOnboarding: true,
     }
 
     beforeEach(() => {
@@ -496,26 +503,21 @@ describe("importExport", () => {
 
         expect(result).toBe(true)
         expect(manager.restoreFromBackup).toHaveBeenCalledTimes(1)
-        expect(mockSettings.set).toHaveBeenCalledWith({
-          ...current,
-          commands,
-          folders,
-        })
       },
     )
 
-    it("IE-28: should keep the current folders when backup has no folders", async () => {
+    it("IE-28: should keep the current settings when backup has no settings", async () => {
       backupMocks.daily.restoreFromBackup.mockResolvedValue({
         commands,
         folders: [],
       })
 
-      const result = await restoreFromBackup(BACKUP_TYPES.DAILY)
+      await restoreFromBackup(BACKUP_TYPES.DAILY)
 
-      expect(result).toBe(true)
       expect(mockSettings.set).toHaveBeenCalledWith({
         ...current,
         commands,
+        folders: [],
       })
     })
 
@@ -562,12 +564,7 @@ describe("importExport", () => {
       const result = await restoreFromBackup(BACKUP_TYPES.DAILY)
 
       expect(result).toBe(true)
-      const expected = {
-        ...current,
-        ...settings,
-        commands,
-        folders,
-      }
+      const expected = { ...settings, commands, folders, ...localStates }
       expect(mockMigrate).toHaveBeenCalledWith(expected)
       expect(mockSettings.set).toHaveBeenCalledWith({
         ...expected,

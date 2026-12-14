@@ -263,7 +263,6 @@ describe("Service Worker Migration", () => {
         linkCommandEnabled: "inherit" as const,
       },
     ],
-    stars: [{ id: "existing-star-1" }, { id: "existing-star-2" }],
     shortcuts: {
       shortcuts: [
         {
@@ -293,7 +292,6 @@ describe("Service Worker Migration", () => {
       commands: [],
       folders: [],
       pageRules: [],
-      stars: [],
       shortcuts: { shortcuts: [] },
       commandExecutionCount: 0,
       hasShownReviewRequest: false,
@@ -303,7 +301,6 @@ describe("Service Worker Migration", () => {
       commands: [],
       folders: [],
       pageRules: [],
-      stars: [],
       shortcuts: { shortcuts: [] },
       commandExecutionCount: 0,
       hasShownReviewRequest: false,
@@ -381,97 +378,6 @@ describe("Service Worker Migration", () => {
     ])
   })
 
-  it("MG-01-c: should call enhancedSettings.get() in toggleStar function and pass correct values to Settings.set", async () => {
-    // Test case 1: Adding a star (ID not in stars array)
-    const testId = "new-test-star"
-    const initialSettings = createTestSettings()
-
-    mockEnhancedSettings.get.mockResolvedValue(initialSettings as any)
-
-    // Import the module and get test exports
-    const { testExports } = await import("../service_worker")
-
-    // Call the toggleStar function to add a new star
-    const mockResponse = vi.fn()
-    const mockSender = {} as chrome.runtime.MessageSender
-
-    testExports.commandFuncs[ServiceWorkerCommand.toggleStar](
-      { id: testId },
-      mockSender,
-      mockResponse,
-    )
-
-    // Wait for async operations
-    await new Promise((resolve) => setTimeout(resolve, 10))
-
-    // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
-    expect(mockEnhancedSettings.get).toHaveBeenCalled()
-
-    // Verify that Settings.set was called with the star added
-    expect(mockSettings.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stars: expect.arrayContaining([
-          { id: "existing-star-1" },
-          { id: "existing-star-2" },
-          { id: testId }, // New star should be added
-        ]),
-      }),
-      true,
-    )
-  })
-
-  it("MG-01-c-remove: should remove existing star in toggleStar function", async () => {
-    // Test case 2: Removing a star (ID exists in stars array)
-    const existingStarId = "existing-star-2"
-    const initialSettings = createTestSettings({
-      stars: [
-        { id: "existing-star-1" },
-        { id: existingStarId },
-        { id: "existing-star-3" },
-      ],
-    })
-
-    mockEnhancedSettings.get.mockResolvedValue(initialSettings as any)
-
-    // Import the module and get test exports
-    const { testExports } = await import("../service_worker")
-
-    // Call the toggleStar function to remove an existing star
-    const mockResponse = vi.fn()
-    const mockSender = {} as chrome.runtime.MessageSender
-
-    testExports.commandFuncs[ServiceWorkerCommand.toggleStar](
-      { id: existingStarId },
-      mockSender,
-      mockResponse,
-    )
-
-    // Wait for async operations
-    await new Promise((resolve) => setTimeout(resolve, 10))
-
-    // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
-    expect(mockEnhancedSettings.get).toHaveBeenCalled()
-
-    // Verify that Settings.set was called with the star removed
-    expect(mockSettings.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stars: expect.arrayContaining([
-          { id: "existing-star-1" },
-          { id: "existing-star-3" },
-        ]),
-      }),
-      true,
-    )
-
-    // Verify that the removed star is not in the array
-    const setCall =
-      mockSettings.set.mock.calls[mockSettings.set.mock.calls.length - 1]
-    const settingsArg = setCall[0]
-    expect(settingsArg.stars).not.toContain(
-      expect.objectContaining({ id: existingStarId }),
-    )
-  })
-
   const setupOnCommand = async ({
     tab,
     tabSelection,
@@ -533,7 +439,6 @@ describe("Service Worker Migration", () => {
       },
       ServiceWorkerCommand: {
         addPageRule: "addPageRule",
-        toggleStar: "toggleStar",
       },
       TabCommand: {
         executeAction: "executeAction",

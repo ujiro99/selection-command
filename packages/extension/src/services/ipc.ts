@@ -76,7 +76,6 @@ export enum ServiceWorkerCommand {
   getPopupKeepOpen = "getPopupKeepOpen",
   setPopupKeepOpen = "setPopupKeepOpen",
   onHidden = "onHidden",
-  toggleStar = "toggleStar",
   getTabId = "getTabId",
   getActiveTabId = "getActiveTabId",
   getZoom = "getZoom",

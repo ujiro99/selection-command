@@ -20,7 +20,6 @@ import type {
   UserSettings,
   Version,
   Command,
-  Star,
   UserStats,
   ShortcutSettings,
   Caches,
@@ -64,9 +63,6 @@ export const Settings = {
     if (commands.length > 0) {
       data.commands = commands
     }
-
-    // Stars
-    data.stars = await Storage.get<Star[]>(LOCAL_STORAGE_KEY.STARS)
 
     // UserStats
     const userStats = await Storage.get<UserStats>(STORAGE_KEY.USER_STATS)
@@ -116,14 +112,13 @@ export const Settings = {
     ps.push(Storage.setCommands(data.commands))
     data.commands = []
 
-    // Remove UserStats, stars and shortcuts from data
+    // Remove UserStats and shortcuts from data
     const {
       commandExecutionCount,
       hasShownReviewRequest,
       hasDismissedPromptHistoryBanner,
       hasShownHubShareToast,
       hasShownOnboarding,
-      stars,
       ...restData
     } = data
 
@@ -142,8 +137,7 @@ export const Settings = {
     restData.shortcuts = { shortcuts: [] }
     ps.push(Storage.set<UserSettings>(STORAGE_KEY.USER, restData))
 
-    // Set Stars and Caches
-    ps.push(Storage.set<Star[]>(LOCAL_STORAGE_KEY.STARS, stars))
+    // Set Caches
     ps.push(Storage.set(LOCAL_STORAGE_KEY.CACHES, caches))
 
     await Promise.all(ps)

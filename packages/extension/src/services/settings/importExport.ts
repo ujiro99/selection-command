@@ -1,9 +1,4 @@
-import type {
-  UserSettings,
-  Caches,
-  ShortcutSettings,
-  SettingsType,
-} from "@/types"
+import type { UserSettings, Caches, ShortcutSettings } from "@/types"
 import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "@/services/storage"
 import {
   DailyBackupManager,
@@ -162,7 +157,6 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
     hasDismissedPromptHistoryBanner,
     hasShownHubShareToast,
     hasShownOnboarding,
-    stars: [],
   })
   await Settings.set(data)
 }
@@ -253,25 +247,20 @@ const createBackupManager = (type: BackupType): BaseBackupManager => {
 }
 
 /**
- * Restore commands, folders and settings from the specified backup.
- * Backups created before the settings were backed up restore only commands
- * and folders, keeping the current settings.
+ * Restore commands, folders and settings from the specified backup, in the
+ * same way as importing a settings file.
  * @returns true if commands were restored, false if the backup has no commands.
  */
 export async function restoreFromBackup(type: BackupType): Promise<boolean> {
   const data = await createBackupManager(type).restoreFromBackup()
   if (data.commands.length === 0) return false
 
-  // Start from the current settings so that the local-only states (stats,
-  // stars) and, for old backups without settings, the settings are kept.
-  const currentSettings = await enhancedSettings.get()
-  const restored: SettingsType = {
-    ...currentSettings,
-    ...data.settings,
+  // Backups created before the settings were backed up keep the current ones.
+  const settings = data.settings ?? (await enhancedSettings.get())
+  await importSettings({
+    ...settings,
     commands: data.commands,
-    folders: data.folders.length > 0 ? data.folders : currentSettings.folders,
-  }
-  // The backed-up settings may be older than the current version.
-  await Settings.set(await migrate(restored))
+    folders: data.folders,
+  })
   return true
 }

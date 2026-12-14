@@ -15,7 +15,7 @@ import {
   LINK_COMMAND_STARTUP_METHOD,
   KEYBOARD,
 } from "@/const"
-import type { Command, SettingsType, Star } from "@/types"
+import type { Command, SettingsType } from "@/types"
 import * as utils from "@/lib/utils"
 import { isLinkCommand } from "@/lib/commandGuards"
 
@@ -66,7 +66,6 @@ describe("Settings", () => {
         folders: [{ id: "1", title: "Test Folder", iconUrl: "" }],
         pageRules: [],
       }
-      const mockStars = [{ id: "1" }]
       const mockUserStats = {
         commandExecutionCount: 5,
         hasShownReviewRequest: false,
@@ -75,7 +74,6 @@ describe("Settings", () => {
 
       mockStorage.get
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockStars)
         .mockResolvedValueOnce(mockUserStats)
         .mockResolvedValueOnce(mockShortcuts)
       mockStorage.getCommands.mockResolvedValue(DefaultCommands)
@@ -87,7 +85,6 @@ describe("Settings", () => {
           settingVersion: VERSION,
           commands: [...DefaultCommands, ...mockOptionSettings.commands],
           folders: [mockUserSettings.folders[0], mockOptionSettings.folder],
-          stars: mockStars,
           commandExecutionCount: mockUserStats.commandExecutionCount,
           hasShownReviewRequest: mockUserStats.hasShownReviewRequest,
           shortcuts: mockShortcuts,
@@ -201,7 +198,6 @@ describe("Settings", () => {
       hasDismissedPromptHistoryBanner: false,
       hasShownHubShareToast: false,
       hasShownOnboarding: false,
-      stars: [] as Star[],
     }
 
     it("ST-08: should save settings data correctly", async () => {
@@ -228,7 +224,6 @@ describe("Settings", () => {
         STORAGE_KEY.SHORTCUTS,
         mockSettings.shortcuts,
       )
-      expect(mockStorage.set).toHaveBeenCalledWith("stars", mockSettings.stars)
     })
 
     it("ST-09: should skip image cache processing when serviceWorker is true", async () => {
@@ -421,7 +416,6 @@ describe("Settings", () => {
       const originalGetUrls = Settings.getUrls
       Settings.get = vi.fn().mockResolvedValue({
         ...DefaultSettings,
-        stars: [],
       })
       Settings.getUrls = vi.fn().mockReturnValue(["http://example.com/a.png"])
       mockStorage.get.mockResolvedValue({ images: {} })
@@ -729,7 +723,6 @@ describe("migrate function", () => {
       hasDismissedPromptHistoryBanner: false,
       hasShownHubShareToast: false,
       hasShownOnboarding: false,
-      stars: [] as Star[],
     }
 
     const result = await migrate(latestData)

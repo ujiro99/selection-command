@@ -210,14 +210,6 @@ export type StartupMethod = {
   keepMenuOpenOnFocusChange?: boolean
 }
 
-export type Star = {
-  id: string
-}
-
-type UserStars = {
-  stars: Array<Star>
-}
-
 export type UserStats = {
   commandExecutionCount: number
   hasShownReviewRequest: boolean
@@ -254,7 +246,7 @@ export type UserSettings = {
   windowOption: WindowOption
 }
 
-export type SettingsType = UserSettings & UserStats & UserStars
+export type SettingsType = UserSettings & UserStats
 
 export type SessionData = {
   session_id: string
