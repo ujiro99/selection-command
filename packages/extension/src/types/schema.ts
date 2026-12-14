@@ -167,8 +167,10 @@ const textStyleSchema = z.object({
     ),
 })
 
+// A speech bubble with "文A" in it, based on Tabler's message-language icon
+// (MIT): https://tabler.io/icons/icon/message-language
 export const HOVER_CARD_DEFAULT_ICON_URL =
-  "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-4/256/translate-light-1024.png"
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIxLjc1IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xOSAzYTMgMyAwIDAgMSAzIDN2OWEzIDMgMCAwIDEtMyAzaC02bC01IDN2LTNINWEzIDMgMCAwIDEtMy0zVjZhMyAzIDAgMCAxIDMtM3oiLz48cGF0aCBzdHJva2Utd2lkdGg9IjEuNSIgZD0iTTguMyA2LjZ2MS4xTTUuNiA4LjZoNS40TTcgOC42Yy40IDIuNCAxLjcgNC40IDQgNS42TTkuNiA4LjZjLS40IDIuNC0xLjcgNC40LTQgNS42TTEzLjQgMTQuMiAxNS45IDcuNGwyLjUgNi44TTE0LjMgMTEuOWgzLjIiLz48L3N2Zz4="
 
 // HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
 // so the Hub never imports them.
