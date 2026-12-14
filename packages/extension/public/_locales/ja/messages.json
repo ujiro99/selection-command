@@ -1219,7 +1219,7 @@
     "message": "バックアップなし"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "バックアップからコマンドを復元"
+    "message": "バックアップからコマンドと設定を復元"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "バックアップデータが見つかりません。"
@@ -1261,7 +1261,7 @@
     "message": "警告："
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "現在のコマンドがすべてバックアップデータに置き換えられます。"
+    "message": "現在のコマンドと設定がすべてバックアップデータに置き換えられます。"
   },
   "Option_RestoreFromBackup_failed": {
     "message": "バックアップからの復元に失敗しました。"

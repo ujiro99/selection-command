@@ -1242,7 +1242,7 @@
     "message": "No backup available"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restore commands from backup"
+    "message": "Restore commands and settings from backup"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "No backup data found."
@@ -1284,7 +1284,7 @@
     "message": "Warning:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "This will replace all current commands with the backup data."
+    "message": "This will replace all current commands and settings with the backup data."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Failed to restore from backup."

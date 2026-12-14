@@ -1222,7 +1222,7 @@
     "message": "Nessun backup disponibile"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Ripristina comandi da backup"
+    "message": "Ripristina comandi e impostazioni da backup"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Nessun dato di backup trovato."
@@ -1264,7 +1264,7 @@
     "message": "Attenzione:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Questo sostituirà tutti i comandi attuali con i dati del backup."
+    "message": "Questo sostituirà tutti i comandi e le impostazioni attuali con i dati del backup."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Ripristino da backup fallito."

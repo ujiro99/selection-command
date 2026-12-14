@@ -1225,7 +1225,7 @@
     "message": "Tidak ada cadangan tersedia"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Pulihkan perintah dari cadangan"
+    "message": "Pulihkan perintah dan pengaturan dari cadangan"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Data cadangan tidak ditemukan."
@@ -1267,7 +1267,7 @@
     "message": "Peringatan:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ini akan mengganti semua perintah saat ini dengan data cadangan."
+    "message": "Ini akan mengganti semua perintah dan pengaturan saat ini dengan data cadangan."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Gagal memulihkan dari cadangan."

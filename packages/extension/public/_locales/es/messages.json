@@ -1222,7 +1222,7 @@
     "message": "Sin respaldo disponible"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurar comandos desde respaldo"
+    "message": "Restaurar comandos y configuración desde respaldo"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "No se encontraron datos de respaldo."
@@ -1264,7 +1264,7 @@
     "message": "Advertencia:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Esto reemplazará todos los comandos actuales con los datos del respaldo."
+    "message": "Esto reemplazará todos los comandos y la configuración actuales con los datos del respaldo."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Error al restaurar desde respaldo."
