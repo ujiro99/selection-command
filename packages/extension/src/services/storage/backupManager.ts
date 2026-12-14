@@ -26,31 +26,25 @@ export interface BackupData {
   settings?: BackupSettings
 }
 
-export type RestoredBackup = {
-  commands: Command[]
-  folders: CommandFolder[]
-  settings?: BackupSettings
-}
+export type RestoredBackup = Omit<BackupData, "version" | "timestamp">
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value != null && typeof value === "object" && !Array.isArray(value)
 
 /**
- * Read the user settings other than commands and folders from storage.
- * Read directly from storage to avoid a circular dependency on Settings.
+ * Build the settings to back up from the stored user settings, which keep
+ * their shortcuts under a separate key.
  */
-const loadBackupSettings = async (
+const toBackupSettings = (
   userSettings: Partial<UserSettings> | undefined,
-): Promise<BackupSettings | undefined> => {
-  if (!isObject(userSettings)) return undefined
+  shortcuts: ShortcutSettings | undefined,
+): BackupSettings | undefined => {
+  if (!userSettings) return undefined
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { commands, folders, ...settings } = userSettings
-  const shortcuts = await BaseStorage.get<ShortcutSettings>(
-    STORAGE_KEY.SHORTCUTS,
-  )
   return {
     ...settings,
-    ...(shortcuts ? { shortcuts } : {}),
+    shortcuts: shortcuts ?? settings.shortcuts,
   } as BackupSettings
 }
 
@@ -77,13 +71,12 @@ export abstract class BaseBackupManager {
 
   async performBackup(): Promise<void> {
     try {
-      const commandStorage = new CommandStorage()
-      const commands = await commandStorage.loadCommands()
-
-      // Get settings directly from storage to avoid circular dependency
-      const userSettings = await BaseStorage.get<Partial<UserSettings>>(
-        STORAGE_KEY.USER,
-      )
+      // Read settings directly from storage to avoid circular dependency
+      const [commands, userSettings, shortcuts] = await Promise.all([
+        new CommandStorage().loadCommands(),
+        BaseStorage.get<Partial<UserSettings>>(STORAGE_KEY.USER),
+        BaseStorage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS),
+      ])
       const folders = userSettings?.folders || []
 
       if (commands.length === 0 && folders.length === 0) {
@@ -96,7 +89,7 @@ export abstract class BaseBackupManager {
         timestamp: Date.now(),
         commands: commands,
         folders: folders,
-        settings: await loadBackupSettings(userSettings),
+        settings: toBackupSettings(userSettings, shortcuts),
       }
 
       await BaseStorage.set(this.BACKUP_KEY, backup)
@@ -136,11 +129,8 @@ export abstract class BaseBackupManager {
         return { commands: [], folders: [] }
       }
 
-      return {
-        commands: backup.commands || [],
-        folders: backup.folders || [],
-        settings: backup.settings,
-      }
+      const { commands, folders, settings } = backup
+      return { commands, folders, settings }
     } catch (error) {
       console.error("Failed to restore from backup:", error)
       return { commands: [], folders: [] }

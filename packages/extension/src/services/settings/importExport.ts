@@ -262,7 +262,8 @@ export async function restoreFromBackup(type: BackupType): Promise<boolean> {
   const data = await createBackupManager(type).restoreFromBackup()
   if (data.commands.length === 0) return false
 
-  // Keep the user's local-only states (stats, stars) as importSettings does.
+  // Start from the current settings so that the local-only states (stats,
+  // stars) and, for old backups without settings, the settings are kept.
   const currentSettings = await enhancedSettings.get()
   const restored: SettingsType = {
     ...currentSettings,
@@ -271,6 +272,6 @@ export async function restoreFromBackup(type: BackupType): Promise<boolean> {
     folders: data.folders.length > 0 ? data.folders : currentSettings.folders,
   }
   // The backed-up settings may be older than the current version.
-  await Settings.set(data.settings ? await migrate(restored) : restored)
+  await Settings.set(await migrate(restored))
   return true
 }

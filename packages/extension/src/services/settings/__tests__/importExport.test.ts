@@ -574,16 +574,5 @@ describe("importExport", () => {
         settingVersion: "9.9.9",
       })
     })
-
-    it("IE-32: should not migrate when backup has no settings", async () => {
-      backupMocks.daily.restoreFromBackup.mockResolvedValue({
-        commands,
-        folders,
-      })
-
-      await restoreFromBackup(BACKUP_TYPES.DAILY)
-
-      expect(mockMigrate).not.toHaveBeenCalled()
-    })
   })
 })
