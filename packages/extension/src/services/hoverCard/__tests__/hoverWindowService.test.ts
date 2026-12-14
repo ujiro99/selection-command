@@ -38,7 +38,10 @@ vi.mock("@/services/screen", () => ({
 
 // The service keeps the pointer in the module, so each test loads it anew.
 let svc: typeof import("../hoverWindowService")
-import { HOVER_WINDOW_HIDE_DELAY_MS } from "../hoverWindow"
+import {
+  HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS,
+  HOVER_WINDOW_HIDE_DELAY_MS,
+} from "../hoverWindow"
 
 const props = {
   commandId: "cmd-1",
@@ -277,12 +280,17 @@ describe("hoverWindowService", () => {
     expect(chrome.windows.remove).not.toHaveBeenCalled()
   })
 
+  const pastFocusDelay = () =>
+    vi.advanceTimersByTimeAsync(HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS + 10)
+
   it("HC-HW-17: closes once another window takes the focus", async () => {
     hover = shown
     // The window itself, e.g. shown again for another item.
-    await svc.onHoverWindowFocusChanged(7)
+    svc.onHoverWindowFocusChanged(7)
+    await pastFocusDelay()
     expect(chrome.windows.remove).not.toHaveBeenCalled()
-    await svc.onHoverWindowFocusChanged(1)
+    svc.onHoverWindowFocusChanged(1)
+    await pastFocusDelay()
     expect(chrome.windows.remove).toHaveBeenCalledWith(7)
     expect(hover).toBeNull()
   })
@@ -290,8 +298,28 @@ describe("hoverWindowService", () => {
   it("HC-HW-18: stays when the focus moves while the window is being created", async () => {
     // The new window takes the focus before its id is known.
     hover = { ...shown, windowId: null }
-    await svc.onHoverWindowFocusChanged(42)
+    svc.onHoverWindowFocusChanged(42)
+    await pastFocusDelay()
     expect(chrome.windows.remove).not.toHaveBeenCalled()
     expect(hover).not.toBeNull()
+  })
+
+  it("HC-HW-19: stays when a click on the item gave the focus to the page", async () => {
+    // The click gives the focus to the page, then shows the window again:
+    // the window is reused, not closed and created again.
+    hover = shown
+    svc.onHoverWindowFocusChanged(1)
+    await svc.showHoverWindow(props)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    expect(chrome.windows.create).not.toHaveBeenCalled()
+  })
+
+  it("HC-HW-20: stays when the focus comes back to the window", async () => {
+    hover = shown
+    svc.onHoverWindowFocusChanged(1)
+    svc.onHoverWindowFocusChanged(7)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
   })
 })

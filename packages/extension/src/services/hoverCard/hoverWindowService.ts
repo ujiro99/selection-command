@@ -6,6 +6,7 @@ import {
   HoverCardWindowStore,
 } from "./window"
 import {
+  HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS,
   HOVER_WINDOW_HIDE_DELAY_MS,
   HoverWindowStore,
   type HoverWindowPointerTarget,
@@ -48,6 +49,12 @@ const pointer: Record<HoverWindowPointerTarget, boolean> = {
 const pointerOnWindowOrAnchor = () => pointer.anchor || pointer.window
 
 let hideTimer: ReturnType<typeof setTimeout> | undefined
+let focusCloseTimer: ReturnType<typeof setTimeout> | undefined
+
+const cancelFocusClose = () => {
+  clearTimeout(focusCloseTimer)
+  focusCloseTimer = undefined
+}
 
 const cancelHide = () => {
   clearTimeout(hideTimer)
@@ -57,6 +64,7 @@ const cancelHide = () => {
 /** Forgets the window and its pointer; the caller closes the window. */
 const forget = async () => {
   cancelHide()
+  cancelFocusClose()
   pointer.anchor = false
   pointer.window = false
   await HoverWindowStore.set(null)
@@ -104,7 +112,9 @@ export function onHoverWindowPointer(
  * brings it to the front.
  */
 export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
-  // A show comes from the pointer on the menu item.
+  // A show comes from the pointer on the menu item. A click on the item
+  // gave the focus to the page just before: the window stays.
+  cancelFocusClose()
   onHoverWindowPointer("anchor", true)
   return enqueue(async () => {
     const { top, left, width, height, ...input } = param
@@ -252,16 +262,24 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
  * Closes the window once another window takes the focus, e.g. on a click on
  * the page: on macOS, the page gets no mouse events while the window has
  * the focus, so it cannot tell the pointer left.
+ * It closes after a delay, which a show cancels: a click on a menu item
+ * gives the focus to the page before it shows the window.
  * A focus out of the browser, e.g. to another app, keeps it.
+ * Set at once, so that a show right after it cancels it; the last focus
+ * change wins.
  */
-export function onHoverWindowFocusChanged(windowId: number): Promise<void> {
-  return enqueue(async () => {
-    const state = await HoverWindowStore.get()
-    // windowId is null while the window is being created, and it takes the
-    // focus then.
-    if (state?.windowId == null || state.windowId === windowId) return
-    await close(state, "focus moved")
-  })
+export function onHoverWindowFocusChanged(windowId: number): void {
+  cancelFocusClose()
+  focusCloseTimer = setTimeout(() => {
+    focusCloseTimer = undefined
+    enqueue(async () => {
+      const state = await HoverWindowStore.get()
+      // windowId is null while the window is being created, and it takes
+      // the focus then.
+      if (state?.windowId == null || state.windowId === windowId) return
+      await close(state, "focus moved")
+    }).catch(console.error)
+  }, HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS)
 }
 
 /** Forgets the window once the user closed it. */

@@ -37,6 +37,12 @@ vi.mock("@/services/analytics", () => ({
   sendEvent: vi.fn(),
 }))
 
+const isMac = vi.fn(() => false)
+vi.mock("@/lib/utils", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isMac: () => isMac(),
+}))
+
 import { useHoverCard, __test } from "../useHoverCard"
 
 const { HOVER_CARD_SHOW_DELAY_MS } = __test
@@ -289,8 +295,8 @@ describe("useHoverCard", () => {
   })
 
   describe("a leave off the page while the window has the focus", () => {
-    // e.g. on macOS, Chrome sends it on the first move once the window has
-    // the focus, though the pointer is still on the item.
+    // On macOS, Chrome sends it on the first move once the window has the
+    // focus, though the pointer is still on the item.
     const leavePage = { screenX: 0, screenY: 0, relatedTarget: null }
     const move = (client: { clientX: number; clientY: number }) =>
       act(() => {
@@ -307,9 +313,11 @@ describe("useHoverCard", () => {
     let hasFocus: ReturnType<typeof vi.spyOn>
     beforeEach(() => {
       hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false)
+      isMac.mockReturnValue(true)
     })
     afterEach(() => {
       hasFocus.mockRestore()
+      isMac.mockReturnValue(false)
     })
 
     const shownAndLeft = () => {
@@ -352,6 +360,14 @@ describe("useHoverCard", () => {
 
     it("HC-HWH-19: tells the leave while the page has the focus", () => {
       hasFocus.mockReturnValue(true)
+      shownAndLeft()
+      expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
+    })
+
+    it("HC-HWH-20: tells the leave off macOS", () => {
+      // The page gets the mouse events without the focus: the leave is
+      // real, e.g. to the browser's toolbar.
+      isMac.mockReturnValue(false)
       shownAndLeft()
       expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
     })

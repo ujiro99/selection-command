@@ -14,7 +14,7 @@ import {
 } from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
 import { isHoverCardCommand } from "@/lib/commandGuards"
-import { generateId } from "@/lib/utils"
+import { generateId, isMac } from "@/lib/utils"
 import type { Command, SelectionCommand } from "@/types"
 
 // Delay before showing the window on hover; shorter delays cause false
@@ -37,10 +37,11 @@ type Params = {
  *   the pointer is on neither the item nor the window: this page tells it
  *   when the pointer moves on the page again after the window. Off the
  *   page, e.g. on the window's frame while resizing it, the window stays.
- *   A leave off the page while the window has the focus does not count
- *   until the pointer moves on the page off the item: on macOS, Chrome
- *   sends one on the first move, though the pointer is still on the item,
- *   and no more mouse events until the page has the focus again.
+ *   On macOS, a leave off the page while the window has the focus does not
+ *   count until the pointer moves on the page off the item: Chrome sends
+ *   one on the first move, though the pointer is still on the item, and no
+ *   more mouse events until the page has the focus again. Elsewhere, the
+ *   page gets the mouse events without the focus, so the leave is real.
  *   Coming back to the item while its window is shown only cancels the
  *   hide; another item shows its own content in the window.
  * - Click (or Enter on the item): shows it at once, without the delay. It
@@ -240,8 +241,9 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
     if (!mayShow()) return
-    // Off the page while the window has the focus: maybe still on the item.
-    if (e.relatedTarget == null && !document.hasFocus()) {
+    // Off the page while the window has the focus: on macOS, maybe still on
+    // the item.
+    if (isMac() && e.relatedTarget == null && !document.hasFocus()) {
       leaveUntold.current = true
       return
     }

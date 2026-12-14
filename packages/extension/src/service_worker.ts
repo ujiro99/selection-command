@@ -596,9 +596,7 @@ const handleWindowFocusChanged = async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
 
   // The hover window closes once another window takes the focus.
-  onHoverWindowFocusChanged(windowId).catch((e) =>
-    console.error("Failed to close the hover window on focus change", e),
-  )
+  onHoverWindowFocusChanged(windowId)
 
   // The hover card windows take the focus when shown, e.g. on hover over a
   // menu item: that must not close the popups, including the one the menu

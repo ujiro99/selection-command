@@ -115,7 +115,8 @@ function useWindowInput() {
  * the page the menu is on, once the pointer moves there: off this page,
  * e.g. on the window's frame while resizing it, it still counts as here.
  * On macOS, the page gets no mouse events while this window has the focus,
- * so this page tells the leave; a resize postpones the hide.
+ * so this page tells the leave, except onto the title bar; a move or resize
+ * postpones the hide.
  */
 function useHoverWindowPointer(enabled: boolean) {
   useEffect(() => {
@@ -129,9 +130,12 @@ function useHoverWindowPointer(enabled: boolean) {
       reportHoverWindowPointer("window", true).catch(() => {})
     }
     const tellsLeave = isMac()
-    const onLeave = () => {
+    const onLeave = (e: MouseEvent) => {
       told = false
-      if (tellsLeave) reportHoverWindowPointer("window", false).catch(() => {})
+      // Out through the top edge is onto the title bar, e.g. to move the
+      // window: the menu item is not there.
+      if (!tellsLeave || e.clientY <= 0) return
+      reportHoverWindowPointer("window", false).catch(() => {})
     }
     root.addEventListener("mouseenter", onEnter)
     // mouseenter may not fire, e.g. when the window opened under the
