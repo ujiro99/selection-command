@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Settings, migrate } from "../settings"
-import { Storage, STORAGE_KEY } from "../../storage"
+import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "../../storage"
 import { OptionSettings } from "../../option/optionSettings"
 import DefaultSettings, {
   DefaultCommands,
@@ -73,11 +73,12 @@ describe("Settings", () => {
       }
       const mockShortcuts = { shortcuts: [] }
 
-      mockStorage.get
-        .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockStars)
-        .mockResolvedValueOnce(mockUserStats)
-        .mockResolvedValueOnce(mockShortcuts)
+      mockStorage.get.mockImplementation(async (key) => {
+        if (key === STORAGE_KEY.USER) return mockUserSettings
+        if (key === LOCAL_STORAGE_KEY.STARS) return mockStars
+        if (key === STORAGE_KEY.USER_STATS) return mockUserStats
+        if (key === STORAGE_KEY.SHORTCUTS) return mockShortcuts
+      })
       mockStorage.getCommands.mockResolvedValue(DefaultCommands)
 
       const result = await Settings.get()

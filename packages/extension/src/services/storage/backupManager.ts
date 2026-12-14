@@ -1,15 +1,33 @@
-import { Command, CommandFolder, Version } from "@/types"
+import { readUserSettings } from "./readUserSettings"
+import type { Command, CommandFolder, UserSettings, Version } from "@/types"
 import { VERSION } from "@/const"
-import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "./const"
+import { LOCAL_STORAGE_KEY } from "./const"
 import { BaseStorage } from "./index"
 import { CommandStorage } from "@/services/storage/commandStorage"
 import { versionDiff, VersionDiff } from "@/lib/utils"
+
+/**
+ * User settings kept in a backup besides commands and folders: page rules,
+ * styles, link command, etc. The shortcuts are read from their own key.
+ */
+export type BackupSettings = Omit<UserSettings, "commands" | "folders">
 
 export interface BackupData {
   version: string
   timestamp: number
   commands: Command[]
   folders: CommandFolder[]
+  /** Missing in backups created before the settings were backed up. */
+  settings?: BackupSettings
+}
+
+export type RestoredBackup = Omit<BackupData, "version" | "timestamp">
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value != null && typeof value === "object" && !Array.isArray(value)
+
+type SettingsBackup = Pick<BackupData, "version" | "timestamp"> & {
+  settings: UserSettings
 }
 
 export abstract class BaseBackupManager {
@@ -35,26 +53,21 @@ export abstract class BaseBackupManager {
 
   async performBackup(): Promise<void> {
     try {
-      const commandStorage = new CommandStorage()
-      const commands = await commandStorage.loadCommands()
-
-      // Get folders from settings directly from storage to avoid circular dependency
-      const userSettings = (await BaseStorage.get(STORAGE_KEY.USER)) as {
-        folders?: CommandFolder[]
-      }
-      const folders = userSettings?.folders || []
+      const { settings, hasUserSettings } = await readUserSettings({
+        get: BaseStorage.get,
+        getCommands: () => new CommandStorage().loadCommands(),
+      })
+      const { commands, folders } = settings
 
       if (commands.length === 0 && folders.length === 0) {
         console.debug("No commands or folders to backup")
         return
       }
 
-      const backup: BackupData = {
-        version: this.VERSION,
-        timestamp: Date.now(),
-        commands: commands,
-        folders: folders,
-      }
+      const metadata = { version: this.VERSION, timestamp: Date.now() }
+      const backup: SettingsBackup | BackupData = hasUserSettings
+        ? { ...metadata, settings }
+        : { ...metadata, commands, folders }
 
       await BaseStorage.set(this.BACKUP_KEY, backup)
 
@@ -68,14 +81,32 @@ export abstract class BaseBackupManager {
 
   async getLastBackupData(): Promise<BackupData | null> {
     try {
-      const backup = await BaseStorage.get<BackupData>(this.BACKUP_KEY)
+      const backup = await BaseStorage.get<BackupData | SettingsBackup>(
+        this.BACKUP_KEY,
+      )
 
-      if (backup && backup.timestamp && Array.isArray(backup.commands)) {
+      if (!backup?.timestamp) return null
+
+      // Normalize both formats to the existing restore and status API.
+      if (!("commands" in backup)) {
+        if (!isObject(backup.settings)) return null
+        const { commands, folders, ...settings } = backup.settings
+        if (!Array.isArray(commands)) return null
+        return {
+          version: backup.version,
+          timestamp: backup.timestamp,
+          commands,
+          folders: Array.isArray(folders) ? folders : [],
+          settings,
+        }
+      }
+      if (Array.isArray(backup.commands)) {
         return {
           version: backup.version,
           timestamp: backup.timestamp,
           commands: backup.commands,
           folders: Array.isArray(backup.folders) ? backup.folders : [],
+          settings: isObject(backup.settings) ? backup.settings : undefined,
         }
       }
       return null
@@ -85,20 +116,15 @@ export abstract class BaseBackupManager {
     }
   }
 
-  async restoreFromBackup(): Promise<{
-    commands: Command[]
-    folders: CommandFolder[]
-  }> {
+  async restoreFromBackup(): Promise<RestoredBackup> {
     try {
       const backup = await this.getLastBackupData()
       if (!backup) {
         return { commands: [], folders: [] }
       }
 
-      return {
-        commands: backup.commands || [],
-        folders: backup.folders || [],
-      }
+      const { commands, folders, settings } = backup
+      return { commands, folders, settings }
     } catch (error) {
       console.error("Failed to restore from backup:", error)
       return { commands: [], folders: [] }

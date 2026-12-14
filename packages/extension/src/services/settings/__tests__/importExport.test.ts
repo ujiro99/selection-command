@@ -469,14 +469,30 @@ describe("importExport", () => {
   describe("restoreFromBackup", () => {
     const commands = [{ id: "c1" }, { id: "c2" }]
     const folders = [{ id: "f1" }]
+    const current = {
+      commands: [{ id: "current" }],
+      folders: [{ id: "old" }],
+      pageRules: [{ urlPattern: "current" }],
+      stars: [{ id: "s1" }],
+      commandExecutionCount: 5,
+      hasShownReviewRequest: true,
+      hasDismissedPromptHistoryBanner: true,
+      hasShownHubShareToast: true,
+      hasShownOnboarding: true,
+    }
+    const localStates = {
+      stars: [{ id: "s1" }],
+      commandExecutionCount: 5,
+      hasShownReviewRequest: true,
+      hasDismissedPromptHistoryBanner: true,
+      hasShownHubShareToast: true,
+      hasShownOnboarding: true,
+    }
 
     beforeEach(() => {
-      mockEnhancedSettings.get.mockResolvedValue({
-        folders: [{ id: "old" }],
-        other: "value",
-      } as any)
+      mockEnhancedSettings.get.mockResolvedValue({ ...current } as any)
       mockSettings.set.mockResolvedValue(true as any)
-      mockStorage.setCommands.mockResolvedValue(true as any)
+      mockMigrate.mockImplementation(async (data) => data)
     })
 
     it.each([
@@ -492,37 +508,34 @@ describe("importExport", () => {
 
         expect(result).toBe(true)
         expect(manager.restoreFromBackup).toHaveBeenCalledTimes(1)
-        expect(mockSettings.set).toHaveBeenCalledWith({
-          folders,
-          other: "value",
-        })
-        expect(mockStorage.setCommands).toHaveBeenCalledWith(commands)
       },
     )
 
-    it("IE-28: should not update folders when backup has no folders", async () => {
+    it("IE-28: should keep the current settings when backup has no settings", async () => {
       backupMocks.daily.restoreFromBackup.mockResolvedValue({
         commands,
         folders: [],
       })
 
-      const result = await restoreFromBackup(BACKUP_TYPES.DAILY)
+      await restoreFromBackup(BACKUP_TYPES.DAILY)
 
-      expect(result).toBe(true)
-      expect(mockSettings.set).not.toHaveBeenCalled()
-      expect(mockStorage.setCommands).toHaveBeenCalledWith(commands)
+      expect(mockSettings.set).toHaveBeenCalledWith({
+        ...current,
+        commands,
+        folders: [],
+      })
     })
 
-    it("IE-29: should return false without saving commands when backup has no commands", async () => {
+    it("IE-29: should return false without saving when backup has no commands", async () => {
       backupMocks.weekly.restoreFromBackup.mockResolvedValue({
         commands: [],
-        folders: [],
+        folders,
       })
 
       const result = await restoreFromBackup(BACKUP_TYPES.WEEKLY)
 
       expect(result).toBe(false)
-      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+      expect(mockSettings.set).not.toHaveBeenCalled()
     })
 
     it("IE-30: should propagate errors", async () => {
@@ -530,11 +543,38 @@ describe("importExport", () => {
         commands,
         folders: [],
       })
-      mockStorage.setCommands.mockRejectedValue(new Error("save failed"))
+      mockSettings.set.mockRejectedValue(new Error("save failed"))
 
       await expect(restoreFromBackup(BACKUP_TYPES.LEGACY)).rejects.toThrow(
         "save failed",
       )
+    })
+
+    it("IE-31: should restore the backed-up settings, keeping local-only states", async () => {
+      const settings = {
+        settingVersion: "1.0.0",
+        pageRules: [{ urlPattern: "backup" }],
+        style: "vertical",
+        shortcuts: { shortcuts: [{ id: "sc1" }] },
+      }
+      backupMocks.daily.restoreFromBackup.mockResolvedValue({
+        commands,
+        folders,
+        settings,
+      })
+      mockMigrate.mockImplementation(
+        async (data) => ({ ...data, settingVersion: "9.9.9" }) as any,
+      )
+
+      const result = await restoreFromBackup(BACKUP_TYPES.DAILY)
+
+      expect(result).toBe(true)
+      const expected = { ...settings, commands, folders, ...localStates }
+      expect(mockMigrate).toHaveBeenCalledWith(expected)
+      expect(mockSettings.set).toHaveBeenCalledWith({
+        ...expected,
+        settingVersion: "9.9.9",
+      })
     })
   })
 })

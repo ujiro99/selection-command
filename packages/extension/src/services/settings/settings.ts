@@ -1,3 +1,4 @@
+import { readUserSettings } from "../storage/readUserSettings"
 import { Storage } from "@/services/storage"
 import { STORAGE_KEY } from "@/services/storage/const"
 import DefaultSettings, {
@@ -56,26 +57,10 @@ Storage.addCommandListener(async () => {
 
 export const Settings = {
   get: async (excludeOptions = false): Promise<SettingsType> => {
-    // User Settings
-    let data = await Storage.get<SettingsType>(STORAGE_KEY.USER)
-
-    // Commands
-    const commands = await Storage.getCommands()
-    if (commands.length > 0) {
-      data.commands = commands
-    }
-
-    // Stars
-    data.stars = await Storage.get<Star[]>(LOCAL_STORAGE_KEY.STARS)
-
-    // UserStats
+    const { settings } = await readUserSettings(Storage, true)
+    const stars = await Storage.get<Star[]>(LOCAL_STORAGE_KEY.STARS)
     const userStats = await Storage.get<UserStats>(STORAGE_KEY.USER_STATS)
-    data = { ...data, ...userStats }
-
-    // Shortcuts
-    data.shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
-
-    data = await migrate(data)
+    const data = await migrate({ ...settings, ...userStats, stars })
 
     data.folders = data.folders.filter((folder) => !!folder.title)
     if (!excludeOptions) {

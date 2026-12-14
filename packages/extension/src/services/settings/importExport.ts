@@ -1,5 +1,6 @@
-import type { UserSettings, Caches, ShortcutSettings } from "@/types"
-import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "@/services/storage"
+import { readUserSettings } from "../storage/readUserSettings"
+import type { UserSettings, Caches, Star } from "@/types"
+import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import {
   DailyBackupManager,
   WeeklyBackupManager,
@@ -83,9 +84,7 @@ export async function resetSettings(): Promise<void> {
  * Build the settings data to be exported.
  */
 export async function buildExportData(): Promise<UserSettings> {
-  const data = await Storage.get<UserSettings>(STORAGE_KEY.USER)
-  data.commands = await Storage.getCommands()
-  data.shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
+  const { settings: data } = await readUserSettings(Storage)
 
   // for back compatibility
   // cache key to image data url
@@ -142,7 +141,10 @@ export function readSettingsFile(file: File): Promise<UserSettings> {
 /**
  * Import settings, keeping the user's local-only states.
  */
-export async function importSettings(importJson: UserSettings): Promise<void> {
+export async function importSettings(
+  importJson: UserSettings,
+  stars: Star[] = [],
+): Promise<void> {
   const {
     commandExecutionCount = 0,
     hasShownReviewRequest = false,
@@ -157,7 +159,7 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
     hasDismissedPromptHistoryBanner,
     hasShownHubShareToast,
     hasShownOnboarding,
-    stars: [],
+    stars,
   })
   await Settings.set(data)
 }
@@ -248,21 +250,23 @@ const createBackupManager = (type: BackupType): BaseBackupManager => {
 }
 
 /**
- * Restore commands and folders from the specified backup.
+ * Restore commands, folders and settings from the specified backup, in the
+ * same way as importing a settings file.
  * @returns true if commands were restored, false if the backup has no commands.
  */
 export async function restoreFromBackup(type: BackupType): Promise<boolean> {
   const data = await createBackupManager(type).restoreFromBackup()
-
-  if (data.folders && data.folders.length > 0) {
-    const currentSettings = await enhancedSettings.get()
-    await Settings.set({
-      ...currentSettings,
-      folders: data.folders,
-    })
-  }
-
   if (data.commands.length === 0) return false
-  await Storage.setCommands(data.commands)
+
+  // Backups created before the settings were backed up keep the current ones.
+  const current = await enhancedSettings.get()
+  await importSettings(
+    {
+      ...(data.settings ?? current),
+      commands: data.commands,
+      folders: data.folders,
+    },
+    current.stars,
+  )
   return true
 }

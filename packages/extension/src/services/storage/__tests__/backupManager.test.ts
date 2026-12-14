@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Command, CommandFolder } from "@/types"
 import { OPEN_MODE } from "@/const"
-import { LOCAL_STORAGE_KEY } from "../const"
+import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "../const"
 import {
   BackupData,
   BaseBackupManager,
@@ -143,10 +143,22 @@ describe("BackupManager", () => {
             title: "Test Folder",
           },
         ]
-        const mockUserSettings = { folders: mockFolders }
+        const mockPageRules = [{ urlPattern: "https://example.com/*" }]
+        const mockShortcuts = { shortcuts: [{ id: "sc1" }] }
+        const mockUserSettings = {
+          settingVersion: "1.2.3",
+          commands: [],
+          folders: mockFolders,
+          pageRules: mockPageRules,
+          style: "vertical",
+          // Shortcuts are stored under their own key.
+          shortcuts: { shortcuts: [] },
+        }
 
         mockCommandStorage.loadCommands.mockResolvedValue(mockCommands)
-        ;(BaseStorage.get as any).mockResolvedValue(mockUserSettings)
+        ;(BaseStorage.get as any).mockImplementation(async (key: unknown) =>
+          key === STORAGE_KEY.SHORTCUTS ? mockShortcuts : mockUserSettings,
+        )
         ;(BaseStorage.set as any).mockResolvedValue(undefined)
 
         await manager.performBackup()
@@ -156,8 +168,14 @@ describe("BackupManager", () => {
           {
             version: "test",
             timestamp: expect.any(Number),
-            commands: mockCommands,
-            folders: mockFolders,
+            settings: {
+              commands: mockCommands,
+              folders: mockFolders,
+              settingVersion: "1.2.3",
+              pageRules: mockPageRules,
+              style: "vertical",
+              shortcuts: mockShortcuts,
+            },
           },
         )
         expect(consoleDebugSpy).toHaveBeenCalledWith(
@@ -189,7 +207,9 @@ describe("BackupManager", () => {
         ]
 
         mockCommandStorage.loadCommands.mockResolvedValue(mockCommands)
-        ;(BaseStorage.get as any).mockResolvedValue({}) // No folders property
+        ;(BaseStorage.get as any).mockImplementation(async (key: unknown) =>
+          key === STORAGE_KEY.SHORTCUTS ? undefined : {},
+        ) // No folders property, no shortcuts
 
         await manager.performBackup()
 
@@ -198,8 +218,7 @@ describe("BackupManager", () => {
           {
             version: "test",
             timestamp: expect.any(Number),
-            commands: mockCommands,
-            folders: [],
+            settings: { commands: mockCommands, folders: [] },
           },
         )
       })
@@ -338,6 +357,66 @@ describe("BackupManager", () => {
         expect(consoleErrorSpy).toHaveBeenCalledWith(
           "Failed to get last backup data:",
           expect.any(Error),
+        )
+      })
+    })
+
+    describe("settings", () => {
+      it("BM-35: should restore settings saved in the export format", async () => {
+        const commands = [{ id: "cmd1" }]
+        const folders = [{ id: "folder1" }]
+        const shortcuts = { shortcuts: [] }
+        mockCommandStorage.loadCommands.mockResolvedValue(commands)
+        vi.mocked(BaseStorage.get).mockImplementation(async (key) =>
+          key === STORAGE_KEY.USER ? { folders, shortcuts } : undefined,
+        )
+
+        await manager.performBackup()
+        const [, backup] = vi.mocked(BaseStorage.set).mock.calls[0]
+        vi.mocked(BaseStorage.get).mockResolvedValue(backup)
+
+        expect(await manager.restoreFromBackup()).toEqual({
+          commands,
+          folders,
+          settings: { shortcuts },
+        })
+      })
+
+      it("BM-32: should keep the backed-up settings", async () => {
+        const settings = { pageRules: [{ urlPattern: "a" }] }
+        ;(BaseStorage.get as any).mockResolvedValue({
+          version: "test",
+          timestamp: 1,
+          commands: [],
+          folders: [],
+          settings,
+        })
+
+        expect((await manager.getLastBackupData())?.settings).toEqual(settings)
+        expect((await manager.restoreFromBackup()).settings).toEqual(settings)
+      })
+
+      it("BM-33: should drop invalid settings", async () => {
+        ;(BaseStorage.get as any).mockResolvedValue({
+          version: "test",
+          timestamp: 1,
+          commands: [],
+          folders: [],
+          settings: "invalid",
+        })
+
+        expect((await manager.getLastBackupData())?.settings).toBeUndefined()
+      })
+
+      it("BM-34: should skip settings when user settings are missing", async () => {
+        mockCommandStorage.loadCommands.mockResolvedValue([{ id: "cmd1" }])
+        ;(BaseStorage.get as any).mockResolvedValue(undefined)
+
+        await manager.performBackup()
+
+        expect(BaseStorage.set).toHaveBeenCalledWith(
+          LOCAL_STORAGE_KEY.DAILY_COMMANDS_BACKUP,
+          expect.objectContaining({ commands: [{ id: "cmd1" }], folders: [] }),
         )
       })
     })
