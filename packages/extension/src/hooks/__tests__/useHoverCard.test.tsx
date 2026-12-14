@@ -88,9 +88,13 @@ describe("useHoverCard", () => {
   // The owner id the item sent with the show.
   const ownerOf = () => showHoverWindow.mock.calls.at(-1)?.[3] as string
 
-  /** The leave of the item, with the pointer at the screen point. */
+  /** The leave of the item to the page, with the pointer at the screen point. */
   const leaveAt = (screenX: number, screenY: number) =>
-    ({ screenX, screenY }) as React.MouseEvent
+    ({
+      screenX,
+      screenY,
+      relatedTarget: document.body,
+    }) as unknown as React.MouseEvent
 
   /** Hovers the item, and the service worker shows its window. */
   const hover = (result: ReturnType<typeof render>["result"]) => {
@@ -208,12 +212,28 @@ describe("useHoverCard", () => {
     const bounds = { top: 100, left: 100, width: 400, height: 300 }
     const told = () =>
       reportHoverWindowPointer.mock.calls.filter(([t]) => t === "window")
-    const move = (target: EventTarget, screenX: number, screenY: number) =>
+    const move = (
+      target: EventTarget,
+      screenX: number,
+      screenY: number,
+      client = { clientX: 0, clientY: 0 },
+    ) =>
       act(() => {
         target.dispatchEvent(
-          new MouseEvent("mousemove", { bubbles: true, screenX, screenY }),
+          new MouseEvent("mousemove", {
+            bubbles: true,
+            screenX,
+            screenY,
+            ...client,
+          }),
         )
       })
+    // Where the item is on the page; the page tells moves on it by its box.
+    const onItem = { clientX: 15, clientY: 15 }
+    const placeItem = () =>
+      vi
+        .spyOn(anchor, "getBoundingClientRect")
+        .mockReturnValue(new DOMRect(10, 10, 20, 20))
     const leavePage = () =>
       act(() => {
         document.body.dispatchEvent(
@@ -259,10 +279,81 @@ describe("useHoverCard", () => {
     it("HC-HWH-12: ignores moves on the item and near the window", () => {
       // e.g. the resize handles that reach outside the window.
       shownWithBounds()
-      move(anchor, 900, 900)
+      placeItem()
+      // The item is in a closed shadow root: the event comes from its host.
+      move(document.body, 900, 900, onItem)
       move(document.body, 100 + 400 + 10, 200)
       move(document.body, 300, 100 - 10)
       expect(told()).toEqual([])
+    })
+  })
+
+  describe("a leave off the page while the window has the focus", () => {
+    // e.g. on macOS, Chrome sends it on the first move once the window has
+    // the focus, though the pointer is still on the item.
+    const leavePage = { screenX: 0, screenY: 0, relatedTarget: null }
+    const move = (client: { clientX: number; clientY: number }) =>
+      act(() => {
+        document.body.dispatchEvent(
+          new MouseEvent("mousemove", {
+            bubbles: true,
+            screenX: 900,
+            screenY: 900,
+            ...client,
+          }),
+        )
+      })
+
+    let hasFocus: ReturnType<typeof vi.spyOn>
+    beforeEach(() => {
+      hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(false)
+    })
+    afterEach(() => {
+      hasFocus.mockRestore()
+    })
+
+    const shownAndLeft = () => {
+      const { result } = render()
+      hover(result)
+      vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(
+        new DOMRect(10, 10, 20, 20),
+      )
+      reportHoverWindowPointer.mockClear()
+      act(() =>
+        result.current.triggerProps.onMouseLeave(
+          leavePage as unknown as React.MouseEvent,
+        ),
+      )
+      return result
+    }
+
+    it("HC-HWH-16: does not tell the leave", () => {
+      shownAndLeft()
+      expect(reportHoverWindowPointer).not.toHaveBeenCalled()
+    })
+
+    it("HC-HWH-17: tells the leave on the next move off the item", () => {
+      shownAndLeft()
+      move({ clientX: 100, clientY: 100 })
+      expect(reportHoverWindowPointer.mock.calls).toEqual([
+        ["anchor", false],
+        ["window", false],
+      ])
+    })
+
+    it("HC-HWH-18: tells nothing on the next move on the item", () => {
+      shownAndLeft()
+      move({ clientX: 15, clientY: 15 })
+      // The item tells its own enter and leave from then on: moves off it
+      // are told as the pointer off the window only.
+      move({ clientX: 100, clientY: 100 })
+      expect(reportHoverWindowPointer.mock.calls).toEqual([["window", false]])
+    })
+
+    it("HC-HWH-19: tells the leave while the page has the focus", () => {
+      hasFocus.mockReturnValue(true)
+      shownAndLeft()
+      expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
     })
   })
 })

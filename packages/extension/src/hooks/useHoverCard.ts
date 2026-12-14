@@ -37,6 +37,10 @@ type Params = {
  *   the pointer is on neither the item nor the window: this page tells it
  *   when the pointer moves on the page again after the window. Off the
  *   page, e.g. on the window's frame while resizing it, the window stays.
+ *   A leave off the page while the window has the focus does not count
+ *   until the pointer moves on the page off the item: on macOS, Chrome
+ *   sends one on the first move, though the pointer is still on the item,
+ *   and no more mouse events until the page has the focus again.
  *   Coming back to the item while its window is shown only cancels the
  *   hide; another item shows its own content in the window.
  * - Click (or Enter on the item): shows it at once, without the delay. It
@@ -69,6 +73,16 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   // tell yet that the window is shown.
   const requested = useRef(false)
   const showTimer = useRef<number>()
+  // Set when the pointer left the page while the page had no focus: it may
+  // still be on the item (see above). The next move on the page tells.
+  const leaveUntold = useRef(false)
+
+  // Tells the service worker the pointer left the item.
+  const tellAnchorLeft = () => {
+    requested.current = false
+    leaveUntold.current = false
+    reportHoverWindowPointer("anchor", false).catch(() => {})
+  }
 
   const showWindow = () => {
     const anchor = anchorRef.current?.getBoundingClientRect()
@@ -101,6 +115,7 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   const closeWindow = useCallback(
     (reason = "selection changed or menu closed") => {
       window.clearTimeout(showTimer.current)
+      leaveUntold.current = false
       if (!mayShow()) return
       requested.current = false
       hideHoverWindow(ownerId, reason).catch(() => {})
@@ -136,6 +151,8 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
   // window, or anywhere), the next move on the page tells it again.
   // Moves on the item, or near the window (its resize handles, the gap on
   // the way to it), do not count.
+  // A move after a leave not told tells it, unless the pointer is on the
+  // item, which tells its enter.
   const boundsRef = useRef<WindowBounds | null>(null)
   boundsRef.current =
     shown?.bounds ??
@@ -149,10 +166,16 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     if (!windowOpen) return
     let told = false
     const onMove = (e: MouseEvent) => {
-      if (told) return
+      // The item is in a closed shadow root: the event's path here does not
+      // tell it, so its box does.
       const anchor = anchorRef.current
-      // The item is in a shadow root: the event's target is its host here.
-      if (anchor && e.composedPath().includes(anchor)) return
+      const onAnchor =
+        anchor != null && isInRect(anchor.getBoundingClientRect(), e)
+      if (leaveUntold.current) {
+        if (onAnchor) leaveUntold.current = false
+        else tellAnchorLeft()
+      }
+      if (told || onAnchor) return
       const bounds = boundsRef.current
       if (bounds && isNearWindow(bounds, e.screenX, e.screenY)) return
       told = true
@@ -202,6 +225,7 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     if (!enabled) return
     // A repeated enter must not leave the earlier timer to show it again.
     window.clearTimeout(showTimer.current)
+    leaveUntold.current = false
     if (windowOpen) {
       // Shown already for this item: only cancel the hide. The window keeps
       // its content and place, and the page keeps the focus.
@@ -216,9 +240,13 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
     if (!mayShow()) return
-    requested.current = false
+    // Off the page while the window has the focus: maybe still on the item.
+    if (e.relatedTarget == null && !document.hasFocus()) {
+      leaveUntold.current = true
+      return
+    }
     // The service worker waits for the pointer to enter the window.
-    reportHoverWindowPointer("anchor", false).catch(() => {})
+    tellAnchorLeft()
     // The window shown over the item, under the pointer, takes it from the
     // page: the pointer is on the window, which reports it only once the
     // pointer moves there.
@@ -244,6 +272,13 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     },
   }
 }
+
+/** Whether a point in client coordinates is in the box. */
+const isInRect = (rect: DOMRect, p: { clientX: number; clientY: number }) =>
+  p.clientX >= rect.left &&
+  p.clientX < rect.right &&
+  p.clientY >= rect.top &&
+  p.clientY < rect.bottom
 
 /** Test-only exports. Do not use in production code. */
 export const __test = {

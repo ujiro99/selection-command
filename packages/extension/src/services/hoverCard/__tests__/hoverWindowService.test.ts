@@ -236,4 +236,62 @@ describe("hoverWindowService", () => {
     await expect(svc.showHoverWindow(props)).rejects.toThrow("no")
     expect(hover).toBeNull()
   })
+
+  it("HC-HW-14: takes the pointer off the item once it enters the window", async () => {
+    // e.g. on macOS, where the item may not tell its leave.
+    hover = shown
+    await svc.showHoverWindow(props)
+    svc.onHoverWindowPointer("window", true)
+    svc.onHoverWindowPointer("window", false)
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-15: postpones the hide while the window moves or resizes", async () => {
+    hover = shown
+    svc.onHoverWindowPointer("window", false)
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS - 100)
+    await svc.onHoverWindowBoundsChanged({
+      id: 7,
+      top: 10,
+      left: 20,
+      width: 500,
+      height: 300,
+    } as never)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-16: does not start a hide when the window moves", async () => {
+    hover = shown
+    await svc.onHoverWindowBoundsChanged({
+      id: 7,
+      top: 10,
+      left: 20,
+      width: 500,
+      height: 300,
+    } as never)
+    await pastDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+  })
+
+  it("HC-HW-17: closes once another window takes the focus", async () => {
+    hover = shown
+    // The window itself, e.g. shown again for another item.
+    await svc.onHoverWindowFocusChanged(7)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    await svc.onHoverWindowFocusChanged(1)
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    expect(hover).toBeNull()
+  })
+
+  it("HC-HW-18: stays when the focus moves while the window is being created", async () => {
+    // The new window takes the focus before its id is known.
+    hover = { ...shown, windowId: null }
+    await svc.onHoverWindowFocusChanged(42)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    expect(hover).not.toBeNull()
+  })
 })

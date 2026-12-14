@@ -62,11 +62,17 @@ export type MoveHoverWindowProps = { top: number; left: number }
 /**
  * Where the pointer is: on the menu item, or on the window. The window
  * hides once the pointer is on neither.
- * - anchor: the menu item reports it enters and leaves.
+ * - anchor: the menu item reports it enters and leaves. A leave off the
+ *   page while the page has no focus is not told: the pointer is not known
+ *   to have left the item, e.g. on macOS, where it comes on the first move
+ *   once the window has the focus. The page tells it on its next move, off
+ *   the item.
  * - window: the window page reports it enters. The page the menu is on
  *   reports it left, once the pointer moves on that page: off the window but
  *   not on the page, e.g. on the window's frame while resizing it, the
- *   pointer still counts as on the window.
+ *   pointer still counts as on the window. On macOS, where the page gets no
+ *   moves while the window has the focus, the window page reports it left.
+ * Entering one means leaving the other.
  */
 export type HoverWindowPointerTarget = "anchor" | "window"
 

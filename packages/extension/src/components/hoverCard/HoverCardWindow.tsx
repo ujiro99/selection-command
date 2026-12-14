@@ -9,7 +9,7 @@ import {
 } from "@/services/hoverCard/hoverWindow"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { toCssVariables } from "@/services/option/userStyles"
-import { cn } from "@/lib/utils"
+import { cn, isMac } from "@/lib/utils"
 import css from "./HoverCardWindow.module.css"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isHoverCardCommand } from "@/lib/commandGuards"
@@ -114,6 +114,8 @@ function useWindowInput() {
  * that it is not hidden while the pointer is on it. Leaving it is told by
  * the page the menu is on, once the pointer moves there: off this page,
  * e.g. on the window's frame while resizing it, it still counts as here.
+ * On macOS, the page gets no mouse events while this window has the focus,
+ * so this page tells the leave; a resize postpones the hide.
  */
 function useHoverWindowPointer(enabled: boolean) {
   useEffect(() => {
@@ -126,8 +128,10 @@ function useHoverWindowPointer(enabled: boolean) {
       told = true
       reportHoverWindowPointer("window", true).catch(() => {})
     }
+    const tellsLeave = isMac()
     const onLeave = () => {
       told = false
+      if (tellsLeave) reportHoverWindowPointer("window", false).catch(() => {})
     }
     root.addEventListener("mouseenter", onEnter)
     // mouseenter may not fire, e.g. when the window opened under the
