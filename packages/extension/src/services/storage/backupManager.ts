@@ -88,8 +88,7 @@ export abstract class BaseBackupManager {
       if (!backup?.timestamp) return null
 
       // Normalize both formats to the existing restore and status API.
-      if (!("commands" in backup)) {
-        if (!isObject(backup.settings)) return null
+      if (isObject(backup.settings) && "commands" in backup.settings) {
         const { commands, folders, ...settings } = backup.settings
         if (!Array.isArray(commands)) return null
         return {
@@ -100,7 +99,7 @@ export abstract class BaseBackupManager {
           settings,
         }
       }
-      if (Array.isArray(backup.commands)) {
+      if ("commands" in backup && Array.isArray(backup.commands)) {
         return {
           version: backup.version,
           timestamp: backup.timestamp,

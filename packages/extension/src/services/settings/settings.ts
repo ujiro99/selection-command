@@ -1,4 +1,4 @@
-import { readUserSettings } from "../storage/readUserSettings"
+import { readUserSettings } from "@/services/storage/readUserSettings"
 import { Storage } from "@/services/storage"
 import { STORAGE_KEY } from "@/services/storage/const"
 import DefaultSettings, {

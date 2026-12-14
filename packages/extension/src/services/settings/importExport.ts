@@ -1,6 +1,6 @@
-import { readUserSettings } from "../storage/readUserSettings"
-import type { UserSettings, Caches, Star } from "@/types"
-import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
+import { readUserSettings } from "@/services/storage/readUserSettings"
+import type { UserSettings, Caches, SettingsType } from "@/types"
+import { Storage } from "@/services/storage"
 import {
   DailyBackupManager,
   WeeklyBackupManager,
@@ -141,9 +141,14 @@ export function readSettingsFile(file: File): Promise<UserSettings> {
 /**
  * Import settings, keeping the user's local-only states.
  */
-export async function importSettings(
-  importJson: UserSettings,
-  stars: Star[] = [],
+export async function importSettings(importJson: UserSettings): Promise<void> {
+  await applySettings(importJson, await enhancedSettings.get(), false)
+}
+
+async function applySettings(
+  settings: UserSettings,
+  current: SettingsType,
+  preserveStars: boolean,
 ): Promise<void> {
   const {
     commandExecutionCount = 0,
@@ -151,15 +156,15 @@ export async function importSettings(
     hasDismissedPromptHistoryBanner = false,
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
-  } = await enhancedSettings.get()
+  } = current
   const data = await migrate({
-    ...importJson,
+    ...settings,
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,
     hasShownHubShareToast,
     hasShownOnboarding,
-    stars,
+    stars: preserveStars ? current.stars : [],
   })
   await Settings.set(data)
 }
@@ -184,9 +189,7 @@ const toBackupEntry = (backup: BackupData | null | undefined): BackupEntry => {
  */
 export async function checkBackupStatus(): Promise<BackupStatusMap> {
   try {
-    const legacyBackup = await Storage.get<BackupData>(
-      LOCAL_STORAGE_KEY.COMMANDS_BACKUP,
-    )
+    const legacyBackup = await new LegacyBackupManager().getLastBackupData()
     const dailyBackup = await new DailyBackupManager().getLastBackupData()
     const weeklyBackup = await new WeeklyBackupManager().getLastBackupData()
     return {
@@ -260,13 +263,11 @@ export async function restoreFromBackup(type: BackupType): Promise<boolean> {
 
   // Backups created before the settings were backed up keep the current ones.
   const current = await enhancedSettings.get()
-  await importSettings(
-    {
-      ...(data.settings ?? current),
-      commands: data.commands,
-      folders: data.folders,
-    },
-    current.stars,
+  const settings = data.settings ?? current
+  await applySettings(
+    { ...settings, commands: data.commands, folders: data.folders },
+    current,
+    true,
   )
   return true
 }

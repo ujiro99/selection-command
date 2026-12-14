@@ -362,6 +362,17 @@ describe("BackupManager", () => {
     })
 
     describe("settings", () => {
+      it("BM-36: should reject malformed nested commands on restore", async () => {
+        vi.mocked(BaseStorage.get).mockResolvedValue({
+          timestamp: 12345,
+          settings: { commands: "invalid", folders: [{ id: "folder" }] },
+        })
+        expect(await manager.restoreFromBackup()).toEqual({
+          commands: [],
+          folders: [],
+        })
+      })
+
       it("BM-35: should restore settings saved in the export format", async () => {
         const commands = [{ id: "cmd1" }]
         const folders = [{ id: "folder1" }]
