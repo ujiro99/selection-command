@@ -1,15 +1,20 @@
 import { useEffect, useRef } from "react"
-import { useUserSettings } from "@/hooks/useSettings"
+import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
+import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
+import { getSelectionText } from "@/services/dom"
+import { POPUP_ENABLED } from "@/const"
 import { isEmpty, isModifierPressed } from "@/lib/utils"
 
 /**
  * Hook to detect and execute instant command when modifier key + text selection occurs
  */
 export function useDetectInstantCommand() {
-  const { userSettings: settings } = useUserSettings()
-  const { selectionText, target } = useSelectContext()
+  const { userSettings: settings, pageRule } = useUserSettings()
+  // Commands are stored apart from the user settings.
+  const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
+  const { target, suppressMenu } = useSelectContext()
   const { executeCommand } = useCommandExecutor()
 
   const {
@@ -17,22 +22,30 @@ export function useDetectInstantCommand() {
     commandId,
     modifierKey,
   } = settings.instantCommand ?? {}
-  const command = settings.commands?.find((cmd) => cmd.id === commandId)
+  const command = commands?.find((cmd) => cmd.id === commandId)
+  // Follow the page rule that disables the menu on this page.
+  const allowed =
+    pageRule == null || pageRule.popupEnabled === POPUP_ENABLED.ENABLE
 
   // Keep the latest values in a ref so the listener is registered only when
-  // the settings change, not on every selection change.
-  const latestRef = useRef({ selectionText, target, executeCommand })
-  latestRef.current = { selectionText, target, executeCommand }
+  // the settings change, not on every render.
+  const latestRef = useRef({ target, suppressMenu, executeCommand })
+  latestRef.current = { target, suppressMenu, executeCommand }
 
   useEffect(() => {
-    if (!enabled || !command || !modifierKey) return
+    if (!enabled || !allowed || !command || !modifierKey) return
 
     const handleMouseUp = (event: MouseEvent) => {
       if (!isModifierPressed(modifierKey, event)) return
 
-      const { selectionText, target, executeCommand } = latestRef.current
+      // Read the selection now: the context state follows selectionchange
+      // and may still hold an earlier selection.
+      const selectionText = getSelectionText()
       if (isEmpty(selectionText)) return
 
+      const { target, suppressMenu, executeCommand } = latestRef.current
+      // The command runs instead of the menu.
+      suppressMenu(selectionText)
       executeCommand({
         command,
         position: { x: event.clientX, y: event.clientY },
@@ -46,5 +59,5 @@ export function useDetectInstantCommand() {
     return () => {
       window.removeEventListener("mouseup", handleMouseUp)
     }
-  }, [enabled, command, modifierKey])
+  }, [enabled, allowed, command, modifierKey])
 }

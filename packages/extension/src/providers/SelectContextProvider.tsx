@@ -12,6 +12,9 @@ export const SelectContextProvider = ({
   const [target, setTarget] = useState<Element | null>(null)
   const [detectSelectionEnabled, setDetectSelectionEnabled] = useState(true)
   const selectionRef = useRef("")
+  const [menuSuppressedText, setMenuSuppressedText] = useState<string | null>(
+    null,
+  )
 
   const setSelectionText = useCallback((text: string) => {
     _setSelectionText(text)
@@ -30,6 +33,15 @@ export const SelectContextProvider = ({
     }
   }, [detectSelectionEnabled, setSelectionText])
 
+  // A new press starts a new selection, so the menu may open again.
+  useEffect(() => {
+    const onMouseDown = () => setMenuSuppressedText(null)
+    window.addEventListener("mousedown", onMouseDown)
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown)
+    }
+  }, [])
+
   useEffect(() => {
     return Ipc.addListener(
       TabCommand.getSelection,
@@ -46,6 +58,8 @@ export const SelectContextProvider = ({
     target,
     setTarget,
     setDetectSelectionEnabled,
+    menuSuppressedText,
+    suppressMenu: setMenuSuppressedText,
   }
 
   return (

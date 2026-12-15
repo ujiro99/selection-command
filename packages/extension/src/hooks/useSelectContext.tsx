@@ -6,6 +6,10 @@ export type ContextType = {
   target: Element | null
   setTarget: (elm: Element | null) => void
   setDetectSelectionEnabled: (enabled: boolean) => void
+  // Selection text the menu must not open for (e.g. an instant command ran
+  // on it). Cleared on the next mousedown.
+  menuSuppressedText: string | null
+  suppressMenu: (text: string) => void
 }
 
 export const selectContext = createContext<ContextType>({} as ContextType)
