@@ -1222,7 +1222,7 @@
     "message": "사용 가능한 백업 없음"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "백업에서 명령어 복원"
+    "message": "백업에서 명령어와 설정 복원"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "백업 데이터를 찾을 수 없습니다."
@@ -1264,7 +1264,7 @@
     "message": "경고:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "현재 모든 명령어가 백업 데이터로 교체됩니다."
+    "message": "현재 모든 명령어와 설정이 백업 데이터로 교체됩니다."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "백업에서 복원하지 못했습니다."

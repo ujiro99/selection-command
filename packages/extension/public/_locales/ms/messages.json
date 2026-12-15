@@ -1225,7 +1225,7 @@
     "message": "Tiada sandaran tersedia"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Pulihkan arahan dari sandaran"
+    "message": "Pulihkan arahan dan tetapan dari sandaran"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Data sandaran tidak dijumpai."
@@ -1267,7 +1267,7 @@
     "message": "Amaran:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ini akan menggantikan semua arahan semasa dengan data sandaran."
+    "message": "Ini akan menggantikan semua arahan dan tetapan semasa dengan data sandaran."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Gagal memulihkan dari sandaran."

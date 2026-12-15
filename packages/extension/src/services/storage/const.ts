@@ -9,6 +9,7 @@ export enum STORAGE_KEY {
 export enum LOCAL_STORAGE_KEY {
   CACHES = "caches",
   CLIENT_ID = "clientId",
+  /** No longer used: stars moved to the Hub. Kept to remove the stored data. */
   STARS = "stars",
   MIGRATION_STATUS = "migrationStatus",
   LOCAL_COMMAND_METADATA = "localCommandMetadata",

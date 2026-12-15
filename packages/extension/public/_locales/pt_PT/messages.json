@@ -1225,7 +1225,7 @@
     "message": "Nenhuma cópia de segurança disponível"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurar comandos da cópia de segurança"
+    "message": "Restaurar comandos e definições da cópia de segurança"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Nenhum dado de cópia de segurança encontrado."
@@ -1267,7 +1267,7 @@
     "message": "Aviso:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Isto substituirá todos os comandos actuais pelos dados da cópia de segurança."
+    "message": "Isto substituirá todos os comandos e definições actuais pelos dados da cópia de segurança."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Falha ao restaurar da cópia de segurança."

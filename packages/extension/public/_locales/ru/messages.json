@@ -1222,7 +1222,7 @@
     "message": "Нет доступных резервных копий"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Восстановить команды из резервной копии"
+    "message": "Восстановить команды и настройки из резервной копии"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Данные резервной копии не найдены."
@@ -1264,7 +1264,7 @@
     "message": "Предупреждение:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Это заменит все текущие команды данными из резервной копии."
+    "message": "Это заменит все текущие команды и настройки данными из резервной копии."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Не удалось восстановить из резервной копии."

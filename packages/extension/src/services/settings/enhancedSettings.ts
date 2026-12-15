@@ -1,7 +1,6 @@
 import type {
   SettingsType,
   Command,
-  Star,
   UserStats,
   ShortcutSettings,
   UserSettings,
@@ -32,7 +31,6 @@ export class EnhancedSettings {
       sections = [
         CACHE_SECTIONS.COMMANDS,
         CACHE_SECTIONS.USER_SETTINGS,
-        CACHE_SECTIONS.STARS,
         CACHE_SECTIONS.SHORTCUTS,
         CACHE_SECTIONS.USER_STATS,
       ],
@@ -51,9 +49,6 @@ export class EnhancedSettings {
             forceFresh,
           )
         : Promise.resolve(DefaultSettings as UserSettings),
-      sections.includes(CACHE_SECTIONS.STARS)
-        ? settingsCache.get<Star[]>(CACHE_SECTIONS.STARS, forceFresh)
-        : Promise.resolve([]),
       sections.includes(CACHE_SECTIONS.SHORTCUTS)
         ? settingsCache.get<ShortcutSettings>(
             CACHE_SECTIONS.SHORTCUTS,
@@ -75,7 +70,6 @@ export class EnhancedSettings {
     const [
       commandsResult,
       userSettingsResult,
-      starsResult,
       shortcutsResult,
       userStatsResult,
     ] = results
@@ -86,7 +80,6 @@ export class EnhancedSettings {
       userSettingsResult.status === "fulfilled"
         ? userSettingsResult.value
         : (DefaultSettings as UserSettings)
-    const stars = starsResult.status === "fulfilled" ? starsResult.value : []
     const shortcuts =
       shortcutsResult.status === "fulfilled"
         ? shortcutsResult.value
@@ -106,7 +99,6 @@ export class EnhancedSettings {
     const mergedSettings = this.mergeSettings({
       commands,
       userSettings,
-      stars,
       shortcuts,
       userStats,
     })
@@ -135,13 +127,11 @@ export class EnhancedSettings {
       ? Command[]
       : K extends "userSettings"
         ? UserSettings
-        : K extends "stars"
-          ? Star[]
-          : K extends "shortcuts"
-            ? ShortcutSettings
-            : K extends "userStats"
-              ? UserStats
-              : any
+        : K extends "shortcuts"
+          ? ShortcutSettings
+          : K extends "userStats"
+            ? UserStats
+            : any
   > {
     if (section === CACHE_SECTIONS.COMMANDS) {
       let commands = await settingsCache.get<Command[]>(
@@ -173,14 +163,12 @@ export class EnhancedSettings {
   private mergeSettings(data: {
     commands: Command[]
     userSettings: UserSettings
-    stars: Star[]
     shortcuts: ShortcutSettings
     userStats: UserStats
   }): SettingsType {
     return {
       ...data.userSettings,
       commands: data.commands,
-      stars: data.stars,
       shortcuts: data.shortcuts,
       commandExecutionCount: data.userStats.commandExecutionCount,
       hasShownReviewRequest: data.userStats.hasShownReviewRequest,

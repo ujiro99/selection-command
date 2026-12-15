@@ -9,7 +9,6 @@ import {
 import type {
   SettingsType,
   Command,
-  Star,
   UserStats,
   ShortcutSettings,
   UserSettings,
@@ -38,13 +37,11 @@ type SectionData<T extends CacheSection> =
     ? Command[]
     : T extends typeof CACHE_SECTIONS.USER_SETTINGS
       ? UserSettings
-      : T extends typeof CACHE_SECTIONS.STARS
-        ? Star[]
-        : T extends typeof CACHE_SECTIONS.SHORTCUTS
-          ? ShortcutSettings
-          : T extends typeof CACHE_SECTIONS.USER_STATS
-            ? UserStats
-            : any
+      : T extends typeof CACHE_SECTIONS.SHORTCUTS
+        ? ShortcutSettings
+        : T extends typeof CACHE_SECTIONS.USER_STATS
+          ? UserStats
+          : any
 
 // Common async data fetching hook
 function useAsyncData<T>(

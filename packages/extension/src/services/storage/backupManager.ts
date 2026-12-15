@@ -1,15 +1,56 @@
-import { Command, CommandFolder, Version } from "@/types"
+import type {
+  Command,
+  CommandFolder,
+  ShortcutSettings,
+  UserSettings,
+  Version,
+} from "@/types"
 import { VERSION } from "@/const"
 import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "./const"
 import { BaseStorage } from "./index"
 import { CommandStorage } from "@/services/storage/commandStorage"
 import { versionDiff, VersionDiff } from "@/lib/utils"
 
+/**
+ * User settings kept in a backup besides commands and folders: page rules,
+ * styles, link command, etc. The shortcuts are read from their own key.
+ */
+export type BackupSettings = Omit<UserSettings, "commands" | "folders">
+
 export interface BackupData {
   version: string
   timestamp: number
   commands: Command[]
-  folders: CommandFolder[]
+  /** Absent in older backups. An empty array explicitly clears folders. */
+  folders?: CommandFolder[]
+  /** Missing in backups created before the settings were backed up. */
+  settings?: BackupSettings
+}
+
+export type RestoredBackup = Omit<BackupData, "version" | "timestamp">
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  value != null && typeof value === "object" && !Array.isArray(value)
+
+// Only check the migration inputs here. Older snapshots may lack newer fields.
+const canMigrateSettings = (value: unknown): boolean =>
+  isObject(value) &&
+  typeof value.settingVersion === "string" &&
+  /^\d+\.\d+\.\d+$/.test(value.settingVersion) &&
+  Array.isArray(value.pageRules) &&
+  value.pageRules.every(isObject)
+
+/**
+ * Build the settings to back up from the stored user settings, which keep
+ * their shortcuts under a separate key.
+ */
+const toBackupSettings = (
+  userSettings: UserSettings,
+  shortcuts: ShortcutSettings,
+): BackupSettings => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { commands, folders, ...settings } = userSettings
+  return { ...settings, shortcuts }
 }
 
 export abstract class BaseBackupManager {
@@ -35,16 +76,16 @@ export abstract class BaseBackupManager {
 
   async performBackup(): Promise<void> {
     try {
-      const commandStorage = new CommandStorage()
-      const commands = await commandStorage.loadCommands()
+      // Read settings directly from storage to avoid circular dependency
+      const [commands, userSettings, shortcuts] = await Promise.all([
+        new CommandStorage().loadCommands(),
+        BaseStorage.get<UserSettings>(STORAGE_KEY.USER),
+        BaseStorage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS),
+      ])
+      const folders = userSettings.folders
+      const folderCount = folders?.length ?? 0
 
-      // Get folders from settings directly from storage to avoid circular dependency
-      const userSettings = (await BaseStorage.get(STORAGE_KEY.USER)) as {
-        folders?: CommandFolder[]
-      }
-      const folders = userSettings?.folders || []
-
-      if (commands.length === 0 && folders.length === 0) {
+      if (commands.length === 0 && folderCount === 0) {
         console.debug("No commands or folders to backup")
         return
       }
@@ -53,13 +94,14 @@ export abstract class BaseBackupManager {
         version: this.VERSION,
         timestamp: Date.now(),
         commands: commands,
-        folders: folders,
+        folders,
+        settings: toBackupSettings(userSettings, shortcuts),
       }
 
       await BaseStorage.set(this.BACKUP_KEY, backup)
 
       console.debug(
-        `${this.VERSION} backup completed: ${commands.length} commands and ${folders.length} folders backed up`,
+        `${this.VERSION} backup completed: ${commands.length} commands and ${folderCount} folders backed up`,
       )
     } catch (error) {
       console.error(`Failed to perform ${this.VERSION} backup:`, error)
@@ -75,7 +117,10 @@ export abstract class BaseBackupManager {
           version: backup.version,
           timestamp: backup.timestamp,
           commands: backup.commands,
-          folders: Array.isArray(backup.folders) ? backup.folders : [],
+          folders: Array.isArray(backup.folders) ? backup.folders : undefined,
+          settings: canMigrateSettings(backup.settings)
+            ? backup.settings
+            : undefined,
         }
       }
       return null
@@ -85,20 +130,15 @@ export abstract class BaseBackupManager {
     }
   }
 
-  async restoreFromBackup(): Promise<{
-    commands: Command[]
-    folders: CommandFolder[]
-  }> {
+  async restoreFromBackup(): Promise<RestoredBackup> {
     try {
       const backup = await this.getLastBackupData()
       if (!backup) {
         return { commands: [], folders: [] }
       }
 
-      return {
-        commands: backup.commands || [],
-        folders: backup.folders || [],
-      }
+      const { commands, folders, settings } = backup
+      return { commands, folders, settings }
     } catch (error) {
       console.error("Failed to restore from backup:", error)
       return { commands: [], folders: [] }

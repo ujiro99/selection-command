@@ -1222,7 +1222,7 @@
     "message": "无可用备份"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "从备份恢复命令"
+    "message": "从备份恢复命令和设置"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "未找到备份数据。"
@@ -1264,7 +1264,7 @@
     "message": "警告："
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "这将用备份数据替换所有当前命令。"
+    "message": "这将用备份数据替换所有当前命令和设置。"
   },
   "Option_RestoreFromBackup_failed": {
     "message": "从备份恢复失败。"

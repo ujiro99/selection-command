@@ -1225,7 +1225,7 @@
     "message": "Nenhum backup disponível"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurar comandos do backup"
+    "message": "Restaurar comandos e configurações do backup"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Nenhum dado de backup encontrado."
@@ -1267,7 +1267,7 @@
     "message": "Aviso:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Isso substituirá todos os comandos atuais pelos dados do backup."
+    "message": "Isso substituirá todos os comandos e configurações atuais pelos dados do backup."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Falha ao restaurar do backup."
