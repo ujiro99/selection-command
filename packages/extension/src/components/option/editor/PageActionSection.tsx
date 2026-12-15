@@ -6,8 +6,7 @@ import type { PageAction } from "@/services/pageAction"
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 import { cn, isEmpty, capitalize } from "@/lib/utils"
-import { PageActionStep } from "@/types/schema"
-import { DeepPartial } from "@/types"
+import { PageActionStep, DeepPartial } from "@/types"
 
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import collapsibleCss from "@/components/ui/collapsible.module.css"
@@ -20,7 +19,11 @@ import { StepList } from "@/components/pageAction/StepList"
 import { InputEditor } from "@/components/pageAction/InputEditor"
 import { RemoveDialog } from "@/components/option/RemoveDialog"
 import { TypeIcon } from "@/components/pageAction/TypeIcon"
-// import { UserVariablesField } from "@/components/option/field/UserVariablesField"
+import { UserVariablesField } from "@/components/option/field/UserVariablesField"
+import { useAiServiceForUrl } from "@/hooks/option/useAiServiceForUrl"
+
+/** Variable name suggested for prompt templates on AI services. */
+const PROMPT_VARIABLE_NAME = "Prompt"
 
 type PageActionSectionProps = {
   form: any
@@ -33,6 +36,9 @@ export const PageActionSection = ({
 }: PageActionSectionProps) => {
   const { register, getValues, watch, setValue } = form
   const openMode = watch("pageActionOption.openMode")
+  // Starting on an AI service means the steps almost always paste a prompt, so
+  // that variable is recommended up front.
+  const aiService = useAiServiceForUrl(watch("pageActionOption.startUrl"))
 
   // When openMode changes to CURRENT_TAB, copy startUrl to pageUrl if pageUrl is empty
   useEffect(() => {
@@ -54,6 +60,12 @@ export const PageActionSection = ({
   })
   const steps = pageActionArray.fields as unknown as PageActionStep[]
   const recDisabled = !getValues("pageActionOption.startUrl")
+
+  // Step values are the templates that expand user variables, so the variables
+  // field checks them before a removal or a rename orphans a placeholder.
+  const stepTemplates = steps.map(
+    (step) => (step.param as Partial<PageAction.Input>).value ?? "",
+  )
 
   // for Editor
   const [editId, setEditId] = useState<string | null>(null)
@@ -110,6 +122,8 @@ export const PageActionSection = ({
         control={form.control}
         name="pageActionOption.startUrl"
         formLabel={t("startUrl")}
+        tooltip={t("urlPlaceholders_tooltip")}
+        tooltipTestId="start-url-placeholders-tooltip"
         inputProps={{
           type: "string",
           ...register("pageActionOption.startUrl", {}),
@@ -148,14 +162,22 @@ export const PageActionSection = ({
         type="pageAction"
       />
 
-      {/*
       <UserVariablesField
         control={form.control}
         name="pageActionOption.userVariables"
         formLabel={t("userVariables")}
-        description={t("userVariables_tooltip")}
+        description={t("userVariables_desc")}
+        referencingTemplates={stepTemplates}
+        suggestion={
+          aiService
+            ? {
+                name: PROMPT_VARIABLE_NAME,
+                recommendedBy: aiService.name,
+              }
+            : undefined
+        }
       />
-      */}
+
       <div className="w-full flex items-center gap-1 pt-4">
         <div className="w-2/6">
           <FormLabel>{t("pageAction_title")}</FormLabel>
@@ -171,10 +193,11 @@ export const PageActionSection = ({
           <button
             type="button"
             className={cn(
-              "relative left-[50%] -translate-x-[50%] mt-4 px-3 py-1 bg-rose-600 font-mono text-base font-medium text-white inline-flex items-center justify-center gap-0.5 rounded-lg",
+              "relative left-[50%] translate-x-[-50%] mt-4 px-3 py-1 bg-rose-600 font-mono text-base font-medium text-white inline-flex items-center justify-center gap-0.5 rounded-lg",
               !recDisabled &&
-                "group/record transition hover:opacity-80 hover:scale-[1.05]",
-              recDisabled && "opacity-50 cursor-not-allowed bg-gray-400",
+                "group/record transition hover:opacity-80 hover-grow-md",
+              recDisabled &&
+                "opacity-50 cursor-not-allowed bg-gray-400 dark:bg-gray-500",
             )}
             disabled={recDisabled}
             onClick={openRecorder}
@@ -194,6 +217,7 @@ export const PageActionSection = ({
         value={editorValue}
         onSubmit={editAction}
         portal={true}
+        userVariables={watch("pageActionOption.userVariables")}
       />
       <RemoveDialog
         open={removeOpen}
@@ -206,13 +230,13 @@ export const PageActionSection = ({
             <p className="text-base font-medium font-mono flex items-center gap-1.5">
               <TypeIcon
                 type={removeStep.param.type}
-                className="stroke-gray-700"
+                className="stroke-gray-700 dark:stroke-gray-300"
                 size={20}
               />
               {capitalize(removeStep.param.type)}
             </p>
             {hasLabel && (
-              <p className="mt-2 px-3 py-2 rounded-md text-balance whitespace-pre-line text-sm max-h-80 overflow-x-hidden overflow-y-auto bg-gray-100">
+              <p className="mt-2 px-3 py-2 rounded-md text-balance whitespace-pre-line text-sm max-h-80 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-800">
                 <span>{removeStep.param.label}</span>
               </p>
             )}

@@ -14,6 +14,8 @@ import { InputMenu } from "@/components/pageAction/InputPopup"
 import {
   convSymbolsToReadableKeys,
   convReadableKeysToSymbols,
+  INSERT,
+  toInsertTemplate,
 } from "@/services/pageAction"
 import { getAiServicesFallback } from "@/services/aiPrompt"
 import { t as _t } from "@/services/i18n"
@@ -29,6 +31,12 @@ export const AiPromptSection = ({ form }: AiPromptSectionProps) => {
   const [textarea, setTextarea] = useState<HTMLTextAreaElement | null>(null)
 
   const serviceId = form.watch("aiPromptOption.serviceId")
+  const prompt = form.watch("aiPromptOption.prompt")
+
+  const hasFileAttachPlaceholder =
+    !!prompt &&
+    (prompt.includes(toInsertTemplate(INSERT.PAGE_HTML)) ||
+      prompt.includes(toInsertTemplate(INSERT.SELECTION_HTML)))
 
   // Auto-set iconUrl to the selected service's favicon when iconUrl is not set
   useEffect(() => {
@@ -76,11 +84,15 @@ export const AiPromptSection = ({ form }: AiPromptSectionProps) => {
             <div className="w-2/6">
               <FormLabel>{t("aiPrompt_prompt")}</FormLabel>
               <FormDescription>{t("aiPrompt_prompt_desc")}</FormDescription>
+              <FormDescription className="mt-1">
+                {t("aiPrompt_prompt_desc_2")}
+              </FormDescription>
             </div>
             <div className="w-4/6 relative">
               <InputMenu
                 targetElm={textarea}
                 className="w-fit absolute -top-10 right-0"
+                fileAttachDisabled={hasFileAttachPlaceholder}
               />
               <FormControl>
                 <Textarea
@@ -99,7 +111,7 @@ export const AiPromptSection = ({ form }: AiPromptSectionProps) => {
                   className="max-h-80"
                 />
               </FormControl>
-              <FormMessage />
+              <FormMessage className="mt-1" />
             </div>
           </FormItem>
         )}

@@ -50,6 +50,9 @@
   "Option_labelSave": {
     "message": "생성"
   },
+  "Option_labelShare": {
+    "message": "업데이트 & 공유"
+  },
   "Option_labelDetail": {
     "message": "상세"
   },
@@ -89,6 +92,9 @@
   "Option_Find": {
     "message": "명령 검색"
   },
+  "Option_Command_new": {
+    "message": "명령 생성"
+  },
   "Option_Command_edit": {
     "message": "명령 편집"
   },
@@ -124,6 +130,12 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "키 선택"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "포커스 전환 시에도 메뉴 유지"
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "명령 실행 후 탭이나 창을 전환하거나 사이드 패널을 열어도 선택 메뉴와 선택한 텍스트를 유지합니다. 돌아와서 동일한 선택 항목에 다른 명령을 이어서 실행할 수 있습니다."
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Ctrl"
@@ -200,8 +212,23 @@
   "Option_inheritPopupPlacement": {
     "message": "전역 설정에서 메뉴 표시 위치 상속"
   },
-  "Option_popupAnimation": {
-    "message": "메뉴 표시 애니메이션"
+  "Option_popupSpeed": {
+    "message": "메뉴 표시 속도"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "속도 프리셋"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "표준"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "빠름"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "즉시"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "이 실행 방법에서는 0 ms로 고정됩니다."
   },
   "Option_popupAutoCloseDelay": {
     "message": "팝업 자동 닫기 지연"
@@ -231,7 +258,7 @@
     "message": "마우스 포인터"
   },
   "Option_style": {
-    "message": "메뉴 스타일"
+    "message": "메뉴 레이아웃"
   },
   "Option_style_vertical": {
     "message": "수직"
@@ -256,6 +283,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "`%s`를 선택한 텍스트로 대체합니다."
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "사용 가능한 플레이스홀더:\n%s : 선택한 텍스트\n%pageUrl : 현재 페이지의 URL\n* 모두 URL 인코딩됩니다."
   },
   "Option_iconUrl": {
     "message": "아이콘 URL"
@@ -317,11 +347,14 @@
   "Option_openMode_sidePanel_desc": {
     "message": "사이드 패널에서 열기."
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "이 브라우저는 사이드 패널을 지원하지 않습니다."
+  },
   "Option_openMode_api": {
     "message": "API"
   },
   "Option_openMode_linkPopup": {
-    "message": "링크 팝업"
+    "message": "링크 열기"
   },
   "Option_openMode_copy": {
     "message": "텍스트 복사"
@@ -343,6 +376,9 @@
   },
   "Option_commandType_description": {
     "message": "생성하려는 명령 유형을 선택하세요"
+  },
+  "Option_commandType_hubLink": {
+    "message": "명령 찾기"
   },
   "Option_commandType_search_title": {
     "message": "검색"
@@ -369,16 +405,22 @@
     "message": "선택한 텍스트를 클립보드에 복사합니다"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "링크 팝업"
+    "message": "링크 열기"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "선택한 텍스트의 링크를 일괄로 엽니다"
+    "message": "선택 영역의 링크와 URL을 한꺼번에 엽니다"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "스타일 가져오기"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "선택한 텍스트의 스타일 정보를 가져옵니다"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "번역"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "메뉴 항목에 마우스를 올리면 선택한 텍스트를 번역합니다"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "웹 페이지 런처"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "호버 카드"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "단일 기능"
@@ -486,7 +531,10 @@
     "message": "프롬프트"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "프롬프트 템플릿. 삽입 메뉴를 사용하여 변수(선택된 텍스트, URL, 클립보드)를 추가하세요."
+    "message": "입력할 프롬프트 템플릿입니다. 메뉴에서 변수를 추가할 수 있습니다."
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・브라우저 언어 코드 예시: en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "여기에 프롬프트를 입력하세요..."
@@ -497,14 +545,59 @@
   "Option_userVariables_desc": {
     "message": "입력 필드에 대한 사용자 정의 변수 정의 (최대 5개)"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "입력 필드에 사용할 사용자 변수를 정의합니다."
+  },
+  "Option_userVariable_name_desc": {
+    "message": "PageAction 입력 단계에서 이 이름을 키로 사용할 수 있습니다."
+  },
+  "Option_userVariable_value_label": {
+    "message": "실행 시 확장되는 텍스트"
+  },
   "Option_userVariable_name": {
     "message": "변수 이름"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "남은 글자 수"
   },
   "Option_userVariable_value": {
     "message": "값"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(이름 없음)"
+  },
+  "Option_userVariable_remove": {
+    "message": "변수 삭제"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "이 변수는 $count$곳에서 사용 중입니다. 해당 참조는 더 이상 치환되지 않습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "이름을 바꾸면 기존 $count$곳의 참조가 치환되지 않습니다.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "변수 추가"
+  },
+  "Option_userVariable_recommended": {
+    "message": "추천 – $service$에서 자주 사용됩니다",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "변수 이름이 필요합니다"
@@ -525,34 +618,34 @@
     }
   },
   "Option_instantCommand": {
-    "message": "즉시 명령"
+    "message": "즉시 명령어"
   },
   "Option_instantCommand_desc": {
-    "message": "수정자 키를 누른 상태에서 텍스트를 선택할 때 지정된 명령을 즉시 실행합니다."
+    "message": "한정자 키를 누르면서 텍스트를 선택할 때 지정된 명령어를 즉시 실행합니다."
   },
   "Option_instantCommandEnabled": {
-    "message": "즉시 명령 활성화"
+    "message": "즉시 명령어 활성화"
   },
   "Option_instantCommandEnabled_desc": {
-    "message": "활성화하면 메뉴를 표시하지 않고 명령이 즉시 실행됩니다."
+    "message": "활성화되면 메뉴를 표시하지 않고 명령어를 즉시 실행합니다."
   },
   "Option_instantCommandId": {
-    "message": "실행할 명령"
+    "message": "실행할 명령어"
   },
   "Option_instantCommandId_desc": {
-    "message": "수정자 키와 함께 실행할 명령을 선택하십시오."
+    "message": "한정자 키와 함께 실행할 명령어를 선택합니다."
   },
   "Option_instantCommandId_placeholder": {
-    "message": "명령 선택..."
+    "message": "명령어를 선택하세요..."
   },
   "Option_instantCommandModifierKey": {
-    "message": "수정자 키"
+    "message": "한정자 키"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "텍스트를 선택할 때 누를 키를 선택하십시오."
+    "message": "텍스트를 선택할 때 누를 키를 선택합니다."
   },
   "Option_instantCommandModifierKey_placeholder": {
-    "message": "키 선택..."
+    "message": "키를 선택하세요..."
   },
   "Option_linkCommand": {
     "message": "링크 미리보기"
@@ -645,7 +738,13 @@
     "message": "아이콘만 표시"
   },
   "Option_onlyIcon_desc": {
-    "message": "* 수평 모드에서만 효과적"
+    "message": "* 상위 폴더가 수평일 때만 효과적"
+  },
+  "Option_folder_style": {
+    "message": "메뉴 레이아웃"
+  },
+  "Option_folder_style_desc": {
+    "message": "이 폴더의 메뉴 레이아웃을 설정합니다. '상속'을 선택하면 상위 폴더와 동일한 레이아웃이 적용됩니다."
   },
   "Option_pageRules": {
     "message": "페이지 규칙"
@@ -661,6 +760,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "페이지 규칙을 입력하세요."
+  },
+  "Option_pageRules_sortBy": {
+    "message": "정렬:"
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "도메인"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "생성일"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "우선순위"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "URL 패턴으로 필터..."
   },
   "Option_urlPattern": {
     "message": "URL 패턴"
@@ -680,6 +794,30 @@
   "Option_userStyles_desc": {
     "message": "팝업 메뉴의 표시를 사용자 정의할 수 있습니다."
   },
+  "Option_theme": {
+    "message": "테마"
+  },
+  "Option_theme_desc": {
+    "message": "팝업 메뉴와 이 확장 프로그램 화면의 색상 테마입니다."
+  },
+  "Option_theme_system": {
+    "message": "시스템 설정 따르기"
+  },
+  "Option_theme_light": {
+    "message": "라이트"
+  },
+  "Option_theme_dark": {
+    "message": "다크"
+  },
+  "Option_followBrowserZoom": {
+    "message": "브라우저 확대/축소 따르기"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "팝업 메뉴 크기를 페이지 확대/축소에 맞춥니다."
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "켜면 페이지의 확대/축소 배율에 맞춰 팝업 메뉴도 확대·축소됩니다. 사이트별로 확대/축소를 설정한 경우 사이트마다 팝업 메뉴 크기가 달라집니다. 끄면 확대/축소 배율과 관계없이 팝업 메뉴가 항상 같은 크기로 표시됩니다."
+  },
   "Option_userStyles_add": {
     "message": "사용자 스타일 편집"
   },
@@ -696,7 +834,13 @@
     "message": "배경색"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "메뉴의 배경색을 지정합니다. 기본값: #FFFFFF"
+    "message": "메뉴의 배경색을 지정합니다. 기본값: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "테두리 색상"
@@ -705,10 +849,46 @@
     "message": "글꼴 색상"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "메뉴의 테두리 색상을 지정합니다. 기본값: #F3F4F6"
+    "message": "메뉴의 테두리 색상을 지정합니다. 기본값: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "글꼴 색상을 지정합니다. 기본값: #0F172A"
+    "message": "글꼴 색상을 지정합니다. 기본값: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "아이콘 색상"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "아이콘 색상을 지정합니다. 기본값: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "전역 아이콘 색상에서 제외"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "전역 아이콘 색상이 설정되어 있어도 이 아이콘의 원래 색상을 유지합니다."
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "파비콘은 전역 아이콘 색상에서 자동으로 제외되어 원래 색상을 유지합니다."
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "자동"
   },
   "Option_userStyles_option_font_scale": {
     "message": "글꼴 크기 스케일"
@@ -745,6 +925,15 @@
   },
   "Option_copy_tooltip": {
     "message": "복제"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "Hub에 공유"
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "이미 공유됨"
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "반영되지 않은 변경 사항 있음. 클릭하여 반영"
   },
   "Option_remove_title": {
     "message": "이것을 삭제하시겠습니까?"
@@ -791,6 +980,9 @@
   "Option_zod_invalid_variable_name": {
     "message": "변수 이름은 문자로 시작하고 문자, 숫자, 언더스코어만 포함해야 합니다"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "이 이름은 기본 제공 변수용으로 예약되어 있습니다"
+  },
   "Option_zod_string_min": {
     "message": "$key$자 이상의 문자열을 입력하세요.",
     "placeholders": {
@@ -812,6 +1004,9 @@
   "Option_zod_url": {
     "message": "URL 형식으로 입력하세요."
   },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "프롬프트에는 HTML 첨부를 하나만 포함할 수 있습니다."
+  },
   "zod_pageUrl_required_for_currentTab": {
     "message": "현재 탭 모드가 선택된 경우 페이지 URL은 필수입니다."
   },
@@ -827,8 +1022,21 @@
     "message": "클립보드의 텍스트가 삽입됩니다",
     "description": "for INSERT.CLIPBOARD"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "브라우저 언어 코드가 삽입됩니다",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "페이지의 전체 HTML이 파일로 첨부됩니다"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "선택한 범위의 HTML이 파일로 첨부됩니다"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "텍스트 삽입"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "HTML 첨부"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "선택한 텍스트"
@@ -838,6 +1046,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "클립보드"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "브라우저 언어"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "현재 페이지"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "선택 영역"
   },
   "PageAction_InputEditor_title": {
     "message": "내용 편집"
@@ -957,13 +1174,25 @@
     "message": "Selection Command Hub에서 페이지 작업 명령을 공유하고 가져올 수 있습니다."
   },
   "review_request_title": {
-    "message": "Selection Command를 사용해 주셔서 감사합니다!"
+    "message": "사용해 주셔서 감사합니다!"
   },
   "review_request_message": {
     "message": "이 확장 프로그램이 유용하다고 생각되면 Chrome 웹 스토어에 리뷰를 남겨주세요. 귀하의 피드백은 우리가 개선하는 데 도움이 됩니다!"
   },
   "review_request_button": {
     "message": "리뷰 작성"
+  },
+  "hub_share_toast_title": {
+    "message": "명령이 생성되었습니다!"
+  },
+  "hub_share_toast_message": {
+    "message": "Selection Command Hub에 공유하시겠습니까?"
+  },
+  "hub_share_toast_button": {
+    "message": "공유하기"
+  },
+  "hub_share_toast_later": {
+    "message": "나중에"
   },
   "Option_shortcuts": {
     "message": "단축키"
@@ -1088,6 +1317,9 @@
   "Option_displayMode_desc": {
     "message": "창 표시 방법."
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "선택 영역의 링크와 URL을 여는 방법입니다."
+  },
   "Option_openModeSecondary_desc": {
     "message": "메뉴를 Ctrl + 클릭했을 때의 동작입니다."
   },
@@ -1205,6 +1437,24 @@
   "review_request_later": {
     "message": "나중에"
   },
+  "commandUpdate_confirm_title": {
+    "message": "이 명령을 업데이트할까요?"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "\"$title$\"은(는) 이 브라우저에서 편집되었습니다. 업데이트하면 편집한 내용이 Hub의 최신 버전으로 덮어써집니다.\n폴더와 단축키 설정은 그대로 유지됩니다.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "덮어쓰고 업데이트"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "취소"
+  },
   "developersupport_title": {
     "message": "개발자 후원"
   },
@@ -1243,5 +1493,318 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "이 페이지에서 실행할 수 없습니다 (페이지 URL이 일치하지 않습니다)"
+  },
+  "Menu_disabled_incognito": {
+    "message": "시크릿 창에서는 사용할 수 없습니다"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "선택 영역에서 URL을 찾을 수 없습니다"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "사이드 패널에서는 여러 URL을 열 수 없습니다 ($count$개)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "최대 $max$개의 URL까지 열립니다 ($count$개 발견)",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "클릭으로는 사이드 패널에서 여러 URL을 열 수 없습니다 ($count$개). Ctrl + 클릭으로 열 수 있습니다",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Ctrl + 클릭으로는 사이드 패널에서 여러 URL을 열 수 없습니다 ($count$개)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "Hub에 로그인"
+  },
+  "onboarding_step0Title": {
+    "message": "설치해 주셔서 감사합니다!"
+  },
+  "onboarding_step0Body": {
+    "message": "먼저 1분 동안 직접 사용해보며 체험해 봅시다."
+  },
+  "onboarding_startButton": {
+    "message": "시작하기"
+  },
+  "onboarding_skipButton": {
+    "message": "건너뛰기"
+  },
+  "onboarding_welcomeMessage": {
+    "message": "설치해 주셔서 감사합니다"
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "바로 인기 기능 세 가지를 사용해 보세요!"
+  },
+  "onboarding_welcomeContinue": {
+    "message": "클릭하여 계속하기"
+  },
+  "onboarding_step1Explain": {
+    "message": "아래 텍스트를 선택해서 바로 검색해 보세요."
+  },
+  "onboarding_step1TargetText": {
+    "message": "선택한 텍스트를 클릭 한 번으로 검색할 수 있는 확장 프로그램"
+  },
+  "onboarding_step1TargetWord": {
+    "message": "확장"
+  },
+  "onboarding_selectHint": {
+    "message": "아래 텍스트를 드래그하여 선택하세요"
+  },
+  "onboarding_doubleClickHint": {
+    "message": "아무 단어나 더블클릭하세요"
+  },
+  "onboarding_railSelect": {
+    "message": "선택"
+  },
+  "onboarding_railCommand": {
+    "message": "명령"
+  },
+  "onboarding_railResultSearch": {
+    "message": "검색"
+  },
+  "onboarding_step1Callout": {
+    "message": "이 명령을 실행하면 Google로 검색할 수 있습니다."
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "이 탭으로 돌아오면 창이 자동으로 닫힙니다."
+  },
+  "onboarding_step1Callout_2": {
+    "message": "화면 아무 곳이나 클릭"
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "이제 궁금했던 정보를 바로 검색할 수 있게 되었습니다"
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "자주 사용하는 검색 엔진을 등록해 바로 불러올 수 있어요."
+  },
+  "onboarding_step2Explain": {
+    "message": "다음으로 아래 텍스트에 대해 AI에게 물어봅시다."
+  },
+  "onboarding_step2TargetText": {
+    "message": "웹의 텍스트를 프롬프트에 넣어 실행할 수 있는 Chrome 확장 프로그램으로 무엇을 할 수 있을지 아이디어를 생각해 보세요."
+  },
+  "onboarding_step2Callout": {
+    "message": "이 명령을 실행하면 선택한 텍스트 + 프롬프트를 AI에 보낼 수 있습니다."
+  },
+  "onboarding_railResultAi": {
+    "message": "AI"
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "선택한 텍스트 + 프롬프트를 AI에 전송 중..."
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "이제 페이지를 읽으면서 바로 AI에게 무엇이든 물어볼 수 있습니다"
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "AI에 \"요약해줘\", \"이 기업을 분석해줘\" 같은 지시를 바로 내릴 수 있어요.\n프롬프트는 원하는 대로 설정할 수 있습니다."
+  },
+  "onboarding_step3Explain": {
+    "message": "새 탭을 열지 않고 링크를 미리 볼까요?"
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "샘플 링크"
+  },
+  "onboarding_railResultPreview": {
+    "message": "미리보기"
+  },
+  "onboarding_step3Callout": {
+    "message": "이 링크를 $key$+클릭하면 미리보기를 볼 수 있습니다.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "이 링크를 길게 누르면 미리보기를 볼 수 있습니다."
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "이 링크를 살짝 드래그하면 미리보기를 볼 수 있습니다."
+  },
+  "onboarding_clickKeycap": {
+    "message": "클릭"
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "이 탭으로 돌아오면 창이 자동으로 닫힙니다."
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "이제 페이지를 벗어나지 않고 링크를 미리 볼 수 있습니다"
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "페이지를 확인하고 바로 돌아왔어요!\n탭을 조작하는 수고를 줄이고 해야 할 일에 집중할 수 있습니다."
+  },
+  "onboarding_nextButton": {
+    "message": "다음"
+  },
+  "onboarding_step4_title": {
+    "message": "자유롭게 커스터마이징"
+  },
+  "onboarding_step4Explain": {
+    "message": "명령어는 언제든지 추가하거나 편집할 수 있어요"
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "설정에서 만들고 편집하기"
+  },
+  "onboarding_step4HubHeading": {
+    "message": "Selection Command Hub에서 발견하기"
+  },
+  "onboarding_completeTitle": {
+    "message": "준비가 완료되었습니다!"
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Command를 사용할 준비가 되었습니다.\n페이지에서 텍스트를 선택해 바로 사용해 보세요."
+  },
+  "onboarding_openSettingsButton": {
+    "message": "설정 열기"
+  },
+  "onboarding_closeButton": {
+    "message": "닫고 사용해보기"
+  },
+  "HoverCard_loading": {
+    "message": "번역 중…"
+  },
+  "HoverCard_downloading": {
+    "message": "언어 팩 다운로드 중… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "언어 팩 다운로드"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "처음 번역할 때 언어 팩을 다운로드합니다"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "다운로드 크기는 브라우저와 언어에 따라 다릅니다.\n그 후에는 오프라인에서도 번역할 수 있습니다."
+  },
+  "HoverCard_unavailable": {
+    "message": "이 브라우저에서는 번역을 사용할 수 없습니다"
+  },
+  "HoverCard_unsupported": {
+    "message": "지원되지 않는 언어입니다"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$에서의 번역은 지원되지 않습니다",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "사전에서 찾을 수 없습니다"
+  },
+  "HoverCard_notApplicable": {
+    "message": "선택한 텍스트가 이미 번역 대상 언어로 되어 있습니다"
+  },
+  "HoverCard_failed": {
+    "message": "번역하지 못했습니다. 다시 시도해 주세요"
+  },
+  "HoverCard_empty": {
+    "message": "이 선택 항목에 표시할 결과가 없습니다"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary에서 보기"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "사전 항목이 없어 번역만 표시합니다."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "항상 위에 표시"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "다른 창 위의 창에 표시하고 있습니다. 그 창을 닫으면 이 창도 닫힙니다."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기로 $lang$(으)로 번역했습니다.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "번역할 언어"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "브라우저 표시 언어($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "단어 하나는 사전으로 표시"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "단어 하나만 있으면 사전에서 찾습니다."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 내장 번역기"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google 번역에서 보기"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "단어 하나를 선택하면 번역 대신 Wiktionary 사전 항목을 표시합니다. 단어는 Wiktionary로 전송됩니다."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "추천 · Wiktionary로 단어의 뜻과 품사를 알 수 있습니다"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "사전 설정 열기"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "명령 설정을 열어 단어 하나를 사전에서 찾도록 합니다"
+  },
+  "HoverCard_tooLong": {
+    "message": "텍스트가 너무 길어 번역할 수 없습니다"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "이 기기에서는 최대 $max$자까지 번역할 수 있습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

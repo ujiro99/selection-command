@@ -1,0 +1,239 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
+import type { HoverWindowState } from "../hoverWindow"
+import type { HoverCardWindowState } from "../window"
+
+let hover: HoverWindowState | null = null
+let kept: HoverCardWindowState | null = null
+
+vi.mock("../hoverWindow", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HoverWindowStore: {
+    get: vi.fn(async () => hover),
+    set: vi.fn(async (s: HoverWindowState | null) => {
+      hover = s
+      return true
+    }),
+  },
+}))
+
+vi.mock("../window", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  HoverCardWindowStore: {
+    get: vi.fn(async () => kept),
+    set: vi.fn(async (s: HoverCardWindowState | null) => {
+      kept = s
+      return true
+    }),
+  },
+}))
+
+vi.mock("@/services/screen", () => ({
+  getScreenSize: vi.fn(async () => ({
+    width: 1920,
+    height: 1080,
+    left: 0,
+    top: 0,
+  })),
+}))
+
+// The service keeps the pointer in the module, so each test loads it anew.
+let svc: typeof import("../hoverWindowService")
+import { HOVER_WINDOW_HIDE_DELAY_MS } from "../hoverWindow"
+
+const props = {
+  commandId: "cmd-1",
+  option: { provider: "translate" as const },
+  title: "Translate",
+  text: "Bonjour",
+  pageLang: "fr",
+  ownerId: "item-1",
+  top: 100,
+  left: 200,
+  width: 400,
+  height: 300,
+}
+
+describe("hoverWindowService", () => {
+  beforeEach(async () => {
+    vi.resetModules()
+    svc = await import("../hoverWindowService")
+    vi.useFakeTimers()
+    hover = null
+    kept = null
+    chrome.windows.get = vi.fn(async (id: number) => ({
+      id,
+      width: 400,
+      height: 300,
+    })) as unknown as typeof chrome.windows.get
+    chrome.windows.create = vi.fn(async () => ({
+      id: 42,
+    })) as unknown as typeof chrome.windows.create
+    chrome.windows.update = vi.fn(
+      async () => ({}),
+    ) as unknown as typeof chrome.windows.update
+    chrome.windows.remove = vi.fn(
+      async () => {},
+    ) as unknown as typeof chrome.windows.remove
+    chrome.runtime.getURL = vi.fn((p: string) => `chrome-extension://id/${p}`)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const shown = { ...props, windowId: 7 }
+  const pastDelay = () =>
+    vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS + 10)
+
+  it("HC-HW-01: opens the window in front", async () => {
+    await svc.showHoverWindow(props)
+    expect(chrome.windows.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        url: "chrome-extension://id/src/hover_card_window.html",
+        type: "popup",
+        top: 100,
+        left: 200,
+      }),
+    )
+    // An inactive window goes behind the browser window on macOS.
+    expect(vi.mocked(chrome.windows.create).mock.calls[0][0]?.focused).not.toBe(
+      false,
+    )
+    expect(hover).toMatchObject({ windowId: 42, text: "Bonjour" })
+  })
+
+  it("HC-HW-02: reuses the open window and brings it to the front", async () => {
+    hover = shown
+    await svc.showHoverWindow({ ...props, commandId: "cmd-2", top: 50 })
+    expect(chrome.windows.create).not.toHaveBeenCalled()
+    // Resized to the new command's size as well.
+    expect(chrome.windows.update).toHaveBeenCalledWith(7, {
+      top: 50,
+      left: 200,
+      width: 400,
+      height: 300,
+      focused: true,
+    })
+    expect(hover).toMatchObject({ windowId: 7, commandId: "cmd-2" })
+  })
+
+  it("HC-HW-03: hides after the grace period once the pointer left both", async () => {
+    hover = shown
+    svc.onHoverWindowPointer("anchor", false)
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    expect(hover).toBeNull()
+  })
+
+  it.each([
+    ["the item leave first", ["anchor", false], ["window", true]],
+    ["the window enter first", ["window", true], ["anchor", false]],
+  ] as const)(
+    "HC-HW-06: stays while the pointer moves to the window (%s)",
+    async (_, first, second) => {
+      // The item and the window report through separate messages.
+      hover = shown
+      svc.onHoverWindowPointer(first[0], first[1])
+      svc.onHoverWindowPointer(second[0], second[1])
+      await pastDelay()
+      expect(chrome.windows.remove).not.toHaveBeenCalled()
+
+      // Leaving the window too hides it.
+      svc.onHoverWindowPointer("window", false)
+      await pastDelay()
+      expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    },
+  )
+
+  it("HC-HW-07: stays when the pointer comes back to the item", async () => {
+    hover = shown
+    svc.onHoverWindowPointer("anchor", false)
+    await svc.showHoverWindow(props)
+    await pastDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+  })
+
+  it("HC-HW-09: closes at once for the item that shows it only", async () => {
+    hover = shown
+    await svc.hideHoverWindow("item-2", "test")
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    await svc.hideHoverWindow("item-1", "test")
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    expect(hover).toBeNull()
+  })
+
+  it("HC-HW-08: moves only to the latest position while moves pile up", async () => {
+    hover = shown
+    await Promise.all([
+      svc.moveHoverWindow({ top: 10, left: 200 }),
+      svc.moveHoverWindow({ top: 20, left: 200 }),
+      svc.moveHoverWindow({ top: 30, left: 200 }),
+    ])
+    expect(chrome.windows.update).toHaveBeenCalledTimes(1)
+    expect(chrome.windows.update).toHaveBeenCalledWith(7, {
+      top: 30,
+      left: 200,
+    })
+  })
+
+  it("HC-HW-05: turns the window into the kept one and closes the old one", async () => {
+    hover = shown
+    kept = { ...props, windowId: 3 }
+    await svc.promoteHoverWindow(7)
+    expect(kept).toEqual({
+      windowId: 7,
+      commandId: "cmd-1",
+      option: { provider: "translate" },
+      title: "Translate",
+      text: "Bonjour",
+      pageLang: "fr",
+    })
+    expect(hover).toBeNull()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(3)
+
+    // The kept window does not hide when the pointer leaves it.
+    svc.onHoverWindowPointer("window", false)
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledTimes(1)
+  })
+
+  it("HC-HW-12: hides after the window when the pointer goes back to the item and leaves", async () => {
+    // On the window, then back on the item: the pointer is off the window.
+    hover = shown
+    svc.onHoverWindowPointer("anchor", false)
+    svc.onHoverWindowPointer("window", true)
+    svc.onHoverWindowPointer("anchor", true)
+    svc.onHoverWindowPointer("anchor", false)
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-13: records where the window is, once it changes", async () => {
+    hover = shown
+    const bounds = { top: 10, left: 20, width: 400, height: 300 }
+    await svc.onHoverWindowBoundsChanged({ id: 7, ...bounds } as never)
+    expect(hover).toMatchObject({ bounds })
+
+    const set = vi.mocked((await import("../hoverWindow")).HoverWindowStore.set)
+    set.mockClear()
+    await svc.onHoverWindowBoundsChanged({ id: 7, ...bounds } as never)
+    await svc.onHoverWindowBoundsChanged({ id: 8, ...bounds } as never)
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it("HC-HW-10: forgets the window the user closed", async () => {
+    hover = shown
+    await svc.onHoverWindowRemoved(8)
+    expect(hover).toEqual(shown)
+    await svc.onHoverWindowRemoved(7)
+    expect(hover).toBeNull()
+  })
+
+  it("HC-HW-11: clears the state when the window cannot be created", async () => {
+    chrome.windows.create = vi.fn(async () => {
+      throw new Error("no")
+    }) as unknown as typeof chrome.windows.create
+    await expect(svc.showHoverWindow(props)).rejects.toThrow("no")
+    expect(hover).toBeNull()
+  })
+})

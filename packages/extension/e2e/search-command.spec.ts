@@ -1,12 +1,13 @@
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
+import { getTabWindowInfo } from "./utils/windows"
+import { getSidePanelOptions, waitForSidePanel } from "./utils/sidePanel"
 
 test.describe("Search Command", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     // Import test settings to ensure the first menu item is a Testpage command.
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })
@@ -24,12 +25,16 @@ test.describe("Search Command", () => {
     // Act: Wait for a new popup window to be created when the button is clicked.
     const [popupPage] = await Promise.all([
       context.waitForEvent("page"),
-      menubar.locator("[role='menuitem']").first().click(),
+      menubar
+        .locator("[role='menuitem'][aria-label='テストページ検索']")
+        .click(),
     ])
     await popupPage.waitForLoadState("domcontentloaded")
 
-    // Assert
+    // Assert: the result is shown in a window of type "popup".
     expect(popupPage.url()).toContain("?k=Browser")
+    const result = await getTabWindowInfo(context, popupPage)
+    expect(result.windowType).toBe("popup")
   })
 
   /**
@@ -50,8 +55,14 @@ test.describe("Search Command", () => {
     ])
     await newPage.waitForLoadState("domcontentloaded")
 
-    // The new page should be a regular tab (not a popup with restricted dimensions)
+    // The new page should be an active tab of the source window, not a
+    // popup or another window.
     expect(newPage.url()).toContain("translate.google")
+    const source = await getTabWindowInfo(context, page)
+    const result = await getTabWindowInfo(context, newPage)
+    expect(result.windowType).toBe("normal")
+    expect(result.windowId).toBe(source.windowId)
+    expect(result.active).toBe(true)
   })
 
   /**
@@ -74,24 +85,52 @@ test.describe("Search Command", () => {
     ])
     await newPage.waitForLoadState("domcontentloaded")
     expect(newPage.url()).toContain("ujiro99.github.io/selection-command")
+
+    // The result is shown in a new window of type "normal", not in a tab of
+    // the source window.
+    const source = await getTabWindowInfo(context, page)
+    const result = await getTabWindowInfo(context, newPage)
+    expect(result.windowType).toBe("normal")
+    expect(result.windowId).not.toBe(source.windowId)
   })
 
   /**
-   * E2E-23: Verify that a search command with OpenMode SidePanel opens the side panel.
-   * NOTE: Verifying the Chrome side panel in headless Playwright is not straightforward.
-   * This test checks that clicking the SidePanel command does not throw an error.
+   * E2E-23: Verify that a search command with OpenMode SidePanel shows the
+   * result in the side panel of the current tab.
+   * Playwright does not expose the side panel as a page, so it is found and
+   * read through the Chrome DevTools Protocol.
    */
-  test.skip("E2E-23: search command opens result in side panel", async ({
+  test("E2E-23: search command opens result in side panel", async ({
+    context,
     page,
   }) => {
     const testPage = new TestPage(page)
     await testPage.open()
     await testPage.selectText("h2")
     const menubar = await testPage.getMenuBar()
+    const pageCount = context.pages().length
+
     await menubar
       .locator("[role='menuitem'][aria-label='テストページ (SidePanel)']")
       .click()
-    // Verification of side panel opening is not reliably possible in headless Chrome
+
+    // The result is shown in the side panel of the current tab...
+    const sidePanel = await waitForSidePanel(context, page, /\?k=Browser/)
+    const options = await getSidePanelOptions(context, page)
+    expect(options.enabled).toBe(true)
+    expect(options.path).toBe(sidePanel.url)
+    await expect
+      .poll(() =>
+        sidePanel
+          .evaluate<string | null>(
+            "document.querySelector('[data-testid=searchQuery]')?.textContent ?? null",
+          )
+          // The page may be navigating: not found yet.
+          .catch(() => null),
+      )
+      .toBe("Browser")
+    // ...not in a tab or a window.
+    expect(context.pages()).toHaveLength(pageCount)
   })
 
   /**

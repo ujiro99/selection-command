@@ -50,6 +50,9 @@
   "Option_labelSave": {
     "message": "创建"
   },
+  "Option_labelShare": {
+    "message": "更新 & 分享"
+  },
   "Option_labelDetail": {
     "message": "详情"
   },
@@ -89,6 +92,9 @@
   "Option_Find": {
     "message": "搜索命令"
   },
+  "Option_Command_new": {
+    "message": "创建命令"
+  },
   "Option_Command_edit": {
     "message": "编辑命令"
   },
@@ -124,6 +130,12 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "选择键"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "切换焦点时保持菜单打开"
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "执行命令后切换标签页、窗口或打开侧边栏时,保持选择菜单和已选文本不变,方便返回后对同一选择内容执行其他命令。"
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Ctrl"
@@ -200,8 +212,23 @@
   "Option_inheritPopupPlacement": {
     "message": "从全局设置获取菜单位置"
   },
-  "Option_popupAnimation": {
-    "message": "菜单显示动画"
+  "Option_popupSpeed": {
+    "message": "菜单显示速度"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "速度预设"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "标准"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "快速"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "即时"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "此启动方式下固定为 0 ms。"
   },
   "Option_popupAutoCloseDelay": {
     "message": "弹出窗口自动关闭延迟"
@@ -231,7 +258,7 @@
     "message": "鼠标指针"
   },
   "Option_style": {
-    "message": "菜单样式"
+    "message": "菜单排列"
   },
   "Option_style_vertical": {
     "message": "垂直"
@@ -256,6 +283,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "将`%s`替换为选中的文本。"
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "可用的占位符:\n%s : 选中的文本\n%pageUrl : 当前页面的 URL\n* 两者都会进行 URL 编码。"
   },
   "Option_iconUrl": {
     "message": "图标URL"
@@ -317,11 +347,14 @@
   "Option_openMode_sidePanel_desc": {
     "message": "在侧边栏中打开。"
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "此浏览器不支持侧边栏。"
+  },
   "Option_openMode_api": {
     "message": "API"
   },
   "Option_openMode_linkPopup": {
-    "message": "链接弹出窗口"
+    "message": "打开链接"
   },
   "Option_openMode_copy": {
     "message": "复制文本"
@@ -343,6 +376,9 @@
   },
   "Option_commandType_description": {
     "message": "请选择您要创建的命令类型"
+  },
+  "Option_commandType_hubLink": {
+    "message": "查找命令"
   },
   "Option_commandType_search_title": {
     "message": "搜索"
@@ -369,16 +405,22 @@
     "message": "将选中的文本复制到剪贴板"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "链接弹出窗口"
+    "message": "打开链接"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "批量打开选中文本中的链接"
+    "message": "打开所选内容中的链接和网址"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "获取样式"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "获取选中文本的样式信息"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "翻译"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "将鼠标指针悬停在菜单项上，即可翻译选中的文本"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "网页启动器"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "悬停卡片"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "单一功能"
@@ -486,7 +531,10 @@
     "message": "提示词"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "提示词模板。使用插入菜单添加变量（选中文本、URL、剪贴板）。"
+    "message": "这是要输入的提示模板。您可以从菜单中添加变量。"
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・浏览器语言代码示例：en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "在此输入您的提示词..."
@@ -497,14 +545,59 @@
   "Option_userVariables_desc": {
     "message": "为输入字段定义自定义变量（最多 5 个）"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "为输入字段定义自定义变量。"
+  },
+  "Option_userVariable_name_desc": {
+    "message": "可在 PageAction 输入步骤中将此名称用作键。"
+  },
+  "Option_userVariable_value_label": {
+    "message": "运行时展开的文本"
+  },
   "Option_userVariable_name": {
     "message": "变量名"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "剩余"
   },
   "Option_userVariable_value": {
     "message": "值"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(未命名)"
+  },
+  "Option_userVariable_remove": {
+    "message": "删除变量"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "该变量在 $count$ 处被使用。这些引用将不再被替换。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "重命名后，现有的 $count$ 处引用将不再被替换。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "添加变量"
+  },
+  "Option_userVariable_recommended": {
+    "message": "推荐 · 在 $service$ 中很常用",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "变量名是必需的"
@@ -528,22 +621,22 @@
     "message": "即时命令"
   },
   "Option_instantCommand_desc": {
-    "message": "在按住修饰键的同时选择文本时立即执行指定的命令。"
+    "message": "在按住修饰键的同时选择文本时，立即执行指定的命令。"
   },
   "Option_instantCommandEnabled": {
     "message": "启用即时命令"
   },
   "Option_instantCommandEnabled_desc": {
-    "message": "启用后,命令将立即执行而不显示菜单。"
+    "message": "启用后，将立即执行命令，而不显示菜单。"
   },
   "Option_instantCommandId": {
     "message": "要执行的命令"
   },
   "Option_instantCommandId_desc": {
-    "message": "选择要与修饰键一起执行的命令。"
+    "message": "选择与修饰键组合执行的命令。"
   },
   "Option_instantCommandId_placeholder": {
-    "message": "选择命令..."
+    "message": "选择一个命令..."
   },
   "Option_instantCommandModifierKey": {
     "message": "修饰键"
@@ -552,7 +645,7 @@
     "message": "选择选择文本时要按住的键。"
   },
   "Option_instantCommandModifierKey_placeholder": {
-    "message": "选择键..."
+    "message": "选择一个键..."
   },
   "Option_linkCommand": {
     "message": "链接预览"
@@ -645,7 +738,13 @@
     "message": "仅显示图标"
   },
   "Option_onlyIcon_desc": {
-    "message": "* 仅在水平模式下有效"
+    "message": "* 仅在父文件夹为水平模式时有效"
+  },
+  "Option_folder_style": {
+    "message": "菜单排列"
+  },
+  "Option_folder_style_desc": {
+    "message": "为此文件夹设置菜单排列方式。选择'获取'可使用与父文件夹相同的排列方式。"
   },
   "Option_pageRules": {
     "message": "页面规则"
@@ -661,6 +760,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "输入页面规则。"
+  },
+  "Option_pageRules_sortBy": {
+    "message": "排序："
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "域名"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "创建日期"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "优先级"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "按URL模式过滤..."
   },
   "Option_urlPattern": {
     "message": "URL模式"
@@ -680,6 +794,30 @@
   "Option_userStyles_desc": {
     "message": "您可以自定义弹出菜单的显示。"
   },
+  "Option_theme": {
+    "message": "主题"
+  },
+  "Option_theme_desc": {
+    "message": "弹出菜单和本扩展页面的配色。"
+  },
+  "Option_theme_system": {
+    "message": "跟随系统"
+  },
+  "Option_theme_light": {
+    "message": "浅色"
+  },
+  "Option_theme_dark": {
+    "message": "深色"
+  },
+  "Option_followBrowserZoom": {
+    "message": "跟随浏览器缩放"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "让弹出菜单的大小随页面缩放而变化。"
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "开启后，弹出菜单会随页面的缩放比例一起放大和缩小。如果为各个网站单独设置了缩放，弹出菜单的大小会因网站而异。关闭后，无论缩放比例如何，弹出菜单始终保持相同大小。"
+  },
   "Option_userStyles_add": {
     "message": "编辑用户样式"
   },
@@ -696,7 +834,13 @@
     "message": "背景颜色"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "指定菜单的背景颜色。默认：#FFFFFF"
+    "message": "指定菜单的背景颜色。默认：$default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "边框颜色"
@@ -705,10 +849,46 @@
     "message": "字体颜色"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "指定菜单的边框颜色。默认：#F3F4F6"
+    "message": "指定菜单的边框颜色。默认：$default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "指定字体颜色。默认值：#0F172A"
+    "message": "指定字体颜色。默认值：$default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "图标颜色"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "指定图标颜色。默认值：$default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "从全局图标颜色中排除"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "即使设置了全局图标颜色，也保留此图标的原始颜色。"
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "网站图标（favicon）会自动从全局图标颜色中排除，并保留其原始颜色。"
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "自动"
   },
   "Option_userStyles_option_font_scale": {
     "message": "字体大小缩放"
@@ -745,6 +925,15 @@
   },
   "Option_copy_tooltip": {
     "message": "复制"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "分享到 Hub"
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "已共享"
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "有未同步的更改。点击同步"
   },
   "Option_remove_title": {
     "message": "您确定要删除吗？"
@@ -791,6 +980,9 @@
   "Option_zod_invalid_variable_name": {
     "message": "变量名必须以字母开头，且只能包含字母、数字和下划线"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "此名称已被内置变量占用"
+  },
   "Option_zod_string_min": {
     "message": "请输入至少$key$个字符的字符串。",
     "placeholders": {
@@ -812,6 +1004,9 @@
   "Option_zod_url": {
     "message": "请以URL格式输入。"
   },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "提示词中只能包含一个 HTML 附件。"
+  },
   "zod_pageUrl_required_for_currentTab": {
     "message": "选择当前标签页模式时，页面 URL 为必填项。"
   },
@@ -827,8 +1022,21 @@
     "message": "将从剪贴板插入文本",
     "description": "for INSERT.CLIPBOARD"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "将插入浏览器语言代码",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "将以文件形式附加页面的完整HTML"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "将以文件形式附加所选范围的HTML"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "插入文本"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "附加HTML"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "选中的文本"
@@ -838,6 +1046,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "剪贴板"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "浏览器语言"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "当前页面"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "选区"
   },
   "PageAction_InputEditor_title": {
     "message": "编辑内容"
@@ -957,13 +1174,25 @@
     "message": "您可以在Selection Command Hub中分享和导入页面操作命令。"
   },
   "review_request_title": {
-    "message": "感谢您使用 Selection Command！"
+    "message": "感谢您的使用！"
   },
   "review_request_message": {
     "message": "如果您觉得这个扩展有用，请在Chrome Web Store上留下评论。您的反馈帮助我们变得更好！"
   },
   "review_request_button": {
     "message": "写评论"
+  },
+  "hub_share_toast_title": {
+    "message": "命令已创建！"
+  },
+  "hub_share_toast_message": {
+    "message": "要将它分享到 Selection Command Hub 吗？"
+  },
+  "hub_share_toast_button": {
+    "message": "分享"
+  },
+  "hub_share_toast_later": {
+    "message": "稍后"
   },
   "Option_shortcuts": {
     "message": "快捷键"
@@ -1088,6 +1317,9 @@
   "Option_displayMode_desc": {
     "message": "窗口显示方式。"
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "打开所选内容中的链接和网址的方式。"
+  },
   "Option_openModeSecondary_desc": {
     "message": "Ctrl + 点击菜单时的行为。"
   },
@@ -1205,6 +1437,24 @@
   "review_request_later": {
     "message": "稍后"
   },
+  "commandUpdate_confirm_title": {
+    "message": "要更新此命令吗？"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "“$title$”已在此浏览器中编辑。更新后，您的编辑内容将被 Hub 上的最新版本覆盖。\n文件夹和快捷键设置将保留。",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "覆盖并更新"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "取消"
+  },
   "developersupport_title": {
     "message": "支持开发者"
   },
@@ -1243,5 +1493,318 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "无法在此页面运行（页面URL不匹配）"
+  },
+  "Menu_disabled_incognito": {
+    "message": "无法在无痕式窗口中使用"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "所选内容中未找到网址"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "侧边栏无法打开多个网址（共 $count$ 个）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "最多打开 $max$ 个 URL（共找到 $count$ 个）",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "单击无法在侧边栏中打开多个 URL（$count$ 个）。请使用 Ctrl + 单击",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Ctrl + 单击无法在侧边栏中打开多个 URL（$count$ 个）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "登录 Hub"
+  },
+  "onboarding_step0Title": {
+    "message": "感谢您的安装！"
+  },
+  "onboarding_step0Body": {
+    "message": "让我们花一分钟时间，边操作边体验一下吧。"
+  },
+  "onboarding_startButton": {
+    "message": "开始体验"
+  },
+  "onboarding_skipButton": {
+    "message": "跳过"
+  },
+  "onboarding_welcomeMessage": {
+    "message": "感谢您的安装"
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "马上来体验三个热门功能吧！"
+  },
+  "onboarding_welcomeContinue": {
+    "message": "点击继续"
+  },
+  "onboarding_step1Explain": {
+    "message": "选择下面的文本，立即试试搜索功能。"
+  },
+  "onboarding_step1TargetText": {
+    "message": "一款可以一键搜索所选文本的扩展程序"
+  },
+  "onboarding_step1TargetWord": {
+    "message": "文本"
+  },
+  "onboarding_selectHint": {
+    "message": "拖动以选择下方文本"
+  },
+  "onboarding_doubleClickHint": {
+    "message": "双击任意词语"
+  },
+  "onboarding_railSelect": {
+    "message": "选择"
+  },
+  "onboarding_railCommand": {
+    "message": "命令"
+  },
+  "onboarding_railResultSearch": {
+    "message": "搜索"
+  },
+  "onboarding_step1Callout": {
+    "message": "点击此命令即可使用 Google 搜索。"
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "切回此标签页，窗口会自动关闭。"
+  },
+  "onboarding_step1Callout_2": {
+    "message": "点击屏幕上的任意位置"
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "就是这样——现在您可以立即搜索所选的任何内容"
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "添加常用搜索引擎，即可随时快速调用。"
+  },
+  "onboarding_step2Explain": {
+    "message": "接下来，让我们向 AI 询问下面这段文字。"
+  },
+  "onboarding_step2TargetText": {
+    "message": "想想你能用这个可以把网页文字嵌入提示词并执行的 Chrome 扩展程序做些什么。"
+  },
+  "onboarding_step2Callout": {
+    "message": "运行此命令，即可将选中文本 + 提示词发送给 AI。"
+  },
+  "onboarding_railResultAi": {
+    "message": "AI"
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "正在将选中文本 + 提示词发送给 AI..."
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "现在，您可以在阅读网页的同时，就您选择的任何内容向 AI 提问"
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "立即向 AI 发出「总结一下」「分析这家公司」等指令。\n提示词可按需自由设置。"
+  },
+  "onboarding_step3Explain": {
+    "message": "让我们在不打开新标签页的情况下预览链接。"
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "示例链接"
+  },
+  "onboarding_railResultPreview": {
+    "message": "预览"
+  },
+  "onboarding_step3Callout": {
+    "message": "按住 $key$ 并点击此链接即可预览。",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "长按此链接即可预览。"
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "稍微拖动此链接即可预览。"
+  },
+  "onboarding_clickKeycap": {
+    "message": "点击"
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "切回此标签页，窗口会自动关闭。"
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "就是这样——现在您可以在不离开当前页面的情况下预览链接"
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "查看页面后立即返回！\n减少标签页操作，将注意力集中在要做的事情上。"
+  },
+  "onboarding_nextButton": {
+    "message": "下一步"
+  },
+  "onboarding_step4_title": {
+    "message": "随心定制"
+  },
+  "onboarding_step4Explain": {
+    "message": "您可以随时添加或编辑命令"
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "在设置中创建与编辑"
+  },
+  "onboarding_step4HubHeading": {
+    "message": "在 Selection Command Hub 中发现"
+  },
+  "onboarding_completeTitle": {
+    "message": "一切就绪！"
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Command 已准备就绪。\n选中页面上的任意文本即可开始使用。"
+  },
+  "onboarding_openSettingsButton": {
+    "message": "打开设置"
+  },
+  "onboarding_closeButton": {
+    "message": "关闭并试用"
+  },
+  "HoverCard_loading": {
+    "message": "正在翻译…"
+  },
+  "HoverCard_downloading": {
+    "message": "正在下载语言包… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "下载语言包"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "首次翻译时会下载语言包"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "下载大小因浏览器和语言而异。\n下载后即使离线也可以翻译。"
+  },
+  "HoverCard_unavailable": {
+    "message": "此浏览器无法使用翻译"
+  },
+  "HoverCard_unsupported": {
+    "message": "不支持此语言"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "不支持从$lang$翻译",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "词典中未找到"
+  },
+  "HoverCard_notApplicable": {
+    "message": "已经是目标语言"
+  },
+  "HoverCard_failed": {
+    "message": "无法翻译。请重试"
+  },
+  "HoverCard_empty": {
+    "message": "此选中内容没有可显示的结果"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "在维基词典中打开"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "未找到词典条目，仅显示译文。"
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "置顶显示"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "正在置顶窗口中显示。关闭它也会关闭此窗口。"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary 的释义已通过 Chrome 内置翻译翻译为$lang$。",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "翻译为"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "浏览器显示语言（$lang$）",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "查找单词释义"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "只选中一个词时，显示该词的词典释义。"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 内置翻译"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "此文本无法在本设备上翻译。打开链接后，选中的文本会发送给 Google。"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "在 Google 翻译中查看"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "推荐 · 使用 Wiktionary 查看单词的含义和词性"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "打开词典设置"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "打开命令设置，使单个词在词典中查找"
+  },
+  "HoverCard_tooLong": {
+    "message": "文本过长，无法翻译"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "本设备最多可翻译 $max$ 个字符。打开链接后，选中的文本会发送给 Google。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

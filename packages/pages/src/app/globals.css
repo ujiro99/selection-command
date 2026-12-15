@@ -1,0 +1,74 @@
+/*
+ * Minimal global styles for the hub.
+ * The hub only serves the e2e test page and static data files, so it uses
+ * plain CSS (global + CSS Modules) instead of a utility CSS framework.
+ */
+
+:root {
+  --color-text: #44403c; /* stone-700 */
+  --color-text-muted: #78716c; /* stone-500 */
+  --color-background: #fafaf9; /* stone-50 */
+  --color-border: #e7e5e4; /* stone-200 */
+  --color-border-strong: #d6d3d1; /* stone-300 */
+  --color-surface-muted: #f5f5f4; /* stone-100 */
+  --color-brand: #1597c9;
+  --color-brand-muted: rgb(21 151 201 / 0.2);
+  --radius: 8px;
+}
+
+/* Small subset of a CSS reset, enough to keep the layout stable across browsers. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  border: 0 solid var(--color-border);
+}
+
+body,
+h1,
+h2,
+h3,
+p,
+pre,
+form,
+hr {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+
+img,
+svg {
+  display: block;
+  vertical-align: middle;
+}
+
+body {
+  min-height: 100vh;
+  line-height: 1.5;
+  font-family: Arial, Helvetica, sans-serif;
+  color: var(--color-text);
+  background-color: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

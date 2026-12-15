@@ -1,27 +1,16 @@
+import { v7 } from "uuid"
+
 // Import and re-export shared utilities
-import {
-  cn,
-  isPageActionCommand as _isPageActionCommand,
-  isSearchCommand,
-  capitalize,
-  isEmpty,
-  sleep,
-} from "@shared"
-import { normalizeObject } from "@shared/utils/common"
+import { cn, capitalize, isEmpty, sleep } from "@shared"
 
 // Re-export for other files to use
-export { cn, isSearchCommand, capitalize, isEmpty, sleep, normalizeObject }
-import { APP_ID, SPACE_ENCODING, OPEN_MODE, DRAG_OPEN_MODE } from "@/const"
-import type {
-  Version,
-  Command,
-  SelectionCommand,
-  LinkCommand,
-  PageActionCommand,
-  AiPromptCommand,
-  UrlParam,
-  UserVariable,
-} from "@/types"
+export { cn, capitalize, isEmpty, sleep }
+import { APP_ID } from "@/const"
+// Imported from the standalone module (not the barrel) to avoid a cycle back
+// into this file through @/services/pageAction.
+import { InsertSymbol } from "@/services/pageAction/insertSymbols"
+import type { Version, Command } from "@/types"
+import { isPageActionCommand } from "@/lib/commandGuards"
 
 // cn function is now imported from shared package
 
@@ -38,54 +27,6 @@ export function unique<T>(arr: T[]): T[] {
   return [...new Set(arr)]
 }
 
-/**
- * Check if the string is a UrlParam.
- * @param url The string to check.
- * @returns True if the string is a UrlParam.
- */
-export const isUrlParam = (url: string | UrlParam): url is UrlParam => {
-  return typeof url === "object" && "searchUrl" in url && "selectionText" in url
-}
-
-/**
- * Convert a string or UrlParam to a URL.
- * @param param The string or UrlParam to convert.
- * @param clipboardText The clipboard text to use if the UrlParam has useClipboard set to true.
- * @returns The URL.
- */
-export function toUrl(
-  param: string | UrlParam,
-  clipboardText?: string,
-): string {
-  if (!isUrlParam(param)) {
-    return param
-  }
-  const {
-    searchUrl,
-    selectionText,
-    spaceEncoding = SPACE_ENCODING.PLUS,
-    useClipboard = false,
-  } = param
-  let text = selectionText
-  if (useClipboard && isEmpty(text)) {
-    text = clipboardText ?? ""
-  }
-  // Escape forward slashes first
-  let textEscaped = text.replaceAll("/", "\\/")
-  // URL encode the text
-  textEscaped = encodeURIComponent(textEscaped)
-  // Apply space encoding based on the spaceEncoding parameter
-  if (!spaceEncoding || spaceEncoding === SPACE_ENCODING.PLUS) {
-    // Replace %20 (default URL encoding for space) with +
-    textEscaped = textEscaped.replaceAll("%20", "+")
-  } else if (spaceEncoding === SPACE_ENCODING.DASH) {
-    textEscaped = textEscaped.replaceAll("%20", "-")
-  } else if (spaceEncoding === SPACE_ENCODING.UNDERSCORE) {
-    textEscaped = textEscaped.replaceAll("%20", "_")
-  }
-  return searchUrl?.replace("%s", textEscaped)
-}
-
 export function escapeJson(str: string) {
   return str
     .replace(/[\\]/g, "\\\\")
@@ -96,7 +37,6 @@ export function escapeJson(str: string) {
     .replace(/[\r]/g, "\\r")
     .replace(/[\t]/g, "\\t")
     .replace(/["]/g, '\\"')
-    .replace(/\\'/g, "\\'")
 }
 
 /**
@@ -107,18 +47,6 @@ export function escapeJson(str: string) {
  */
 export function isBase64(str: string): boolean {
   return /base64/.test(str)
-}
-
-/**
- * Check if the string is a URL.
- *
- * @param {string} str The string to check.
- * @returns {boolean} True if the string is a URL.
- * @see https://stackoverflow.com/questions/5717093/check-if-a-javascript-string-is-a-url
- */
-export function isUrl(str: string | undefined): boolean {
-  if (!str) return false
-  return /^https?:\/\//.test(str)
 }
 
 /**
@@ -141,37 +69,15 @@ export function isValidString(val: unknown): val is string {
 }
 
 /**
- * Check if the command is made for the popup menu.
- * @param {Command} command The command to check.
- * @returns {boolean} True if the command is made for the popup menu.
+ * Returns the website a command targets, or undefined when it has none.
+ * Lives here rather than in favicon.ts so callers can name a command's target
+ * without pulling in the Public Suffix List that module carries.
  */
-const OpenModes = Object.values(OPEN_MODE)
-export function isMenuCommand(command: Command): command is SelectionCommand {
-  return OpenModes.includes(command.openMode as OPEN_MODE)
-}
-
-/**
- * Check if the command is link command.
- * @param {Command|LinkCommand} command The command to check.
- * @returns {boolean} True if the command is link command.
- */
-const DragOpenModes = Object.values(DRAG_OPEN_MODE)
-export function isLinkCommand(command: Command): command is LinkCommand {
-  return DragOpenModes.includes(command.openMode as DRAG_OPEN_MODE)
-}
-
-/**
- * Check if the command is a page action command.
- */
-export function isPageActionCommand(cmd: unknown): cmd is PageActionCommand {
-  return _isPageActionCommand(cmd)
-}
-
-export function isAiPromptCommand(cmd: unknown): cmd is AiPromptCommand {
-  if (!cmd || typeof cmd !== "object") {
-    return false
+export function getCommandTargetUrl(command: Command): string | undefined {
+  if (isPageActionCommand(command)) {
+    return command.pageActionOption?.startUrl
   }
-  return (cmd as AiPromptCommand).openMode === OPEN_MODE.AI_PROMPT
+  return command.searchUrl
 }
 
 export function isPopup(elm: Element): boolean {
@@ -316,6 +222,17 @@ export function generateRandomID(): string {
   return Math.random().toString(36).substring(2, 11)
 }
 
+export function generateId(): string {
+  return v7()
+}
+
+export function isUUIDv7(id: unknown): boolean {
+  if (id == null || typeof id !== "string") return false
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+    id,
+  )
+}
+
 /**
  * Interpolate a string with variables.
  * @param {string} template The template string.
@@ -355,6 +272,30 @@ export function truncate(
 }
 
 /**
+ * Truncates a string to a specified maximum length by omitting its middle,
+ * so that both the beginning and the end remain (e.g. the host and the last
+ * path segment of a URL).
+ * @param str - The string to truncate
+ * @param maxLength - Maximum length of the string including the separator
+ * @param separator - String to insert in place of the omitted part (default: '...')
+ * @return The truncated string
+ */
+export function truncateMiddle(
+  str: string,
+  maxLength: number,
+  separator: string = "...",
+): string {
+  if (str.length <= maxLength) {
+    return str
+  }
+  const keep = maxLength - separator.length
+  // Keep one more character at the beginning when the length is odd.
+  const head = Math.ceil(keep / 2)
+  const tail = keep - head
+  return str.slice(0, head) + separator + (tail > 0 ? str.slice(-tail) : "")
+}
+
+/**
  * Check if the string exceeds a specified byte size.
  * @param str - The string to check.
  * @param byte - The byte size to check against.
@@ -381,75 +322,26 @@ export function isServiceWorker(): boolean {
 }
 
 /**
- * Check if the variable name is valid.
- * Variable names must start with a letter and contain only letters, numbers, and underscores.
+ * Check if the variable name collides with a built-in placeholder.
+ * Placeholders are substituted by exact name, so only an exact match collides.
  * @param {string} name The variable name to check.
- * @returns {boolean} True if the variable name is valid.
+ * @returns {boolean} True if the name is reserved for a built-in placeholder.
  */
-export function isValidVariableName(name: string): boolean {
-  return /^[a-zA-Z][a-zA-Z0-9_]*$/.test(name)
+export function isReservedVariableName(name: string): boolean {
+  return Object.values(InsertSymbol).includes(name)
 }
 
-/**
- * Validate user variables array.
- * @param {UserVariable[]} variables The user variables to validate.
- * @returns {boolean} True if the variables are valid (max 5, valid names and values).
- */
-export function validateUserVariables(variables: UserVariable[]): boolean {
-  if (variables.length > 5) return false
-  return variables.every(
-    (v) => isValidVariableName(v.name) && typeof v.value === "string",
-  )
-}
+const SCROLL_OFFSET = 80
 
 /**
- * Checks whether a URL matches a pattern with wildcard (*) support.
- * `*` in the pattern matches any sequence of characters (including empty).
- *
- * Example:
- *   matchesPageActionUrl("https://example.com/*", "https://example.com/path?q=1") → true
- *   matchesPageActionUrl("https://example.com/page", "https://example.com/page") → true
- *   matchesPageActionUrl("https://example.com/page", "https://other.com/page")   → false
+ * Smoothly scrolls the page so that the element matching `selector` is visible,
+ * accounting for a fixed header offset.
  */
-export function matchesPageActionUrl(pattern: string, url: string): boolean {
-  if (!pattern.includes("*")) {
-    return pattern === url
-  }
-  // Escape regex special chars except *, then replace * with .*
-  const regexStr = pattern
-    .replace(/[.+?^${}()|[\]\\]/g, "\\$&")
-    .replace(/\*/g, ".*")
-  return new RegExp(`^${regexStr}$`).test(url)
-}
-
-/**
- * Parse markdown URL format in Gemini and extract the actual URL.
- * @param {string} text - Text that might contain markdown URL
- * @returns {string} Extracted URL or original text if no markdown URL found
- */
-export function parseGeminiUrl(text: string): string {
-  // Match markdown link format: [text](url) and extract the text part (Gemini-specific behavior)
-  // Gemini wraps the actual URL in brackets and puts Google search URL in parentheses
-  const markdownLinkRegex = /^\[(.*?)\]\((.*)\)$/
-  const match = text.match(markdownLinkRegex)
-
-  if (match) {
-    let textPart = match[1]
-    const urlPart = match[2]
-
-    // Basic validation - both text and URL parts should be present
-    if (textPart && urlPart) {
-      // For Gemini URLs, the actual intended URL is in the text part (brackets)
-      // Handle Markdown escape sequences in the text part
-      textPart = textPart.replace(/\\(.)/g, "$1") // Unescape markdown special characters
-
-      // Basic URL validation - should start with http:// or https://
-      if (textPart.startsWith("http://") || textPart.startsWith("https://")) {
-        return textPart
-      }
-    }
-  }
-
-  // Return original text if no valid markdown URL pattern found
-  return text
+export function scrollToSelector(selector: string): void {
+  if (!selector) return
+  const elm = document.querySelector(selector)
+  if (elm == null) return
+  const targetPosition =
+    elm.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET
+  window.scrollTo({ top: targetPosition, behavior: "smooth" })
 }

@@ -1,40 +1,51 @@
-import { useState, ReactNode, useEffect } from "react"
-import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
+import { useState, ReactNode, useEffect, useCallback, useRef } from "react"
+import { Ipc, TabCommand } from "@/services/ipc"
 import { getSelectionText } from "@/services/dom"
 import { ContextType, selectContext } from "@/hooks/useSelectContext"
 
 export const SelectContextProvider = ({
   children,
-  isPopupHover,
 }: {
   children: ReactNode
-  isPopupHover: boolean
 }) => {
   const [selectionText, _setSelectionText] = useState("")
   const [target, setTarget] = useState<Element | null>(null)
+  const [detectSelectionEnabled, setDetectSelectionEnabled] = useState(true)
+  const selectionRef = useRef("")
+
+  const setSelectionText = useCallback((text: string) => {
+    _setSelectionText(text)
+    selectionRef.current = text
+  }, [])
 
   useEffect(() => {
-    const setSelectionText = async (text: string) => {
-      _setSelectionText(text)
-      await Storage.set<string>(SESSION_STORAGE_KEY.SELECTION_TEXT, text)
-    }
-
-    const onSelectionchange = async () => {
-      if (isPopupHover) return
-      const text = getSelectionText()
-      await setSelectionText(text)
+    const onSelectionchange = () => {
+      if (!detectSelectionEnabled) return
+      setSelectionText(getSelectionText())
     }
 
     document.addEventListener("selectionchange", onSelectionchange)
     return () => {
       document.removeEventListener("selectionchange", onSelectionchange)
     }
-  }, [isPopupHover])
+  }, [detectSelectionEnabled, setSelectionText])
+
+  useEffect(() => {
+    return Ipc.addListener(
+      TabCommand.getSelection,
+      (_param, _sender, response) => {
+        response(selectionRef.current)
+        return true
+      },
+    )
+  }, [])
 
   const value: ContextType = {
     selectionText,
+    setSelectionText,
     target,
     setTarget,
+    setDetectSelectionEnabled,
   }
 
   return (

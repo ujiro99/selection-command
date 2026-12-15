@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils"
 import {
   FormControl,
   FormField,
@@ -13,8 +14,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { MenuImage } from "@/components/menu/MenuImage"
+import { OptionMenuImage } from "@/components/option/OptionMenuImage"
 import { TEST_IDS } from "@/testIds"
+import { InfoTooltip } from "./InfoTooltip"
 
 export type SelectOptionType = {
   name: string
@@ -24,6 +26,8 @@ export type SelectOptionType = {
   iconSvg?: string
   level?: number
   isGroup?: boolean
+  tooltip?: string
+  disabled?: boolean
 }
 
 export type SelectFieldType = {
@@ -34,6 +38,8 @@ export type SelectFieldType = {
   placeholder?: string
   description?: string
   labelClass?: string
+  tooltip?: string
+  fallbackValue?: string
 }
 
 const renderOptionContent = (opt: SelectOptionType) => {
@@ -45,7 +51,7 @@ const renderOptionContent = (opt: SelectOptionType) => {
 
   return (
     <span className="flex items-center gap-1 truncate max-w-[400px]">
-      <MenuImage
+      <OptionMenuImage
         src={opt.iconUrl}
         svg={opt.iconSvg}
         alt={opt.name}
@@ -63,9 +69,10 @@ const renderOption = (opt: SelectOptionType) => {
     <SelectItem
       value={opt.value}
       key={opt.value}
-      className={`${opt.isGroup ? "pointer-events-none" : "hover:bg-gray-100"}`}
+      disabled={opt.disabled}
+      className={`${opt.isGroup ? "pointer-events-none" : "hover:bg-hover focus:bg-hover"}`}
       style={{ paddingLeft }}
-      data-testid={TEST_IDS.selectItem(opt.value)}
+      data-testid={TEST_IDS.selectItem(`${opt.value}`)}
     >
       {renderOptionContent(opt)}
     </SelectItem>
@@ -80,6 +87,8 @@ export const SelectField = ({
   placeholder,
   description,
   labelClass,
+  tooltip,
+  fallbackValue,
 }: SelectFieldType) => {
   return (
     <FormField
@@ -88,14 +97,22 @@ export const SelectField = ({
       render={({ field }) => (
         <FormItem className="flex items-center gap-1">
           <div className="w-2/6">
-            <FormLabel className={labelClass}>{formLabel}</FormLabel>
+            <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
+              <FormLabel className={labelClass}>
+                <span>{formLabel}</span>
+              </FormLabel>
+              {tooltip && <InfoTooltip text={tooltip} />}
+            </div>
             {description && <FormDescription>{description}</FormDescription>}
           </div>
           <div className="w-4/6">
-            <Select onValueChange={field.onChange} value={field.value ?? ""}>
+            <Select
+              onValueChange={field.onChange}
+              value={field.value ?? fallbackValue ?? ""}
+            >
               <FormControl>
                 <SelectTrigger
-                  className="relative"
+                  className="relative transition-colors duration-150 hover:bg-hover"
                   data-testid={TEST_IDS.selectTrigger(name)}
                 >
                   <SelectValue placeholder={placeholder} />

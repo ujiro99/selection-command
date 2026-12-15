@@ -1,4 +1,10 @@
-import { useState, useEffect, createContext, forwardRef } from "react"
+import {
+  useState,
+  useEffect,
+  useMemo,
+  forwardRef,
+  type CSSProperties,
+} from "react"
 import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 import { Menu } from "@/components/menu/Menu"
 import { useUserSettings } from "@/hooks/useSettings"
@@ -6,25 +12,29 @@ import { useDetectStartup } from "@/hooks/useDetectStartup"
 import { useTabCommandReceiver } from "@/hooks/useTabCommandReceiver"
 import { useSidePanelNavigation } from "@/hooks/useSidePanelNavigation"
 import { useSidePanelAutoClose } from "@/hooks/useSidePanelAutoClose"
-import { hexToHsl, isMac, onHover, cn } from "@/lib/utils"
+import { useSelectContext } from "@/hooks/useSelectContext"
+import { popupContext } from "@/hooks/usePopupContext"
+import { useThemeContext } from "@/hooks/useTheme"
+import { useZoomCompensation } from "@/hooks/usePageZoom"
+import { useHoverGate } from "@/hooks/useHoverGate"
+import { useHoldOpen } from "@/hooks/useHoldOpen"
+import { isMac, onHover, cn } from "@/lib/utils"
+import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
-import { STYLE_VARIABLE, EXIT_DURATION, SIDE, ALIGN } from "@/const"
+import {
+  getEffectivePopupSpeedValues,
+  toPopupSpeedValues,
+} from "@/services/option/popupSpeed"
+import { EXIT_DURATION, SIDE, ALIGN } from "@/const"
 
 import css from "./Popup.module.css"
+import zc from "./zoomCompensation.module.css"
 
 export type PopupProps = {
   positionElm: Element | null
   isPreview?: boolean
-  onHover?: (hover: boolean) => void
+  inOnboarding?: boolean
 }
-
-type ContextType = {
-  isPreview?: boolean
-  inTransition?: boolean
-  side: SIDE
-  align: ALIGN
-}
-export const popupContext = createContext<ContextType>({} as ContextType)
 
 export const Popup = forwardRef<HTMLDivElement, PopupProps>(
   (props: PopupProps, ref) => {
@@ -33,13 +43,18 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     useSidePanelAutoClose()
 
     const { userSettings } = useUserSettings()
+    const { setDetectSelectionEnabled } = useSelectContext()
+
     const [inTransition, setInTransition] = useState(false)
     const [shouldRender, setShouldRender] = useState(false)
     const [isHover, setIsHover] = useState(false)
+    const { held, holdOpen } = useHoldOpen()
+    const hoverOrHeld = isHover || held
     const { visible, isContextMenu } = useDetectStartup({
       ...props,
-      isHover,
+      isHover: hoverOrHeld,
     })
+
     const isPreview = props.isPreview === true
     const placement = userSettings?.popupPlacement
     const side = isPreview ? SIDE.bottom : (placement?.side ?? SIDE.top)
@@ -47,22 +62,14 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     const sideOffset = isPreview ? 0 : (placement?.sideOffset ?? 0)
     const alignOffset = isPreview ? 0 : (placement?.alignOffset ?? 0)
 
-    const userStyles =
-      userSettings?.userStyles &&
-      userSettings.userStyles.reduce((acc: any, cur: any) => {
-        if (cur.value == null) return acc
-        if (cur.name === "background-color" || cur.name === "border-color") {
-          const hsl = hexToHsl(cur.value)
-          return {
-            ...acc,
-            [`--sc-${cur.name}`]: cur.value,
-            [`--sc-${cur.name}-h`]: `${hsl[0]}deg`,
-            [`--sc-${cur.name}-s`]: `${hsl[1]}%`,
-            [`--sc-${cur.name}-l`]: `${hsl[2]}%`,
-          }
-        }
-        return { ...acc, [`--sc-${cur.name}`]: cur.value }
-      }, {})
+    const hoverGate = useHoverGate()
+    const zoomCompensation = useZoomCompensation()
+    const userStyles = {
+      ...toCssVariables(userSettings?.userStyles),
+      "--sc-zoom-compensation": zoomCompensation,
+      // mt-2, scaled like the other fixed lengths
+      ...(isPreview && { marginTop: 8 * zoomCompensation }),
+    } as CSSProperties
 
     useEffect(() => {
       let transitionTimer: NodeJS.Timeout
@@ -78,16 +85,12 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         }, EXIT_DURATION)
       } else {
         // Enter transition
-        const popupDuration = userSettings?.userStyles?.find(
-          (s: any) => s.name === STYLE_VARIABLE.POPUP_DURATION,
-        )
-        const popupDelay = userSettings?.userStyles?.find(
-          (s: any) => s.name === STYLE_VARIABLE.POPUP_DELAY,
-        )
-        const duration =
-          popupDuration?.value != null ? parseInt(popupDuration.value) : 150
-        const delay =
-          popupDelay?.value != null ? parseInt(popupDelay.value) : 250
+        // The delay has no effect when the menu is opened explicitly.
+        const { popupDelay: delay, popupDuration: duration } =
+          getEffectivePopupSpeedValues(
+            toPopupSpeedValues(userSettings?.userStyles),
+            userSettings?.startupMethod?.method,
+          )
         setInTransition(true)
         transitionTimer = setTimeout(() => {
           setInTransition(false)
@@ -100,17 +103,54 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         clearTimeout(transitionTimer)
         clearTimeout(delayTimer)
       }
-    }, [visible])
+    }, [visible, userSettings?.userStyles, userSettings?.startupMethod?.method])
 
-    const noFocus = (e: Event) => e.preventDefault()
+    useEffect(() => {
+      if (!visible || props.positionElm == null) {
+        setDetectSelectionEnabled(true)
+      }
+    }, [visible, props.positionElm, setDetectSelectionEnabled])
 
-    const handleOnHover = (hover: boolean) => {
-      setIsHover(hover)
-      props.onHover?.(hover)
-    }
+    // While hovered or held, the selection must stay as it is.
+    useEffect(() => {
+      setDetectSelectionEnabled(!hoverOrHeld)
+    }, [hoverOrHeld, setDetectSelectionEnabled])
+
+    const handleOnHover = (hover: boolean) => setIsHover(hover)
+
+    // The dark theme paints recolorable icons (not favicons or brand icons)
+    // in its own icon color, as the global icon color setting would: they
+    // are mostly black glyphs that would vanish on the dark background.
+    const hasIconColor = usesIconColor(
+      userSettings?.userStyles,
+      useThemeContext() === "dark",
+    )
+    // Stable while these are, so that the folders' contexts built on it
+    // are too.
+    const inOnboarding = props.inOnboarding
+    const context = useMemo(
+      () => ({
+        isPreview,
+        inTransition,
+        inOnboarding,
+        side,
+        align,
+        hasIconColor,
+        holdOpen,
+      }),
+      [
+        isPreview,
+        inTransition,
+        inOnboarding,
+        side,
+        align,
+        hasIconColor,
+        holdOpen,
+      ],
+    )
 
     return (
-      <popupContext.Provider value={{ isPreview, inTransition, side, align }}>
+      <popupContext.Provider value={context}>
         {isPreview && <PreviewDesc {...props} />}
         <Popover open={visible}>
           <PopoverAnchor virtualRef={{ current: props.positionElm }} />
@@ -119,13 +159,17 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
               ref={ref}
               side={side}
               align={align}
-              sideOffset={sideOffset}
-              alignOffset={alignOffset}
-              className={cn(css.popup, isPreview && "z-10 mt-2")}
+              sideOffset={sideOffset * zoomCompensation}
+              alignOffset={alignOffset * zoomCompensation}
+              className={cn(
+                css.popup,
+                zc.rounded,
+                zc.shadowXl,
+                isPreview && "z-10",
+              )}
               style={userStyles}
-              onOpenAutoFocus={noFocus}
-              onCloseAutoFocus={noFocus}
               {...onHover(handleOnHover, true)}
+              {...hoverGate}
             >
               {!isContextMenu ? <Menu /> : null}
             </PopoverContent>

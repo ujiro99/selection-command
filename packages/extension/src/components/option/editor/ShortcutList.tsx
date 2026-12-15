@@ -1,19 +1,15 @@
 import { useEffect, useState, useMemo } from "react"
-import {
-  Control,
-  useFieldArray,
-  useWatch,
-  useFormContext,
-} from "react-hook-form"
+import { useFieldArray, useWatch, useFormContext } from "react-hook-form"
 import { Keyboard, SquareArrowOutUpRight } from "lucide-react"
 import { SelectField } from "@/components/option/field/SelectField"
 import type { SelectOptionType } from "@/components/option/field/SelectField"
 import { t as _t } from "@/services/i18n"
-import { Ipc, BgCommand } from "@/services/ipc"
+import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import type { Command, CommandFolder, ShortcutCommand } from "@/types"
 import {
   OPEN_MODE,
-  OPEN_MODE_BG,
+  OPEN_MODE_SERVICE_WORKER,
+  PAGE_ACTION_OPEN_MODE,
   SHORTCUT_PLACEHOLDER,
   SHORTCUT_NO_SELECTION_BEHAVIOR,
 } from "@/const"
@@ -23,29 +19,81 @@ import {
   calcLevel,
 } from "@/services/option/commandTree"
 import { cn } from "@/lib/utils"
+import {
+  isAiPromptCommand,
+  isSearchCommand,
+  isPageActionCommand,
+} from "@/lib/commandGuards"
 import css from "./ShortcutList.module.css"
-import { isAiPromptType } from "@/types/schema"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
+import { paramToStr } from "@/services/pageAction/helper"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
 type ShortcutListProps = {
-  control: Control<any>
+  control: any
 }
+
+// Checks whether the given text references the selected text or clipboard placeholder.
+const hasSelectionOrClipboardPlaceholder = (text: string) =>
+  text.includes(toInsertTemplate(INSERT.SELECTED_TEXT)) ||
+  text.includes(toInsertTemplate(INSERT.CLIPBOARD))
+
+const hasSelectionPlaceholder = (text: string) =>
+  text.includes(toInsertTemplate(INSERT.SELECTED_TEXT))
+
+// Checks whether the command references a placeholder matched by
+// `hasPlaceholder`, regardless of openMode.
+const referencesPlaceholder = (
+  command: Command,
+  hasPlaceholder: (text: string) => boolean,
+): boolean => {
+  if (isSearchCommand(command) || command.openMode === OPEN_MODE.API) {
+    return command.searchUrl?.includes("%s") ?? false
+  }
+
+  if (isPageActionCommand(command)) {
+    return command.pageActionOption.steps.some((step) =>
+      hasPlaceholder(paramToStr(step.param)),
+    )
+  }
+
+  if (isAiPromptCommand(command)) {
+    return hasPlaceholder(command.aiPromptOption.prompt)
+  }
+
+  // copy / getTextStyles / linkPopup always operate on the current selection.
+  return true
+}
+
+// Checks whether the command references the selected text or clipboard at
+// all, regardless of openMode. Used to decide whether the "no selection
+// behavior" setting has any effect on the command.
+const willUseClipboard = (command: Command): boolean =>
+  referencesPlaceholder(command, hasSelectionOrClipboardPlaceholder)
 
 const isTextSelectionOnly = (command: Command) => {
   const { openMode } = command
-  if (isAiPromptType(command)) {
-    const option = command.aiPromptOption
 
-    const willUseClipboard =
-      option.prompt.includes(toInsertTemplate(INSERT.CLIPBOARD)) ||
-      option.prompt.includes(toInsertTemplate(INSERT.SELECTED_TEXT))
-    return option.openMode === OPEN_MODE.SIDE_PANEL && willUseClipboard
+  // Search and AiPrompt commands can use the clipboard in every open mode,
+  // the side panel included: the service worker reads it through the
+  // offscreen document, which works while the side panel has the focus.
+  if (isSearchCommand(command) || isAiPromptCommand(command)) {
+    return false
   }
 
-  return !Object.values(OPEN_MODE_BG).includes(openMode as any)
+  if (isPageActionCommand(command)) {
+    return (
+      command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.CURRENT_TAB &&
+      willUseClipboard(command)
+    )
+  }
+
+  return !Object.values(OPEN_MODE_SERVICE_WORKER).includes(openMode as any)
 }
+
+const referencesSelection = (command: Command): boolean =>
+  referencesPlaceholder(command, hasSelectionPlaceholder)
 
 const createNameRender = (command: Command) => {
   return isTextSelectionOnly(command)
@@ -54,7 +102,7 @@ const createNameRender = (command: Command) => {
           {name}
           <span
             className={cn(
-              "absolute right-4 border rounded-lg px-2 py-0.5 text-[10px] text-gray-600 bg-gray-100 whitespace-nowrap",
+              "absolute right-4 border rounded-lg px-2 py-0.5 text-[10px] text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-800 whitespace-nowrap",
               css.tag,
             )}
           >
@@ -131,6 +179,8 @@ export function ShortcutList({ control }: ShortcutListProps) {
     name: "shortcuts.shortcuts",
   })
 
+  const isShortcutsEmpty = fields.length === 0
+
   useEffect(() => {
     if (!shortcutValues) return
     shortcutValues.forEach((shortcut: ShortcutCommand, index: number) => {
@@ -184,14 +234,14 @@ export function ShortcutList({ control }: ShortcutListProps) {
 
   useEffect(() => {
     // Initialize the shortcuts
-    if (fields.length !== 0) return
+    if (!isShortcutsEmpty) return
     const initialData = commands.map((cmd) => ({
       id: cmd.name || "",
       commandId: SHORTCUT_PLACEHOLDER,
       noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
     }))
     replace(initialData)
-  }, [replace, commands, userCommands])
+  }, [isShortcutsEmpty, replace, commands, userCommands])
 
   const options = useMemo(
     () => flattenCommandsAndFolders(userCommands, folders),
@@ -212,7 +262,10 @@ export function ShortcutList({ control }: ShortcutListProps) {
   return (
     <div className="space-y-3">
       <div className="flex items-center">
-        <Keyboard size={22} className="mr-2 stroke-gray-600" />
+        <Keyboard
+          size={22}
+          className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+        />
         <h3 className="text-xl font-semibold">{t("shortcuts")}</h3>
       </div>
       <p className="text-base">
@@ -222,7 +275,7 @@ export function ShortcutList({ control }: ShortcutListProps) {
           {t("shortcuts_settings_desc")}{" "}
           <button
             type="button"
-            onClick={() => Ipc.send(BgCommand.openShortcuts)}
+            onClick={() => Ipc.send(ServiceWorkerCommand.openShortcuts)}
             className="text-blue-600 hover:underline h-4"
           >
             <SquareArrowOutUpRight
@@ -250,7 +303,10 @@ export function ShortcutList({ control }: ShortcutListProps) {
           const selectedCmd = userCommands.find(
             (c: Command) => c?.id === targetId,
           )
-          const showNoSel = selectedCmd && !isTextSelectionOnly(selectedCmd)
+          const showNoSel =
+            selectedCmd &&
+            !isTextSelectionOnly(selectedCmd) &&
+            referencesSelection(selectedCmd)
 
           return (
             <div key={field.id} className="space-y-2">

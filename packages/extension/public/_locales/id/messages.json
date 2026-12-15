@@ -50,6 +50,9 @@
   "Option_labelSave": {
     "message": "Buat"
   },
+  "Option_labelShare": {
+    "message": "Perbarui & Bagikan"
+  },
   "Option_labelDetail": {
     "message": "Detail"
   },
@@ -89,6 +92,9 @@
   "Option_Find": {
     "message": "Cari Perintah"
   },
+  "Option_Command_new": {
+    "message": "Buat Perintah"
+  },
   "Option_Command_edit": {
     "message": "Edit Perintah"
   },
@@ -124,6 +130,12 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "Pilih tombol"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "Pertahankan Menu Terbuka Saat Fokus Berubah"
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "Mempertahankan menu pilihan dan teks yang dipilih saat Anda berpindah tab atau jendela, atau membuka panel sisi, setelah menjalankan perintah, sehingga Anda dapat kembali dan menjalankan perintah lain pada pilihan yang sama."
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Ctrl"
@@ -200,8 +212,23 @@
   "Option_inheritPopupPlacement": {
     "message": "Warisi Posisi Tampilan Menu dari pengaturan global"
   },
-  "Option_popupAnimation": {
-    "message": "Animasi Tampilan Menu"
+  "Option_popupSpeed": {
+    "message": "Kecepatan Tampilan Menu"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "Preset Kecepatan"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "Standar"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "Cepat"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "Instan"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "Tetap 0 ms untuk metode pemicu ini."
   },
   "Option_popupAutoCloseDelay": {
     "message": "Penundaan Penutupan Otomatis Popup"
@@ -231,7 +258,7 @@
     "message": "Kursor Mouse"
   },
   "Option_style": {
-    "message": "Gaya Menu"
+    "message": "Tata Letak Menu"
   },
   "Option_style_vertical": {
     "message": "Vertikal"
@@ -256,6 +283,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "Ganti `%s` dengan teks yang dipilih."
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Placeholder yang tersedia:\n%s : Teks yang dipilih\n%pageUrl : URL halaman saat ini\n* Keduanya di-encode sebagai URL."
   },
   "Option_iconUrl": {
     "message": "URL Ikon"
@@ -317,11 +347,14 @@
   "Option_openMode_sidePanel_desc": {
     "message": "Buka di panel samping."
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "Panel samping tidak didukung di browser ini."
+  },
   "Option_openMode_api": {
     "message": "API"
   },
   "Option_openMode_linkPopup": {
-    "message": "Pop-up Tautan"
+    "message": "Buka tautan"
   },
   "Option_openMode_copy": {
     "message": "Salin teks"
@@ -343,6 +376,9 @@
   },
   "Option_commandType_description": {
     "message": "Silakan pilih jenis perintah yang ingin Anda buat"
+  },
+  "Option_commandType_hubLink": {
+    "message": "Cari Perintah"
   },
   "Option_commandType_search_title": {
     "message": "Pencarian"
@@ -369,16 +405,22 @@
     "message": "Salin teks yang dipilih ke papan klip"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "Pop-up Tautan"
+    "message": "Buka tautan"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "Buka tautan dalam teks yang dipilih secara massal"
+    "message": "Buka tautan dan URL dalam pilihan"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "Dapatkan Gaya"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "Dapatkan informasi gaya teks yang dipilih"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "Terjemahkan"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Arahkan kursor ke item menu untuk menerjemahkan teks yang dipilih"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Peluncur Halaman Web"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Kartu Hover"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Fungsi Tunggal"
@@ -486,7 +531,10 @@
     "message": "Prompt"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "Template prompt. Gunakan menu sisipan untuk menambahkan variabel (teks pilihan, URL, clipboard)."
+    "message": "Ini adalah template prompt yang dimasukkan. Anda dapat menambahkan variabel dari menu."
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・Contoh kode bahasa browser: en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "Masukkan prompt Anda di sini..."
@@ -497,14 +545,59 @@
   "Option_userVariables_desc": {
     "message": "Tentukan variabel kustom untuk field input (maks 5)"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "Tentukan variabel khusus untuk bidang input."
+  },
+  "Option_userVariable_name_desc": {
+    "message": "Gunakan nama ini sebagai kunci dalam langkah input PageAction."
+  },
+  "Option_userVariable_value_label": {
+    "message": "Teks saat runtime"
+  },
   "Option_userVariable_name": {
     "message": "Nama variabel"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "Tersisa"
   },
   "Option_userVariable_value": {
     "message": "Nilai"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(tanpa nama)"
+  },
+  "Option_userVariable_remove": {
+    "message": "Hapus variabel"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "Variabel ini digunakan di $count$ tempat. Referensi tersebut tidak akan diganti lagi.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "Mengganti nama membuat $count$ referensi yang ada tidak diganti.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "Tambah variabel"
+  },
+  "Option_userVariable_recommended": {
+    "message": "Direkomendasikan – sering dipakai dengan $service$",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "Nama variabel diperlukan"
@@ -528,19 +621,19 @@
     "message": "Perintah Instan"
   },
   "Option_instantCommand_desc": {
-    "message": "Mengeksekusi perintah yang ditentukan secara instan saat teks dipilih sambil menahan tombol pengubah."
+    "message": "Menjalankan perintah yang ditentukan secara instan saat memilih teks sambil menahan tombol pengubah."
   },
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Instan"
   },
   "Option_instantCommandEnabled_desc": {
-    "message": "Saat diaktifkan, perintah akan dieksekusi secara instan tanpa menampilkan menu."
+    "message": "Ketika diaktifkan, perintah dijalankan secara instan tanpa menampilkan menu."
   },
   "Option_instantCommandId": {
-    "message": "Perintah yang akan dieksekusi"
+    "message": "Perintah untuk Dijalankan"
   },
   "Option_instantCommandId_desc": {
-    "message": "Pilih perintah yang akan dieksekusi bersama tombol pengubah."
+    "message": "Pilih perintah yang akan dijalankan saat digabungkan dengan tombol pengubah."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Pilih perintah..."
@@ -549,7 +642,7 @@
     "message": "Tombol Pengubah"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "Pilih tombol yang harus ditekan saat memilih teks."
+    "message": "Pilih tombol yang akan ditahan saat memilih teks."
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "Pilih tombol..."
@@ -645,7 +738,13 @@
     "message": "Tampilkan ikon saja"
   },
   "Option_onlyIcon_desc": {
-    "message": "* Efektif hanya saat horisontal"
+    "message": "* Efektif hanya saat folder induk horisontal"
+  },
+  "Option_folder_style": {
+    "message": "Tata Letak Menu"
+  },
+  "Option_folder_style_desc": {
+    "message": "Atur tata letak menu untuk folder ini. Pilih 'Warisi' untuk menggunakan tata letak yang sama dengan folder induk."
   },
   "Option_pageRules": {
     "message": "Aturan Halaman"
@@ -661,6 +760,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "Silakan masukkan Aturan Halaman."
+  },
+  "Option_pageRules_sortBy": {
+    "message": "Urutkan:"
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "Domain"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "Dibuat"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "Prioritas"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "Filter berdasarkan pola URL..."
   },
   "Option_urlPattern": {
     "message": "Pola URL"
@@ -680,6 +794,30 @@
   "Option_userStyles_desc": {
     "message": "Anda dapat menyesuaikan tampilan menu pop-up."
   },
+  "Option_theme": {
+    "message": "Tema"
+  },
+  "Option_theme_desc": {
+    "message": "Skema warna menu pop-up dan layar ekstensi ini."
+  },
+  "Option_theme_system": {
+    "message": "Ikuti sistem"
+  },
+  "Option_theme_light": {
+    "message": "Terang"
+  },
+  "Option_theme_dark": {
+    "message": "Gelap"
+  },
+  "Option_followBrowserZoom": {
+    "message": "Ikuti zoom browser"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "Menyesuaikan ukuran menu pop-up dengan zoom halaman."
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "Jika diaktifkan, menu pop-up membesar dan mengecil mengikuti zoom halaman. Jika Anda mengatur zoom per situs, ukuran menu pop-up berbeda di setiap situs. Jika dinonaktifkan, menu pop-up selalu berukuran sama berapa pun zoom-nya."
+  },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"
   },
@@ -696,7 +834,13 @@
     "message": "Warna Latar Belakang"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "Tentukan warna latar belakang menu. Default: #FFFFFF"
+    "message": "Tentukan warna latar belakang menu. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "Warna Border"
@@ -705,10 +849,46 @@
     "message": "Warna font"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "Tentukan warna border menu. Default: #F3F4F6"
+    "message": "Tentukan warna border menu. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "Tentukan warna font. Default: #0F172A"
+    "message": "Tentukan warna font. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "Warna Ikon"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "Tentukan warna ikon. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "Kecualikan dari warna ikon global"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "Mempertahankan warna asli ikon ini meskipun warna ikon global telah diatur."
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "Favicon secara otomatis dikecualikan dari warna ikon global dan mempertahankan warna aslinya."
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "Otomatis"
   },
   "Option_userStyles_option_font_scale": {
     "message": "Penskalaan ukuran font"
@@ -745,6 +925,15 @@
   },
   "Option_copy_tooltip": {
     "message": "Duplikat"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "Bagikan ke Hub"
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "Sudah dibagikan"
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "Ada perubahan yang belum disinkronkan. Klik untuk menyinkronkan"
   },
   "Option_remove_title": {
     "message": "Hapus ini?"
@@ -791,6 +980,9 @@
   "Option_zod_invalid_variable_name": {
     "message": "Nama variabel harus dimulai dengan huruf dan hanya berisi huruf, angka, dan garis bawah"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "Nama ini dicadangkan untuk variabel bawaan"
+  },
   "Option_zod_string_min": {
     "message": "Silakan masukkan string $key$ karakter atau lebih.",
     "placeholders": {
@@ -812,6 +1004,9 @@
   "Option_zod_url": {
     "message": "Silakan masukkan dalam format URL."
   },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "Prompt hanya boleh menyertakan satu lampiran HTML."
+  },
   "zod_pageUrl_required_for_currentTab": {
     "message": "URL halaman wajib diisi saat mode tab saat ini dipilih."
   },
@@ -827,8 +1022,21 @@
     "message": "Teks papan klip akan dimasukkan",
     "description": "for INSERT.CLIPBOARD"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "Kode bahasa browser Anda akan disisipkan",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "HTML lengkap halaman akan dilampirkan sebagai file"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "HTML dari rentang yang dipilih akan dilampirkan sebagai file"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "Masukkan Teks"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "Lampirkan HTML"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Teks yang dipilih"
@@ -838,6 +1046,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "Papan Klip"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "Bahasa browser"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "Halaman saat ini"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "Seleksi"
   },
   "PageAction_InputEditor_title": {
     "message": "Edit konten"
@@ -957,13 +1174,25 @@
     "message": "Anda dapat berbagi dan mendapatkan perintah Tindakan Halaman dari Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Terima kasih telah menggunakan Selection Command!"
+    "message": "Terima kasih telah menggunakannya!"
   },
   "review_request_message": {
     "message": "Jika Anda merasa ekstensi ini membantu, silakan pertimbangkan untuk memberikan ulasan di Chrome Web Store. Umpan balik Anda membantu kami untuk meningkatkan!"
   },
   "review_request_button": {
     "message": "Tulis Ulasan"
+  },
+  "hub_share_toast_title": {
+    "message": "Perintah berhasil dibuat!"
+  },
+  "hub_share_toast_message": {
+    "message": "Ingin membagikannya ke Selection Command Hub?"
+  },
+  "hub_share_toast_button": {
+    "message": "Bagikan"
+  },
+  "hub_share_toast_later": {
+    "message": "Nanti"
   },
   "Option_shortcuts": {
     "message": "Tombol Pintas"
@@ -1091,6 +1320,9 @@
   "Option_displayMode_desc": {
     "message": "Metode tampilan jendela."
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "Cara membuka tautan dan URL dalam pilihan."
+  },
   "Option_openModeSecondary_desc": {
     "message": "Perilaku saat Ctrl + klik menu."
   },
@@ -1208,6 +1440,24 @@
   "review_request_later": {
     "message": "Nanti"
   },
+  "commandUpdate_confirm_title": {
+    "message": "Perbarui perintah ini?"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "\"$title$\" telah diedit di browser ini. Memperbarui akan mengganti hasil edit Anda dengan versi terbaru dari Hub.\nPengaturan folder dan pintasan Anda akan tetap disimpan.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "Timpa dan perbarui"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "Batal"
+  },
   "developersupport_title": {
     "message": "Dukung Pengembang"
   },
@@ -1246,5 +1496,318 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "Tidak dapat dijalankan di halaman ini (URL Halaman tidak cocok)"
+  },
+  "Menu_disabled_incognito": {
+    "message": "Tidak tersedia di jendela Samaran"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "Tidak ada URL dalam pilihan"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "Panel samping tidak dapat membuka beberapa URL ($count$ ditemukan)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "Hingga $max$ URL dibuka ($count$ ditemukan)",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "Klik tidak dapat membuka beberapa URL di panel samping ($count$ ditemukan). Gunakan Ctrl + Klik",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Ctrl + Klik tidak dapat membuka beberapa URL di panel samping ($count$ ditemukan)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "Masuk ke Hub"
+  },
+  "onboarding_step0Title": {
+    "message": "Terima kasih telah menginstal!"
+  },
+  "onboarding_step0Body": {
+    "message": "Mari coba selama sekitar satu menit sambil langsung mempraktikkannya."
+  },
+  "onboarding_startButton": {
+    "message": "Mulai"
+  },
+  "onboarding_skipButton": {
+    "message": "Lewati"
+  },
+  "onboarding_welcomeMessage": {
+    "message": "Terima kasih telah menginstal"
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "Mari langsung coba tiga fitur populer!"
+  },
+  "onboarding_welcomeContinue": {
+    "message": "Klik untuk melanjutkan"
+  },
+  "onboarding_step1Explain": {
+    "message": "Pilih teks di bawah ini untuk langsung mencoba pencarian."
+  },
+  "onboarding_step1TargetText": {
+    "message": "Ekstensi yang memungkinkan Anda mencari teks yang dipilih hanya dengan satu klik."
+  },
+  "onboarding_step1TargetWord": {
+    "message": "Ekstensi"
+  },
+  "onboarding_selectHint": {
+    "message": "Seret untuk memilih teks di bawah"
+  },
+  "onboarding_doubleClickHint": {
+    "message": "Klik dua kali kata mana saja"
+  },
+  "onboarding_railSelect": {
+    "message": "Pilih"
+  },
+  "onboarding_railCommand": {
+    "message": "Perintah"
+  },
+  "onboarding_railResultSearch": {
+    "message": "Cari"
+  },
+  "onboarding_step1Callout": {
+    "message": "Klik perintah ini untuk mencari di Google."
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "Kembali ke tab ini dan jendela akan tertutup secara otomatis."
+  },
+  "onboarding_step1Callout_2": {
+    "message": "Klik di mana saja pada layar"
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "Selesai — sekarang Anda bisa langsung mencari apa pun yang Anda pilih"
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "Tambahkan mesin pencari yang sering Anda gunakan agar dapat dibuka seketika."
+  },
+  "onboarding_step2Explain": {
+    "message": "Selanjutnya, mari tanyakan ke AI tentang teks di bawah ini."
+  },
+  "onboarding_step2TargetText": {
+    "message": "Pikirkan ide-ide tentang apa yang bisa Anda lakukan dengan ekstensi Chrome yang dapat menyematkan teks dari web ke dalam prompt dan menjalankannya."
+  },
+  "onboarding_step2Callout": {
+    "message": "Jalankan perintah ini untuk mengirim teks yang dipilih + sebuah prompt ke AI."
+  },
+  "onboarding_railResultAi": {
+    "message": "AI"
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "Mengirim teks yang dipilih + prompt ke AI..."
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "Sekarang Anda bisa bertanya ke AI tentang apa pun yang Anda pilih, langsung dari halaman yang sedang Anda baca"
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "Langsung beri AI perintah seperti \"ringkas ini\" atau \"analisis perusahaan ini\".\nSesuaikan prompt sesuka Anda."
+  },
+  "onboarding_step3Explain": {
+    "message": "Mari pratinjau sebuah tautan tanpa membuka tab baru."
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "Tautan Contoh"
+  },
+  "onboarding_railResultPreview": {
+    "message": "Pratinjau"
+  },
+  "onboarding_step3Callout": {
+    "message": "$key$+klik tautan ini untuk melihat pratinjaunya.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "Tekan dan tahan tautan ini untuk melihat pratinjaunya."
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "Seret sedikit tautan ini untuk melihat pratinjaunya."
+  },
+  "onboarding_clickKeycap": {
+    "message": "Klik"
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "Kembali ke tab ini dan jendela akan tertutup secara otomatis."
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "Selesai — sekarang Anda bisa melihat pratinjau tautan tanpa meninggalkan halaman"
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "Anda melihat halaman tersebut lalu langsung kembali!\nKurangi waktu mengelola tab dan tetap fokus pada tugas Anda."
+  },
+  "onboarding_nextButton": {
+    "message": "Berikutnya"
+  },
+  "onboarding_step4_title": {
+    "message": "Sesuaikan Sesuka Anda"
+  },
+  "onboarding_step4Explain": {
+    "message": "Anda dapat menambah atau mengedit perintah kapan saja"
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "Buat & Edit di Pengaturan"
+  },
+  "onboarding_step4HubHeading": {
+    "message": "Temukan di Selection Command Hub"
+  },
+  "onboarding_completeTitle": {
+    "message": "Semua sudah siap!"
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Command siap digunakan.\nCukup pilih teks di halaman mana pun untuk memulai."
+  },
+  "onboarding_openSettingsButton": {
+    "message": "Buka Pengaturan"
+  },
+  "onboarding_closeButton": {
+    "message": "Tutup dan coba sekarang"
+  },
+  "HoverCard_loading": {
+    "message": "Menerjemahkan…"
+  },
+  "HoverCard_downloading": {
+    "message": "Mengunduh paket bahasa… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Unduh paket bahasa"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "Paket bahasa diperlukan untuk terjemahan pertama"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Ukuran unduhan berbeda menurut browser dan bahasa.\nSetelah itu, terjemahan berfungsi meski offline."
+  },
+  "HoverCard_unavailable": {
+    "message": "Terjemahan tidak tersedia di browser ini"
+  },
+  "HoverCard_unsupported": {
+    "message": "Bahasa ini tidak didukung"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Terjemahan dari $lang$ tidak didukung",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Tidak ditemukan di kamus"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Sudah dalam bahasa tujuan"
+  },
+  "HoverCard_failed": {
+    "message": "Tidak dapat menerjemahkan. Coba lagi"
+  },
+  "HoverCard_empty": {
+    "message": "Tidak ada yang dapat ditampilkan untuk pilihan ini"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Buka di Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Entri kamus tidak ditemukan. Hanya terjemahan yang ditampilkan."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Selalu di atas"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Ditampilkan di jendela di atas jendela lain. Menutupnya juga menutup jendela ini."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Terjemahkan ke"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Bahasa tampilan browser ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Kamus untuk satu kata"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Jika hanya satu kata, akan dicari di kamus."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Penerjemah bawaan Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Lihat di Google Terjemahan"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Saat satu kata dipilih, entri kamus dari Wiktionary ditampilkan sebagai ganti terjemahan. Kata tersebut dikirim ke Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Disarankan · Menampilkan arti dan kelas kata dengan Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Buka setelan kamus"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Membuka pengaturan perintah untuk mencari satu kata di kamus"
+  },
+  "HoverCard_tooLong": {
+    "message": "Teks ini terlalu panjang untuk diterjemahkan"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Terjemahan di perangkat ini dibatasi hingga $max$ karakter. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

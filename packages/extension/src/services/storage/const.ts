@@ -16,11 +16,15 @@ export enum LOCAL_STORAGE_KEY {
   COMMANDS_BACKUP = "commandsBackup",
   DAILY_COMMANDS_BACKUP = "dailyCommandsBackup",
   WEEKLY_COMMANDS_BACKUP = "weeklyCommandsBackup",
+  HUB_USER = "hubUser",
+  HUB_SHARED_AT = "hubSharedAt",
+  HUB_REGISTERED = "hubRegistered",
+  EXPERIMENTS = "experiments",
+  SIDE_PANEL_DIRECT_URL = "sidePanelDirectUrl",
 }
 
 export enum SESSION_STORAGE_KEY {
-  BG = "bg",
-  SELECTION_TEXT = "selectionText ",
+  SERVICE_WORKER_DATA = "serviceWorkerData",
   SESSION_DATA = "sessionData",
   MESSAGE_QUEUE = "messageQueue",
   TMP_CAPTURES = "tmpCaptures",
@@ -29,6 +33,10 @@ export enum SESSION_STORAGE_KEY {
   PA_CONTEXT = "pageActionContext",
   PA_RECORDER_OPTION = "pageActionRecorderOption",
   PA_SIDE_PANEL_PENDING = "pageActionSidePanelPending",
+  SIDE_PANEL_HOST_TABS = "sidePanelHostTabs",
+  DEV_TOOLS_ENABLED = "devToolsEnabled",
+  HOVER_CARD_WINDOW = "hoverCardWindow",
+  HOVER_CARD_HOVER_WINDOW = "hoverCardHoverWindow",
 }
 
 export type KEY =

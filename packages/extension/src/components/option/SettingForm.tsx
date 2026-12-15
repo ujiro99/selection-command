@@ -2,15 +2,15 @@ import { useState, useEffect, useRef } from "react"
 import { CSSTransition } from "react-transition-group"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, useWatch } from "react-hook-form"
+import { useForm, useWatch, type Control } from "react-hook-form"
 import {
   MessageSquareMore,
   SquareTerminal,
   Eye,
   BookOpen,
   Paintbrush,
-  Zap,
   AppWindow,
+  Zap,
 } from "lucide-react"
 
 import { Form } from "@/components/ui/form"
@@ -18,8 +18,13 @@ import { LoadingIcon } from "@/components/option/LoadingIcon"
 import { InputField } from "@/components/option/field/InputField"
 import { SelectField } from "@/components/option/field/SelectField"
 import { SwitchField } from "@/components/option/field/SwitchField"
+import { getDragOpenModes } from "@/components/option/field/openModes"
 import { PopupPlacement } from "@/components/option/editor/PopupPlacement"
-import { PopupAnimation } from "@/components/option/editor/PopupAnimation"
+import { PopupSpeed } from "@/components/option/editor/PopupSpeed"
+import {
+  toPopupSpeedValues,
+  type PopupSpeedValues,
+} from "@/services/option/popupSpeed"
 import { CommandList } from "@/components/option/editor/CommandList"
 import {
   PageRuleList,
@@ -32,6 +37,7 @@ import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 import {
   STYLE,
+  THEME,
   STARTUP_METHOD,
   KEYBOARD,
   DRAG_OPEN_MODE,
@@ -40,24 +46,21 @@ import {
   STYLE_VARIABLE,
 } from "@/const"
 import type { UserSettings } from "@/types"
-import {
-  isMenuCommand,
-  isLinkCommand,
-  isMac,
-  isEmpty,
-  sleep,
-  e2a,
-  cn,
-} from "@/lib/utils"
+import { isMac, isEmpty, sleep, e2a, cn } from "@/lib/utils"
+import { isSelectionCommand, isLinkCommand } from "@/lib/commandGuards"
 import { toCommandTree, toFlatten } from "@/services/option/commandTree"
-import { isCommand, removeUnstoredParam } from "@/services/option/commandUtils"
+import { removeUnstoredParam } from "@/services/option/commandUtils"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { Settings } from "@/services/settings/settings"
+import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import DefaultSettings, {
   emptySettings,
-  POPUP_DELAY_DEFAULT,
-  POPUP_DULATION_DEFAULT,
 } from "@/services/option/defaultSettings"
+import {
+  LINK_HOLD_DURATION_MIN,
+  LINK_HOLD_DURATION_MAX,
+  isLinkHoldDurationSavable,
+} from "@/services/option/holdDuration"
 
 import {
   commandSchema,
@@ -67,6 +70,10 @@ import {
   userStyleSchema,
   instantCommandSettingsSchema,
 } from "@/types/schema"
+
+// Side panel is an optional capability (e.g. not available on Opera).
+// API availability does not change at runtime, so evaluate it once.
+const sidePanelSupported = isSidePanelSupported()
 
 const formSchema = z
   .object({
@@ -79,6 +86,7 @@ const formSchema = z
           .min(50, { message: t("zod_number_min", ["50"]) })
           .max(500, { message: t("zod_number_max", ["500"]) })
           .optional(),
+        keepMenuOpenOnFocusChange: z.boolean().optional(),
       })
       .strict(),
     popupPlacement: popupPlacementSchema,
@@ -93,6 +101,8 @@ const formSchema = z
       })
       .strict(),
     style: z.nativeEnum(STYLE),
+    theme: z.nativeEnum(THEME),
+    followBrowserZoom: z.boolean(),
     commands: z.array(commandSchema).min(1),
     folders: z.array(folderSchema),
     linkCommand: z
@@ -114,8 +124,12 @@ const formSchema = z
               .optional(),
             leftClickHoldParam: z
               .number({ message: t("zod_number") })
-              .min(50, { message: t("zod_number_min", ["50"]) })
-              .max(500, { message: t("zod_number_max", ["500"]) })
+              .min(LINK_HOLD_DURATION_MIN, {
+                message: t("zod_number_min", [`${LINK_HOLD_DURATION_MIN}`]),
+              })
+              .max(LINK_HOLD_DURATION_MAX, {
+                message: t("zod_number_max", [`${LINK_HOLD_DURATION_MAX}`]),
+              })
               .optional(),
           })
           .strict(),
@@ -130,6 +144,32 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>
 export type SettingsFormType = Omit<UserSettings, "settingVersion">
+
+type PopupSpeedFieldProps = {
+  control: Control<FormValues>
+  onSubmit: (data: PopupSpeedValues) => void
+  startupMethod: STARTUP_METHOD
+}
+
+/**
+ * Watches the user styles so the speed editor follows values updated
+ * outside of it (e.g. when settings are loaded), without re-rendering the
+ * whole settings form on every style edit.
+ */
+function PopupSpeedField({
+  control,
+  onSubmit,
+  startupMethod,
+}: PopupSpeedFieldProps) {
+  const userStyles = useWatch({ control, name: "userStyles" })
+  return (
+    <PopupSpeed
+      onSubmit={onSubmit}
+      defaultValues={toPopupSpeedValues(userStyles)}
+      startupMethod={startupMethod}
+    />
+  )
+}
 
 export function SettingForm({ className }: { className?: string }) {
   const [isSaving, setIsSaving] = useState(false)
@@ -146,6 +186,8 @@ export function SettingForm({ className }: { className?: string }) {
       popupPlacement: emptySettings.popupPlacement,
       windowOption: emptySettings.windowOption,
       style: emptySettings.style,
+      theme: emptySettings.theme,
+      followBrowserZoom: emptySettings.followBrowserZoom,
       commands: [], // Empty array to avoid type conflicts
       folders: emptySettings.folders,
       linkCommand: emptySettings.linkCommand,
@@ -169,16 +211,20 @@ export function SettingForm({ className }: { className?: string }) {
     defaultValue: LINK_COMMAND_STARTUP_METHOD.KEYBOARD,
   })
 
-  const instantCommandEnabled = useWatch({
-    control: form.control,
-    name: "instantCommand.enabled",
-    defaultValue: false,
-  })
-
   const linkCommandOpenMode = useWatch({
     control: form.control,
     name: "linkCommand.openMode",
     defaultValue: DRAG_OPEN_MODE.PREVIEW_POPUP,
+  })
+
+  const linkCommandSidePanelUnsupported =
+    !sidePanelSupported &&
+    linkCommandOpenMode === DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL
+
+  const instantCommandEnabled = useWatch({
+    control: form.control,
+    name: "instantCommand.enabled",
+    defaultValue: false,
   })
 
   // Common function to load and transform settings data
@@ -193,7 +239,11 @@ export function SettingForm({ className }: { className?: string }) {
         openMode: linkCommand.openMode,
       }
     }
-    settings.commands = settings.commands.filter(isMenuCommand)
+    settings.commands = settings.commands.filter(isSelectionCommand)
+    // Settings saved before the theme option existed lack it.
+    settings.theme = settings.theme ?? THEME.SYSTEM
+    // Settings saved before the zoom option existed lack it.
+    settings.followBrowserZoom = settings.followBrowserZoom ?? true
     return settings as FormValues
   }
 
@@ -238,8 +288,19 @@ export function SettingForm({ className }: { className?: string }) {
 
   const updateSettings = async (settings: SettingsFormType) => {
     try {
-      setIsSaving(true)
       const current = await enhancedSettings.get({ excludeOptions: true })
+      // Do not save a hold duration changed below the minimum. The field
+      // shows the validation error instead. An older value below the
+      // minimum is kept until the user changes it.
+      if (
+        !isLinkHoldDurationSavable(
+          settings.linkCommand?.startupMethod?.leftClickHoldParam,
+          current.linkCommand?.startupMethod?.leftClickHoldParam,
+        )
+      ) {
+        return
+      }
+      setIsSaving(true)
       const linkCommands = current.commands.filter(isLinkCommand).map((c) => ({
         ...c,
         openMode: settings.linkCommand.openMode,
@@ -249,7 +310,7 @@ export function SettingForm({ className }: { className?: string }) {
       const commandTree = toCommandTree(settings.commands, settings.folders)
       const commands = toFlatten(commandTree)
         .map((f: any) => f.content)
-        .filter(isCommand)
+        .filter(isSelectionCommand)
         .map(removeUnstoredParam)
 
       settings.commands = [...commands, ...linkCommands]
@@ -257,13 +318,19 @@ export function SettingForm({ className }: { className?: string }) {
         ...current,
         ...settings,
       })
-      await sleep(1000)
     } catch (e) {
       console.error("Failed to update settings!", settings)
       console.error(e)
     } finally {
-      setIsSaving(false)
+      // Keep the saving indicator for a while without delaying the caller.
+      window.setTimeout(() => setIsSaving(false), 1000)
     }
+  }
+
+  // Saves the form right away, taking over the pending debounced save.
+  const saveNow = async () => {
+    clearTimeout(saveToRef.current)
+    await updateSettings(structuredClone(getValues()) as SettingsFormType)
   }
 
   const handlePopupPlacementSubmit = async (data: any) => {
@@ -277,10 +344,7 @@ export function SettingForm({ className }: { className?: string }) {
     setValue("popupPlacement", popupPlacement)
   }
 
-  const handlePopupAnimationSubmit = async (data: {
-    popupDelay: number
-    popupDuration: number
-  }) => {
+  const handlePopupSpeedSubmit = async (data: PopupSpeedValues) => {
     const userStyles = getValues("userStyles")
     const updatedStyles = userStyles.filter(
       (style) =>
@@ -292,29 +356,6 @@ export function SettingForm({ className }: { className?: string }) {
       { name: STYLE_VARIABLE.POPUP_DURATION, value: data.popupDuration },
     )
     setValue("userStyles", updatedStyles)
-  }
-
-  const getAnimationDefaultValues = () => {
-    const userStyles = getValues("userStyles") || []
-    let popupDelay = userStyles.find(
-      (s) => s.name === STYLE_VARIABLE.POPUP_DELAY,
-    )?.value
-    if (popupDelay == null) popupDelay = POPUP_DELAY_DEFAULT
-
-    let popupDuration = userStyles.find(
-      (s) => s.name === STYLE_VARIABLE.POPUP_DURATION,
-    )?.value
-    if (popupDuration == null) popupDuration = POPUP_DULATION_DEFAULT
-    return {
-      popupDelay:
-        typeof popupDelay === "number"
-          ? popupDelay
-          : parseInt(String(popupDelay)),
-      popupDuration:
-        typeof popupDuration === "number"
-          ? popupDuration
-          : parseInt(String(popupDuration)),
-    }
   }
 
   // Set default value for startupMethod.
@@ -330,23 +371,6 @@ export function SettingForm({ className }: { className?: string }) {
         setValue("startupMethod.leftClickHoldParam", 200)
       }
     }
-
-    let newDelay
-    if (
-      startupMethod === STARTUP_METHOD.KEYBOARD ||
-      startupMethod === STARTUP_METHOD.LEFT_CLICK_HOLD
-    ) {
-      newDelay = 0
-    } else {
-      newDelay = POPUP_DELAY_DEFAULT
-    }
-    const userStyles = getValues("userStyles").filter(
-      (s) => s.name !== STYLE_VARIABLE.POPUP_DELAY,
-    )
-    setValue("userStyles", [
-      ...userStyles,
-      { name: STYLE_VARIABLE.POPUP_DELAY, value: newDelay },
-    ])
   }, [startupMethod, setValue, getValues])
 
   // Set default value for linkCommand.startupMethod.
@@ -418,13 +442,16 @@ export function SettingForm({ className }: { className?: string }) {
       <form
         id="InputForm"
         className={cn(
-          "space-y-10 w-[600px] mx-auto pb-20 text-gray-700",
+          "space-y-10 w-[600px] mx-auto pb-20 text-gray-700 dark:text-gray-300",
           className,
         )}
       >
         <section id="startupMethod" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
-            <MessageSquareMore size={22} className="mr-2 stroke-gray-600" />
+            <MessageSquareMore
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
             {t("startupMethod")}
           </h3>
           <p className="text-base">{t("startupMethod_desc")}</p>
@@ -488,20 +515,33 @@ export function SettingForm({ className }: { className?: string }) {
             )}
 
           {startupMethod !== STARTUP_METHOD.CONTEXT_MENU && (
-            <PopupAnimation
-              onSubmit={handlePopupAnimationSubmit}
-              defaultValues={getAnimationDefaultValues()}
-            />
+            <>
+              <PopupSpeedField
+                control={form.control}
+                onSubmit={handlePopupSpeedSubmit}
+                startupMethod={startupMethod}
+              />
+
+              <SwitchField
+                control={form.control}
+                name="startupMethod.keepMenuOpenOnFocusChange"
+                formLabel={t("keepMenuOpenOnFocusChange")}
+                tooltip={t("keepMenuOpenOnFocusChange_desc")}
+              />
+            </>
           )}
         </section>
         <hr />
         <section id="commands" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
-            <SquareTerminal size={22} className="mr-2 stroke-gray-600" />
+            <SquareTerminal
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
             {t("commands")}
           </h3>
           <p className="text-base">{t("commands_desc")}</p>
-          <CommandList control={form.control} />
+          <CommandList control={form.control} saveNow={saveNow} />
         </section>
         <hr />
 
@@ -531,7 +571,7 @@ export function SettingForm({ className }: { className?: string }) {
                 description={t("instantCommandId_desc")}
                 placeholder={t("instantCommandId_placeholder")}
                 options={getValues("commands")
-                  .filter(isMenuCommand)
+                  .filter(isSelectionCommand)
                   .map((cmd) => ({
                     name: cmd.title,
                     value: cmd.id,
@@ -557,7 +597,10 @@ export function SettingForm({ className }: { className?: string }) {
 
         <section id="linkCommand" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
-            <Eye size={22} className="mr-2 stroke-gray-600" />
+            <Eye
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
             {t("linkCommand")}
           </h3>
           <p className="text-base">{t("linkCommand_desc")}</p>
@@ -576,9 +619,17 @@ export function SettingForm({ className }: { className?: string }) {
             control={form.control}
             name="linkCommand.openMode"
             formLabel={t("openMode")}
-            options={e2a(DRAG_OPEN_MODE).map((opt) => ({
+            description={
+              linkCommandSidePanelUnsupported
+                ? t("openMode_sidePanel_unsupported_desc")
+                : undefined
+            }
+            options={getDragOpenModes(linkCommandOpenMode).map((opt) => ({
               name: t(`openMode_${opt}`),
               value: opt,
+              disabled:
+                !sidePanelSupported &&
+                opt === DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL,
             }))}
           />
           <SelectField
@@ -623,45 +674,49 @@ export function SettingForm({ className }: { className?: string }) {
           )}
           {linkCommandMethod ===
             LINK_COMMAND_STARTUP_METHOD.LEFT_CLICK_HOLD && (
-              <InputField
-                control={form.control}
-                name="linkCommand.startupMethod.leftClickHoldParam"
-                formLabel={t("linkCommandStartupMethod_leftClickHoldParam")}
-                description={t(
-                  "linkCommandStartupMethod_leftClickHoldParam_desc",
-                )}
-                unit="ms"
-                inputProps={{
-                  type: "number",
-                  min: 50,
-                  max: 500,
-                  step: 10,
-                  ...register("linkCommand.startupMethod.leftClickHoldParam", {
-                    valueAsNumber: true,
-                  }),
-                }}
-              />
-            )}
+            <InputField
+              control={form.control}
+              name="linkCommand.startupMethod.leftClickHoldParam"
+              formLabel={t("linkCommandStartupMethod_leftClickHoldParam")}
+              description={t(
+                "linkCommandStartupMethod_leftClickHoldParam_desc",
+              )}
+              unit="ms"
+              inputProps={{
+                type: "number",
+                min: LINK_HOLD_DURATION_MIN,
+                max: LINK_HOLD_DURATION_MAX,
+                step: 10,
+                ...register("linkCommand.startupMethod.leftClickHoldParam", {
+                  valueAsNumber: true,
+                }),
+              }}
+            />
+          )}
           <SwitchField
             control={form.control}
             name="linkCommand.showIndicator"
             formLabel={t("showIndicator")}
             description={t("showIndicator_desc")}
           />
-          {linkCommandOpenMode === DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL && (
-            <SwitchField
-              control={form.control}
-              name="linkCommand.sidePanelAutoHide"
-              formLabel={t("sidePanelAutoHide_link")}
-              tooltip={t("sidePanelAutoHide_link_desc")}
-            />
-          )}
+          {sidePanelSupported &&
+            linkCommandOpenMode === DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL && (
+              <SwitchField
+                control={form.control}
+                name="linkCommand.sidePanelAutoHide"
+                formLabel={t("sidePanelAutoHide_link")}
+                tooltip={t("sidePanelAutoHide_link_desc")}
+              />
+            )}
         </section>
         <hr />
 
         <section id="windowSettings" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
-            <AppWindow size={22} className="mr-2 stroke-gray-600" />
+            <AppWindow
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
             {t("windowSettings")}
           </h3>
           <p className="text-base">{t("windowSettings_desc")}</p>
@@ -684,18 +739,23 @@ export function SettingForm({ className }: { className?: string }) {
             }}
           />
 
-          <SwitchField
-            control={form.control}
-            name="windowOption.sidePanelAutoHide"
-            formLabel={t("sidePanelAutoHide")}
-            tooltip={t("sidePanelAutoHide_desc")}
-          />
+          {sidePanelSupported && (
+            <SwitchField
+              control={form.control}
+              name="windowOption.sidePanelAutoHide"
+              formLabel={t("sidePanelAutoHide")}
+              tooltip={t("sidePanelAutoHide_desc")}
+            />
+          )}
         </section>
         <hr />
 
         <section id="pageRules" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
-            <BookOpen size={22} className="mr-2 stroke-gray-600" />
+            <BookOpen
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
             {t("pageRules")}
           </h3>
           <p className="text-base">{t("pageRules_desc")}</p>
@@ -707,10 +767,30 @@ export function SettingForm({ className }: { className?: string }) {
         <hr />
         <section id="userStyles" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
-            <Paintbrush size={22} className="mr-2 stroke-gray-600" />
+            <Paintbrush
+              size={22}
+              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+            />
             {t("userStyles")}
           </h3>
           <p className="text-base">{t("userStyles_desc")}</p>
+          <SelectField
+            control={form.control}
+            name="theme"
+            formLabel={t("theme")}
+            description={t("theme_desc")}
+            options={e2a(THEME).map((theme) => ({
+              name: t(`theme_${theme}`),
+              value: theme,
+            }))}
+          />
+          <SwitchField
+            control={form.control}
+            name="followBrowserZoom"
+            formLabel={t("followBrowserZoom")}
+            description={t("followBrowserZoom_desc")}
+            tooltip={t("followBrowserZoom_tooltip")}
+          />
           <UserStyleList control={form.control} />
         </section>
       </form>

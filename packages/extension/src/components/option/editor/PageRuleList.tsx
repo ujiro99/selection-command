@@ -1,8 +1,26 @@
-import { useEffect, useState, useRef } from "react"
+import { useEffect, useState, useRef, useMemo } from "react"
 import { useForm, useFieldArray } from "react-hook-form"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Save, BookOpen } from "lucide-react"
+import {
+  Save,
+  BookOpen,
+  ArrowUpAZ,
+  ArrowDownZA,
+  ArrowUp10,
+  ArrowDown01,
+  CalendarArrowDown,
+  CalendarArrowUp,
+  Search,
+} from "lucide-react"
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Dialog,
   DialogClose,
@@ -25,10 +43,12 @@ import { PopupPlacementField } from "@/components/option/field/PopupPlacementFie
 import { PopupPlacement } from "@/services/option/defaultSettings"
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
-import { POPUP_ENABLED, LINK_COMMAND_ENABLED, INHERIT } from "@/const"
-import { e2a, cn } from "@/lib/utils"
+import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
+import { POPUP_ENABLED, LINK_COMMAND_ENABLED, INHERIT, SCREEN } from "@/const"
+import { e2a, cn, scrollToSelector } from "@/lib/utils"
 import type { PageRule, PopupPlacementOrInherit } from "@/types"
 import { popupPlacementSchema } from "@/types/schema"
+import { TEST_IDS } from "@/testIds"
 
 import css from "@/components/ui/collapsible.module.css"
 
@@ -37,6 +57,7 @@ export const pageRuleSchema = z.object({
   popupEnabled: z.nativeEnum(POPUP_ENABLED),
   popupPlacement: z.union([z.literal("inherit"), popupPlacementSchema]),
   linkCommandEnabled: z.nativeEnum(LINK_COMMAND_ENABLED),
+  createdAt: z.number().optional(),
 })
 
 const pageRulesSchema = z.object({
@@ -57,6 +78,51 @@ type PageRuleListProps = {
   linkCommandEnabled: LINK_COMMAND_ENABLED
 }
 
+type SortBy = "domain" | "createdAt" | "priority"
+
+const SortByArrow = ({
+  sortBy,
+  sortOrder,
+}: {
+  sortBy: SortBy
+  sortOrder: "asc" | "desc"
+}) => {
+  if (sortBy === "domain") {
+    return sortOrder === "asc" ? (
+      <ArrowUpAZ size={18} className="stroke-gray-500 dark:stroke-gray-400" />
+    ) : (
+      <ArrowDownZA size={18} className="stroke-gray-500 dark:stroke-gray-400" />
+    )
+  } else if (sortBy === "createdAt") {
+    return sortOrder === "asc" ? (
+      <CalendarArrowUp
+        size={18}
+        className="stroke-gray-500 dark:stroke-gray-400"
+      />
+    ) : (
+      <CalendarArrowDown
+        size={18}
+        className="stroke-gray-500 dark:stroke-gray-400"
+      />
+    )
+  }
+  return sortOrder === "asc" ? (
+    <ArrowUp10 size={18} className="stroke-gray-500 dark:stroke-gray-400" />
+  ) : (
+    <ArrowDown01 size={18} className="stroke-gray-500 dark:stroke-gray-400" />
+  )
+}
+
+const extractDomain = (urlPattern: string): string => {
+  try {
+    return new URL(urlPattern.replace(/\*/g, "x")).hostname
+  } catch {
+    // Fallback for regex-style patterns: extract domain-like substring
+    const match = urlPattern.match(/https?:\/\/([^/\\*^$[\](){}|?+.]+)/)
+    return match ? match[1] : urlPattern
+  }
+}
+
 export const PageRuleList = ({
   control,
   linkCommandEnabled,
@@ -64,6 +130,10 @@ export const PageRuleList = ({
   const [dialogOpen, _setDialogOpen] = useState(false)
   const editorRef = useRef(DefaultRule)
   const addButtonRef = useRef<HTMLButtonElement>(null)
+  const editParamHandledRef = useRef(false)
+  const [sortBy, setSortBy] = useState<SortBy>("priority")
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc")
+  const [urlPatternQuery, setUrlPatternQuery] = useState("")
 
   const setDialogOpen = (open: boolean) => {
     _setDialogOpen(open)
@@ -78,14 +148,105 @@ export const PageRuleList = ({
     keyName: "_id",
   })
 
-  const upsert = (rule: PageRule) => {
+  // Auto-open the dialog when addPageRule or editPageRule URL param is set.
+  // location.search is fixed at page load (the service worker opens or navigates
+  // the tab with these params via openOptionPage), so it is safe to read it
+  // without adding it to the dependency array.
+  useEffect(() => {
+    if (editParamHandledRef.current) return
+    const params = new URLSearchParams(location.search)
+    const addPattern = params.get("addPageRule")
+    const editPattern = params.get("editPageRule")
+
+    if (!addPattern && !editPattern) {
+      editParamHandledRef.current = true
+      return
+    }
+
+    if (addPattern) {
+      editParamHandledRef.current = true
+      const url = new URL(location.href)
+      url.searchParams.delete("addPageRule")
+      history.replaceState(null, "", url)
+      editorRef.current = { ...DefaultRule, urlPattern: addPattern }
+      setDialogOpen(true)
+      setTimeout(() => scrollToSelector("#pageRules"), 200)
+      return
+    }
+
+    // Wait until settings are loaded from Chrome storage (fields starts as empty default)
+    if (pageRuleArray.fields.length === 0) return
+    editParamHandledRef.current = true
+    const url = new URL(location.href)
+    url.searchParams.delete("editPageRule")
+    history.replaceState(null, "", url)
+    const field = pageRuleArray.fields.find((f) => f.urlPattern === editPattern)
+    if (field) {
+      editorRef.current = field
+      setDialogOpen(true)
+      setTimeout(
+        () => scrollToSelector(`[id="pageRule-${field.urlPattern}"]`),
+        200,
+      )
+    }
+  }, [pageRuleArray.fields])
+
+  const handleSortByChange = (column: SortBy) => {
+    setSortBy(column)
+    setSortOrder("asc")
+  }
+
+  const handleSortOrderToggle = () => {
+    setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"))
+  }
+
+  const sortedFilteredFields = useMemo(() => {
+    // Preserve original indices for correct remove/update operations
+    let items = pageRuleArray.fields.map((field, index) => ({ field, index }))
+
+    // Filter by URL
+    if (urlPatternQuery.trim()) {
+      items = items.filter(({ field }) => {
+        try {
+          const re = new RegExp(urlPatternQuery)
+          return re.test(field.urlPattern)
+        } catch {
+          return false
+        }
+      })
+    }
+
+    // Sort
+    items.sort((a, b) => {
+      let cmp: number
+      if (sortBy === "domain") {
+        cmp = extractDomain(a.field.urlPattern).localeCompare(
+          extractDomain(b.field.urlPattern),
+        )
+      } else if (sortBy === "createdAt") {
+        const aTime = a.field.createdAt ?? 0
+        const bTime = b.field.createdAt ?? 0
+        cmp = aTime - bTime
+      } else {
+        // priority: preserve original array order
+        cmp = a.index - b.index
+      }
+      return sortOrder === "asc" ? cmp : -cmp
+    })
+
+    return items
+  }, [pageRuleArray.fields, sortBy, sortOrder, urlPatternQuery])
+
+  const upsert = (rule: PageRule, originalUrlPattern: string) => {
     const index = pageRuleArray.fields.findIndex(
-      (field) => field.urlPattern === rule.urlPattern,
+      (field) => field.urlPattern === originalUrlPattern,
     )
     if (index === -1) {
-      pageRuleArray.append(rule)
+      pageRuleArray.append({ ...rule, createdAt: Date.now() })
+      sendEvent(ANALYTICS_EVENTS.PAGE_RULE_CREATE, {}, SCREEN.OPTION)
     } else {
-      pageRuleArray.update(index, rule)
+      const existingCreatedAt = pageRuleArray.fields[index].createdAt
+      pageRuleArray.update(index, { ...rule, createdAt: existingCreatedAt })
     }
   }
 
@@ -94,14 +255,24 @@ export const PageRuleList = ({
       control={control}
       name="pageRules"
       render={() => (
-        <FormItem>
-          <div className="relative">
+        <FormItem className="relative">
+          <div
+            className="absolute -top-11"
+            style={
+              {
+                left: addButtonRef.current?.offsetWidth
+                  ? `calc(100% - ${addButtonRef.current?.offsetWidth}px)`
+                  : 0,
+              } as React.CSSProperties
+            }
+          >
             <Button
               type="button"
               variant="outline"
-              className="absolute bottom-0 left-[100%] translate-x-[-105%] px-2 rounded-md transition font-mono hover:bg-gray-100 hover:mr-1 hover:scale-[110%] group"
+              className="px-2 rounded-md transition font-mono hover:bg-hover hover:mr-1 hover-grow-md group"
               onClick={() => setDialogOpen(true)}
               ref={addButtonRef}
+              data-testid={TEST_IDS.pageRuleAddButton}
             >
               <BookOpen />
               {t("pageRules")
@@ -115,66 +286,117 @@ export const PageRuleList = ({
               text={t("pageRules_tooltip")}
             />
           </div>
+          <div className="flex gap-4 mt-4">
+            <div className="relative flex-1">
+              <Search
+                size={14}
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500 pointer-events-none"
+              />
+              <input
+                type="text"
+                value={urlPatternQuery}
+                onChange={(e) => setUrlPatternQuery(e.target.value)}
+                placeholder={t("pageRules_filter_placeholder")}
+                className="w-full pl-7 pr-3 h-8 text-sm rounded-md border border-input bg-white dark:bg-gray-900 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+              />
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-sm text-gray-600 dark:text-gray-400 mr-1 shrink-0">
+                {t("pageRules_sortBy")}
+              </span>
+              <Select onValueChange={handleSortByChange} value={sortBy}>
+                <SelectTrigger className="text-sm h-8 w-auto min-w-28 rounded-lg transition-colors duration-150 hover:bg-hover">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    {(["priority", "domain", "createdAt"] as SortBy[]).map(
+                      (column) => (
+                        <SelectItem
+                          value={column}
+                          key={column}
+                          className="hover:bg-hover focus:bg-hover"
+                        >
+                          {t(`pageRules_sortBy_${column}`)}
+                        </SelectItem>
+                      ),
+                    )}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <button
+                type="button"
+                onClick={handleSortOrderToggle}
+                className="px-1.5 py-1 border border-input shadow-xs bg-white dark:bg-gray-900 rounded-lg hover:bg-hover transition duration-50 leading-none"
+              >
+                <SortByArrow sortBy={sortBy} sortOrder={sortOrder} />
+              </button>
+            </div>
+          </div>
           <FormControl>
             <ul>
-              {pageRuleArray.fields.map((field, index) => (
-                <li
-                  key={field._id}
-                  className={cn(
-                    "flex items-center gap-2 px-2 py-1",
-                    index !== 0 ? "border-t" : "",
-                  )}
-                >
-                  <div className="flex-1 px-1 py-2 overflow-hidden">
-                    <p className="flex items-center">
-                      <img
-                        src={`https://www.google.com/s2/favicons?sz=64&domain_url=${field.urlPattern}`}
-                        alt="favicon"
-                        className="w-5 h-5 inline-block mr-2 rounded"
+              {sortedFilteredFields.map(
+                ({ field, index: originalIndex }, renderIndex) => (
+                  <li
+                    key={field._id}
+                    id={`pageRule-${field.urlPattern}`}
+                    className={cn(
+                      "flex items-center gap-2 px-2 py-1",
+                      renderIndex !== 0 ? "border-t" : "",
+                    )}
+                  >
+                    <div className="flex-1 px-1 py-2 overflow-hidden">
+                      <p className="flex items-center">
+                        <img
+                          src={`https://www.google.com/s2/favicons?sz=64&domain_url=${field.urlPattern}`}
+                          alt="favicon"
+                          className="w-5 h-5 inline-block mr-2 rounded-sm"
+                        />
+                        <span className="text-base font-mono truncate">
+                          {field.urlPattern}
+                        </span>
+                      </p>
+                      <ul className="mt-1 text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-3 gap-y-1">
+                        <li>
+                          {t("popupEnabled")}: {t(`${field.popupEnabled}`)}
+                        </li>
+                        <li>
+                          {t("popupPlacement")}:{" "}
+                          {field.popupPlacement === INHERIT
+                            ? t("inherit")
+                            : `${field.popupPlacement.side} ${field.popupPlacement.align}`}
+                        </li>
+                        <li>
+                          {t("linkCommandEnabled")}:{" "}
+                          {t(`linkCommand_enabled${field.linkCommandEnabled}`, [
+                            t(`linkCommand_enabled${linkCommandEnabled}`),
+                          ])}
+                        </li>
+                      </ul>
+                    </div>
+                    <div className="flex gap-0.5 items-center">
+                      <EditButton
+                        data-testid={TEST_IDS.pageRuleEditButton}
+                        onClick={() => {
+                          editorRef.current = field
+                          setDialogOpen(true)
+                        }}
                       />
-                      <span className="text-base font-mono truncate">
-                        {field.urlPattern}
-                      </span>
-                    </p>
-                    <ul className="mt-1 text-gray-500 flex flex-wrap gap-x-3 gap-y-1">
-                      <li>
-                        {t("popupEnabled")}: {t(`${field.popupEnabled}`)}
-                      </li>
-                      <li>
-                        {t("popupPlacement")}:{" "}
-                        {field.popupPlacement === INHERIT
-                          ? t("inherit")
-                          : `${field.popupPlacement.side} ${field.popupPlacement.align}`}
-                      </li>
-                      <li>
-                        {t("linkCommandEnabled")}:{" "}
-                        {t(`linkCommand_enabled${field.linkCommandEnabled}`, [
-                          t(`linkCommand_enabled${linkCommandEnabled}`),
-                        ])}
-                      </li>
-                    </ul>
-                  </div>
-                  <div className="flex gap-0.5 items-center">
-                    <EditButton
-                      onClick={() => {
-                        editorRef.current = field
-                        setDialogOpen(true)
-                      }}
-                    />
-                    <RemoveButton
-                      title={field.urlPattern}
-                      iconUrl={`https://www.google.com/s2/favicons?sz=64&domain_url=${field.urlPattern}`}
-                      onRemove={() => pageRuleArray.remove(index)}
-                    />
-                  </div>
-                </li>
-              ))}
+                      <RemoveButton
+                        title={field.urlPattern}
+                        iconUrl={`https://www.google.com/s2/favicons?sz=64&domain_url=${field.urlPattern}`}
+                        onRemove={() => pageRuleArray.remove(originalIndex)}
+                      />
+                    </div>
+                  </li>
+                ),
+              )}
             </ul>
           </FormControl>
           <PageRuleDialog
             open={dialogOpen}
             onOpenChange={setDialogOpen}
-            onSubmit={(rule) => upsert(rule)}
+            onSubmit={(rule) => upsert(rule, editorRef.current.urlPattern)}
             linkCommandEnabled={linkCommandEnabled}
             rule={editorRef.current ?? DefaultRule}
           />
@@ -207,6 +429,12 @@ export const PageRuleDialog = ({
   const popupPlacement = watch("popupPlacement")
   const [isCollapsibleOpen, setIsCollapsibleOpen] = useState(false)
 
+  const urlPatternInputProps = {
+    type: "string",
+    "data-testid": TEST_IDS.pageRuleUrlPatternInput,
+    ...register("urlPattern", {}),
+  }
+
   const handlePopupPlacementSubmit = (
     data: z.infer<typeof popupPlacementSchema>,
   ) => {
@@ -218,17 +446,19 @@ export const PageRuleDialog = ({
     setIsCollapsibleOpen(!inherit)
   }
 
+  const resetRef = useRef(0)
   useEffect(() => {
+    clearTimeout(resetRef.current)
     if (rule != null && rule.urlPattern !== DefaultRule.urlPattern) {
       reset(rule)
       setIsCollapsibleOpen(rule.popupPlacement !== INHERIT)
     } else {
-      setTimeout(() => {
+      resetRef.current = window.setTimeout(() => {
         reset(DefaultRule)
         setIsCollapsibleOpen(false)
       }, 200)
     }
-  }, [rule])
+  }, [rule, reset])
 
   const isUpdate = rule != null
 
@@ -249,10 +479,7 @@ export const PageRuleDialog = ({
                 control={form.control}
                 name="urlPattern"
                 formLabel={t("urlPattern")}
-                inputProps={{
-                  type: "string",
-                  ...register("urlPattern", {}),
-                }}
+                inputProps={urlPatternInputProps}
               />
               <SelectField
                 control={form.control}
@@ -281,7 +508,7 @@ export const PageRuleDialog = ({
                     id="inheritPopupPlacement"
                     checked={popupPlacement === INHERIT}
                     onChange={(e) => handleInheritChange(e.target.checked)}
-                    className="rounded border-gray-300 cursor-pointer"
+                    className="rounded-sm border-gray-300 dark:border-gray-700 cursor-pointer"
                   />
                   <label
                     htmlFor="inheritPopupPlacement"
@@ -323,6 +550,7 @@ export const PageRuleDialog = ({
             <Button
               size="lg"
               type="button"
+              data-testid={TEST_IDS.pageRuleSaveButton}
               onClick={form.handleSubmit((data) => {
                 onSubmit(data as PageRule)
                 onOpenChange(false)

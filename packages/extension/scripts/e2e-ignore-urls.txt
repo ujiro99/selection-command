@@ -1,4 +1,5 @@
 https://lista.mercadolivre.com.br/%s
+https://www.amazon.com/s?k=%s
 https://www.amazon.com.br/s?k=%s
 https://www.amazon.de/s?k=%s
 https://www.amazon.fr/s?k=%s
@@ -10,3 +11,7 @@ https://www.leboncoin.fr/recherche?text=%s
 https://www.ozon.ru/search/?text=%s
 https://www.wildberries.ru/catalog/0/search.aspx?search=%s
 https://www.zhihu.com/search?q=%s
+https://www.ebay.de/sch/i.html?_nkw=%s
+https://www.ebay.es/sch/i.html?_nkw=%s
+https://www.ebay.it/sch/i.html?_nkw=%s
+https://www.olx.pt/ads/q-%s/

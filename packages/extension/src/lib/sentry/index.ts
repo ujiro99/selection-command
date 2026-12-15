@@ -64,6 +64,57 @@ function isInitialized(): boolean {
   return sentryScope !== null
 }
 
+// URL schemes that identify code shipped with the extension itself.
+// Content scripts share the window with the host page, so the global error
+// listener also captures the page's own script errors. Stack frames from
+// these origins are how we tell our errors apart from the page's.
+const EXTENSION_URL_PREFIXES = [
+  "chrome-extension://",
+  "moz-extension://",
+  "safari-web-extension://",
+]
+
+type StackFrameLike = { filename?: string; abs_path?: string }
+
+// Matches frame locations that are real URLs (scheme://...). Frames such as
+// "<anonymous>", "[native code]" or an empty filename (eval, new Function,
+// native callbacks) tell us nothing about where the code came from.
+const URL_LIKE_PATTERN = /^[a-z][a-z0-9+.-]*:\/\//i
+
+function getFrameUrl(frame: StackFrameLike): string {
+  // Use || so that an empty filename still falls back to abs_path.
+  return frame.filename || frame.abs_path || ""
+}
+
+function isExtensionFrame(frame: StackFrameLike): boolean {
+  const url = getFrameUrl(frame)
+  return EXTENSION_URL_PREFIXES.some((prefix) => url.startsWith(prefix))
+}
+
+// Returns true when any stack frame belongs to the extension, false when
+// URL-bearing frames exist but none of them do, and null when the origin
+// cannot be determined, in which case the event should be kept. The origin
+// is undeterminable when the event carries no stack frames (e.g. a rejected
+// string) or when none of its frames has a URL (e.g. only "<anonymous>"
+// frames from eval / new Function).
+//
+// Note: a stack can be truncated (Error.stackTraceLimit, Sentry's frame
+// limit), so an extension callback invoked deep inside page code may lose
+// its own frame and be dropped. Such drops are counted in Sentry's client
+// reports as "before_send" discards.
+function hasExtensionFrame(event: ErrorEvent): boolean | null {
+  // The SDK attaches stack traces only under exception.values; chained
+  // exceptions (error.cause) each carry their own frames.
+  const frames: StackFrameLike[] = (event.exception?.values ?? []).flatMap(
+    (value) => value.stacktrace?.frames ?? [],
+  )
+  const urlFrames = frames.filter((frame) =>
+    URL_LIKE_PATTERN.test(getFrameUrl(frame)),
+  )
+  if (urlFrames.length === 0) return null
+  return urlFrames.some(isExtensionFrame)
+}
+
 // Custom beforeSend hook to sanitize data
 const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   const values = event.exception?.values
@@ -84,6 +135,14 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
     ) {
       return null
     }
+  }
+
+  // Drop errors that provably come from the host page's scripts rather
+  // than the extension itself. They are not actionable for us and only
+  // add noise (and quota usage). Events without stack frames are kept,
+  // because their origin cannot be determined.
+  if (hasExtensionFrame(event) === false) {
+    return null
   }
 
   // Sanitize URL information

@@ -1,7 +1,7 @@
 import { useEffect } from "react"
 import {
   PageActionDispatcher,
-  BackgroundPageActionDispatcher,
+  BackgroundTabPageActionDispatcher,
   PageAction,
 } from "@/services/pageAction"
 import type { ExecPageAction } from "@/services/ipc"
@@ -15,15 +15,14 @@ export function usePageActionRunner() {
 
   useEffect(() => {
     const listener = (param: any, _sender: any, response: any) => {
+      console.debug("Received TabCommand.execPageAction:", param)
       execute(param).then((result) => {
         response(result)
       })
       return true
     }
-    Ipc.addListener(TabCommand.execPageAction, listener)
-    return () => {
-      Ipc.removeListener(TabCommand.execPageAction)
-    }
+    console.debug("Adding listener for TabCommand.execPageAction")
+    return Ipc.addListener(TabCommand.execPageAction, listener)
   }, [])
 
   useEffect(() => {
@@ -44,13 +43,15 @@ export function usePageActionRunner() {
       clipboardText,
       openMode,
       userVariables,
+      pageHtml,
+      selectionHtml,
     } = message
     const type = step.param.type
 
     // Select dispatcher based on openMode
     const dispatcher =
       openMode === PAGE_ACTION_OPEN_MODE.BACKGROUND_TAB
-        ? BackgroundPageActionDispatcher
+        ? BackgroundTabPageActionDispatcher
         : PageActionDispatcher
 
     // Wait for the DOM to be updated.
@@ -98,6 +99,13 @@ export function usePageActionRunner() {
             clipboardText,
             userVariables,
           } as PageAction.InputExec)
+          break
+        case "filePaste":
+          ;[result, msg] = await dispatcher.filePaste({
+            ...step.param,
+            pageHtml,
+            selectionHtml,
+          } as PageAction.FilePasteExec)
           break
         case "scroll":
           ;[result, msg] = await dispatcher.scroll(

@@ -1,10 +1,14 @@
 {
   "manifest_version": 3,
+  "minimum_chrome_version": "116",
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "0.17.0",
+  "version": "1.5.0",
   "default_locale": "en",
   "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
     "128": "icon128.png"
   },
   "content_scripts": [
@@ -14,23 +18,42 @@
     },
     {
       "matches": [
-        "https://ujiro99.github.io/selection-command/*",
+        "https://selection-command.com/*",
+        "https://*.siro-cola.workers.dev/*",
         "http://localhost:3000/*"
       ],
-      "js": ["src/command_hub.tsx"]
+      "include_globs": [
+        "https://selection-command.com/*",
+        "https://*selection-command-hub.siro-cola.workers.dev/*",
+        "http://localhost:3000/*"
+      ],
+      "js": ["src/new_command_hub.tsx"]
     }
   ],
   "background": {
-    "service_worker": "src/background_script.ts"
+    "service_worker": "src/service_worker.ts"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://selection-command.com/*",
+      "https://selection-command-hub.siro-cola.workers.dev/*",
+      "http://localhost:3000/*"
+    ]
   },
   "options_page": "src/options_page.html",
-  "action": {},
+  "action": {
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png"
+    }
+  },
   "permissions": [
     "storage",
     "tabs",
     "contextMenus",
     "declarativeNetRequest",
     "clipboardRead",
+    "offscreen",
     "system.display",
     "sidePanel"
   ],
@@ -38,7 +61,7 @@
   "web_accessible_resources": [
     {
       "matches": ["http://*/*", "https://*/*"],
-      "resources": ["assets/*.css", "icon128.png"]
+      "resources": ["assets/*.css", "images/*"]
     }
   ],
   "commands": {

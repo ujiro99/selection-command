@@ -11,14 +11,44 @@ import {
 
 const SYNC_DEBOUNCE_DELAY = 10
 
-let syncSetTimeout: NodeJS.Timeout | null
+let syncSetTimeout: NodeJS.Timeout | null = null
 let syncSetResolves: (() => void)[] = []
-const syncSetData = new Map<string, unknown>()
+let syncSetData = new Map<string, unknown>()
+// Serializes writes so that a later batch never lands before an earlier one.
+let syncSetLastWrite: Promise<void> = Promise.resolve()
 
 export const cmdSyncKey = (idx: number): CMD_KEY => `${CMD_PREFIX}${idx}`
 
 export const cmdLocalKey = (idx: number): CMD_LOCAL_KEY =>
   `${CMD_PREFIX}local-${idx}`
+
+const writeSyncBatch = async (
+  data: Record<string, unknown>,
+  resolves: (() => void)[],
+) => {
+  try {
+    await chrome.storage.sync.set(data)
+  } catch (error) {
+    console.error(error)
+  } finally {
+    resolves.forEach((res) => res())
+  }
+}
+
+const flushSyncSet = () => {
+  // Detach the current batch so that data added during the write
+  // is kept for the next batch instead of being cleared.
+  const dataToSet = Object.fromEntries(syncSetData)
+  const resolves = syncSetResolves
+  syncSetData = new Map()
+  syncSetResolves = []
+  syncSetTimeout = null
+
+  // writeSyncBatch never rejects, so the chain keeps running after a failure.
+  syncSetLastWrite = syncSetLastWrite.then(() =>
+    writeSyncBatch(dataToSet, resolves),
+  )
+}
 
 export const debouncedSyncSet = (
   data: Record<string, unknown>,
@@ -32,19 +62,8 @@ export const debouncedSyncSet = (
       syncSetData.set(key, value)
     })
 
-    syncSetTimeout = setTimeout(async () => {
-      const dataToSet = Object.fromEntries(syncSetData)
-      chrome.storage.sync.set(dataToSet, () => {
-        if (chrome.runtime.lastError != null) {
-          console.error(chrome.runtime.lastError)
-        }
-        syncSetData.clear()
-        syncSetTimeout = null
-        syncSetResolves.forEach((res) => res())
-        syncSetResolves = []
-      })
-    }, SYNC_DEBOUNCE_DELAY)
     syncSetResolves.push(resolve)
+    syncSetTimeout = setTimeout(flushSyncSet, SYNC_DEBOUNCE_DELAY)
   })
 }
 
@@ -57,6 +76,8 @@ const DEFAULTS = {
     commandExecutionCount: 0,
     hasShownReviewRequest: false,
     hasDismissedPromptHistoryBanner: false,
+    hasShownHubShareToast: false,
+    hasShownOnboarding: false,
   },
   [STORAGE_KEY.SHORTCUTS]: {
     shortcuts: [],
@@ -73,7 +94,10 @@ const DEFAULTS = {
   [LOCAL_STORAGE_KEY.WEEKLY_COMMANDS_BACKUP]: null,
   [LOCAL_STORAGE_KEY.LOCAL_COMMAND_METADATA]: null,
   [LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA]: null,
-  [SESSION_STORAGE_KEY.BG]: {},
+  [LOCAL_STORAGE_KEY.HUB_USER]: null,
+  [LOCAL_STORAGE_KEY.HUB_REGISTERED]: false,
+  [LOCAL_STORAGE_KEY.EXPERIMENTS]: {},
+  [SESSION_STORAGE_KEY.SERVICE_WORKER_DATA]: {},
   [SESSION_STORAGE_KEY.SESSION_DATA]: null,
   [SESSION_STORAGE_KEY.MESSAGE_QUEUE]: [],
   [SESSION_STORAGE_KEY.PA_RECORDING]: [],
@@ -81,8 +105,11 @@ const DEFAULTS = {
   [SESSION_STORAGE_KEY.PA_CONTEXT]: {},
   [SESSION_STORAGE_KEY.PA_RECORDER_OPTION]: {},
   [SESSION_STORAGE_KEY.TMP_CAPTURES]: {},
-  [SESSION_STORAGE_KEY.SELECTION_TEXT]: "",
   [SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]: null,
+  [SESSION_STORAGE_KEY.SIDE_PANEL_HOST_TABS]: [],
+  [SESSION_STORAGE_KEY.DEV_TOOLS_ENABLED]: false,
+  [SESSION_STORAGE_KEY.HOVER_CARD_WINDOW]: null,
+  [SESSION_STORAGE_KEY.HOVER_CARD_HOVER_WINDOW]: null,
 } as const
 
 const isContextInvalidated = (error: unknown): boolean =>
@@ -149,6 +176,16 @@ export const BaseStorage = {
       }
       throw error
     }
+  },
+
+  /**
+   * Whether a value is saved for the key. Unlike get, it does not fall back
+   * to the default value.
+   */
+  has: async (key: KEY): Promise<boolean> => {
+    const area = detectStorageArea(key)
+    const result = await area.get(`${key}`)
+    return result[key] != null
   },
 
   set: async <T>(key: KEY, value: T): Promise<boolean> => {

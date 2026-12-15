@@ -50,6 +50,9 @@
   "Option_labelSave": {
     "message": "Erstellen"
   },
+  "Option_labelShare": {
+    "message": "Aktualisieren & Teilen"
+  },
   "Option_labelDetail": {
     "message": "Details"
   },
@@ -89,6 +92,9 @@
   "Option_Find": {
     "message": "Befehl suchen"
   },
+  "Option_Command_new": {
+    "message": "Befehl erstellen"
+  },
   "Option_Command_edit": {
     "message": "Befehl bearbeiten"
   },
@@ -124,6 +130,12 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "Taste auswählen"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "Menü bei Fokuswechsel geöffnet lassen"
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "Behält das Auswahlmenü und den ausgewählten Text bei, wenn Sie nach dem Ausführen eines Befehls den Tab oder das Fenster wechseln oder die Seitenleiste öffnen, sodass Sie zurückkehren und einen weiteren Befehl für dieselbe Auswahl ausführen können."
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Strg"
@@ -200,8 +212,23 @@
   "Option_inheritPopupPlacement": {
     "message": "Menü-Anzeigeposition von globalen Einstellungen erben"
   },
-  "Option_popupAnimation": {
-    "message": "Menü-Anzeigeanimation"
+  "Option_popupSpeed": {
+    "message": "Menü-Anzeigegeschwindigkeit"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "Geschwindigkeitsvoreinstellung"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "Standard"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "Schnell"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "Sofort"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "Bei dieser Startmethode fest auf 0 ms."
   },
   "Option_popupAutoCloseDelay": {
     "message": "Popup-Autoschluss-Verzögerung"
@@ -231,7 +258,7 @@
     "message": "Mauszeiger"
   },
   "Option_style": {
-    "message": "Menü-Stil"
+    "message": "Menü-Layout"
   },
   "Option_style_vertical": {
     "message": "Vertikal"
@@ -256,6 +283,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "Ersetzen Sie `%s` durch den ausgewählten Text."
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Verfügbare Platzhalter:\n%s : Ausgewählter Text\n%pageUrl : URL der aktuellen Seite\n* Beide werden URL-kodiert."
   },
   "Option_iconUrl": {
     "message": "Symbol-URL"
@@ -317,11 +347,14 @@
   "Option_openMode_sidePanel_desc": {
     "message": "Im Seitenpanel öffnen."
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "Die Seitenleiste wird in diesem Browser nicht unterstützt."
+  },
   "Option_openMode_api": {
     "message": "API"
   },
   "Option_openMode_linkPopup": {
-    "message": "Link-Popup"
+    "message": "Links öffnen"
   },
   "Option_openMode_copy": {
     "message": "Text kopieren"
@@ -343,6 +376,9 @@
   },
   "Option_commandType_description": {
     "message": "Bitte wählen Sie den Typ des Befehls, den Sie erstellen möchten"
+  },
+  "Option_commandType_hubLink": {
+    "message": "Befehle finden"
   },
   "Option_commandType_search_title": {
     "message": "Suchen"
@@ -369,16 +405,22 @@
     "message": "Ausgewählten Text in die Zwischenablage kopieren"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "Link-Popup"
+    "message": "Links öffnen"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "Links im ausgewählten Text in einem Rutsch öffnen"
+    "message": "Öffnet die Links und URLs in der Auswahl"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "Stile abrufen"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "Stilinformationen des ausgewählten Textes abrufen"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "Übersetzen"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Übersetzt den ausgewählten Text, sobald du mit der Maus über den Menüeintrag fährst"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Webseiten-Starter"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Hover-Karte"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Einzelfunktionen"
@@ -486,7 +531,10 @@
     "message": "Prompt"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "Prompt-Vorlage. Verwenden Sie das Einfügemenü, um Variablen hinzuzufügen (ausgewählter Text, URL, Zwischenablage)."
+    "message": "Dies ist die einzugebende Promptvorlage. Sie können Variablen über das Menü hinzufügen."
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・Beispiel für Browser-Sprachcode: en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "Prompt hier eingeben..."
@@ -497,14 +545,59 @@
   "Option_userVariables_desc": {
     "message": "Benutzerdefinierte Variablen für Eingabefelder definieren (max. 5)"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "Definieren Sie eine benutzerdefinierte Variable für Eingabefelder."
+  },
+  "Option_userVariable_name_desc": {
+    "message": "Verwenden Sie diesen Namen als Schlüssel in PageAction-Eingabeschritten."
+  },
+  "Option_userVariable_value_label": {
+    "message": "Text zur Laufzeit"
+  },
   "Option_userVariable_name": {
     "message": "Variablenname"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "Verbleibend"
   },
   "Option_userVariable_value": {
     "message": "Wert"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(unbenannt)"
+  },
+  "Option_userVariable_remove": {
+    "message": "Variable entfernen"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "Diese Variable wird an $count$ Stelle(n) verwendet. Diese Verweise werden nicht mehr ersetzt.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "Beim Umbenennen bleiben $count$ vorhandene Verweise unersetzt.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "Variable hinzufügen"
+  },
+  "Option_userVariable_recommended": {
+    "message": "Empfohlen – bei $service$ häufig verwendet",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "Variablenname ist erforderlich"
@@ -645,7 +738,13 @@
     "message": "Nur Symbol anzeigen"
   },
   "Option_onlyIcon_desc": {
-    "message": "* Nur im horizontalen Modus wirksam"
+    "message": "* Nur wirksam, wenn der übergeordnete Ordner horizontal ist"
+  },
+  "Option_folder_style": {
+    "message": "Menü-Layout"
+  },
+  "Option_folder_style_desc": {
+    "message": "Legt das Menü-Layout für diesen Ordner fest. Wählen Sie 'Erben', um dasselbe Layout wie der übergeordnete Ordner zu verwenden."
   },
   "Option_pageRules": {
     "message": "Seitenregeln"
@@ -661,6 +760,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "Bitte geben Sie die Seitenregel ein."
+  },
+  "Option_pageRules_sortBy": {
+    "message": "Sortieren:"
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "Domain"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "Erstellt"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "Priorität"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "Nach URL-Muster filtern..."
   },
   "Option_urlPattern": {
     "message": "URL-Muster"
@@ -680,6 +794,30 @@
   "Option_userStyles_desc": {
     "message": "Sie können die Anzeige des Popup-Menüs anpassen."
   },
+  "Option_theme": {
+    "message": "Design"
+  },
+  "Option_theme_desc": {
+    "message": "Farbschema des Popup-Menüs und der Seiten dieser Erweiterung."
+  },
+  "Option_theme_system": {
+    "message": "Systemeinstellung verwenden"
+  },
+  "Option_theme_light": {
+    "message": "Hell"
+  },
+  "Option_theme_dark": {
+    "message": "Dunkel"
+  },
+  "Option_followBrowserZoom": {
+    "message": "Browser-Zoom folgen"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "Passt die Größe des Pop-up-Menüs an den Seitenzoom an."
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "Wenn aktiviert, wird das Pop-up-Menü mit dem Zoom der Seite vergrößert und verkleinert. Wenn Sie den Zoom pro Website festlegen, ist das Pop-up-Menü je nach Website unterschiedlich groß. Wenn deaktiviert, behält das Pop-up-Menü unabhängig vom Zoom immer dieselbe Größe."
+  },
   "Option_userStyles_add": {
     "message": "Benutzerstil bearbeiten"
   },
@@ -696,7 +834,13 @@
     "message": "Hintergrundfarbe"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "Geben Sie die Hintergrundfarbe des Menüs an. Standard: #FFFFFF"
+    "message": "Geben Sie die Hintergrundfarbe des Menüs an. Standard: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "Rahmenfarbe"
@@ -705,10 +849,46 @@
     "message": "Schriftfarbe"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "Geben Sie die Rahmenfarbe des Menüs an. Standard: #F3F4F6"
+    "message": "Geben Sie die Rahmenfarbe des Menüs an. Standard: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "Geben Sie die Schriftfarbe an. Standard: #0F172A"
+    "message": "Geben Sie die Schriftfarbe an. Standard: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "Symbolfarbe"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "Geben Sie die Symbolfarbe an. Standard: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "Von globaler Symbolfarbe ausschließen"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "Behält die ursprüngliche Farbe dieses Symbols bei, auch wenn eine globale Symbolfarbe festgelegt ist."
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "Favicons werden automatisch von der globalen Symbolfarbe ausgeschlossen und behalten ihre ursprünglichen Farben."
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "Automatisch"
   },
   "Option_userStyles_option_font_scale": {
     "message": "Schriftgrößen-Skalierung"
@@ -745,6 +925,15 @@
   },
   "Option_copy_tooltip": {
     "message": "Duplizieren"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "Mit Hub teilen"
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "Bereits geteilt"
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "Nicht synchronisierte Änderungen. Zum Synchronisieren klicken"
   },
   "Option_remove_title": {
     "message": "Dies löschen?"
@@ -791,6 +980,9 @@
   "Option_zod_invalid_variable_name": {
     "message": "Variablenname muss mit einem Buchstaben beginnen und darf nur Buchstaben, Zahlen und Unterstriche enthalten"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "Dieser Name ist für eine integrierte Variable reserviert"
+  },
   "Option_zod_string_min": {
     "message": "Bitte geben Sie eine Zeichenkette mit $key$ oder mehr Zeichen ein.",
     "placeholders": {
@@ -812,6 +1004,9 @@
   "Option_zod_url": {
     "message": "Bitte geben Sie im URL-Format ein."
   },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "Ein Prompt darf nur einen HTML-Anhang enthalten."
+  },
   "zod_pageUrl_required_for_currentTab": {
     "message": "Seiten-URL ist erforderlich, wenn der aktuelle Tab-Modus ausgewählt ist."
   },
@@ -827,8 +1022,21 @@
     "message": "Der Text aus der Zwischenablage wird eingefügt",
     "description": "for INSERT.CLIPBOARD"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "Ihr Browser-Sprachcode wird eingefügt",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "Das vollständige HTML der Seite wird als Datei angehängt"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "Das HTML des ausgewählten Bereichs wird als Datei angehängt"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "Text einfügen"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "HTML anhängen"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Ausgewählter Text"
@@ -838,6 +1046,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "Zwischenablage"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "Browsersprache"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "Aktuelle Seite"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "Auswahl"
   },
   "PageAction_InputEditor_title": {
     "message": "Inhalt bearbeiten"
@@ -957,13 +1174,25 @@
     "message": "Sie können Seitenaktionsbefehle vom Selection Command Hub teilen und abrufen."
   },
   "review_request_title": {
-    "message": "Vielen Dank für die Nutzung von Selection Command!"
+    "message": "Vielen Dank für die Nutzung!"
   },
   "review_request_message": {
     "message": "Wenn Sie diese Erweiterung nützlich finden, erwägen Sie bitte, eine Bewertung im Chrome Web Store zu hinterlassen. Ihr Feedback hilft uns, uns zu verbessern!"
   },
   "review_request_button": {
     "message": "Bewertung schreiben"
+  },
+  "hub_share_toast_title": {
+    "message": "Befehl erstellt!"
+  },
+  "hub_share_toast_message": {
+    "message": "Möchten Sie ihn mit dem Selection Command Hub teilen?"
+  },
+  "hub_share_toast_button": {
+    "message": "Teilen"
+  },
+  "hub_share_toast_later": {
+    "message": "Später"
   },
   "Option_shortcuts": {
     "message": "Tastenkombinationen"
@@ -1088,6 +1317,9 @@
   "Option_displayMode_desc": {
     "message": "Fenster-Anzeigemethode."
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "Wie die Links und URLs in der Auswahl geöffnet werden."
+  },
   "Option_openModeSecondary_desc": {
     "message": "Verhalten beim Strg + Klicken des Menüs."
   },
@@ -1205,6 +1437,24 @@
   "review_request_later": {
     "message": "Später"
   },
+  "commandUpdate_confirm_title": {
+    "message": "Diesen Befehl aktualisieren?"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "„$title$“ wurde in diesem Browser bearbeitet. Beim Aktualisieren werden Ihre Änderungen durch die neueste Version aus dem Hub ersetzt.\nIhre Ordner- und Tastenkürzel-Einstellungen bleiben erhalten.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "Überschreiben und aktualisieren"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "Abbrechen"
+  },
   "developersupport_title": {
     "message": "Entwickler unterstützen"
   },
@@ -1243,5 +1493,318 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "Kann auf dieser Seite nicht ausgeführt werden (Seiten-URL stimmt nicht überein)"
+  },
+  "Menu_disabled_incognito": {
+    "message": "In Inkognitofenstern nicht verfügbar"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "Keine URL in der Auswahl gefunden"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "Das Seitenpanel kann nicht mehrere URLs öffnen ($count$ gefunden)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "Es werden bis zu $max$ URLs geöffnet ($count$ gefunden)",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "Ein Klick kann nicht mehrere URLs im Seitenbereich öffnen ($count$ gefunden). Verwenden Sie Strg + Klick",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Strg + Klick kann nicht mehrere URLs im Seitenbereich öffnen ($count$ gefunden)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "Beim Hub anmelden"
+  },
+  "onboarding_step0Title": {
+    "message": "Danke fürs Installieren!"
+  },
+  "onboarding_step0Body": {
+    "message": "Lass uns das Ganze in etwa einer Minute direkt ausprobieren."
+  },
+  "onboarding_startButton": {
+    "message": "Los geht's"
+  },
+  "onboarding_skipButton": {
+    "message": "Überspringen"
+  },
+  "onboarding_welcomeMessage": {
+    "message": "Danke fürs Installieren"
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "Probieren Sie gleich drei beliebte Funktionen aus!"
+  },
+  "onboarding_welcomeContinue": {
+    "message": "Zum Fortfahren klicken"
+  },
+  "onboarding_step1Explain": {
+    "message": "Markiere den folgenden Text, um sofort eine Suche auszuprobieren."
+  },
+  "onboarding_step1TargetText": {
+    "message": "Eine Erweiterung, mit der du markierten Text mit einem Klick durchsuchen kannst."
+  },
+  "onboarding_step1TargetWord": {
+    "message": "Erweiterung"
+  },
+  "onboarding_selectHint": {
+    "message": "Text unten durch Ziehen markieren"
+  },
+  "onboarding_doubleClickHint": {
+    "message": "Doppelklicke auf ein beliebiges Wort"
+  },
+  "onboarding_railSelect": {
+    "message": "Auswählen"
+  },
+  "onboarding_railCommand": {
+    "message": "Befehl"
+  },
+  "onboarding_railResultSearch": {
+    "message": "Suchen"
+  },
+  "onboarding_step1Callout": {
+    "message": "Klicke auf diesen Befehl, um mit Google zu suchen."
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "Wechsle zurück zu diesem Tab, dann schließt sich das Fenster automatisch."
+  },
+  "onboarding_step1Callout_2": {
+    "message": "Klicke irgendwo auf den Bildschirm"
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "Fertig – jetzt kannst du alles, was du markierst, sofort durchsuchen"
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "Registriere häufig verwendete Suchmaschinen, um sie sofort aufzurufen."
+  },
+  "onboarding_step2Explain": {
+    "message": "Als Nächstes fragen wir die KI zum folgenden Text."
+  },
+  "onboarding_step2TargetText": {
+    "message": "Dies ist eine Chrome-Erweiterung, mit der du Text aus dem Web in einen Prompt einfügen und ausführen kannst - überlege dir ein paar Ideen, wofür du sie nutzen könntest."
+  },
+  "onboarding_step2Callout": {
+    "message": "Führe diesen Befehl aus, um deine Auswahl + einen Prompt an die KI zu senden."
+  },
+  "onboarding_railResultAi": {
+    "message": "KI"
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "Sende deine Auswahl + einen Prompt an die KI …"
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "Jetzt kannst du die KI direkt auf der Seite, die du liest, zu allem fragen, was du markierst"
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "Gib der KI sofort Anweisungen wie „Fasse das zusammen\" oder „Analysiere dieses Unternehmen\".\nDen Prompt kannst du frei anpassen."
+  },
+  "onboarding_step3Explain": {
+    "message": "Schauen wir uns einen Link an, ohne einen neuen Tab zu öffnen."
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "Beispiel-Link"
+  },
+  "onboarding_railResultPreview": {
+    "message": "Vorschau"
+  },
+  "onboarding_step3Callout": {
+    "message": "Klicke mit gedrückter $key$-Taste auf diesen Link, um ihn in der Vorschau zu öffnen.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "Halte die Maustaste auf diesem Link gedrückt, um ihn in der Vorschau zu öffnen."
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "Ziehe diesen Link ein Stück, um ihn in der Vorschau zu öffnen."
+  },
+  "onboarding_clickKeycap": {
+    "message": "Klick"
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "Wechsle zurück zu diesem Tab, dann schließt sich das Fenster automatisch."
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "Fertig – jetzt kannst du Links in der Vorschau ansehen, ohne die Seite zu verlassen"
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "Du hast dir die Seite angesehen und bist sofort zurückgekehrt!\nSo musst du weniger mit Tabs hantieren und kannst dich auf deine Aufgaben konzentrieren."
+  },
+  "onboarding_nextButton": {
+    "message": "Weiter"
+  },
+  "onboarding_step4_title": {
+    "message": "Frei anpassen"
+  },
+  "onboarding_step4Explain": {
+    "message": "Befehle lassen sich jederzeit hinzufügen oder bearbeiten"
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "Erstellen & Bearbeiten in den Einstellungen"
+  },
+  "onboarding_step4HubHeading": {
+    "message": "Entdecken im Selection Command Hub"
+  },
+  "onboarding_completeTitle": {
+    "message": "Alles bereit!"
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Command ist einsatzbereit.\nWähle einfach Text auf einer beliebigen Seite aus, um loszulegen."
+  },
+  "onboarding_openSettingsButton": {
+    "message": "Einstellungen öffnen"
+  },
+  "onboarding_closeButton": {
+    "message": "Schließen und ausprobieren"
+  },
+  "HoverCard_loading": {
+    "message": "Wird übersetzt…"
+  },
+  "HoverCard_downloading": {
+    "message": "Sprachpaket wird heruntergeladen… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Sprachpaket herunterladen"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "Für die erste Übersetzung wird ein Sprachpaket heruntergeladen"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Die Downloadgröße hängt vom Browser und von den Sprachen ab.\nDanach funktioniert die Übersetzung auch offline."
+  },
+  "HoverCard_unavailable": {
+    "message": "Übersetzung ist in diesem Browser nicht verfügbar"
+  },
+  "HoverCard_unsupported": {
+    "message": "Diese Sprache wird nicht unterstützt"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Übersetzung aus dieser Sprache ($lang$) wird nicht unterstützt",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Kein Wörterbucheintrag gefunden"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Bereits in der Zielsprache"
+  },
+  "HoverCard_failed": {
+    "message": "Übersetzung fehlgeschlagen. Bitte versuche es erneut"
+  },
+  "HoverCard_empty": {
+    "message": "Für diese Auswahl gibt es nichts anzuzeigen"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "In Wiktionary öffnen"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Kein Wörterbucheintrag gefunden. Nur die Übersetzung wird angezeigt."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Im Vordergrund halten"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Wird in einem Fenster im Vordergrund angezeigt. Wenn du es schließt, wird auch dieses Fenster geschlossen."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Die Definitionen aus Wiktionary wurden mit dem integrierten Chrome-Übersetzer übersetzt. Zielsprache: $lang$.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Übersetzen in"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Anzeigesprache des Browsers ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Wörterbuch für einzelne Wörter"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Integrierter Chrome-Übersetzer"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Dieser Text kann auf diesem Gerät nicht übersetzt werden. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "In Google Übersetzer ansehen"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "Bei Auswahl eines einzelnen Wortes wird statt einer Übersetzung der Wörterbucheintrag aus Wiktionary angezeigt. Das Wort wird an Wiktionary gesendet."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Empfohlen · Zeigt mit Wiktionary Bedeutung und Wortart eines Wortes"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Wörterbucheinstellungen öffnen"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Öffnet die Befehlseinstellungen, um einzelne Wörter im Wörterbuch nachzuschlagen"
+  },
+  "HoverCard_tooLong": {
+    "message": "Dieser Text ist zu lang zum Übersetzen"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "Die Übersetzung auf diesem Gerät ist auf $max$ Zeichen begrenzt. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { Check } from "lucide-react"
-import Bowser from "bowser"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   FormControl,
@@ -13,10 +12,12 @@ import { Tooltip } from "@/components/Tooltip"
 import { OPEN_MODE, PAGE_ACTION_OPEN_MODE } from "@/const"
 import { cn } from "@/lib/utils"
 import { t as _t } from "@/services/i18n"
-
-const isEdge =
-  Bowser.getParser(window.navigator.userAgent).getBrowserName() ===
-  "Microsoft Edge"
+import { isSidePanelSupported } from "@/services/sidePanelSupport"
+import {
+  getPageActionModes,
+  getSearchModes,
+  isSidePanelMode,
+} from "./openModes"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
@@ -40,28 +41,14 @@ const getIconForMode = (mode: string) => {
   if (mode === PAGE_ACTION_OPEN_MODE.CURRENT_TAB) {
     return "/setting/open_mode/currentTab.png"
   }
-  if (mode === OPEN_MODE.SIDE_PANEL) {
+  if (
+    mode === OPEN_MODE.SIDE_PANEL ||
+    mode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL
+  ) {
     return "/setting/open_mode/side_panel.png"
   }
   return "/setting/open_mode/popup.png"
 }
-
-// Order of options (SidePanel is not supported on Microsoft Edge)
-const SEARCH_MODES = [
-  OPEN_MODE.POPUP,
-  OPEN_MODE.WINDOW,
-  OPEN_MODE.TAB,
-  OPEN_MODE.BACKGROUND_TAB,
-  ...(isEdge ? [] : [OPEN_MODE.SIDE_PANEL]),
-]
-
-const PAGE_ACTION_MODES = [
-  PAGE_ACTION_OPEN_MODE.POPUP,
-  PAGE_ACTION_OPEN_MODE.WINDOW,
-  PAGE_ACTION_OPEN_MODE.TAB,
-  PAGE_ACTION_OPEN_MODE.BACKGROUND_TAB,
-  PAGE_ACTION_OPEN_MODE.CURRENT_TAB,
-] as const
 
 type OpenModeToggleFieldProps = {
   control: any
@@ -78,46 +65,64 @@ export const OpenModeToggleField = ({
   description,
   type,
 }: OpenModeToggleFieldProps) => {
-  const modes = type === "search" ? SEARCH_MODES : PAGE_ACTION_MODES
-
   return (
     <FormField
       control={control}
       name={name}
-      render={({ field }) => (
-        <FormItem className="flex items-start gap-1">
-          <div className="w-2/6">
-            <FormLabel>{formLabel}</FormLabel>
-            {description && <FormDescription>{description}</FormDescription>}
-          </div>
-          <div className="w-4/6">
-            <FormControl>
-              <ToggleGroup
-                type="single"
-                variant="outline"
-                value={field.value}
-                onValueChange={(val) => {
-                  if (val) field.onChange(val)
-                }}
-                className="grid grid-cols-5 gap-2 py-1"
-              >
-                {modes.map((mode) => {
-                  const iconSrc = getIconForMode(mode)
-                  const checked = mode === field.value
-                  return (
-                    <OpenModeItem
-                      key={mode}
-                      mode={mode}
-                      iconSrc={iconSrc}
-                      checked={checked}
-                    />
-                  )
-                })}
-              </ToggleGroup>
-            </FormControl>
-          </div>
-        </FormItem>
-      )}
+      render={({ field }) => {
+        const modes =
+          type === "search"
+            ? getSearchModes(field.value)
+            : getPageActionModes(field.value)
+        const sidePanelAvailable = isSidePanelSupported()
+        return (
+          <FormItem className="flex items-start gap-1">
+            <div className="w-2/6">
+              <FormLabel>{formLabel}</FormLabel>
+              {description && <FormDescription>{description}</FormDescription>}
+            </div>
+            <div className="w-4/6">
+              <FormControl>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  value={field.value}
+                  onValueChange={(val) => {
+                    if (val) field.onChange(val)
+                  }}
+                  className={cn(
+                    "grid gap-2 py-1",
+                    // Fixed per type so the layout does not shift when the
+                    // side panel mode is hidden on unsupported browsers.
+                    type === "search" ? "grid-cols-5" : "grid-cols-6",
+                  )}
+                >
+                  {modes.map((mode) => {
+                    const iconSrc = getIconForMode(mode)
+                    const checked = mode === field.value
+                    const sidePanelUnsupported =
+                      isSidePanelMode(mode) && !sidePanelAvailable
+                    return (
+                      <OpenModeItem
+                        key={mode}
+                        mode={mode}
+                        iconSrc={iconSrc}
+                        checked={checked}
+                        disabled={sidePanelUnsupported}
+                        disabledReason={
+                          sidePanelUnsupported
+                            ? t("openMode_sidePanel_unsupported_desc")
+                            : undefined
+                        }
+                      />
+                    )
+                  })}
+                </ToggleGroup>
+              </FormControl>
+            </div>
+          </FormItem>
+        )
+      }}
     />
   )
 }
@@ -126,10 +131,14 @@ const OpenModeItem = ({
   mode,
   iconSrc,
   checked,
+  disabled,
+  disabledReason,
 }: {
   mode: string
   iconSrc: string
   checked: boolean
+  disabled?: boolean
+  disabledReason?: string
 }) => {
   const [tooltipRef, setTooltipRef] = useState<HTMLElement | null>(null)
 
@@ -140,32 +149,50 @@ const OpenModeItem = ({
           <ToggleGroupItem
             ref={setTooltipRef}
             value={mode}
+            disabled={disabled}
             aria-label={t(`openMode_${mode}`)}
             className={cn(
-              "relative flex-col gap-0.5 h-full w-full py-1.5 shadow-sm text-xs font-medium text-gray-600 hover:text-gray-700",
-              "border transition-all duration-200",
-              checked && "bg-gray-50",
+              "relative flex-col gap-0.5 h-full w-full py-1.5 shadow-xs text-xs font-medium text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300",
+              "border transition-all duration-200 dark:bg-muted",
+              // Keep the selected background while hovering so it is not
+              // mistaken for the hover state.
+              "data-[state=on]:bg-selected data-[state=on]:hover:bg-selected",
+              !disabled && "hover:bg-hover",
+              disabled &&
+                // Override toggleVariants' `disabled:pointer-events-none` so hover
+                // still reaches this element and the reason tooltip can show.
+                "opacity-40 cursor-not-allowed hover:text-gray-600 dark:hover:text-gray-400 hover:bg-transparent dark:hover:bg-muted disabled:pointer-events-auto",
             )}
           >
             {checked && (
               <Check
                 size={18}
-                className="absolute top-2 left-2 text-gray-700"
+                className="absolute top-2 left-2 text-gray-700 dark:text-gray-300"
               />
             )}
-            <img
-              src={iconSrc}
-              alt={mode}
-              className={cn("h-8 w-8 object-contain")}
+            {/* Rendered as a mask so the icon follows the text color in both themes. */}
+            <span
+              role="img"
+              aria-label={mode}
+              className="h-8 w-8 bg-current mask-contain mask-no-repeat mask-center"
+              style={{
+                WebkitMaskImage: `url("${iconSrc}")`,
+                maskImage: `url("${iconSrc}")`,
+              }}
             />
             <span
-              className={cn("text-xs font-normal leading-tight text-gray-600")}
+              className={cn(
+                "text-xs font-normal leading-tight text-gray-600 dark:text-gray-400",
+              )}
             >
               {t(`openMode_${mode}`)}
             </span>
           </ToggleGroupItem>
           <Tooltip
-            text={t(`openMode_${mode}_desc`).replace("<wbr>", "\n")}
+            text={(disabled && disabledReason
+              ? disabledReason
+              : t(`openMode_${mode}_desc`)
+            ).replace("<wbr>", "\n")}
             className="whitespace-pre-wrap text-center"
             positionElm={tooltipRef}
           />

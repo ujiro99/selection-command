@@ -20,8 +20,7 @@ export function useDetectInstantCommand() {
 
   // Find the command from settings
   const command = settings.commands?.find((cmd) => cmd.id === commandId) as
-    | Command
-    | undefined
+    Command | undefined
 
   const checkModifierKey = useCallback(
     (event: MouseEvent): boolean => {

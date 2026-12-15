@@ -1,5 +1,7 @@
+@reference "../global.css";
+
 .recordButton {
-  @apply flex items-center gap-1.5 rounded p-1 py-0.5 pointer-events-auto;
+  @apply flex items-center gap-1.5 rounded-sm p-1 py-0.5 pointer-events-auto;
   @apply relative transition hover:scale-105;
 }
 
@@ -11,13 +13,13 @@
 }
 
 .button {
-  @apply flex items-center gap-1 rounded px-1 py-0.5 pointer-events-auto;
+  @apply flex items-center gap-1 rounded-sm px-1 py-0.5 pointer-events-auto;
   @apply relative transition hover:scale-110;
 }
 
 .buttonLabelStatus,
 .buttonLabel {
-  @apply font-mono text-gray-700;
+  @apply font-mono text-gray-700 dark:text-gray-300;
 }
 
 .buttonLabelStatus {
@@ -35,4 +37,23 @@
 
 [data-hover="true"] + .dragHandle {
   opacity: 0;
+}
+
+/*
+ * Cancels the browser zoom on the recorder UI (see usePageZoom.ts).
+ * The Tailwind utilities read these px tokens, so redefining them scales the
+ * utilities of every descendant by --sc-zoom-compensation. Fixed lengths
+ * that do not use a token are scaled individually.
+ */
+.zoomScope {
+  --spacing: calc(4px * var(--sc-zoom-compensation, 1));
+  --text-xs: calc(12px * var(--sc-zoom-compensation, 1));
+  --text-sm: calc(14px * var(--sc-zoom-compensation, 1));
+  --text-base: calc(16px * var(--sc-zoom-compensation, 1));
+  --text-lg: calc(18px * var(--sc-zoom-compensation, 1));
+  /* max-w-lg of the dialogs */
+  --container-lg: calc(512px * var(--sc-zoom-compensation, 1));
+  /* rounded-md / rounded-sm subtract a fixed px from it, so they are close
+     but not exact. Containers use zoomCompensation.module.css instead. */
+  --radius: calc(8px * var(--sc-zoom-compensation, 1));
 }

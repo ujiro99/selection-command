@@ -5,8 +5,16 @@ import { OptionsPage } from "./pages/OptionsPage"
 import { TEST_IDS } from "@/testIds"
 import { COMMAND_TYPE } from "@/const"
 import { attachConsole } from "./utils/logConsole"
+import { getServiceWorker, getTabWindowInfo } from "./utils/windows"
+import { readFileSync } from "node:fs"
 
 const TEST_URL = "https://ujiro99.github.io/selection-command/en/test"
+
+const testSettings = JSON.parse(
+  readFileSync(new URL("./data/test-settings.json", import.meta.url), "utf-8"),
+)
+
+const SAKURA_CHECKER_ID = "b1856c00-d775-5fdc-89e9-94d1b6f786e5"
 
 /**
  * Opens the options page, adds a new PageAction command with the given startUrl,
@@ -53,10 +61,120 @@ async function openRecorder(
   return { optionsPage, recorderPage, completeButton }
 }
 
+/**
+ * Waits until the target element becomes visible on an Amazon page.
+ * Amazon occasionally shows a "Continue shopping" bot-check interstitial
+ * instead of the requested page. Clicking through it lands on the top page,
+ * so navigate back to the originally requested URL afterwards.
+ */
+async function waitPastAmazonInterstitial(
+  page: Page,
+  target: Locator,
+  timeout: number = 10_000,
+  maxAttempts: number = 3,
+): Promise<void> {
+  const name = "Continue shopping"
+  const continueButton = page
+    .getByRole("button", { name })
+    .or(page.getByRole("link", { name }))
+    .first()
+  for (let i = 0; i < maxAttempts; i++) {
+    await target
+      .or(continueButton)
+      .first()
+      .waitFor({ state: "visible", timeout })
+    if (await target.first().isVisible()) return
+    const requestedUrl = page.url()
+    await continueButton.click()
+    await page.waitForLoadState("domcontentloaded")
+    await page.goto(requestedUrl, { waitUntil: "domcontentloaded" })
+  }
+  await target.waitFor({ state: "visible", timeout })
+}
+
+/**
+ * Opens a product page of Amazon.com and runs the "Sakura Checker" command
+ * on it. Returns the page the command opened, after it has shown the result
+ * for the product, and the product page.
+ */
+async function runSakuraCheckerOnAmazon(
+  context: BrowserContext,
+  page: Page,
+): Promise<{ sakuraPage: Page; productPage: Page }> {
+  // Open Amazon.com
+  await page.goto("https://www.amazon.com/")
+  await page.waitForLoadState("domcontentloaded")
+
+  // Search via the search box. The top page layout changes frequently
+  // (e.g. seasonal sales), and opening the search URL directly is
+  // rejected as bot traffic, so go through the search box instead.
+  const searchBox = page.locator("#twotabsearchtextbox")
+  await waitPastAmazonInterstitial(page, searchBox)
+  await searchBox.fill("laptop")
+  await searchBox.press("Enter")
+  await page.waitForLoadState("domcontentloaded")
+
+  // Click the first product link in the search results
+  const productLink = page
+    .locator("[data-component-type='s-search-result'] a[href*='/dp/']")
+    .first()
+  await productLink.waitFor({ state: "visible", timeout: 10_000 })
+  await productLink.click()
+  await page.waitForLoadState("domcontentloaded")
+
+  const title = page.locator("#title")
+  await waitPastAmazonInterstitial(page, title)
+
+  // Get product id
+  // Product ID is the segment after "/dp/" and before the next "/" -> B0DZZWMB2L
+  // - Example: https://www.amazon.com/ASUS-ROG-Strix-Gaming-Laptop/dp/B0DZZWMB2L/
+  const productId = page.url().split("/dp/")[1].split("/")[0]
+
+  await page.waitForTimeout(200)
+  await title.click({ clickCount: 3 })
+  const menubar = page.locator(`[data-testid="${TEST_IDS.menuBar}"]`)
+  await menubar.waitFor({ state: "visible" })
+  await menubar.locator('[title="Action"]').hover()
+
+  const [sakuraPage] = await Promise.all([
+    context.waitForEvent("page", { timeout: 5000 }),
+    page.locator("[role='menuitem'][aria-label='Sakura Checker']").click(),
+  ])
+  await sakuraPage.waitForLoadState("domcontentloaded")
+
+  // Verify the target page shows the result for the product
+  expect(sakuraPage.url()).toContain("sakura-checker.jp")
+  await sakuraPage.waitForURL(`**${productId}**`, {
+    timeout: 10_000,
+    waitUntil: "domcontentloaded",
+  })
+  return { sakuraPage, productPage: page }
+}
+
+async function runActionCommand(
+  context: BrowserContext,
+  page: Page,
+  commandTitle: string,
+): Promise<Page> {
+  const testPage = new TestPage(page)
+  await testPage.open()
+  await testPage.selectText("//h2[contains(text(), 'Browser')]")
+
+  const menubar = await testPage.getMenuBar()
+  await menubar.locator('[title="Action"]').hover()
+
+  const [actionPage] = await Promise.all([
+    context.waitForEvent("page", { timeout: 5000 }),
+    page.locator(`[role='menuitem'][aria-label='${commandTitle}']`).click(),
+  ])
+  await actionPage.waitForLoadState("domcontentloaded")
+
+  return actionPage
+}
+
 test.describe("PageAction Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings()
     await optionsPage.close()
   })
@@ -116,6 +234,51 @@ test.describe("PageAction Commands", () => {
         `[data-testid="${TEST_IDS.pageActionStep("keyboard")}"]`,
       ),
     ).toBeVisible({ timeout: 5_000 })
+
+    await completeButton.click()
+    await optionsPage.close()
+  })
+
+  /**
+   * E2E-39: Verify that pressing Ctrl+K on the page (outside of an input)
+   * during PageAction recording creates a keyboard step with the modifier.
+   */
+  test("E2E-39: PageAction recording captures Ctrl+K", async ({
+    context,
+    extensionId,
+    page,
+  }) => {
+    attachConsole(page)
+
+    const { optionsPage, recorderPage, completeButton } = await openRecorder(
+      context,
+      extensionId,
+    )
+
+    // Click a heading, which is not an input, so that Ctrl+K is recorded
+    // (keys in inputs are recorded as text input instead).
+    await recorderPage.locator("h2").first().click()
+    await recorderPage.keyboard.press("Control+k")
+
+    // The keyboard step appears in the Controller's step list.
+    await expect(
+      recorderPage.locator(
+        `[data-testid="${TEST_IDS.pageActionStep("keyboard")}"]`,
+      ),
+    ).toBeVisible({ timeout: 5_000 })
+
+    // The recorded step has the key and the modifier, labeled "Ctrl+k".
+    const worker = await getServiceWorker(context)
+    const keyboardSteps = await worker.evaluate(async () => {
+      const key = "pageActionRecording"
+      const data = (await chrome.storage.session.get(key))[key] as {
+        steps: { param: Record<string, unknown> }[]
+      }
+      return data.steps.map((s) => s.param).filter((p) => p.type === "keyboard")
+    })
+    expect(keyboardSteps).toEqual([
+      expect.objectContaining({ key: "k", ctrlKey: true, label: "Ctrl+k" }),
+    ])
 
     await completeButton.click()
     await optionsPage.close()
@@ -244,47 +407,128 @@ test.describe("PageAction Commands", () => {
     )
     const value = await newPage.locator("textarea").inputValue()
     expect(value).toBe("Browser")
+
+    // The target page is an active tab of the source window.
+    const source = await getTabWindowInfo(context, page)
+    const target = await getTabWindowInfo(context, newPage)
+    expect(target.windowType).toBe("normal")
+    expect(target.windowId).toBe(source.windowId)
+    expect(target.active).toBe(true)
   })
 
   /**
    * E2E-46: Verify that a PageAction command opens the target page as a background tab.
    * The original test page URL should remain unchanged after the command executes.
    */
-  test("E2E-46: PageAction command opens target page as background tab", async ({
+  test(
+    "E2E-46: PageAction command opens target page as background tab",
+    { tag: "@external" },
+    async ({ context, page }) => {
+      test.skip(
+        !!process.env.CI,
+        "Do not run tests for external services in CI.",
+      )
+      // Amazon and Sakura Checker are slow to respond at times.
+      test.setTimeout(60_000)
+
+      const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
+        context,
+        page,
+      )
+
+      // The result is in an inactive tab of the source window, and the
+      // product page stays the active tab.
+      const source = await getTabWindowInfo(context, productPage)
+      const target = await getTabWindowInfo(context, sakuraPage)
+      expect(target.windowType).toBe("normal")
+      expect(target.windowId).toBe(source.windowId)
+      expect(target.active).toBe(false)
+      expect(source.active).toBe(true)
+    },
+  )
+
+  /**
+   * E2E-47: Verify that built-in variables referenced by a user variable are
+   * expanded when the PageAction input step executes.
+   */
+  test("E2E-47: PageAction expands built-in variables in a user variable", async ({
     context,
     page,
   }) => {
-    test.skip(!!process.env.CI, "Do not run tests for external services in CI.")
+    const actionPage = await runActionCommand(
+      context,
+      page,
+      "User Variable with Built-ins",
+    )
 
-    await page.goto("https://www.amazon.com/")
-    await page.waitForLoadState("domcontentloaded")
-    await page.locator(".a-list-item .a-link-normal").first().click()
-    await page.waitForLoadState("domcontentloaded")
-
-    // Get product id
-    // Product ID is the segment after "/dp/" and before the next "/" -> B0DZZWMB2L
-    // - Example: https://www.amazon.com/ASUS-ROG-Strix-Gaming-Laptop/dp/B0DZZWMB2L/
-    const productId = page.url().split("/dp/")[1].split("/")[0]
-
-    const title = page.locator("#title")
-    await title.waitFor({ state: "visible", timeout: 5000 })
-    await page.waitForTimeout(200)
-    await title.click({ clickCount: 3 })
-    const menubar = page.locator(`[data-testid="${TEST_IDS.menuBar}"]`)
-    await menubar.waitFor({ state: "visible" })
-    await menubar.locator('[title="Action"]').hover()
-
-    const [newPage] = await Promise.all([
-      context.waitForEvent("page", { timeout: 5000 }),
-      page.locator("[role='menuitem'][aria-label='Sakura Checker']").click(),
-    ])
-    await newPage.waitForLoadState("domcontentloaded")
-
-    // Verify target page opened with the expected URL
-    expect(newPage.url()).toContain("sakura-checker.jp")
-    await newPage.waitForURL(`**${productId}**`, {
+    await expect(
+      actionPage.locator('input[placeholder="text input"]'),
+    ).toHaveValue(`Selected: Browser / Source: ${TEST_URL}`, {
       timeout: 10_000,
-      waitUntil: "domcontentloaded",
     })
   })
+
+  /**
+   * E2E-48: Verify that a user variable can reference user variables defined
+   * before it and that the fully expanded value reaches the input step.
+   */
+  test("E2E-48: PageAction expands preceding user variables", async ({
+    context,
+    page,
+  }) => {
+    const actionPage = await runActionCommand(
+      context,
+      page,
+      "Nested User Variables",
+    )
+
+    await expect(
+      actionPage.locator('input[placeholder="text input"]'),
+    ).toHaveValue("Explain Topic: Browser", { timeout: 10_000 })
+  })
+
+  /**
+   * E2E-49: Verify that the Sakura Checker command, played in the foreground,
+   * checks the URL of the current page in an active tab.
+   */
+  test(
+    "E2E-49: PageAction command checks the current page with Sakura Checker in a new tab",
+    { tag: "@external" },
+    async ({ context, extensionId, getCommands, page }) => {
+      test.skip(
+        !!process.env.CI,
+        "Do not run tests for external services in CI.",
+      )
+      // Amazon and Sakura Checker are slow to respond at times.
+      test.setTimeout(60_000)
+
+      // Play the Sakura Checker command in an active tab instead of a
+      // background tab.
+      const optionsPage = new OptionsPage(context, extensionId, getCommands)
+      await optionsPage.importSettings({
+        ...testSettings,
+        commands: testSettings.commands.map(
+          (c: { id: string; pageActionOption?: object }) =>
+            c.id === SAKURA_CHECKER_ID
+              ? {
+                  ...c,
+                  pageActionOption: { ...c.pageActionOption, openMode: "tab" },
+                }
+              : c,
+        ),
+      })
+      await optionsPage.close()
+
+      const { sakuraPage, productPage } = await runSakuraCheckerOnAmazon(
+        context,
+        page,
+      )
+
+      const source = await getTabWindowInfo(context, productPage)
+      const target = await getTabWindowInfo(context, sakuraPage)
+      expect(target.windowType).toBe("normal")
+      expect(target.windowId).toBe(source.windowId)
+      expect(target.active).toBe(true)
+    },
+  )
 })

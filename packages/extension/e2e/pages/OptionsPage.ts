@@ -4,11 +4,30 @@ import fs from "fs"
 import { expect, Page, type BrowserContext } from "@playwright/test"
 
 import { TEST_IDS } from "@/testIds"
+import { getServiceWorker } from "../utils/windows"
 import { fileURLToPath } from "url"
 import type { UserSettings } from "@/types"
 
+// Mirrors COMMAND_SEARCH_ID in src/services/option/defaultSettings.ts.
+// Not imported directly: that module pulls in aiPromptFallback.ts, which
+// relies on a build-time define (__AI_SERVICES_JSON__) that isn't set
+// when this file is loaded by the Playwright test runner.
+const COMMAND_SEARCH_ID = "019f470a-cea5-7d6f-86cf-e7df9fb14ff1"
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const TEST_SETTINGS_PATH = path.join(__dirname, "../data/test-settings.json")
+export const MENU_STYLE_SETTINGS_PATH = path.join(
+  __dirname,
+  "../data/menu-layout-settings.json",
+)
+export const HOVER_CARD_SETTINGS_PATH = path.join(
+  __dirname,
+  "../data/hover-card-settings.json",
+)
+export const COMMAND_SEARCH_SETTINGS_PATH = path.join(
+  __dirname,
+  "../data/command-search-settings.json",
+)
 
 /**
  * Page Object for the extension's options page.
@@ -47,12 +66,70 @@ export class OptionsPage {
   }
 
   /**
-   * Import settings from a given file path.
+   * Import settings from a given file path, or a settings object.
    * Defaults to the standard test-settings.json.
+   *
+   * A settings object is useful when a test needs to embed an env-dependent
+   * value (e.g. NEW_HUB_URL) into the imported commands, since a static JSON
+   * file on disk cannot reference test-time constants.
    */
   async importSettings(
-    settingsPath: string = TEST_SETTINGS_PATH,
+    settings: string | Record<string, unknown> = TEST_SETTINGS_PATH,
+    { via = "storage" }: { via?: "storage" | "ui" } = {},
   ): Promise<void> {
+    const rawJson =
+      typeof settings === "string"
+        ? fs.readFileSync(settings, "utf-8")
+        : JSON.stringify(settings)
+    const settingsJson = JSON.parse(rawJson)
+
+    if (via === "storage") {
+      await this.importThroughWorker(settingsJson)
+    } else {
+      await this.importThroughUi(rawJson)
+    }
+
+    // Use the settings we just imported to know the expected command count.
+    // Note: the migrate1_1_0 step backfills the "Search Commands on Hub"
+    // command for settings that predate it, so account for that here.
+    const commands: Array<{ id: string }> = settingsJson.commands ?? []
+    const hasCommandSearch = commands.some((c) => c.id === COMMAND_SEARCH_ID)
+    const expectedCommandCount = commands.length + (hasCommandSearch ? 0 : 1)
+
+    // Wait for the settings to be loaded with commands
+    await expect
+      .poll(async () => await this.getCommands(), {
+        message: "User settings should be loaded with commands after import",
+        timeout: 5000,
+        intervals: [40],
+      })
+      .toHaveLength(expectedCommandCount)
+  }
+
+  /**
+   * Imports the settings in the service worker, with the same function the
+   * options page uses (exposed only in the E2E build). Much faster than the
+   * UI, which most tests don't test.
+   */
+  private async importThroughWorker(
+    settings: Record<string, unknown>,
+  ): Promise<void> {
+    const worker = await getServiceWorker(this.context)
+    await worker.evaluate(async (settings) => {
+      const workerGlobal = globalThis as typeof globalThis & {
+        __e2eImportSettings: (settings: unknown) => Promise<void>
+      }
+      await workerGlobal.__e2eImportSettings(settings)
+    }, settings)
+    // An open options page shows the settings it loaded: reload it.
+    if (this.page) {
+      await this.page.reload()
+      await this.page.waitForLoadState("domcontentloaded")
+    }
+  }
+
+  /** Imports the settings through the import dialog of the options page. */
+  private async importThroughUi(rawJson: string): Promise<void> {
     if (!this.page) {
       await this.open()
     }
@@ -65,7 +142,11 @@ export class OptionsPage {
     const fileInput = page.locator(
       `[data-testid="${TEST_IDS.importFileInput}"]`,
     )
-    await fileInput.setInputFiles(settingsPath)
+    await fileInput.setInputFiles({
+      name: "settings.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(rawJson, "utf-8"),
+    })
 
     // Wait for the file to be read and OK button to be enabled
     const okButton = page.locator(`[data-testid="${TEST_IDS.optionDialogOk}"]`)
@@ -80,24 +161,16 @@ export class OptionsPage {
       { timeout: 5000 },
     )
 
-    // Confirm the import and wait for page reload
-    const reloadPromise = page.waitForLoadState("domcontentloaded")
+    // Confirm the import and wait for page reload.
+    // Note: page.waitForLoadState("domcontentloaded") resolves immediately
+    // if the page is already in that state (which it is here, from the
+    // initial page load), so it doesn't actually wait for the reload
+    // triggered by the import. Wait for a real "framenavigated" event
+    // instead, which only fires on an actual navigation.
+    const navPromise = page.waitForEvent("framenavigated")
     await okButton.click()
-    await reloadPromise
-
-    // Load the settings file to know the expected command count
-    const rawJson = fs.readFileSync(settingsPath, "utf-8")
-    const settingsJson = JSON.parse(rawJson)
-    const expectedCommandCount: number = settingsJson.commands?.length ?? 0
-
-    // Wait for the settings to be loaded with commands
-    await expect
-      .poll(async () => await this.getCommands(), {
-        message: "User settings should be loaded with commands after import",
-        timeout: 5000,
-        intervals: [40],
-      })
-      .toHaveLength(expectedCommandCount)
+    await navPromise
+    await page.waitForLoadState("domcontentloaded")
   }
 
   /**
@@ -235,9 +308,45 @@ export class OptionsPage {
       `[data-testid="${TEST_IDS.optionDialogOk}"]`,
     )
     await okButton.waitFor({ state: "visible", timeout: 5000 })
-    const reloadPromise = this.page.waitForLoadState("domcontentloaded")
+
+    // The page reloads only after Settings.reset() has finished writing to
+    // storage, so wait for that actual navigation. waitForLoadState() would
+    // resolve immediately here (see importSettings), letting the caller close
+    // the page while the reset is still in flight.
+    const page = this.page
+    const navPromise = page.waitForEvent("framenavigated", {
+      predicate: (frame) => frame === page.mainFrame(),
+    })
     await okButton.click()
-    await reloadPromise
-    await this.page.waitForTimeout(100)
+    await navPromise
+    await page.waitForLoadState("domcontentloaded")
+  }
+
+  async createCommandAndShare(): Promise<void> {
+    if (!this.page) {
+      await this.open()
+      if (!this.page) {
+        throw new Error("Failed to open options page")
+      }
+    }
+
+    await this.page
+      .locator(`[data-testid="${TEST_IDS.addCommandButton}"]`)
+      .click()
+
+    await this.page
+      .locator(`[data-testid="${TEST_IDS.commandType("aiPrompt")}"]`)
+      .click()
+
+    await this.page.locator('[name="title"]').fill("Test Command")
+
+    await this.page
+      .locator(`[data-testid="${TEST_IDS.submitCommandButton}"]`)
+      .click()
+
+    await this.page
+      .locator(`[data-testid="${TEST_IDS.shareCommandButton}"]`)
+      .last()
+      .click()
   }
 }

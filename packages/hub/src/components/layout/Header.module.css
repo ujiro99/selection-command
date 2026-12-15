@@ -1,7 +1,0 @@
-.mouse {
-  position: absolute;
-  top: 22px;
-  right: 28px;
-  fill: white;
-  @apply sm:top-8 sm:right-12;
-}

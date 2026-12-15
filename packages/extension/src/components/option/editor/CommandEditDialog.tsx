@@ -8,6 +8,7 @@ import {
   SquareTerminal,
   ChevronsUpDown,
   ChevronsDownUp,
+  CloudUpload,
 } from "lucide-react"
 
 import {
@@ -41,19 +42,24 @@ import { Form } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { InputField } from "@/components/option/field/InputField"
+import { InfoTooltip } from "@/components/option/field/InfoTooltip"
 import { IconField } from "@/components/option/field/IconField"
 import { SelectField } from "@/components/option/field/SelectField"
 import { TextareaField } from "@/components/option/field/TextareaField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
+import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
+import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
 import { SearchUrlAssistButton } from "@/components/option/editor/SearchUrlAssistButton"
 import { SearchUrlAssistDialog } from "@/components/option/editor/SearchUrlAssistDialog"
-import { MenuImage } from "@/components/menu/MenuImage"
+import { hasCommandChanged } from "@/components/option/editor/commandChangedDetector"
+import { OptionMenuImage } from "@/components/option/OptionMenuImage"
 import { Tooltip } from "@/components/Tooltip"
 import { PageActionStep } from "@/types/schema"
+import { TEST_IDS } from "@/testIds"
 
 import {
   OPEN_MODE,
@@ -67,6 +73,9 @@ import {
   COMMAND_TYPE,
   COMMAND_TYPE_OPEN_MODES_MAP,
   WINDOW_STATE,
+  COMMAND_SOURCE_TYPE,
+  COMMAND_SOURCE_ID,
+  LINK_POPUP_ICON_URL,
 } from "@/const"
 
 import { FaviconEvent } from "@/context/faviconContext"
@@ -74,23 +83,28 @@ import { FaviconContextProvider } from "@/providers/faviconContextProvider"
 import { useFavicon } from "@/hooks/option/useFavicon"
 import { usePrevious } from "@/hooks/usePrevious"
 
-import { Ipc, BgCommand } from "@/services/ipc"
+import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { getScreenSize } from "@/services/screen"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 
-import { isEmpty, e2a, cn, parseGeminiUrl } from "@/lib/utils"
+import { isEmpty, e2a, cn, generateId } from "@/lib/utils"
+import {
+  isSearchCommand,
+  isPageActionCommand,
+  isLinkPopupCommand,
+  isSearchOpenMode,
+} from "@/lib/commandGuards"
+import { parseGeminiUrl } from "@/lib/url"
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
 import { SEARCH_OPEN_MODE } from "@shared/constants/open-mode"
-import { isSearchOpenMode } from "@shared/utils/type-guards"
 
 import {
-  isSearchType,
   commandSchema,
   CommandSchemaType,
-  isPageActionType,
+  HOVER_CARD_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
   SelectionCommand,
@@ -107,32 +121,55 @@ const EmptyFolder = {
   title: t("Command_rootFolder"),
 } as CommandFolder
 
+// Defaults of the options added to the Link Popup command later. Also used to
+// fill them in when editing a command created before they were added.
+const LINK_POPUP_OPTION_DEFAULTS = {
+  windowState: WINDOW_STATE.NORMAL,
+  linkPopupOption: {
+    openMode: OPEN_MODE.POPUP as (typeof SEARCH_OPEN_MODE)[number],
+    openModeSecondary: OPEN_MODE.TAB as (typeof SEARCH_OPEN_MODE)[number],
+  },
+}
+
 const getDefault = (
   openMode: OPEN_MODE,
   base?: CommandSchemaType,
   preOpenMode?: OPEN_MODE,
 ) => {
+  const sourceDefaults = isEmpty(base?.id)
+    ? {
+        sourceType: base?.sourceType ?? COMMAND_SOURCE_TYPE.SELF_CREATED,
+        sourceId: base?.sourceId ?? COMMAND_SOURCE_ID.SELF_CREATED,
+        excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
+      }
+    : {
+        sourceType: base?.sourceType,
+        sourceId: base?.sourceId,
+        excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
+      }
+
   if (isSearchOpenMode(openMode)) {
     if (isSearchOpenMode(preOpenMode)) {
       // Staying in search mode: add default windowState when switching to WINDOW
       if (
         openMode === OPEN_MODE.WINDOW &&
-        isSearchType(base) &&
+        isSearchCommand(base) &&
         base.windowState == null
       ) {
-        return { ...base, windowState: WINDOW_STATE.NORMAL }
+        return { ...base, ...sourceDefaults, windowState: WINDOW_STATE.NORMAL }
       }
-      return base
+      return { ...base, ...sourceDefaults }
     }
 
     // Switching from non-search mode (e.g. PAGE_ACTION) to search mode
     let searchUrl = ""
-    if (base && isPageActionType(base) && base.pageActionOption.startUrl) {
+    if (base && isPageActionCommand(base) && base.pageActionOption.startUrl) {
       searchUrl = base.pageActionOption.startUrl
     }
 
     return {
       ...base,
+      ...sourceDefaults,
       searchUrl,
       openMode: OPEN_MODE.POPUP as const,
       openModeSecondary: OPEN_MODE.TAB as const,
@@ -151,6 +188,7 @@ const getDefault = (
   if (openMode === OPEN_MODE.API) {
     return {
       ...base,
+      ...sourceDefaults,
       openMode: OPEN_MODE.API as const,
       fetchOptions: "",
       variables: [],
@@ -164,6 +202,7 @@ const getDefault = (
     }
     return {
       ...base,
+      ...sourceDefaults,
       openMode: OPEN_MODE.PAGE_ACTION as const,
       parentFolderId: ROOT_FOLDER,
       popupOption: {
@@ -175,26 +214,29 @@ const getDefault = (
         pageUrl: "",
         openMode: PAGE_ACTION_OPEN_MODE.POPUP,
         steps: [],
+        userVariables: [],
       },
     }
   }
   if (openMode === OPEN_MODE.LINK_POPUP) {
     return {
       ...base,
-      title: "Link Popup",
-      iconUrl:
-        "https://cdn3.iconfinder.com/data/icons/fluent-regular-24px-vol-5/24/ic_fluent_open_24_regular-1024.png",
+      ...sourceDefaults,
+      title: "Open Links",
+      iconUrl: LINK_POPUP_ICON_URL,
       openMode: OPEN_MODE.LINK_POPUP as const,
       parentFolderId: ROOT_FOLDER,
       popupOption: {
         width: POPUP_OPTION.width,
         height: POPUP_OPTION.height,
       },
+      ...LINK_POPUP_OPTION_DEFAULTS,
     }
   }
   if (openMode === OPEN_MODE.COPY) {
     return {
       ...base,
+      ...sourceDefaults,
       title: "Copy text",
       iconUrl:
         "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-2/256/copy-light-1024.png",
@@ -206,6 +248,7 @@ const getDefault = (
   if (openMode === OPEN_MODE.GET_TEXT_STYLES) {
     return {
       ...base,
+      ...sourceDefaults,
       title: "Get Text Styles",
       iconUrl:
         "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
@@ -213,9 +256,26 @@ const getDefault = (
       parentFolderId: ROOT_FOLDER,
     }
   }
+  if (openMode === OPEN_MODE.HOVER_CARD) {
+    return {
+      ...base,
+      ...sourceDefaults,
+      title: "Translate",
+      iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+      openMode: OPEN_MODE.HOVER_CARD as const,
+      hoverCardOption: {
+        provider: "translate" as const,
+        targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+        // Sends the word to Wiktionary; the user turns it on (opt-in).
+        wordLookup: false,
+      },
+      parentFolderId: ROOT_FOLDER,
+    }
+  }
   if (openMode === OPEN_MODE.AI_PROMPT) {
     return {
       ...base,
+      ...sourceDefaults,
       openMode: OPEN_MODE.AI_PROMPT as const,
       parentFolderId: ROOT_FOLDER,
       popupOption: {
@@ -245,13 +305,17 @@ type OpenModeFromType = Exclude<
 >
 
 type CommandEditDialogProps = {
+  mode: "new" | "edit" | "hubEdit"
   open: boolean
   onOpenChange: (open: boolean) => void
   onSubmit: (command: SelectionCommand) => void
+  // Saves the command and pushes it to the Hub ("update & share")
+  onSubmitAndShare?: (command: SelectionCommand) => void
   folders: CommandFolder[]
-  command?: SelectionCommand
+  initialCommand?: SelectionCommand
   selectedType: COMMAND_TYPE
   onTypeClick: () => void
+  isShared?: boolean
 }
 
 export const CommandEditDialog = (param: CommandEditDialogProps) => {
@@ -263,13 +327,16 @@ export const CommandEditDialog = (param: CommandEditDialogProps) => {
 }
 
 const CommandEditDialogInner = ({
+  mode,
   open,
   onOpenChange,
   onSubmit,
+  onSubmitAndShare,
   folders,
-  command,
+  initialCommand,
   selectedType,
   onTypeClick,
+  isShared,
 }: CommandEditDialogProps) => {
   const [initialized, setInitialized] = useState(false)
   const [assistDialogOpen, setAssistDialogOpen] = useState(false)
@@ -297,10 +364,30 @@ const CommandEditDialogInner = ({
   const { register, reset, getValues, setValue, clearErrors } = form
   const { setIconUrlSrc, subscribe } = useFavicon()
 
-  const isUpdate = command != null
+  const isNew = mode === "new"
+  const isEdit = mode === "edit" || mode === "hubEdit"
+  const isHubEdit = mode === "hubEdit"
 
-  // Determine if open mode selection should be shown
-  const shouldShowOpenModeSelect = selectedType === COMMAND_TYPE.SEARCH
+  // Process form data before submit: apply coercions and clean up unused fields.
+  const processFormData = (data: CommandSchemaType): CommandSchemaType => {
+    const d = { ...data }
+    if (isEmpty(d.id)) d.id = generateId()
+    if (d.parentFolderId === ROOT_FOLDER) {
+      d.parentFolderId = undefined
+    }
+    if (isSearchCommand(d)) {
+      if (d.popupOption != null) {
+        d.popupOption = {
+          width: Number(d.popupOption.width),
+          height: Number(d.popupOption.height),
+        }
+      }
+      if (d.openMode !== OPEN_MODE.WINDOW) {
+        delete d.windowState
+      }
+    }
+    return d
+  }
 
   const variableArray = useFieldArray({
     name: "variables",
@@ -339,6 +426,27 @@ const CommandEditDialogInner = ({
     defaultValue: "",
   })
 
+  const pageActionOption = useWatch({
+    control: form.control,
+    name: "pageActionOption",
+  })
+
+  const linkPopupOpenMode = useWatch({
+    control: form.control,
+    name: "linkPopupOption.openMode",
+  })
+
+  const linkPopupOpenModeSecondary = useWatch({
+    control: form.control,
+    name: "linkPopupOption.openModeSecondary",
+  })
+
+  const aiPromptPrompt = useWatch({
+    control: form.control,
+    name: "aiPromptOption.prompt",
+    defaultValue: "",
+  })
+
   const iconUrlSrc = searchUrl || startUrl
 
   const openPageActionRecorder = async () => {
@@ -350,9 +458,10 @@ const CommandEditDialogInner = ({
         openMode: getValues("pageActionOption.openMode"),
         size: getValues("popupOption") ?? POPUP_OPTION,
         steps: getValues("pageActionOption.steps"),
+        userVariables: getValues("pageActionOption.userVariables"),
       },
     )
-    await Ipc.send(BgCommand.startPageActionRecorder, {
+    await Ipc.send(ServiceWorkerCommand.startPageActionRecorder, {
       startUrl,
       openMode: getValues("pageActionOption.openMode"),
       size: getValues("popupOption") ?? POPUP_OPTION,
@@ -368,25 +477,36 @@ const CommandEditDialogInner = ({
   }
 
   useEffect(() => {
-    if (command != null) {
+    if (initialCommand != null) {
       // edit mode
-      if (isEmpty(command.parentFolderId)) {
-        command.parentFolderId = ROOT_FOLDER
+      if (isEmpty(initialCommand.parentFolderId)) {
+        initialCommand.parentFolderId = ROOT_FOLDER
       }
-      reset((command as any) ?? InitialValues)
+      if (isLinkPopupCommand(initialCommand)) {
+        reset({
+          ...LINK_POPUP_OPTION_DEFAULTS,
+          ...initialCommand,
+          linkPopupOption: {
+            ...LINK_POPUP_OPTION_DEFAULTS.linkPopupOption,
+            ...initialCommand.linkPopupOption,
+          },
+        } as CommandSchemaType)
+        return
+      }
+      reset((initialCommand as any) ?? InitialValues)
     } else {
       // new mode
       reset(InitialValues)
     }
-  }, [command, InitialValues, reset])
+  }, [initialCommand, InitialValues, reset])
 
   useEffect(() => {
     if (openMode === preOpenMode) return
-    if (openMode === command?.openMode) return
+    if (openMode === initialCommand?.openMode) return
     // Update initial values when the open mode changes,
     // but only when the openMode has changed
     reset(getDefault(openMode, getValues(), preOpenMode))
-  }, [command?.openMode, preOpenMode, openMode, reset, getValues])
+  }, [initialCommand?.openMode, preOpenMode, openMode, reset, getValues])
 
   useEffect(() => {
     if (!initialized) return
@@ -431,14 +551,48 @@ const CommandEditDialogInner = ({
     }
   }, [])
 
+  useEffect(() => {
+    if (!initialized) return
+    if (!isEdit) return
+    if (!initialCommand) return
+    if (initialCommand.sourceType === COMMAND_SOURCE_TYPE.SELF_CREATED) return
+    if (getValues("sourceType") === COMMAND_SOURCE_TYPE.SELF_UPDATED) return
+
+    const changed = hasCommandChanged(
+      initialCommand,
+      searchUrl,
+      pageActionOption,
+      aiPromptPrompt,
+    )
+
+    if (changed) {
+      setValue("sourceType", COMMAND_SOURCE_TYPE.SELF_UPDATED)
+      setValue("sourceId", COMMAND_SOURCE_ID.SELF_UPDATED)
+    }
+  }, [
+    initialized,
+    isEdit,
+    searchUrl,
+    pageActionOption,
+    aiPromptPrompt,
+    initialCommand,
+    getValues,
+    setValue,
+  ])
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPortal>
-        <DialogContent className="max-w-3xl pr-2">
+        <DialogContent
+          className={cn(
+            "max-w-3xl pr-2",
+            selectedType === COMMAND_TYPE.PAGE_ACTION && "max-w-4xl",
+          )}
+        >
           <DialogHeader className="relative">
             <DialogTitle>
               <SquareTerminal />
-              {t("Command_edit")}
+              {isNew ? t("Command_new") : t("Command_edit")}
             </DialogTitle>
             {openMode === OPEN_MODE.PAGE_ACTION && (
               <PageActionHelp className="absolute -top-4 right-2" />
@@ -458,10 +612,10 @@ const CommandEditDialogInner = ({
                       type={selectedType}
                       onClick={onTypeClick}
                       compact={true}
-                      disabled={isUpdate}
+                      disabled={isEdit}
                       ref={commandTypeRef}
                     />
-                    {isUpdate && (
+                    {isEdit && (
                       <Tooltip
                         text={t("commandType_on_edit")}
                         positionElm={commandTypeRef.current}
@@ -477,7 +631,6 @@ const CommandEditDialogInner = ({
                   description={t("title_desc")}
                   inputProps={{
                     type: "string",
-                    ...register("title", {}),
                   }}
                 />
 
@@ -488,7 +641,15 @@ const CommandEditDialogInner = ({
                     render={({ field }) => (
                       <FormItem className="flex items-center gap-1">
                         <div className="w-2/6">
-                          <FormLabel>{t("searchUrl")}</FormLabel>
+                          <div className="flex items-center gap-1 mr-1">
+                            <FormLabel>
+                              <span>{t("searchUrl")}</span>
+                            </FormLabel>
+                            <InfoTooltip
+                              text={t("urlPlaceholders_tooltip")}
+                              testId="search-url-placeholders-tooltip"
+                            />
+                          </div>
                           <FormDescription>
                             {openMode === OPEN_MODE.API
                               ? t("searchUrl_desc_api")
@@ -498,8 +659,8 @@ const CommandEditDialogInner = ({
                         <div className="w-4/6 relative">
                           <div className="flex-1 relative">
                             {!isEmpty(getValues("iconUrl")) && (
-                              <MenuImage
-                                className="absolute top-[0.7em] left-[0.8em] w-6 h-6 rounded"
+                              <OptionMenuImage
+                                className="absolute top-[0.7em] left-[0.8em] w-6 h-6 rounded-sm"
                                 src={getValues("iconUrl")}
                                 alt="Preview of image"
                               />
@@ -516,6 +677,9 @@ const CommandEditDialogInner = ({
                                 {...field}
                                 {...register("searchUrl", {})}
                                 onBlur={(e) => {
+                                  // Validation already accepts the markdown
+                                  // form via the schema; this only updates
+                                  // the displayed value.
                                   const value = e.target.value
                                   const parsedUrl = parseGeminiUrl(value)
                                   if (parsedUrl !== value) {
@@ -543,14 +707,14 @@ const CommandEditDialogInner = ({
                               compact={!isEmpty(searchUrl)}
                             />
                           )}
-                          <FormMessage />
+                          <FormMessage className="mt-1" />
                         </div>
                       </FormItem>
                     )}
                   />
                 )}
 
-                {selectedType === COMMAND_TYPE.SEARCH ? (
+                {selectedType === COMMAND_TYPE.SEARCH && (
                   <OpenModeToggleField
                     control={form.control}
                     name="openMode"
@@ -558,24 +722,6 @@ const CommandEditDialogInner = ({
                     type="search"
                     description={t("displayMode_desc")}
                   />
-                ) : (
-                  shouldShowOpenModeSelect && (
-                    <SelectField
-                      control={form.control}
-                      name="openMode"
-                      formLabel="Open Mode"
-                      options={e2a(OPEN_MODE)
-                        .filter(
-                          (mode) =>
-                            mode !== OPEN_MODE.ADD_PAGE_RULE &&
-                            mode !== OPEN_MODE.OPTION,
-                        )
-                        .map((mode) => ({
-                          name: t(`openMode_${mode}`),
-                          value: mode,
-                        }))}
-                    />
-                  )
                 )}
 
                 {isSearchOpenMode(openMode) && (
@@ -630,7 +776,7 @@ const CommandEditDialogInner = ({
                                       control={form.control}
                                       name={`variables.${index}.name`}
                                       render={({ field }) => (
-                                        <FormItem className="flex items-center gap-1 w-1/2">
+                                        <FormItem className="space-y-1 w-1/2">
                                           <FormLabel className="text-xs text-right">
                                             {t("variableName")}
                                           </FormLabel>
@@ -645,7 +791,7 @@ const CommandEditDialogInner = ({
                                       control={form.control}
                                       name={`variables.${index}.value`}
                                       render={({ field }) => (
-                                        <FormItem className="flex items-center gap-1 w-1/2">
+                                        <FormItem className="space-y-1 w-1/2">
                                           <FormLabel className="text-xs text-right">
                                             {t("variableValue")}
                                           </FormLabel>
@@ -658,13 +804,13 @@ const CommandEditDialogInner = ({
                                     />
                                     <button
                                       type="button"
-                                      className="group transition p-1.5 flex-none rounded-lg hover:bg-red-200 hover:scale-[1.1]"
+                                      className="group transition p-1.5 flex-none rounded-lg hover:bg-red-200 hover-grow-sm"
                                       onClick={() =>
                                         variableArray.remove(index)
                                       }
                                     >
                                       <Trash2
-                                        className="stroke-gray-500 group-hover:stroke-red-500"
+                                        className="stroke-gray-500 dark:stroke-gray-400 group-hover:stroke-red-500"
                                         size={16}
                                       />
                                     </button>
@@ -692,6 +838,20 @@ const CommandEditDialogInner = ({
                   </>
                 )}
 
+                {openMode === OPEN_MODE.LINK_POPUP && (
+                  <OpenModeToggleField
+                    control={form.control}
+                    name="linkPopupOption.openMode"
+                    formLabel={t("displayMode")}
+                    type="search"
+                    description={t("linkPopup_displayMode_desc")}
+                  />
+                )}
+
+                {openMode === OPEN_MODE.HOVER_CARD && (
+                  <HoverCardSection form={form} />
+                )}
+
                 {openMode === OPEN_MODE.COPY && (
                   <SelectField
                     control={form.control}
@@ -712,7 +872,7 @@ const CommandEditDialogInner = ({
                     "flex flex-col items-end",
                   )}
                 >
-                  <CollapsibleTrigger className="flex items-center hover:bg-gray-200 p-2 py-1.5 rounded-lg text-sm">
+                  <CollapsibleTrigger className="flex items-center hover:bg-hover p-2 py-1.5 rounded-lg text-sm">
                     <ChevronsUpDown
                       size={18}
                       className={cn(css.icon, collapsibleCss.iconUpDown)}
@@ -729,10 +889,25 @@ const CommandEditDialogInner = ({
                       "w-full space-y-3 py-2",
                     )}
                   >
+                    {openMode === OPEN_MODE.LINK_POPUP && (
+                      <SelectField
+                        control={form.control}
+                        name="linkPopupOption.openModeSecondary"
+                        formLabel={t("openModeSecondary")}
+                        description={t("openModeSecondary_desc")}
+                        options={SEARCH_OPEN_MODE.map((mode) => ({
+                          name: t(`openMode_${mode}`),
+                          value: mode,
+                        }))}
+                      />
+                    )}
+
                     <IconField
                       control={form.control}
                       nameUrl="iconUrl"
                       nameSvg="iconSvg"
+                      nameExclude="excludeFromGlobalIconColor"
+                      targetUrl={iconUrlSrc}
                       formLabel={t("iconUrl")}
                       description={
                         isSearchOpenMode(openMode) || openMode === OPEN_MODE.API
@@ -758,7 +933,11 @@ const CommandEditDialogInner = ({
                       />
                     )}
 
-                    {openMode === OPEN_MODE.WINDOW && (
+                    {(openMode === OPEN_MODE.WINDOW ||
+                      (openMode === OPEN_MODE.LINK_POPUP &&
+                        (linkPopupOpenMode === OPEN_MODE.WINDOW ||
+                          linkPopupOpenModeSecondary ===
+                            OPEN_MODE.WINDOW))) && (
                       <SelectField
                         control={form.control}
                         name="windowState"
@@ -771,18 +950,20 @@ const CommandEditDialogInner = ({
                       />
                     )}
 
-                    <SelectField
-                      control={form.control}
-                      name="parentFolderId"
-                      formLabel={t("parentFolderId")}
-                      options={[EmptyFolder, ...folders].map((folder) => ({
-                        name: folder.title,
-                        value: folder.id,
-                        iconUrl: folder.iconUrl,
-                        iconSvg: folder.iconSvg,
-                        level: calcLevel(folder, folders),
-                      }))}
-                    />
+                    {!isHubEdit && (
+                      <SelectField
+                        control={form.control}
+                        name="parentFolderId"
+                        formLabel={t("parentFolderId")}
+                        options={[EmptyFolder, ...folders].map((folder) => ({
+                          name: folder.title,
+                          value: folder.id,
+                          iconUrl: folder.iconUrl,
+                          iconSvg: folder.iconSvg,
+                          level: calcLevel(folder, folders),
+                        }))}
+                      />
+                    )}
 
                     <FormField
                       control={form.control}
@@ -810,36 +991,46 @@ const CommandEditDialogInner = ({
                 {t("labelCancel")}
               </Button>
             </DialogClose>
+            {isShared && !isHubEdit && onSubmitAndShare && (
+              <Button
+                type="button"
+                size="lg"
+                className="px-5"
+                onClick={form.handleSubmit(
+                  (data) => {
+                    const processed = processFormData(data)
+                    onSubmitAndShare(processed)
+                    onOpenChange(false)
+                    reset(InitialValues)
+                  },
+                  (err) => console.error(err),
+                )}
+              >
+                <CloudUpload />
+                {t("labelShare")}
+              </Button>
+            )}
             <Button
               type="button"
               size="lg"
+              className="px-5"
               onClick={form.handleSubmit(
                 (data) => {
-                  if (isEmpty(data.id)) data.id = crypto.randomUUID()
-                  if (data.revision == null) data.revision = 0
-                  if (data.parentFolderId === ROOT_FOLDER) {
-                    data.parentFolderId = undefined
-                  }
-                  if (isSearchType(data)) {
-                    if (data.popupOption != null) {
-                      data.popupOption = {
-                        width: Number(data.popupOption.width),
-                        height: Number(data.popupOption.height),
-                      }
-                    }
-                    if (data.openMode !== OPEN_MODE.WINDOW) {
-                      delete data.windowState
-                    }
-                  }
-                  onSubmit(data)
+                  const processed = processFormData(data)
+                  onSubmit(processed)
                   onOpenChange(false)
                   reset(InitialValues)
                 },
                 (err) => console.error(err),
               )}
+              data-testid={TEST_IDS.submitCommandButton}
             >
-              <Save />
-              {isUpdate ? t("labelUpdate") : t("labelSave")}
+              {isHubEdit ? <CloudUpload /> : <Save />}
+              {isHubEdit
+                ? t("labelShare")
+                : isEdit
+                  ? t("labelUpdate")
+                  : t("labelSave")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -848,6 +1039,7 @@ const CommandEditDialogInner = ({
       <SearchUrlAssistDialog
         open={assistDialogOpen}
         onOpenChange={setAssistDialogOpen}
+        initialSearchResultUrl={searchUrl}
       />
     </Dialog>
   )

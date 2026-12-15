@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useMemo } from "react"
+import React, { useRef, useEffect, useMemo, type CSSProperties } from "react"
 import { cn } from "@/lib/utils"
 
 import { ResultPopup } from "@/components/result/ResultPopup"
@@ -6,10 +6,12 @@ import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { useContextMenu } from "@/hooks/useContextMenu"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
+import { useZoomCompensation } from "@/hooks/usePageZoom"
 import type { SelectionCommand } from "@/types"
 import { POPUP_OFFSET, ExecState } from "@/const"
 
 import css from "./Menu.module.css"
+import zc from "@/components/zoomCompensation.module.css"
 
 type InvisibleItemProps = {
   positionElm?: Element | null
@@ -17,10 +19,11 @@ type InvisibleItemProps = {
 
 export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
   const { selectionText, target } = useSelectContext()
-  const { command, setCommand, useClipboard } = useContextMenu()
+  const { action, clearAction } = useContextMenu()
   const { itemState, result, executeCommand, clearResult } =
     useCommandExecutor()
   const elmRef = useRef<HTMLDivElement>(null)
+  const zoomCompensation = useZoomCompensation()
 
   useEffect(() => {
     clearResult()
@@ -37,7 +40,7 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
   }, [])
 
   const position = useMemo(() => {
-    let p = { x: 0, y: 0 }
+    let p: { x: number; y: number }
     if (props.positionElm) {
       const rect = props.positionElm.getBoundingClientRect()
       p = { x: rect.left + POPUP_OFFSET, y: rect.top }
@@ -53,24 +56,28 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
 
   const style = useMemo(() => {
     return {
+      // This item is outside the popup menu, which sets it for the menu.
+      "--sc-zoom-compensation": zoomCompensation,
       position: "absolute" as const,
       top: window.scrollY + position.y,
       left: window.scrollX + position.x,
       height: 0,
       width: 0,
       pointerEvents: "none" as const,
-    }
-  }, [position])
+    } as CSSProperties
+  }, [position, zoomCompensation])
 
-  if (command != null) {
+  if (action != null) {
     executeCommand({
-      command: command as SelectionCommand,
+      command: action.command as SelectionCommand,
       position,
-      selectionText,
+      // Prefer the selection decided by the sender, which ignores the
+      // selection when another app has focus.
+      selectionText: action.selectionText ?? selectionText,
       target,
-      useClipboard,
+      selectionFromClipboard: action.selectionFromClipboard,
     })
-    setCommand(null)
+    clearAction()
   }
 
   const visible = result != null
@@ -104,13 +111,13 @@ function IconWithState(props: ImageProps): JSX.Element {
     <div
       className={cn(
         css.iconWithState,
-        "shadow-md border border-gray-200 bg-white w-5 h-5",
+        "shadow-md border border-gray-200 dark:border-border bg-white",
+        zc.border,
+        zc.shadowMd,
       )}
     >
       {status === ExecState.EXECUTING && (
-        <RefreshCw
-          className={`${css.itemImg} ${css.apiIconLoading} rotate`}
-        />
+        <RefreshCw className={`${css.itemImg} ${css.apiIconLoading} rotate`} />
       )}
       {status === ExecState.SUCCESS && (
         <Check className={`${css.itemImg} ${css.apiIconSuccess}`} />

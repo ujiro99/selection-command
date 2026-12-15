@@ -4,11 +4,13 @@ import DefaultSettings, {
   DefaultCommands,
   getDefaultCommands,
   PopupPlacement,
+  COMMAND_SEARCH_ID,
 } from "../option/defaultSettings"
 import {
   OPTION_FOLDER,
   VERSION,
   LINK_COMMAND_STARTUP_METHOD,
+  KEYBOARD,
   LINK_COMMAND_ENABLED,
   SIDE,
   ALIGN,
@@ -28,12 +30,19 @@ import {
   isEmpty,
   versionDiff,
   VersionDiff,
-  isLinkCommand,
+  generateId,
 } from "@/lib/utils"
-import { toDataURL } from "@/services/dom"
+import { isLinkCommand } from "@/lib/commandGuards"
+import { ensureIconsCached } from "@/services/iconCache"
 import { OptionSettings } from "@/services/option/optionSettings"
 import { LOCAL_STORAGE_KEY } from "../storage"
 import { getUILanguage } from "@/services/i18n"
+
+/**
+ * Settings.set resolves after the icons are cached, so a slow host must not
+ * hold it.
+ */
+const SAVE_ICON_TIMEOUT_MS = 3_000
 
 const callbacks = [] as (() => void)[]
 
@@ -93,29 +102,6 @@ export const Settings = {
       }
     }
 
-    if (!serviceWorker) {
-      // Convert iconUrl to DataURL for cache.
-      const noCacheUrls = urls
-        .filter((url) => !isEmpty(url))
-        .filter((url) => !isBase64(url) && caches.images[url] == null)
-      const newCaches = await Promise.all(
-        noCacheUrls.map(async (url) => {
-          let dataUrl = ""
-          try {
-            dataUrl = await toDataURL(url)
-          } catch (e) {
-            console.warn("Failed to convert to data url", url)
-            console.warn(e)
-          }
-          return [url, dataUrl]
-        }),
-      )
-      for (const [iconUrl, dataUrl] of newCaches) {
-        if (isEmpty(dataUrl)) continue
-        caches.images[iconUrl] = dataUrl
-      }
-    }
-
     // Restore a link command if not exists.
     const linkCommands = data.commands.filter(isLinkCommand)
     if (linkCommands.length === 0) {
@@ -135,6 +121,8 @@ export const Settings = {
       commandExecutionCount,
       hasShownReviewRequest,
       hasDismissedPromptHistoryBanner,
+      hasShownHubShareToast,
+      hasShownOnboarding,
       stars,
       ...restData
     } = data
@@ -143,6 +131,8 @@ export const Settings = {
       commandExecutionCount,
       hasShownReviewRequest,
       hasDismissedPromptHistoryBanner,
+      hasShownHubShareToast,
+      hasShownOnboarding,
     }
 
     ps.push(Storage.set<UserStats>(STORAGE_KEY.USER_STATS, userStats))
@@ -157,6 +147,24 @@ export const Settings = {
     ps.push(Storage.set(LOCAL_STORAGE_KEY.CACHES, caches))
 
     await Promise.all(ps)
+
+    // Cache the icons after the settings are stored, so a slow icon host does
+    // not delay storing them. ensureIconsCached reads the caches again before
+    // writing, so cache updates made during the downloads are kept.
+    if (!serviceWorker) {
+      const noCacheUrls = urls.filter(
+        (url) => !isEmpty(url) && !isBase64(url) && caches.images[url] == null,
+      )
+      if (noCacheUrls.length > 0) {
+        // The settings are already stored, so a failure here (e.g. the storage
+        // quota) must not be reported as a failure to save them.
+        try {
+          await ensureIconsCached(noCacheUrls, SAVE_ICON_TIMEOUT_MS)
+        } catch (e) {
+          console.warn("Failed to cache the icons", e)
+        }
+      }
+    }
     return true
   },
 
@@ -183,6 +191,46 @@ export const Settings = {
   updateCommands: async (commands: Command[]): Promise<boolean> => {
     await Storage.updateCommands(commands)
     return true
+  },
+
+  updateCommandId: async (oldId: string, newId: string): Promise<void> => {
+    const commands = await Storage.getCommands()
+    await Storage.setCommands(
+      commands.map((c) => (c.id === oldId ? { ...c, id: newId } : c)),
+    )
+    const shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
+    await Storage.set<ShortcutSettings>(STORAGE_KEY.SHORTCUTS, {
+      ...shortcuts,
+      shortcuts: (shortcuts?.shortcuts ?? []).map((s) =>
+        s.commandId === oldId ? { ...s, commandId: newId } : s,
+      ),
+    })
+  },
+
+  /**
+   * Installs from before the settings were saved on install may have no
+   * settings saved, and would read the defaults for new installs. Save their
+   * settings so that they keep the behavior they had before: following the
+   * browser zoom, and starting Link Preview with Shift+click (#542).
+   */
+  saveForExistingInstall: async (): Promise<void> => {
+    if (await Storage.has(STORAGE_KEY.USER)) return
+    const settings = await Settings.get()
+    await Settings.set(
+      {
+        ...settings,
+        followBrowserZoom: true,
+        linkCommand: {
+          ...settings.linkCommand,
+          startupMethod: {
+            ...settings.linkCommand.startupMethod,
+            method: LINK_COMMAND_STARTUP_METHOD.KEYBOARD,
+            keyboardParam: KEYBOARD.SHIFT,
+          },
+        },
+      },
+      true,
+    )
   },
 
   reset: async () => {
@@ -247,6 +295,9 @@ export const migrate = async (data: SettingsType): Promise<SettingsType> => {
   if (versionDiff(currentVersion, "0.15.1") === VersionDiff.Old) {
     data = migrate0_15_1(data)
   }
+  if (versionDiff(currentVersion, "1.1.0") === VersionDiff.Old) {
+    data = migrate1_1_0(data)
+  }
 
   data.settingVersion = VERSION as Version
   return data
@@ -304,8 +355,7 @@ const migrate0_11_5 = (data: SettingsType): SettingsType => {
   data.commands = data.commands.map((c) => {
     if (c.id.length === 36) return c
     c.id =
-      DefaultCommands.find((dc) => dc.title === c.title)?.id ??
-      crypto.randomUUID()
+      DefaultCommands.find((dc) => dc.title === c.title)?.id ?? generateId()
     return c
   })
 
@@ -364,6 +414,32 @@ const migrate0_15_1 = (data: SettingsType): SettingsType => {
     data.linkCommand.sidePanelAutoHide =
       DefaultSettings.linkCommand.sidePanelAutoHide
     console.debug("migrate 0.15.1: added linkCommand.sidePanelAutoHide")
+  }
+  return data
+}
+
+const migrate1_1_0 = (data: SettingsType): SettingsType => {
+  // Add the "Search Commands on Hub" command if not exists.
+  const hasCommandSearch = data.commands.some((c) => c.id === COMMAND_SEARCH_ID)
+  if (!hasCommandSearch) {
+    const defaultCommand = getDefaultCommands(getUILanguage()).find(
+      (c) => c.id === COMMAND_SEARCH_ID,
+    )
+    if (defaultCommand != null) {
+      data.commands.push(defaultCommand)
+      console.debug("migrate 1.1.0: added command search")
+    }
+  }
+  // Add startupMethod.keepMenuOpenOnFocusChange if not exists
+  if (
+    data.startupMethod != null &&
+    data.startupMethod.keepMenuOpenOnFocusChange == null
+  ) {
+    data.startupMethod.keepMenuOpenOnFocusChange =
+      DefaultSettings.startupMethod.keepMenuOpenOnFocusChange
+    console.debug(
+      "migrate 1.1.0: added startupMethod.keepMenuOpenOnFocusChange",
+    )
   }
   return data
 }

@@ -1,33 +1,17 @@
 import type { Point } from "@/types"
 
-import { isEmpty } from "@/lib/utils"
-
-export function toDataURL(src: string, outputFormat?: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.crossOrigin = "Anonymous"
-    const id = setTimeout(() => reject(`toDataURL timeout: ${src}`), 1000)
-    img.onload = function () {
-      const canvas = document.createElement("canvas")
-      const ctx = canvas.getContext("2d")
-      canvas.height = img.naturalHeight
-      canvas.width = img.naturalWidth
-      ctx?.drawImage(img, 0, 0)
-      const dataURL = canvas.toDataURL(outputFormat)
-      resolve(dataURL)
-      clearTimeout(id)
-    }
-    img.onerror = function () {
-      clearTimeout(id)
-      reject(new Error(`Failed to load image: ${src}`))
-    }
-    img.src = src
-  })
-}
-
-function uniq<T>(array: Array<T>): Array<T> {
-  return array.filter((elem, index, self) => self.indexOf(elem) === index)
-}
+import { isEmpty, unique } from "@/lib/utils"
+import {
+  extractUrlsFromText,
+  findUrlsInText,
+  toLinkUrl,
+} from "@/lib/urlExtractor"
+import {
+  APP_ID,
+  PAGE_HTML_MAX_CHARS,
+  POPUP_DISABLED_ATTR,
+  PAGE_ACTION_RENDER_WAIT_MAX,
+} from "@/const"
 
 export function linksInSelection(): string[] {
   const selection = document.getSelection()
@@ -41,7 +25,7 @@ export function linksInSelection(): string[] {
   const link = linkAtContainer(range)
   let links = linksInRange(range)
   links = link ? [link, ...links] : links
-  return uniq(links)
+  return unique(links)
 }
 
 function linkAtContainer(range: Range): string | undefined {
@@ -66,11 +50,91 @@ function linksInRange(range: Range): string[] {
   return links
 }
 
+/**
+ * Find URLs in the selection, from both the hyperlinks and the text.
+ * Hyperlinks to http(s) and data URLs are used, while only http(s) URLs are
+ * searched in the text.
+ * The text of a hyperlink is ignored in favor of its href, so that a link
+ * whose text differs from its href (e.g. a shortened URL) counts as one URL.
+ * @param {string} selectionText The selected text. URLs in the text are
+ * searched in it rather than in the DOM, since it keeps the line breaks
+ * between block elements (e.g. list items or lines in a code editor).
+ * @returns {string[]} The normalized URLs without duplicates.
+ */
+export function urlsInSelection(selectionText: string): string[] {
+  const selection = document.getSelection()
+  if (
+    !selection ||
+    selection.rangeCount === 0 ||
+    selection.isCollapsed ||
+    isInputOrTextarea(document.activeElement)
+  ) {
+    return extractUrlsFromText(selectionText)
+  }
+
+  const range = selection.getRangeAt(0)
+
+  // The whole selection is inside a hyperlink, so only its href is used.
+  const container = toLinkUrl(linkAtContainer(range))
+  if (container != null) {
+    return [container]
+  }
+
+  // Clone the selected contents once to collect both the hrefs of the
+  // hyperlinks and the URLs written in their text.
+  const links: string[] = []
+  const linkTextUrls: string[] = []
+  range
+    .cloneContents()
+    .querySelectorAll("a")
+    .forEach((a) => {
+      const url = toLinkUrl(a.href)
+      if (url == null) return
+      links.push(url)
+      linkTextUrls.push(...findUrlsInText(a.textContent ?? ""))
+    })
+
+  // Exclude the URLs written in the text of the hyperlinks from the URLs
+  // found in the text, one occurrence each, so that the same URL written
+  // elsewhere in the selection is still found.
+  const textUrls = findUrlsInText(selectionText)
+  linkTextUrls.forEach((url) => {
+    const index = textUrls.indexOf(url)
+    if (index !== -1) textUrls.splice(index, 1)
+  })
+
+  return unique([...links, ...textUrls])
+}
+
 export type ScreenSize = {
   width: number
   height: number
   left: number
   top: number
+}
+
+/**
+ * Whether the node is inside an element marked with POPUP_DISABLED_ATTR,
+ * where the extension must not show its popups.
+ */
+export const isInDisabledArea = (node: Node | null): boolean => {
+  const elm = node instanceof Element ? node : node?.parentElement
+  return elm?.closest(`[${POPUP_DISABLED_ATTR}]`) != null
+}
+
+/**
+ * Whether the current selection is inside an element marked with
+ * POPUP_DISABLED_ATTR, where the popup menu must not be shown.
+ * A selection counts when either of its ends lies in such an element.
+ */
+export function isSelectionInDisabledArea(): boolean {
+  const active = document.activeElement
+  if (isInputOrTextarea(active)) {
+    return isInDisabledArea(active)
+  }
+  const s = document.getSelection()
+  if (s == null || s.rangeCount === 0) return false
+  return isInDisabledArea(s.anchorNode) || isInDisabledArea(s.focusNode)
 }
 
 /**
@@ -91,6 +155,28 @@ export function getSelectionText(): string {
     return s.toString().trim()
   }
   return ""
+}
+
+export function getSelectionHtml(): string {
+  const s = window.getSelection()
+  if (s == null || s.rangeCount === 0) return ""
+  const range = s.getRangeAt(0)
+  if (range.collapsed) return ""
+  const div = document.createElement("div")
+  div.appendChild(range.cloneContents())
+  return div.innerHTML.slice(0, PAGE_HTML_MAX_CHARS)
+}
+
+/**
+ * Get the page's outer HTML, excluding the extension's own injected UI
+ * containers (content script root and Command Hub root) so they aren't
+ * sent along as page content.
+ */
+export function getPageHtml(): string {
+  const clone = document.documentElement.cloneNode(true) as HTMLElement
+  clone.querySelector(`#${APP_ID}`)?.remove()
+  clone.querySelector(`#${APP_ID}-hub`)?.remove()
+  return clone.outerHTML.slice(0, PAGE_HTML_MAX_CHARS)
 }
 
 /**
@@ -135,6 +221,22 @@ export function findAnchorElement(e: MouseEvent): Element | undefined {
     elm = findAnchorElementFromParent(e.target as Element)
   }
   return elm
+}
+
+/**
+ * Find the link pressed by the mouse event, ignoring a link when the pressed
+ * element belongs to another clickable element such as a button. A button
+ * laid over a link (e.g. a card whose whole area is a link) is found by
+ * `findAnchorElement` through `elementsFromPoint`, so it is excluded here.
+ * @param {MouseEvent} e The mouse event.
+ * @returns {Element} The anchor element.
+ */
+export function findPressedAnchorElement(e: MouseEvent): Element | undefined {
+  const clickable = findClickableElement(e.target as Element)
+  if (clickable != null && clickable.tagName.toLowerCase() !== "a") {
+    return undefined
+  }
+  return findAnchorElement(e)
 }
 
 /**
@@ -607,7 +709,7 @@ export const debounceDOMChange = (name: string): Promise<boolean> => {
       observer.disconnect()
       clearTimeout(mutationTimeout)
       clearTimeout(noChangeTimeout)
-    }, 1000)
+    }, PAGE_ACTION_RENDER_WAIT_MAX)
   })
 }
 
@@ -713,4 +815,10 @@ function getPath(elm: Element, uniqueElement?: Element): string[] {
   return path
 }
 
-export { inputContentEditable } from "./inputUtils"
+export {
+  inputContentEditable,
+  clearInput,
+  setTextControlValue,
+  isTextControl,
+  enteredTextNodes,
+} from "./inputUtils"

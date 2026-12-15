@@ -50,6 +50,10 @@
   "Option_labelSave": {
     "message": "Create"
   },
+  "Option_labelShare": {
+    "message": "Update & Share",
+    "description": "Button label for updating and sharing the command to CommandHub"
+  },
   "Option_labelDetail": {
     "message": "Detail"
   },
@@ -89,6 +93,10 @@
   "Option_Find": {
     "message": "Find Command"
   },
+  "Option_Command_new": {
+    "message": "Create Command",
+    "description": "Title of the dialog for creating a new command"
+  },
   "Option_Command_edit": {
     "message": "Edit Command"
   },
@@ -124,6 +132,13 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "Select a key"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "Keep Menu Open on Focus Change",
+    "description": "Toggle label. When enabled, switching tabs/windows or opening the side panel after running a command does not close the selection menu."
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "Keep the selection menu and selected text when you switch tabs or windows, or open the side panel, after running a command, so you can come back and run another command on the same selection."
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Ctrl"
@@ -200,8 +215,23 @@
   "Option_inheritPopupPlacement": {
     "message": "Inherit Menu Display Position from global settings"
   },
-  "Option_popupAnimation": {
-    "message": "Menu Display Animation"
+  "Option_popupSpeed": {
+    "message": "Menu Display Speed"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "Speed Preset"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "Standard"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "Fast"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "Instant"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "Fixed to 0 ms for this startup method."
   },
   "Option_popupAutoCloseDelay": {
     "message": "Popup Auto-Close Delay"
@@ -231,7 +261,7 @@
     "message": "Mouse Pointer"
   },
   "Option_style": {
-    "message": "Menu Style"
+    "message": "Menu Layout"
   },
   "Option_style_vertical": {
     "message": "Vertical"
@@ -256,6 +286,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "Replace `%s` with the selected text."
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Available placeholders:\n%s : Selected text\n%pageUrl : URL of the current page\n* Both are URL-encoded."
   },
   "Option_iconUrl": {
     "message": "Icon URL"
@@ -317,11 +350,14 @@
   "Option_openMode_sidePanel_desc": {
     "message": "Open in side panel."
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "Side panel is not supported in this browser."
+  },
   "Option_openMode_api": {
     "message": "API"
   },
   "Option_openMode_linkPopup": {
-    "message": "Link Popup"
+    "message": "Open Links"
   },
   "Option_openMode_copy": {
     "message": "Copy text"
@@ -343,6 +379,9 @@
   },
   "Option_commandType_description": {
     "message": "Please select the type of command you want to create"
+  },
+  "Option_commandType_hubLink": {
+    "message": "Find Commands"
   },
   "Option_commandType_search_title": {
     "message": "Search"
@@ -369,16 +408,23 @@
     "message": "Copy selected text to clipboard"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "Link Popup"
+    "message": "Open Links"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "Open links in selected text in bulk"
+    "message": "Open the links and URLs in the selection"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "Get Styles"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "Get style information of selected text"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "Translate",
+    "description": "Command type, in the hover card group, that translates the selected text in a window shown when the menu item is hovered."
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Translate the selected text just by hovering over the menu item"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +434,10 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Web Page Launchers"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Hover Card",
+    "description": "Group of command types that show a result when the menu item is hovered."
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Single Functions"
@@ -486,7 +536,10 @@
     "message": "Prompt"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "Prompt template. Use the insert menu to add variables (selected text, URL, clipboard)."
+    "message": "This is the prompt template to enter. You can add variables from the menu."
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・Browser language code example: en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "Enter your prompt here..."
@@ -497,14 +550,59 @@
   "Option_userVariables_desc": {
     "message": "Define custom variables for input fields (max 5)"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "Define a custom variable for input fields."
+  },
+  "Option_userVariable_name_desc": {
+    "message": "Use this name as a key in PageAction input steps."
+  },
+  "Option_userVariable_value_label": {
+    "message": "String expanded at runtime"
+  },
   "Option_userVariable_name": {
     "message": "Variable name"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "Remaining"
   },
   "Option_userVariable_value": {
     "message": "Value"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(unnamed)"
+  },
+  "Option_userVariable_remove": {
+    "message": "Remove variable"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "This variable is used in $count$ place(s). Those references will stop being replaced.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "Renaming leaves $count$ existing reference(s) unreplaced.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "Add variable"
+  },
+  "Option_userVariable_recommended": {
+    "message": "Recommended – commonly used with $service$",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "Variable name is required"
@@ -645,7 +743,14 @@
     "message": "Display icon only"
   },
   "Option_onlyIcon_desc": {
-    "message": "* Effective only when horizontal"
+    "message": "* Effective only when parent folder is horizontal"
+  },
+  "Option_folder_style": {
+    "message": "Menu Layout"
+  },
+  "Option_folder_style_desc": {
+    "message": "Set the menu layout for this folder. Select 'Inherit' to use the same layout as the parent folder.",
+    "description": "Also includes description of `Option_inherit`"
   },
   "Option_pageRules": {
     "message": "Page Rules"
@@ -661,6 +766,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "Please enter the Page Rule."
+  },
+  "Option_pageRules_sortBy": {
+    "message": "Sort:"
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "Domain"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "Created"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "Priority"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "Filter by URL pattern..."
   },
   "Option_urlPattern": {
     "message": "URL Pattern"
@@ -680,6 +800,30 @@
   "Option_userStyles_desc": {
     "message": "You can customize the display of pop-up menu."
   },
+  "Option_theme": {
+    "message": "Theme"
+  },
+  "Option_theme_desc": {
+    "message": "Color theme of the pop-up menu and the screens of this extension."
+  },
+  "Option_theme_system": {
+    "message": "Follow system"
+  },
+  "Option_theme_light": {
+    "message": "Light"
+  },
+  "Option_theme_dark": {
+    "message": "Dark"
+  },
+  "Option_followBrowserZoom": {
+    "message": "Follow browser zoom"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "Scales the pop-up menu with the page zoom."
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "When on, the pop-up menu grows and shrinks with the zoom level of the page. If you set the zoom per site, the pop-up menu size differs from site to site. When off, the pop-up menu always keeps the same size regardless of the zoom."
+  },
   "Option_userStyles_add": {
     "message": "Edit User Style"
   },
@@ -696,7 +840,13 @@
     "message": "Background Color"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "Specify the background color of the menu. Default: #FFFFFF"
+    "message": "Specify the background color of the menu. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "Border Color"
@@ -705,10 +855,46 @@
     "message": "Font color"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "Specify the border color of the menu. Default: #F3F4F6"
+    "message": "Specify the border color of the menu. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "Specify font color. Default: #0F172A"
+    "message": "Specify font color. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "Icon Color"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "Specify icon color. Default: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "Exclude from global icon color"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "Keep this icon's original color even when a global icon color is set."
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "Favicons are automatically excluded from the global icon color and keep their original colors."
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "Automatic"
   },
   "Option_userStyles_option_font_scale": {
     "message": "Font size scaling"
@@ -745,6 +931,18 @@
   },
   "Option_copy_tooltip": {
     "message": "Duplicate"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "Share to Hub",
+    "description": "Tooltip for the share button in the command list. Opens the new Selection Command Hub in a new tab with the command pre-filled."
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "Already shared",
+    "description": "Tooltip for the share button when the command has already been shared to the Hub. Clicking opens the hub dashboard for this command."
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "Unsynced changes. Click to sync",
+    "description": "Tooltip for the share button when the command has already been shared to the Hub but has local edits not yet pushed. Clicking pushes the edits to the Hub."
   },
   "Option_remove_title": {
     "message": "Delete this?"
@@ -791,6 +989,9 @@
   "Option_zod_invalid_variable_name": {
     "message": "Variable name must start with a letter and contain only letters, numbers, and underscores"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "This name is reserved for a built-in variable"
+  },
   "Option_zod_string_min": {
     "message": "Please enter a string of $key$ characters or more.",
     "placeholders": {
@@ -812,6 +1013,10 @@
   "Option_zod_url": {
     "message": "Please enter in URL format."
   },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "Only one HTML attachment can be included in a prompt.",
+    "description": "Zod validation error shown on the AI prompt field when it contains more than one HTML attachment placeholder (PageHtml/SelectionHtml combined)"
+  },
   "zod_pageUrl_required_for_currentTab": {
     "message": "Page URL is required when Current Tab mode is selected.",
     "description": "Zod validation error shown on the pageUrl field when openMode is CURRENT_TAB and pageUrl is empty"
@@ -828,8 +1033,24 @@
     "message": "The clipboard text  will be inserted",
     "description": "for INSERT.CLIPBOARD"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "Your browser language code will be inserted",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "The full HTML of the page will be attached as a file",
+    "description": "for INSERT.PAGE_HTML — placeholder {{PageHtml}} in prompt templates"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "The HTML of the selected range will be attached as a file",
+    "description": "for INSERT.SELECTION_HTML — placeholder {{SelectionHtml}} in prompt templates"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "Insert Text"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "Attach HTML",
+    "description": "Trigger label for the file attachment submenu in the input popup"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Selected text"
@@ -839,6 +1060,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "Clipboard"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "Browser language"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "Current Page"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "Selection"
   },
   "PageAction_InputEditor_title": {
     "message": "Edit the content"
@@ -958,13 +1188,28 @@
     "message": "You can share and get Page Action commands from the Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Thank you for using Selection Command!"
+    "message": "Thank you for using it!"
   },
   "review_request_message": {
     "message": "If you find this extension helpful, please consider leaving a review on the Chrome Web Store. Your feedback helps us improve!"
   },
   "review_request_button": {
     "message": "Write a Review"
+  },
+  "hub_share_toast_title": {
+    "message": "Command created!",
+    "description": "Toast title shown once, right after a new command is created."
+  },
+  "hub_share_toast_message": {
+    "message": "Want to share it with the Selection Command Hub?",
+    "description": "Toast message inviting the user to share the newly created command to the Hub."
+  },
+  "hub_share_toast_button": {
+    "message": "Share",
+    "description": "Button label to share the newly created command to the Hub from the toast."
+  },
+  "hub_share_toast_later": {
+    "message": "Later"
   },
   "Option_shortcuts": {
     "message": "Shortcut Keys"
@@ -1092,6 +1337,9 @@
   "Option_displayMode_desc": {
     "message": "Window display method."
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "How to open the links and URLs in the selection."
+  },
   "Option_openModeSecondary_desc": {
     "message": "Behavior when Ctrl + clicking the menu."
   },
@@ -1209,6 +1457,24 @@
   "review_request_later": {
     "message": "Later"
   },
+  "commandUpdate_confirm_title": {
+    "message": "Update this command?"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "\"$title$\" has been edited in this browser. Updating replaces your edits with the latest version from the Hub.\nYour folder and shortcut settings will be kept.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "Overwrite and update"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "Cancel"
+  },
   "developersupport_title": {
     "message": "Support Developer"
   },
@@ -1247,5 +1513,384 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "Cannot run on this page (page URL does not match)"
+  },
+  "Menu_disabled_incognito": {
+    "message": "Not available in Incognito windows"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "No URL found in the selection"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "The side panel cannot open multiple URLs ($count$ found)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "Up to $max$ URLs are opened ($count$ found)",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "Click cannot open multiple URLs in the side panel ($count$ found). Use Ctrl + Click instead",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Ctrl + Click cannot open multiple URLs in the side panel ($count$ found)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "Login to Hub"
+  },
+  "onboarding_step0Title": {
+    "message": "Thanks for installing!",
+    "description": "Onboarding Step0 (intro screen) heading, shown right after install."
+  },
+  "onboarding_step0Body": {
+    "message": "Let's try it out for about a minute, using it as you go.",
+    "description": "Onboarding Step0 (intro screen) body text."
+  },
+  "onboarding_startButton": {
+    "message": "Get Started",
+    "description": "Onboarding Step0 button that advances to Step1 (Search)."
+  },
+  "onboarding_skipButton": {
+    "message": "Skip",
+    "description": "Button shown on every onboarding step to end the onboarding early."
+  },
+  "onboarding_welcomeMessage": {
+    "message": "Thanks for installing",
+    "description": "Onboarding welcome overlay heading, shown for a moment before the first step. Thanks the user for installing."
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "Get started with 3 key features.",
+    "description": "Shown under the onboarding welcome heading. Invites the user to try the three popular features (search, AI prompt, link preview) in the hands-on steps that follow."
+  },
+  "onboarding_welcomeContinue": {
+    "message": "Click to continue",
+    "description": "Accessible label for the onboarding variant B welcome overlay, which advances on click."
+  },
+  "onboarding_step1Explain": {
+    "message": "Select the text below to try a search right away.",
+    "description": "Onboarding Step1 (Search command) instruction shown before the user selects the sample text."
+  },
+  "onboarding_step1TargetText": {
+    "message": "An extension that lets you search selected text in a single click.",
+    "description": "Onboarding Step1 sample text the user is asked to select to trigger the real popup menu."
+  },
+  "onboarding_step1TargetWord": {
+    "message": "extension",
+    "description": "One word of onboarding_step1TargetText, copied exactly, where Step1's double-click demo is shown. Must appear verbatim in that text, or the card falls back to the drag hint."
+  },
+  "onboarding_selectHint": {
+    "message": "Drag to select the text below",
+    "description": "Onboarding Step1/2 caption instructing the user to drag-select the sample text, shown above the target text card during the selection demo."
+  },
+  "onboarding_doubleClickHint": {
+    "message": "Double-click any word",
+    "description": "Onboarding Step1 caption asking the user to double-click a word of the sample text, shown above the target text card instead of onboarding_selectHint in the double-click variant."
+  },
+  "onboarding_railSelect": {
+    "message": "Select",
+    "description": "Onboarding progress rail label for the 'select' beat of the select -> command -> result pattern (Steps 1-3)."
+  },
+  "onboarding_railCommand": {
+    "message": "Command",
+    "description": "Onboarding progress rail label for the 'command' beat."
+  },
+  "onboarding_railResultSearch": {
+    "message": "Search",
+    "description": "Onboarding progress rail label for Step1's result beat (running a search command)."
+  },
+  "onboarding_step1Callout": {
+    "message": "Click this command to search Google.",
+    "description": "Onboarding Step1 callout/speech-bubble text pointing at the default Google search command in the popup menu."
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "Switch back to this tab and the window closes automatically.",
+    "description": "Onboarding Step1 hint shown while waiting for the user to return from the search command's popup/tab."
+  },
+  "onboarding_step1Callout_2": {
+    "message": "Click anywhere on the screen",
+    "description": "Onboarding Step1 callout/speech-bubble text prompting the user to click anywhere on the original page to dismiss the return hint and continue."
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "That's it - you can now search for anything you select in an instant",
+    "description": "Onboarding Step1 value message shown after the user runs the search command and returns to the onboarding tab."
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "Add the search engines you use most and open them in an instant.",
+    "description": "Onboarding Step1 value sub-message, shown under the main value message once the search result has been seen."
+  },
+  "onboarding_step2Explain": {
+    "message": "Next, let's ask AI about the text below.",
+    "description": "Onboarding Step2 (AiPrompt command) instruction shown before the user selects the sample text."
+  },
+  "onboarding_step2TargetText": {
+    "message": "Think of some ideas for what you could do with a Chrome extension that lets you embed text from the web into a prompt and run it.",
+    "description": "Onboarding Step2 sample text the user is asked to select to trigger the AiPrompt command."
+  },
+  "onboarding_step2Callout": {
+    "message": "Run this command to send your selected text + a prompt to the AI.",
+    "description": "Onboarding Step2 callout/speech-bubble text pointing at the onboarding's dedicated AiPrompt command in the popup menu."
+  },
+  "onboarding_railResultAi": {
+    "message": "AI",
+    "description": "Onboarding progress rail label for Step2's result beat (asking AI)."
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "Sending your selected text + prompt to AI...",
+    "description": "Onboarding Step2 hint shown briefly while the AiPrompt command's request to the AI is in flight."
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "You can now ask AI about anything you select, right from the page you're reading",
+    "description": "Onboarding Step2 value message shown after the user runs the AiPrompt command."
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "Instantly tell AI to \"summarize this\" or \"analyze this company.\"\nYou can customize the prompt however you like.",
+    "description": "Onboarding Step2 value sub-message. Contains a \\n line break rendered as <br> at display time - keep it as a literal \\n rather than an HTML tag."
+  },
+  "onboarding_step3Explain": {
+    "message": "Let's preview a link without opening a new tab.",
+    "description": "Onboarding Step3 (Link Preview) instruction."
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "Sample Link",
+    "description": "Label of the sample link shown in Onboarding Step3 for the user to Shift+click."
+  },
+  "onboarding_railResultPreview": {
+    "message": "Preview",
+    "description": "Onboarding progress rail label for Step3's result beat (previewing a link)."
+  },
+  "onboarding_step3Callout": {
+    "message": "$key$+click this link to preview it.",
+    "description": "Onboarding Step3 callout text pointing at the sample link when Link Preview starts with click + key. $key$ is the key name (e.g. Shift).",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "Press and hold this link to preview it.",
+    "description": "Onboarding Step3 callout text pointing at the sample link when Link Preview starts with a left-click long press."
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "Drag this link a little to preview it.",
+    "description": "Onboarding Step3 callout text pointing at the sample link when Link Preview starts with a drag."
+  },
+  "onboarding_clickKeycap": {
+    "message": "Click",
+    "description": "Keycap-style label paired with a mouse-click icon in Onboarding Step3's Shift+Click callout."
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "Switch back to this tab and the window closes automatically.",
+    "description": "Onboarding Step3 hint shown while waiting for the user to return from the link preview's popup/tab."
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "That's it - you can preview links without leaving the page",
+    "description": "Onboarding Step3 value message shown after the user triggers Link Preview."
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "You viewed the page and came right back!\nSpend less time managing tabs and stay focused on what you need to do.",
+    "description": "Onboarding Step3 value sub-message. Contains a \\n line break rendered as <br> at display time - keep it as a literal \\n rather than an HTML tag."
+  },
+  "onboarding_nextButton": {
+    "message": "Next",
+    "description": "Button that advances from a step's value message to the next onboarding step."
+  },
+  "onboarding_step4_title": {
+    "message": "Customize Freely",
+    "description": "Onboarding Step4 heading, shown after the numeral \"4.\" prefix in the UI. Introduces the customize step."
+  },
+  "onboarding_step4Explain": {
+    "message": "You can add or edit commands anytime",
+    "description": "Onboarding Step4 (Customize) explanation shown after Link Preview, before the final Complete screen. A celebratory emoji is appended directly after this text in the UI, so it intentionally omits trailing punctuation."
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "Create & Edit in Settings",
+    "description": "Onboarding Step4 heading above the settings-panel screenshot, pointing to the extension's own command settings screen."
+  },
+  "onboarding_step4HubHeading": {
+    "message": "Discover on the Selection Command Hub",
+    "description": "Onboarding Step4 heading above the Command Hub screenshot, pointing to where users can discover more commands."
+  },
+  "onboarding_completeTitle": {
+    "message": "You're all set!",
+    "description": "Onboarding Step5 (Complete) heading, the final screen."
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Command is ready to use.\nJust select text on any page to get started.",
+    "description": "Onboarding Step5 (Complete) body text. Contains a \\n line break rendered as <br> at display time - keep it as a literal \\n rather than an HTML tag."
+  },
+  "onboarding_openSettingsButton": {
+    "message": "Open Settings",
+    "description": "Onboarding Step5 button that opens the extension's options page."
+  },
+  "onboarding_closeButton": {
+    "message": "Close and try it out",
+    "description": "Onboarding Step5 button that closes the onboarding tab and returns the user to the page they were on - doubles as the step's main call to action."
+  },
+  "HoverCard_loading": {
+    "message": "Translating…"
+  },
+  "HoverCard_downloading": {
+    "message": "Downloading language pack… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Download language pack",
+    "description": "Button shown when the on-device translation needs a language pack. Browsers require a click before the download starts."
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "The first translation needs a language pack",
+    "description": "Title of the language pack download, above the language pair and the button."
+  },
+  "HoverCard_languagePackNote": {
+    "message": "The download size depends on the browser and the languages.\nAfter that, translation works offline.",
+    "description": "Shown below the button that downloads the language pack. One sentence per line."
+  },
+  "HoverCard_unavailable": {
+    "message": "Translation isn't available in this browser",
+    "description": "Shown when the browser does not provide the built-in Translator API."
+  },
+  "HoverCard_unsupported": {
+    "message": "This language isn't supported"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Translation from $lang$ isn't supported",
+    "description": "Shown when the on-device translation cannot translate from the detected language. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "No dictionary entry found"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Already in the target language",
+    "description": "Shown when the selected text is already in the language to translate into."
+  },
+  "HoverCard_failed": {
+    "message": "Couldn't translate. Please try again"
+  },
+  "HoverCard_empty": {
+    "message": "Nothing to show for this selection",
+    "description": "Shown in the hover card window when the selection does not apply (e.g. the text is too long)."
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Open in Wiktionary"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "No dictionary entry found. Showing the translation only."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Keep on top",
+    "description": "Button in the hover card window. Keeps the window open and moves it into an always-on-top picture-in-picture window."
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Shown in a window on top of the others. Closing it closes this window too.",
+    "description": "Message in the minimized hover card window while its content is shown in picture-in-picture."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Definitions from Wiktionary are translated into $lang$ with Chrome's built-in translator.",
+    "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Translate into"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Browser display language ($lang$)",
+    "description": "Default choice of the target language. $1 is the name of the browser's UI language.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Look up single words"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "When you select one word, look it up in Wiktionary."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome built-in translator",
+    "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
+  },
+  "HoverCard_translateSite_message": {
+    "message": "This text can’t be translated on this device. Opening the link sends the selected text to Google.",
+    "description": "Shown in the hover card when the browser's built-in translator cannot translate the text (not supported in this browser or for this language), above the link to Google Translate."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "View in Google Translate",
+    "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary.",
+    "description": "Tooltip of the \"Look up single words\" option in the command editor."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Recommended · Shows the meaning and part of speech of a word with Wiktionary",
+    "description": "Badge under the \"Look up single words\" switch while it is off. Encourages turning it on."
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Open dictionary settings",
+    "description": "Button in the hover card under the translation of a single word, while the dictionary is off. Opens the command's edit dialog."
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Opens the command settings to look up a single word in the dictionary",
+    "description": "Tooltip of the \"Open dictionary settings\" button in the hover card."
+  },
+  "HoverCard_tooLong": {
+    "message": "This text is too long to translate",
+    "description": "Shown in the hover card when the selected text is too long even for the translation site."
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "On-device translation supports up to $max$ characters. Opening the link sends the selected text to Google.",
+    "description": "Shown in the hover card when the selected text is longer than the browser's built-in translator handles, above the link to Google Translate. $max$ is the character limit, e.g. 2,000.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

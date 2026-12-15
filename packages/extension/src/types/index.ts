@@ -5,6 +5,8 @@ import type {
   SIDE,
   ALIGN,
   STYLE,
+  FOLDER_STYLE,
+  THEME,
   KEYBOARD,
   STARTUP_METHOD,
   SPACE_ENCODING,
@@ -18,9 +20,10 @@ import type {
   ExecState,
   SHORTCUT_NO_SELECTION_BEHAVIOR,
   WINDOW_STATE,
+  COMMAND_SOURCE_TYPE,
 } from "@/const"
+import { INHERIT, SelectorType } from "@/const"
 import type { PageAction } from "@/services/pageAction"
-import { INHERIT } from "@/const"
 
 export type DeepPartial<T> = {
   [P in keyof T]?: T[P] extends object ? DeepPartial<T[P]> : T[P]
@@ -41,12 +44,21 @@ export type SelectionCommand =
   | ApiCommand
   | PageActionCommand
   | AiPromptCommand
+  | LinkPopupCommand
+  | HoverCardCommand
 
 export type SearchCommand = {
   id: string
   title: string
-  revision?: number
   iconUrl: string
+  /** When true, excludes this command's icon from being recolored by the global icon color setting. */
+  excludeFromGlobalIconColor?: boolean
+  sourceType?: COMMAND_SOURCE_TYPE
+  sourceId?: string
+  /** When the content shared through the Hub was last changed (ISO 8601). */
+  contentUpdatedAt?: string
+  /** Fingerprint of the content last received from / sent to the Hub. */
+  contentHash?: string
   openMode: OPEN_MODE
   openModeSecondary?: OPEN_MODE
   searchUrl?: string
@@ -79,6 +91,38 @@ export type AiPromptCommand = SearchCommand & {
   aiPromptOption: AiPromptOption
 }
 
+export type LinkPopupOption = {
+  openMode: OPEN_MODE
+  // Open mode used when the menu item is clicked with Ctrl (Cmd) key.
+  openModeSecondary?: OPEN_MODE
+}
+
+export type LinkPopupCommand = SearchCommand & {
+  // Optional for commands created before this option was added,
+  // which are opened in popups.
+  linkPopupOption?: LinkPopupOption
+}
+
+/** Identifier of the feature that produces the hover card content. */
+export type HoverCardProviderId = "translate"
+
+export type HoverCardOption = {
+  provider: HoverCardProviderId
+  /**
+   * Language to translate into (BCP 47). Omitted or "system" follows the
+   * browser's UI language.
+   */
+  targetLanguage?: string
+  /** Look up a single word in the dictionary instead of translating it. */
+  wordLookup?: boolean
+}
+
+export type HoverCardCommand = SearchCommand & {
+  hoverCardOption: HoverCardOption
+  /** Size of the content in Picture-in-Picture, last set by the user. */
+  pictureInPictureOption?: PopupOption
+}
+
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {
   openMode: DRAG_OPEN_MODE
 }
@@ -90,6 +134,8 @@ export type PopupOption = {
 
 export type CopyOption = "default" | "text"
 
+// Settings for the behavior of windows/panels opened as a result of command execution
+// (e.g. side panel, popup window). Not related to the selection menu itself.
 type WindowOption = {
   sidePanelAutoHide: boolean
   popupAutoCloseDelay?: number
@@ -115,8 +161,11 @@ export type CommandFolder = {
   title: string
   iconUrl?: string
   iconSvg?: string
+  /** When true, excludes this folder's icon from being recolored by the global icon color setting. */
+  excludeFromGlobalIconColor?: boolean
   onlyIcon?: boolean
   parentFolderId?: string
+  style?: FOLDER_STYLE
 }
 
 export type CommandVariable = {
@@ -143,6 +192,7 @@ export type PageRule = {
   popupEnabled: POPUP_ENABLED
   popupPlacement: PopupPlacementOrInherit
   linkCommandEnabled: LINK_COMMAND_ENABLED
+  createdAt?: number
 }
 
 export type StyleVariable = {
@@ -150,10 +200,14 @@ export type StyleVariable = {
   value: string
 }
 
+// Settings for how the selection menu itself is triggered and displayed
+// (e.g. trigger method, and whether it stays open when focus moves away
+// from the menu, such as switching tabs/windows or opening the side panel).
 export type StartupMethod = {
   method: STARTUP_METHOD
   keyboardParam?: KEYBOARD
   leftClickHoldParam?: number
+  keepMenuOpenOnFocusChange?: boolean
 }
 
 export type Star = {
@@ -168,6 +222,8 @@ export type UserStats = {
   commandExecutionCount: number
   hasShownReviewRequest: boolean
   hasDismissedPromptHistoryBanner: boolean
+  hasShownHubShareToast: boolean
+  hasShownOnboarding: boolean
 }
 
 export type ShortcutCommand = {
@@ -195,10 +251,14 @@ export type UserSettings = {
   folders: Array<CommandFolder>
   pageRules: Array<PageRule>
   style: STYLE
+  /** Color theme. Settings saved before this option existed lack it. */
+  theme?: THEME
+  /** Popup menu follows the browser zoom. Missing in older settings (= true). */
+  followBrowserZoom?: boolean
   userStyles: Array<StyleVariable>
   shortcuts: ShortcutSettings
-  instantCommand?: InstantCommandSettings
   windowOption: WindowOption
+  instantCommand?: InstantCommandSettings
 }
 
 export type SettingsType = UserSettings & UserStats & UserStars
@@ -208,14 +268,50 @@ export type SessionData = {
   timestamp: number
 }
 
+export type HubUser = {
+  id: string
+  name: string
+  image: string
+}
+
+export interface CommandFromHub {
+  id: string
+  userId: string | null
+  title: string
+  description: string
+  releaseNote: string
+  iconUrl: string | null
+  targetUrl: string | null
+  commandType: "search" | "pageAction" | "aiPrompt"
+  commandData: Record<string, unknown>
+  locale: string | null
+  isPublic: boolean | null
+  publishedAt: Date | null
+  createdAt: Date
+  updatedAt: Date
+  deletedAt: Date | null
+}
+
 export type ExecuteCommandParams = {
   command: Command | SelectionCommand
   position: { x: number; y: number } | null
   selectionText: string
   target?: Element | null
   useSecondary?: boolean
-  useClipboard?: boolean
+  /**
+   * Use the clipboard text as the selected text. This is decided only once,
+   * where the command is triggered (e.g. a shortcut key run without a
+   * selection), so selectionText is always empty when this is true and
+   * actions must not check selectionText again.
+   */
+  selectionFromClipboard?: boolean
   changeState?: (state: ExecState, message?: string) => void
+  pageUrl?: string
+}
+
+/** Parameters each action receives. The executor fills in the defaults. */
+export type ActionExecuteParams = ExecuteCommandParams & {
+  selectionFromClipboard: boolean
 }
 
 export type ActionTypes = PAGE_ACTION_EVENT | PAGE_ACTION_CONTROL
@@ -273,6 +369,8 @@ export type WindowType = {
   id: number
   commandId: string
   srcWindowId: number
+  // Excluded from auto-close until the user turns it off or closes the window.
+  keepOpen?: boolean
 }
 
 export type WindowLayer = WindowType[]
@@ -281,7 +379,32 @@ export type UrlParam = {
   searchUrl: string
   selectionText: string
   spaceEncoding?: SPACE_ENCODING
-  useClipboard?: boolean
+  pageUrl?: string
+  /**
+   * Replace the selected text in searchUrl with the clipboard text.
+   * See ExecuteCommandParams.selectionFromClipboard.
+   */
+  selectionFromClipboard?: boolean
+  /**
+   * Set when page action steps reference {{Clipboard}}. The clipboard text is
+   * read when opening the page and passed to the steps.
+   */
+  clipboardForSteps?: boolean
+  /**
+   * Set when selectionText is an expanded prompt (AI prompt query URL) that
+   * still needs the clipboard text. The clipboard is not available when the
+   * prompt is built, so the places it goes are left as `marker` and filled in
+   * with the clipboard text read in the service worker.
+   */
+  clipboardTemplate?: {
+    /**
+     * Random token standing in for the clipboard text. Unlike a
+     * {{Clipboard}} placeholder it can't be produced by the selected text or
+     * page URL already expanded into the prompt.
+     */
+    marker: string
+    urlToMarkdown?: boolean
+  }
 }
 
 export type ShowToastParam = {
@@ -299,8 +422,50 @@ export type ImageCache = {
   [id: string]: string // key: url or uuid, value: data:image/png;base64
 }
 
+/**
+ * Defines selectors and configuration for a supported AI service.
+ */
+export type AiService = {
+  id: string
+  name: string
+  url: string
+  faviconUrl: string
+  inputSelectors: string[]
+  submitSelectors: string[]
+  /** Selectors for the button that copies the service's generated response to the clipboard. */
+  copySelectors: string[]
+  selectorType: SelectorType
+  /** URL template with %s placeholder for prompt injection via URL query parameter. */
+  queryUrl?: string
+  /** When true, the service processes the prompt automatically after navigation (no submit click needed). */
+  autoSubmit?: boolean
+  /**
+   * With autoSubmit, selectors of an element that is shown only while the
+   * service submits the prompt automatically (e.g. ChatGPT's login button:
+   * it auto-submits only when logged out). Without it, the service is
+   * expected to always auto-submit. Not matched means a submit click is
+   * needed, so the prompt is submitted at once without waiting.
+   */
+  autoSubmitWhen?: string[]
+  /**
+   * Selectors of an element shown only while an attached file is still
+   * uploading (e.g. a spinner on the attachment). The send button is already
+   * enabled during the upload on some services, so the Submit click waits
+   * until none of these is visible when a file has been attached.
+   */
+  uploadingSelectors?: string[]
+  /** When true, bare URLs in the prompt are converted to Markdown link format [URL](URL) before sending via queryUrl. */
+  urlToMarkdown?: boolean
+}
+
 export type AiServicesCache = {
   /** Fetch date in "YYYY-MM-DD" format for daily TTL */
   date: string
-  services: import("@/services/aiPrompt").AiService[]
+  /**
+   * Extension version that normalized `services`. A cache from another
+   * version may lack fields this version reads (normalizeServices drops the
+   * fields it doesn't know), so it is not used.
+   */
+  version?: string
+  services: AiService[]
 }

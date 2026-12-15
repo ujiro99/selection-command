@@ -1,36 +1,100 @@
 import { Storage } from "@/services/storage"
-import { BgData } from "@/services/backgroundData"
+import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
 import { isServiceWorker } from "@/lib/utils"
+import { isChromeWebStoreUrl } from "@/lib/url"
 
 // Constants for connection
 const CONNECTION_TIMEOUT = 3000
 const CONNECTION_CHECK_INTERVAL = 50
 export const CONNECTION_APP = "app"
 
-export enum BgCommand {
+export type IpcSendOptions = {
+  /**
+   * Rejects with IpcTimeoutError when no response arrives within this many
+   * milliseconds. Without it, a message the receiver never answers (e.g. a
+   * listener that keeps the channel open) leaves the caller waiting forever.
+   */
+  timeoutMs?: number
+}
+
+/** Thrown by Ipc.send when the response does not arrive in time. */
+export class IpcTimeoutError extends Error {
+  constructor(command: string, timeoutMs: number) {
+    super(`IPC response timed out after ${timeoutMs}ms: ${command}`)
+    this.name = "IpcTimeoutError"
+  }
+}
+
+/**
+ * Thrown when no callback of the command has responded or will respond, so
+ * waiting longer cannot produce a response.
+ */
+export class IpcNoReplyError extends Error {
+  constructor(command: string) {
+    super(`IPC command got no reply: ${command}`)
+    this.name = "IpcNoReplyError"
+  }
+}
+
+const withTimeout = <R>(
+  command: string,
+  request: Promise<R>,
+  timeoutMs?: number,
+): Promise<R> => {
+  if (timeoutMs == null) return request
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new IpcTimeoutError(command, timeoutMs)),
+      timeoutMs,
+    )
+  })
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer))
+}
+
+export enum ServiceWorkerCommand {
   connected = "connected",
   openPopup = "openPopup",
   openPopups = "openPopups",
   openPopupAndClick = "openPopupAndClick",
   openTab = "openTab",
+  openTabs = "openTabs",
   openSidePanel = "openSidePanel",
   closeSidePanel = "closeSidePanel",
   navigateSidePanel = "navigateSidePanel",
+  sidePanelRelayFallback = "sidePanelRelayFallback",
+  registerSidePanelHostTab = "registerSidePanelHostTab",
   openOption = "openOption",
   openShortcuts = "openShortcuts",
   addPageRule = "addPageRule",
-  addCommand = "addCommand",
   execApi = "execApi",
   canOpenInTab = "canOpenInTab",
   openInTab = "openInTab",
+  getPopupKeepOpen = "getPopupKeepOpen",
+  setPopupKeepOpen = "setPopupKeepOpen",
   onHidden = "onHidden",
   toggleStar = "toggleStar",
   getTabId = "getTabId",
   getActiveTabId = "getActiveTabId",
-  setClipboard = "setClipboard",
+  getZoom = "getZoom",
+  closeTab = "closeTab",
+  resolveIconColors = "resolveIconColors",
+  openHoverCardWindow = "openHoverCardWindow",
+  showHoverWindow = "showHoverWindow",
+  hideHoverWindow = "hideHoverWindow",
+  moveHoverWindow = "moveHoverWindow",
+  hoverWindowPointer = "hoverWindowPointer",
+  promoteHoverWindow = "promoteHoverWindow",
+  savePictureInPictureSize = "savePictureInPictureSize",
+  fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
+  // Hub
+  shareCommandToHub = "shareCommandToHub",
+  editCommandToHub = "editCommandToHub",
+  pushEditToHub = "pushEditToHub",
+  getSharedCommandIds = "getSharedCommandIds",
   // PageAction
   addPageAction = "addPageAction",
   updatePageAction = "updatePageAction",
@@ -48,22 +112,56 @@ export enum TabCommand {
   ping = "ping",
   connected = "connected",
   executeAction = "executeAction",
+  getSelection = "getSelection",
   clickElement = "clickElement",
   closeMenu = "closeMenu",
   showReviewRequest = "showReviewRequest",
   showToast = "showToast",
+  confirmCommandUpdate = "confirmCommandUpdate",
+  zoomChanged = "zoomChanged",
   // PageAction
   sendWindowSize = "sendWindowSize",
   execPageAction = "execPageAction",
+  // Developer tools
+  checkAiSelectors = "checkAiSelectors",
+}
+
+export type OpenOptionProps = {
+  /** Opens the edit dialog of this command. */
+  editCommandId?: string
+}
+
+/** Asks the user whether to overwrite a locally edited command. */
+export type ConfirmCommandUpdateProps = {
+  title: string
+}
+
+/** Notifies a tab that the browser zoom of its page has changed. */
+export type ZoomChangedProps = {
+  zoomFactor: number
 }
 
 export type ClickElementProps = {
   selector: string
 }
 
+/**
+ * One icon whose recoloring decision the service worker resolves.
+ * `targetUrl` is the website the icon belongs to, when there is one.
+ */
+export type IconColorQuery = {
+  url?: string
+  targetUrl?: string
+}
+
 export type ClipboardResult = {
   data: string | undefined
   err?: string
+}
+
+/** Environment values read in the offscreen document. */
+export type EnvironmentProbeResult = {
+  webdriver: boolean | null
 }
 
 export type NavigateSidePanelProps = {
@@ -79,11 +177,13 @@ export type RunPageAction = {
   selectedText: string
   clipboardText: string
   userVariables?: Array<UserVariable>
+  pageHtml?: string
+  selectionHtml?: string
 }
 
 /**
  * Pending page action data for side panel execution.
- * Stored in session storage so the background can retrieve it when the side
+ * Stored in session storage so the service worker can retrieve it when the side
  * panel content script connects via port (side panels have no tab.id).
  */
 export type SidePanelPendingAction = {
@@ -92,7 +192,13 @@ export type SidePanelPendingAction = {
   selectedText: string
   srcUrl: string
   clipboardText: string
-  useClipboard?: boolean
+  /** See UrlParam.selectionFromClipboard. */
+  selectionFromClipboard?: boolean
+  /** See UrlParam.clipboardForSteps. */
+  clipboardForSteps?: boolean
+  pageHtml?: string
+  selectionHtml?: string
+  userVariables?: Array<UserVariable>
 }
 
 export namespace ExecPageAction {
@@ -103,6 +209,8 @@ export namespace ExecPageAction {
     step: PageActionStep
     openMode: PAGE_ACTION_OPEN_MODE
     userVariables?: Array<UserVariable>
+    pageHtml?: string
+    selectionHtml?: string
   }
   export type Return = {
     result: boolean
@@ -115,7 +223,13 @@ export type SendWindowSize = {
   height: number
 }
 
-type IpcCommand = BgCommand | TabCommand
+/** Messages that answer a request sent over a port, matched by its id. */
+export enum PortReply {
+  response = "portResponse",
+  noReply = "portNoReply",
+}
+
+type IpcCommand = ServiceWorkerCommand | TabCommand
 
 type Request = {
   command: IpcCommand
@@ -136,7 +250,65 @@ export type IpcCallback<M = any> = (
   response: (response?: unknown) => void,
 ) => boolean
 
+/** Removes the listener registered by Ipc.addListener. */
+export type IpcUnsubscribe = () => void
+
 let onConnect: (port: chrome.runtime.Port) => void
+
+// Whether the single chrome.runtime.onMessage listener of this context has
+// been registered.
+let onMessageRegistered = false
+
+/**
+ * Calls every callback registered for the command, the way
+ * chrome.runtime.onMessage calls all of its listeners: only the first
+ * response reaches the sender.
+ * @param onNoReply - Called when no callback has responded or will respond
+ * later (returned true), as onMessage closes the channel. Omit it for
+ * onMessage itself, where a listener in another context may still respond.
+ * @returns Whether a callback will respond later, which an onMessage
+ * listener must return to keep the channel open.
+ */
+const dispatchToCallbacks = (
+  callbacks: IpcCallback[],
+  param: unknown,
+  sender: chrome.runtime.MessageSender,
+  response: (response?: unknown) => void,
+  onNoReply?: () => void,
+): boolean => {
+  let responded = false
+  const respondOnce = (res?: unknown) => {
+    if (responded) return
+    responded = true
+    response(res)
+  }
+  let respondLater = false
+  // Copy so a callback that unsubscribes does not skip the next one.
+  for (const callback of [...callbacks]) {
+    // Isolate each callback, as onMessage does, so one that throws does not
+    // keep the others from being called.
+    try {
+      if (callback(param, sender, respondOnce) === true) respondLater = true
+    } catch (error) {
+      console.error("Ipc listener threw an error:", error)
+    }
+  }
+  if (!respondLater && !responded) {
+    // Ignore a response that arrives after the sender was told there is none.
+    responded = true
+    onNoReply?.()
+  }
+  return respondLater && !responded
+}
+
+/**
+ * Looks up the callbacks of a command received from another context. Only own
+ * keys count, as an inherited name such as "constructor" is not a command.
+ */
+const findCallbacks = (command?: string): IpcCallback[] | undefined =>
+  Object.hasOwn(Ipc.listeners, command ?? "")
+    ? Ipc.listeners[command as string]
+    : undefined
 
 export const Ipc = {
   init() {
@@ -159,25 +331,27 @@ export const Ipc = {
   },
 
   async callListener<M, R>(command: IpcCommand, param?: M): Promise<R> {
-    return new Promise((resolve) => {
-      const listener = Ipc.listeners[command]
-      if (!listener) {
-        resolve(undefined as R)
-        return
-      }
-      listener(param, {} as chrome.runtime.MessageSender, (res: unknown) =>
-        resolve(res as R),
+    return new Promise((resolve, reject) => {
+      dispatchToCallbacks(
+        Ipc.listeners[command] ?? [],
+        param,
+        {} as chrome.runtime.MessageSender,
+        (res: unknown) => resolve(res as R),
+        () => reject(new IpcNoReplyError(command)),
       )
     })
   },
 
-  async send<M = any, R = any>(command: IpcCommand, param?: M): Promise<R> {
+  async send<M = any, R = any>(
+    command: IpcCommand,
+    param?: M,
+    options?: IpcSendOptions,
+  ): Promise<R> {
     try {
-      if (isServiceWorker()) {
-        return this.callListener<M, R>(command, param)
-      }
-      const ret = await chrome.runtime.sendMessage({ command, param })
-      return ret as R
+      const request = isServiceWorker()
+        ? this.callListener<M, R>(command, param)
+        : (chrome.runtime.sendMessage({ command, param }) as Promise<R>)
+      return await withTimeout(command, request, options?.timeoutMs)
     } catch (error) {
       console.error(`Failed to send message: ${command}`, error)
       return Promise.reject(error)
@@ -190,7 +364,14 @@ export const Ipc = {
    * @throws {Error} When connection to the tab fails or times out
    */
   async ensureConnection(tabId: number): Promise<void> {
-    if (BgData.get()?.connectedTabs.includes(tabId)) {
+    try {
+      // Wait for the persisted state so connectedTabs is not the empty default.
+      await ServiceWorkerData.ready()
+    } catch (error) {
+      // Fall back to connecting; a redundant connection attempt is harmless.
+      console.error("Failed to load service worker data:", error)
+    }
+    if (ServiceWorkerData.get()?.connectedTabs.includes(tabId)) {
       // If already connected, resolve immediately
       return
     }
@@ -199,8 +380,8 @@ export const Ipc = {
       await Promise.any([
         // Strategy 1: Wait for content script to initiate connection
         this._waitForContentScriptConnection(tabId),
-        // Strategy 2: Background initiates connection (requires tab to be ready)
-        this._backgroundConnectionFlow(tabId),
+        // Strategy 2: Service worker initiates connection (requires tab to be ready)
+        this._serviceWorkerConnectionFlow(tabId),
       ])
     } catch (error) {
       console.error(`Failed to ensure connection to tab ${tabId}:`, error)
@@ -246,14 +427,14 @@ export const Ipc = {
   },
 
   /**
-   * Background-initiated connection flow: wait for tab ready then initiate connection
+   * Service-worker-initiated connection flow: wait for tab ready then initiate connection
    * @private
    */
-  async _backgroundConnectionFlow(tabId: number): Promise<string> {
+  async _serviceWorkerConnectionFlow(tabId: number): Promise<string> {
     // Wait for tab to be ready first
     await this._waitForTabReady(tabId)
-    // Then initiate connection from background
-    return await this._initiateBackgroundConnection(tabId)
+    // Then initiate connection from service worker
+    return await this._initiateServiceWorkerConnection(tabId)
   },
 
   /**
@@ -305,10 +486,10 @@ export const Ipc = {
   },
 
   /**
-   * Initiate connection from background script to content script
+   * Initiate connection from service worker to content script
    * @private
    */
-  async _initiateBackgroundConnection(tabId: number): Promise<string> {
+  async _initiateServiceWorkerConnection(tabId: number): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       const cleanup = () => {
         if (interval) clearInterval(interval)
@@ -328,7 +509,7 @@ export const Ipc = {
         const ret = await ping()
         if (ret) {
           cleanup()
-          resolve("from background script")
+          resolve("from service worker")
         }
       }, CONNECTION_CHECK_INTERVAL)
 
@@ -370,14 +551,15 @@ export const Ipc = {
    * @returns Array of responses from each tab
    */
   async sendAllTab(command: IpcCommand, param?: unknown): Promise<any[]> {
+    const onboardingUrl = chrome.runtime.getURL("src/onboarding_page.html")
     const tabs = await chrome.tabs.query({
-      url: ["http://*/*", "https://*/*"],
+      url: ["http://*/*", "https://*/*", `${onboardingUrl}*`],
     })
     const ps = tabs
       .filter(
         (t) =>
           t.id != null &&
-          !t.url?.includes("chromewebstore.google.com") &&
+          !isChromeWebStoreUrl(t.url) &&
           t.status === "complete",
       )
       .map((tab) =>
@@ -431,12 +613,13 @@ export const Ipc = {
     }
   },
 
-  listeners: {} as { [key: string]: IpcCallback },
+  /** Callbacks registered by addListener, in registration order. */
+  listeners: {} as { [key: string]: IpcCallback[] },
 
   /**
    * Register a port for bidirectional communication with a side panel.
    * Routes incoming port messages to the same listeners registered via addListener,
-   * allowing the background script to reach side panel content scripts
+   * allowing the service worker to reach side panel content scripts
    * (which cannot be reached via chrome.tabs.sendMessage).
    * @param port - The port established by chrome.runtime.connect
    */
@@ -444,57 +627,87 @@ export const Ipc = {
     port.onMessage.addListener((msg: Record<string, unknown>) => {
       const command = msg?.command as string | undefined
       if (!command) return
-      const callback = Ipc.listeners[command]
-      if (!callback) return
-      callback(
+      const callbacks = findCallbacks(command)
+      if (!callbacks?.length) return
+      const reply = (message: { command: PortReply; result?: unknown }) => {
+        try {
+          port.postMessage({ ...message, id: msg.id })
+        } catch (e) {
+          console.error("Failed to send port response:", e)
+        }
+      }
+      dispatchToCallbacks(
+        callbacks,
         msg.param,
         port.sender ?? ({} as chrome.runtime.MessageSender),
-        (result: unknown) => {
-          try {
-            port.postMessage({ command: "portResponse", id: msg.id, result })
-          } catch (e) {
-            console.error("Failed to send port response:", e)
-          }
-        },
+        (result: unknown) => reply({ command: PortReply.response, result }),
+        () => reply({ command: PortReply.noReply }),
       )
     })
   },
 
-  addListener<M = any>(command: IpcCommand, callback: IpcCallback<M>) {
-    const listener = (
-      request: Request,
-      sender: chrome.runtime.MessageSender,
-      response: (response?: unknown) => void,
-    ) => {
-      // do not use async/await here !
-      const cmd = request.command
-      const prm = request.param
-
-      if (command === cmd) {
-        // must return "true" if response is async.
-        return callback(prm as M, sender, response)
-      }
-
-      return false
-    }
-    chrome.runtime.onMessage.addListener(listener)
-    Ipc.listeners[command] = callback
+  /**
+   * The single chrome.runtime.onMessage listener of this context. Delivers
+   * the message to the callbacks registered for its command.
+   * @returns Whether a callback will respond later. false for a command with
+   * no callbacks, leaving it to the listeners of other contexts.
+   */
+  handleMessage(
+    request: Request,
+    sender: chrome.runtime.MessageSender,
+    response: (response?: unknown) => void,
+  ): boolean {
+    // do not use async/await here !
+    const callbacks = findCallbacks(request?.command)
+    if (!callbacks?.length) return false
+    return dispatchToCallbacks(callbacks, request.param, sender, response)
   },
 
-  removeListener(command: IpcCommand) {
-    const listener = Ipc.listeners[command]
-    if (listener) {
-      chrome.runtime.onMessage.removeListener(listener)
-      delete Ipc.listeners[command]
+  /**
+   * Registers a callback for the command.
+   * The same command can be registered from several places; each registration
+   * is removed by calling the function it returns.
+   * @returns A function that removes this registration.
+   */
+  addListener<M = any>(
+    command: IpcCommand,
+    callback: IpcCallback<M>,
+  ): IpcUnsubscribe {
+    // One onMessage listener serves every registration, so messages from
+    // tabs, ports and the service worker itself share dispatchToCallbacks.
+    if (!onMessageRegistered) {
+      chrome.runtime.onMessage.addListener(Ipc.handleMessage)
+      onMessageRegistered = true
+    }
+    // A function unique to this registration, so unsubscribing removes this
+    // entry even when the same callback is registered more than once.
+    const entry: IpcCallback = (param, sender, response) =>
+      callback(param as M, sender, response)
+    ;(Ipc.listeners[command] ??= []).push(entry)
+
+    let removed = false
+    return () => {
+      if (removed) return
+      removed = true
+      const callbacks = Ipc.listeners[command]
+      const index = callbacks?.indexOf(entry) ?? -1
+      if (index < 0) return
+      callbacks.splice(index, 1)
+      if (callbacks.length === 0) delete Ipc.listeners[command]
     }
   },
 
   async getTabId() {
-    return Ipc.send(BgCommand.getTabId)
+    return Ipc.send(ServiceWorkerCommand.getTabId)
   },
 
   async getActiveTabId() {
-    return Ipc.send(BgCommand.getActiveTabId)
+    return Ipc.send(ServiceWorkerCommand.getActiveTabId)
+  },
+
+  /** Returns the browser zoom factor of the sender's tab (1 = 100%). */
+  async getZoom(): Promise<number> {
+    return Ipc.send(ServiceWorkerCommand.getZoom)
   },
 
   async sendQueue(tabId: number, command: IpcCommand, param?: unknown) {

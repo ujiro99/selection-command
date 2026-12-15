@@ -12,6 +12,8 @@ import { Tooltip } from "@/components/Tooltip"
 import { TypeIcon } from "@/components/pageAction/TypeIcon"
 import { InputField } from "@/components/pageAction/InputField"
 import { HoverArea } from "@/components/menu/HoverArea"
+import { useZoomCompensation } from "@/hooks/usePageZoom"
+import zc from "@/components/zoomCompensation.module.css"
 
 import { cn, capitalize, onHover } from "@/lib/utils"
 import { t } from "@/services/i18n"
@@ -59,38 +61,23 @@ export function PageActionItem(props: Props): JSX.Element {
   const labelInputRef = useRef<HTMLInputElement>(null)
   const delayInputRef = useRef<HTMLInputElement>(null)
   const isFailed = failedId === step.id
+  const zoomCompensation = useZoomCompensation()
 
   const param = step.param
   const isInput = isInputParam(param)
   const isKey = isKeyboardParam(param)
   const isScroll = isScrollParam(param)
 
-  // For HoverArea
   const contentRef = useRef<HTMLDivElement | null>(null)
-  const [anchorRect, setAnchorRect] = useState<DOMRect | null>(null)
-  const [contentRect, setContentRect] = useState<DOMRect | null>(null)
 
   const onHoverTrigger = (hover: boolean) => {
     if (isEditing && !hover) return
     setIsOpen(hover)
-    // Delay to wait finishing animation.
-    setTimeout(() => {
-      if (anchorRef.current && contentRef.current) {
-        setAnchorRect(anchorRef.current.getBoundingClientRect())
-        setContentRect(contentRef.current.getBoundingClientRect())
-      }
-    }, 250)
   }
 
   const handlePointerDownOutside = () => {
     handleClickEditFinish()
     setIsOpen(false)
-    setTimeout(() => {
-      if (anchorRef.current && contentRef.current) {
-        setAnchorRect(anchorRef.current.getBoundingClientRect())
-        setContentRect(contentRef.current.getBoundingClientRect())
-      }
-    }, 250)
   }
 
   const handleClickEdit = () => {
@@ -130,7 +117,7 @@ export function PageActionItem(props: Props): JSX.Element {
   return (
     <li
       className={cn(
-        "h-[24px] flex-1 flex items-center justify-center pointer-events-auto group relative",
+        "h-6 flex-1 flex items-center justify-center pointer-events-auto group relative",
         props.className,
       )}
       ref={anchorRef}
@@ -141,14 +128,13 @@ export function PageActionItem(props: Props): JSX.Element {
       <div
         className={cn(
           "transition relative group-hover:scale-150 p-1 rounded-full",
-          currentId === step.id ? "bg-sky-200" : "",
-          isFailed ? "bg-red-200" : "",
+          currentId === step.id ? "bg-sky-200 dark:bg-sky-800" : "",
+          isFailed ? "bg-red-200 dark:bg-red-900" : "",
         )}
       >
         <TypeIcon
           type={step.param.type}
-          className="stroke-gray-700"
-          size={14}
+          className="size-3.5 stroke-gray-700 dark:stroke-gray-300"
         />
       </div>
 
@@ -157,10 +143,14 @@ export function PageActionItem(props: Props): JSX.Element {
         <PopoverAnchor virtualRef={anchorRef} />
         {shouldRender && (
           <PopoverContent
-            className={
-              "border bg-white px-3 pt-4 pb-2 min-w-56 max-w-80 text-gray-600"
-            }
+            className={cn(
+              "border bg-white dark:bg-popover dark:[--sc-input-bg:hsl(220_18%_21%)] px-3 pt-4 pb-2 min-w-56 max-w-80 text-gray-600 dark:text-gray-400",
+              zc.border,
+              zc.rounded,
+              zc.shadowXl,
+            )}
             side={"top"}
+            sideOffset={4 * zoomCompensation}
             arrowPadding={-1}
             ref={contentRef}
             onPointerDownOutside={handlePointerDownOutside}
@@ -168,14 +158,15 @@ export function PageActionItem(props: Props): JSX.Element {
             <p className="text-sm font-semibold font-mono flex items-center gap-1.5">
               <TypeIcon
                 type={step.param.type}
-                className="stroke-gray-700"
-                size={14}
+                className="size-3.5 stroke-gray-700 dark:stroke-gray-300"
               />
               {capitalize(step.param.type)}
             </p>
 
             {isFailed && (
-              <p className="text-sm text-red-600">{failedMessage}</p>
+              <p className="text-sm text-red-600 dark:text-red-400">
+                {failedMessage}
+              </p>
             )}
 
             <div className="mt-4 space-y-2">
@@ -200,10 +191,12 @@ export function PageActionItem(props: Props): JSX.Element {
                   </label>
                   <pre
                     className={cn(
-                      "w-2/3 max-h-32 truncate text-xs p-2 bg-gray-100 font-mono rounded whitespace-pre-line",
+                      "w-2/3 max-h-32 truncate text-xs p-2 bg-gray-100 dark:bg-(--sc-input-bg,var(--color-gray-800)) font-mono rounded-sm whitespace-pre-line",
                       isInput &&
-                        isEditing &&
-                        "border border-gray-300 shadow cursor-pointer",
+                        isEditing && [
+                          "border border-gray-300 dark:border-gray-700 shadow-sm cursor-pointer",
+                          zc.border,
+                        ],
                     )}
                     onClick={handleEditInputValue}
                   >
@@ -232,26 +225,34 @@ export function PageActionItem(props: Props): JSX.Element {
 
             <div className="flex justify-end gap-0.5 mt-2">
               {!isEditing ? (
-                <EditButton onClick={handleClickEdit} size={16} />
+                <EditButton onClick={handleClickEdit} classNameIcon="size-4" />
               ) : (
                 <button
                   className={cn(
-                    "outline-gray-200 p-2 rounded-md transition hover:bg-gray-200 hover:scale-125 group/edit-button",
+                    "outline-gray-200 dark:outline-gray-800 p-2 rounded-md transition hover:bg-gray-200 dark:hover:bg-gray-700 hover:scale-125 group/edit-button",
                   )}
                   onClick={handleClickEditFinish}
                 >
-                  <Check className={cn("stroke-gray-500")} size={16} />
+                  <Check className="size-4 stroke-gray-500 dark:stroke-gray-400" />
                 </button>
               )}
 
-              <RemoveButton onClick={handleClickRemove} size={16} />
+              <RemoveButton onClick={handleClickRemove} />
             </div>
-            <PopoverArrow className="fill-white mt-[-1px]" height={6} />
-            <HoverArea
-              anchor={anchorRect}
-              content={contentRect}
-              isHorizontal={true}
+            <PopoverArrow
+              className="fill-white dark:fill-popover -mt-px"
+              width={10 * zoomCompensation}
+              height={6 * zoomCompensation}
             />
+            {/* Unmount while closing so the bridge does not capture the
+                pointer during the exit animation. */}
+            {isOpen && (
+              <HoverArea
+                anchorRef={anchorRef}
+                contentRef={contentRef}
+                isHorizontal={true}
+              />
+            )}
           </PopoverContent>
         )}
       </Popover>
@@ -261,25 +262,21 @@ export function PageActionItem(props: Props): JSX.Element {
 
 type RemoveButtonProps = {
   onClick: () => void
-  size: number
 }
 
-const RemoveButton = ({ onClick, size }: RemoveButtonProps) => {
+const RemoveButton = ({ onClick }: RemoveButtonProps) => {
   const buttonRef = useRef<HTMLButtonElement>(null)
   return (
     <>
       <button
         type="button"
         className={
-          "outline-gray-200 p-2 rounded-md transition hover:bg-red-100 hover:scale-125 group/remove-button"
+          "outline-gray-200 dark:outline-gray-800 p-2 rounded-md transition hover:bg-red-100 dark:hover:bg-red-900/40 hover:scale-125 group/remove-button"
         }
         onClick={onClick}
         ref={buttonRef}
       >
-        <Trash2
-          className="stroke-gray-500 group-hover/remove-button:stroke-red-500"
-          size={size}
-        />
+        <Trash2 className="size-4 stroke-gray-500 dark:stroke-gray-400 group-hover/remove-button:stroke-red-500" />
       </button>
       <Tooltip
         positionElm={buttonRef.current}

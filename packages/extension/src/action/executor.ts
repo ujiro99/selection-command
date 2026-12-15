@@ -1,6 +1,11 @@
 import type { ExecuteCommandParams } from "@/types"
 import { OPEN_MODE } from "@/const"
 import { sendEvent, ANALYTICS_EVENTS } from "@/services/analytics"
+import { resolveCommandSource } from "@/services/commandSource"
+import {
+  dispatchCommandExecuted,
+  isOnboardingPage,
+} from "@/components/onboarding/onboardingEvents"
 
 export async function executeAction({
   actions,
@@ -9,8 +14,9 @@ export async function executeAction({
   selectionText,
   target,
   useSecondary = false,
-  useClipboard = false,
+  selectionFromClipboard = false,
   changeState,
+  pageUrl,
 }: ExecuteCommandParams & { actions: Record<string, any> }) {
   let mode = command.openMode as OPEN_MODE
   if (
@@ -26,12 +32,25 @@ export async function executeAction({
     command,
     position,
     useSecondary,
-    useClipboard,
+    selectionFromClipboard,
     changeState: changeState ?? (() => {}),
     target: target ?? null,
+    pageUrl,
   })
 
-  sendEvent(ANALYTICS_EVENTS.SELECTION_COMMAND, { id: mode })
+  const { sourceType, sourceId } = resolveCommandSource(command)
+
+  // Don't send analytics events for commands executed from within the onboarding flow itself.
+  if (!isOnboardingPage(pageUrl)) {
+    sendEvent(ANALYTICS_EVENTS.SELECTION_COMMAND, {
+      event_label: mode,
+      command_id: command.id,
+      source_type: sourceType,
+      source_id: sourceId,
+    })
+  }
+
+  dispatchCommandExecuted({ commandId: command.id, commandType: mode })
 
   return res
 }

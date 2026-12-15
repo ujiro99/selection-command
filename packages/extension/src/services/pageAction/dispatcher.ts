@@ -1,141 +1,16 @@
 import userEvent from "@testing-library/user-event"
 import {
-  getElementByXPath,
-  isValidXPath,
   isEditable,
+  isTextControl,
   inputContentEditable,
+  clearInput,
 } from "@/services/dom"
-import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
-import { INSERT, InsertSymbol } from "@/services/pageAction"
-import {
-  SelectorType,
-  PAGE_ACTION_EVENT,
-  PAGE_ACTION_CONTROL,
-  PAGE_ACTION_TIMEOUT as TIMEOUT,
-} from "@/const"
-import type { UserVariable } from "@/types"
+import { isMac, isEmpty } from "@/lib/utils"
+import { waitForElement, resolveClickTarget } from "./elementWait"
+import { resolveActionVariables, runFilePaste } from "./helper"
 
-export namespace PageAction {
-  export type Parameter =
-    | Start
-    | End
-    | Navigate
-    | Click
-    | Input
-    | Keyboard
-    | Scroll
-
-  export type Start = {
-    type: PAGE_ACTION_CONTROL.start
-    label: string
-    mode?: "pageAction" | "aiPrompt"
-  }
-
-  export type End = {
-    type: PAGE_ACTION_CONTROL.end
-    label: string
-  }
-
-  export type Navigate = {
-    type: PAGE_ACTION_CONTROL.navigate
-    label: string
-    url: string
-  }
-
-  export type Click = {
-    type:
-      | PAGE_ACTION_EVENT.click
-      | PAGE_ACTION_EVENT.doubleClick
-      | PAGE_ACTION_EVENT.tripleClick
-    label: string
-    selector: string
-    selectorType: SelectorType
-  }
-
-  export type Input = {
-    type: PAGE_ACTION_EVENT.input
-    label: string
-    selector: string
-    selectorType: SelectorType
-    value: string
-  }
-
-  export type InputExec = Input & {
-    srcUrl: string
-    selectedText: string
-    clipboardText: string
-    userVariables?: UserVariable[]
-  }
-
-  export type Keyboard = {
-    type: PAGE_ACTION_EVENT.keyboard
-    label: string
-    key: string
-    code: string
-    keyCode: number
-    shiftKey: boolean
-    ctrlKey: boolean
-    altKey: boolean
-    metaKey: boolean
-    targetSelector: string
-    selectorType: SelectorType
-  }
-
-  export type Scroll = {
-    type: PAGE_ACTION_EVENT.scroll
-    label: string
-    x: number
-    y: number
-  }
-}
-
-/**
- * Wait for an element to appear in the DOM.
- * @param selector - CSS selector or XPath
- * @param timeout - Maximum waiting time (milliseconds)
- * @returns Promise<HTMLElement | null> - Found element (null if not found)
- */
-async function waitForElement(
-  selector: string,
-  selectorType: SelectorType,
-  timeout: number = TIMEOUT,
-): Promise<HTMLElement | null> {
-  const startTime = Date.now()
-
-  return new Promise((resolve, reject) => {
-    const interval = setInterval(() => {
-      requestAnimationFrame(() => {
-        const elapsedTime = Date.now() - startTime
-        // Check if the timeout has been exceeded
-        if (elapsedTime > timeout) {
-          clearInterval(interval)
-          resolve(null)
-          return
-        }
-
-        // Find the element
-        let element: HTMLElement | null = null
-        if (selectorType === SelectorType.xpath) {
-          if (!isValidXPath(selector)) {
-            reject(`Invalid XPath: ${selector}`)
-          }
-          element = getElementByXPath(selector)
-        } else {
-          element = document.querySelector(selector)
-        }
-
-        // Found!
-        if (element) {
-          clearInterval(interval)
-          resolve(element)
-        }
-        // console.log('Waiting:', selector, selectorType)
-      })
-    }, 50)
-  })
-}
-
-export type ActionReturn = Promise<[boolean, string?]>
+export type { PageAction, ActionReturn } from "./pageActionTypes"
+import type { PageAction, ActionReturn } from "./pageActionTypes"
 
 export const PageActionDispatcher = {
   navigate: async (param: PageAction.Navigate): ActionReturn => {
@@ -144,47 +19,43 @@ export const PageActionDispatcher = {
   },
 
   click: async (param: PageAction.Click): ActionReturn => {
-    const { selector, selectorType } = param
-    const user = userEvent.setup()
-
-    const element = await waitForElement(selector, selectorType)
-    if (element) {
-      await user.click(element)
-    } else {
-      console.warn(`Element not found for: ${selector}`)
+    console.debug(`Clicking element: ${param.label} (${param.selector})`)
+    const { skip, error, element } = await resolveClickTarget(param, () =>
+      waitForElement(param.selector, param.selectorType),
+    )
+    if (skip) return [true]
+    if (error) return [false, error]
+    if (!element) {
+      console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
     }
 
+    const user = userEvent.setup()
+    await user.click(element)
     return [true]
   },
 
   doubleClick: async (param: PageAction.Click): ActionReturn => {
-    const { selector, selectorType } = param
-    const user = userEvent.setup()
-
-    const element = await waitForElement(selector, selectorType)
-    if (element) {
-      await user.dblClick(element)
-    } else {
-      console.warn(`Element not found for: ${selector}`)
+    const element = await waitForElement(param.selector, param.selectorType)
+    if (!element) {
+      console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
     }
 
+    const user = userEvent.setup()
+    await user.dblClick(element)
     return [true]
   },
 
   tripleClick: async (param: PageAction.Click): ActionReturn => {
-    const { selector, selectorType } = param
-    const user = userEvent.setup()
-
-    const element = await waitForElement(selector, selectorType)
-    if (element) {
-      await user.tripleClick(element)
-    } else {
-      console.warn(`Element not found for: ${selector}`)
+    const element = await waitForElement(param.selector, param.selectorType)
+    if (!element) {
+      console.warn(`Element not found for: ${param.selector}`)
       return [false, `Element not found: ${param.label}`]
     }
 
+    const user = userEvent.setup()
+    await user.tripleClick(element)
     return [true]
   },
 
@@ -228,21 +99,17 @@ export const PageActionDispatcher = {
 
     const element = await waitForElement(selector, selectorType)
     if (element) {
-      // Inserts variables.
-      const variables = {
-        [InsertSymbol[INSERT.SELECTED_TEXT]]: selectedText,
-        [InsertSymbol[INSERT.URL]]: srcUrl,
-        [InsertSymbol[INSERT.CLIPBOARD]]: clipboardText,
-        // Add user variables
-        ...(userVariables?.reduce(
-          (acc, variable) => {
-            acc[variable.name] = variable.value
-            return acc
-          },
-          {} as Record<string, string>,
-        ) || {}),
-      }
-      let value = safeInterpolate(param.value, variables)
+      let value = resolveActionVariables({
+        value: param.value,
+        selectedText,
+        srcUrl,
+        clipboardText,
+        userVariables,
+      })
+      // Discard text restored from a previous session (e.g. ChatGPT), even
+      // when there is nothing to type: it would be submitted instead.
+      if (param.clearBefore && (isEditable(element) || isTextControl(element)))
+        clearInput(element)
       if (!isEmpty(value)) {
         // For select elements: set value directly and dispatch change event
         if (element instanceof HTMLSelectElement) {
@@ -270,21 +137,19 @@ export const PageActionDispatcher = {
           return [true]
         }
 
-        if (!isEditable(element)) {
-          value = value.replace(/{/g, "{{") // escape
+        if (isEditable(element)) {
+          await inputContentEditable(element, value, 10, null)
+        } else {
+          // Treat input text literally instead of user-event keyboard descriptors.
+          value = value.replaceAll("{", "{{").replaceAll("[", "[[")
+          if (param.clearBefore && !isTextControl(element)) {
+            // Fail rather than send the new text appended to a stale input.
+            return [false, `Cannot clear the input: ${param.label}`]
+          }
           // Ensure focus before typing, since preceding click may have been
-          // removed by recording optimization in background.ts.
+          // removed by recording optimization in serviceWorker.ts.
           element.focus()
           await user.type(element, value, { skipClick: true })
-        } else {
-          let legacyMode = false
-          if (location.href.includes("perplexity.ai")) {
-            // Legacy mode specifically for Perplexity.ai's contenteditable field.
-            // This is because it has some special handling that breaks the usual input simulation.
-            legacyMode = true
-            await inputContentEditable(element, "\n", 0, null, legacyMode)
-          }
-          await inputContentEditable(element, value, 40, null, legacyMode)
         }
       }
     } else {
@@ -294,6 +159,9 @@ export const PageActionDispatcher = {
 
     return [true]
   },
+
+  filePaste: (param: PageAction.FilePasteExec): ActionReturn =>
+    runFilePaste(param),
 
   scroll: async (param: PageAction.Scroll): ActionReturn => {
     return new Promise((resolve) => {

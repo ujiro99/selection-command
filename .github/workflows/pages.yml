@@ -9,7 +9,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "packages/hub/**"
+      - "packages/pages/**"
       - ".github/workflows/pages.yml"
   # Allows you to run this workflow from another workflow
   workflow_call:
@@ -30,7 +30,7 @@ concurrency:
 
 defaults:
   run:
-    working-directory: ./packages/hub
+    working-directory: ./packages/pages
 
 jobs:
   # Build job
@@ -47,7 +47,7 @@ jobs:
             echo "command=install" >> $GITHUB_OUTPUT
             echo "runner=yarn" >> $GITHUB_OUTPUT
             exit 0
-          elif [ -f "${{ github.workspace }}/packages/hub/package.json" ]; then
+          elif [ -f "${{ github.workspace }}/packages/pages/package.json" ]; then
             echo "manager=npm" >> $GITHUB_OUTPUT
             echo "command=ci" >> $GITHUB_OUTPUT
             echo "runner=npx --no-install" >> $GITHUB_OUTPUT
@@ -70,11 +70,11 @@ jobs:
           #
           # You may remove this line if you want to manage the configuration yourself.
           static_site_generator: next
-          generator_config_file: packages/hub/next.config.mjs
+          generator_config_file: packages/pages/next.config.mjs
       - name: Restore cache for Next.js
         uses: actions/cache@v4
         with:
-          path: ./packages/hub/.next/cache
+          path: ./packages/pages/.next/cache
           # Generate a new cache whenever packages or source files change.
           key: ${{ runner.os }}-nextjs-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}-${{ hashFiles('**.[jt]s', '**.[jt]sx') }}
           # If source files changed but packages didn't, rebuild from a prior cache.
@@ -83,7 +83,7 @@ jobs:
       - name: Restore cache for node_modules
         uses: actions/cache@v4
         with:
-          path: "./packages/hub/node_modules"
+          path: "./packages/pages/node_modules"
           key: ${{ runner.os }}-node-package-${{ hashFiles('**/package-lock.json', '**/yarn.lock') }}
           restore-keys: |
             ${{ runner.os }}-node-package-
@@ -91,10 +91,23 @@ jobs:
         run: ${{ steps.detect-package-manager.outputs.manager }} ${{ steps.detect-package-manager.outputs.command }}
       - name: Build with Next.js
         run: ${{ steps.detect-package-manager.outputs.runner }} build
+      # Video previews rendered by video-preview.yml are served under /videos/.
+      - name: Add video previews
+        working-directory: .
+        run: |
+          # Fail on fetch errors instead of silently deploying without videos.
+          heads=$(git ls-remote --heads origin video-previews)
+          if [ -n "$heads" ]; then
+            git fetch --depth=1 origin video-previews
+            mkdir -p packages/pages/out/videos
+            git archive FETCH_HEAD | tar -x -C packages/pages/out/videos
+          else
+            echo "No video-previews branch yet."
+          fi
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./packages/hub/out
+          path: ./packages/pages/out
 
   # Deployment job
   deploy:

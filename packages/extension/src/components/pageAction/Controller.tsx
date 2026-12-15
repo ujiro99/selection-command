@@ -11,7 +11,7 @@ import {
 import { StepList } from "@/components/pageAction/StepList"
 import { usePageActionContext } from "@/hooks/pageAction/usePageActionContext"
 import { PageActionListener as Listener } from "@/services/pageAction"
-import { Ipc, BgCommand, RunPageAction } from "@/services/ipc"
+import { Ipc, ServiceWorkerCommand, RunPageAction } from "@/services/ipc"
 import { t } from "@/services/i18n"
 import type { PageActionStep, PageActiontResult, DeepPartial } from "@/types"
 import { cn } from "@/lib/utils"
@@ -21,6 +21,7 @@ import {
 } from "@/const"
 import { TEST_IDS } from "@/testIds"
 
+import zc from "@/components/zoomCompensation.module.css"
 import css from "./PageActionRecorder.module.css"
 
 type Props = {
@@ -48,7 +49,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
     const preview = () => {
       setTimeout(() => {
         // Start preview.
-        Ipc.send<RunPageAction>(BgCommand.previewPageAction, {
+        Ipc.send<RunPageAction>(ServiceWorkerCommand.previewPageAction, {
           steps: props.steps,
           openMode: PAGE_ACTION_OPEN_MODE.NONE,
           srcUrl: `{{${t("PageAction_InputMenu_url")}}}`,
@@ -70,12 +71,12 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
     }
 
     const reset = () => {
-      Ipc.send(BgCommand.resetPageAction)
+      Ipc.send(ServiceWorkerCommand.resetPageAction)
     }
 
     const finish = () => {
       Listener.stop()
-      Ipc.send(BgCommand.finishPageActionRecorder)
+      Ipc.send(ServiceWorkerCommand.finishPageActionRecorder)
     }
 
     useEffect(() => {
@@ -89,18 +90,18 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
       }
     }, [isRunning, isRecording, isRecordEnabled])
 
-    const iconSize = 14
-
     return (
       <div
         className={cn(
           "flex flex-col items-center gap-2 w-fit pointer-events-auto",
-          "backdrop-blur bg-gray-100/60 rounded-md py-4 pl-5 pr-3 shadow-md",
+          "backdrop-blur-sm bg-gray-100/60 dark:bg-gray-900/80 rounded-md py-4 pl-5 pr-3 shadow-md",
+          zc.rounded,
+          zc.shadowMd,
         )}
         ref={ref}
         data-hover={hover}
       >
-        <div className="controller flex w-[400px] justify-between">
+        <div className="controller flex w-100 justify-between">
           {isListening ? (
             <button
               type="button"
@@ -108,9 +109,8 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
               onClick={() => pause()}
             >
               <Disc3
-                size={iconSize + 2}
                 strokeWidth="1.5"
-                className={css.recordButtonIcon}
+                className={cn("size-4", css.recordButtonIcon)}
               />
               <span className={css.buttonLabelStatus}>
                 {t("PageAction_Controller_recording")}...
@@ -119,9 +119,8 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
           ) : isRunning ? (
             <div className="flex items-center gap-1.5 p-1 py-0.5">
               <LoaderCircle
-                size={iconSize + 2}
                 strokeWidth="1.5"
-                className="stroke-sky-500 animate-spin"
+                className="size-4 stroke-sky-500 animate-spin"
               />
               <span className={css.buttonLabelStatus}>
                 {t("PageAction_Controller_previewing")}
@@ -134,9 +133,8 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
               onClick={() => resume()}
             >
               <Circle
-                size={iconSize + 2}
                 strokeWidth="1.5"
-                className="stroke-gray-500 fill-gray-100"
+                className="size-4 stroke-gray-500 dark:stroke-gray-400 fill-gray-100 dark:fill-gray-700"
               />
               <span className={css.buttonLabelStatus}>
                 {t("PageAction_Controller_not_recording")}
@@ -150,7 +148,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
               onClick={() => finish()}
               data-testid={TEST_IDS.pageActionCompleteButton}
             >
-              <Check size={iconSize} className="stroke-gray-600" />
+              <Check className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
               <span className={css.buttonLabel}>
                 {t("PageAction_Controller_complete")}
               </span>
@@ -159,30 +157,30 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
             {isRunning ? (
               <button
                 className={css.button}
-                onClick={() => Ipc.send(BgCommand.stopPageAction)}
+                onClick={() => Ipc.send(ServiceWorkerCommand.stopPageAction)}
               >
-                <Square size={iconSize} className="stroke-gray-600" />
+                <Square className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
                 <span className={css.buttonLabel}>
                   {t("PageAction_Controller_stop")}
                 </span>
               </button>
             ) : (
               <button className={css.button} onClick={() => preview()}>
-                <Play size={iconSize} className="stroke-gray-600" />
+                <Play className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
                 <span className={css.buttonLabel}>
                   {t("PageAction_Controller_preview")}
                 </span>
               </button>
             )}
             <button className={css.button} onClick={() => reset()}>
-              <RotateCcw size={iconSize} className="stroke-gray-600" />
+              <RotateCcw className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
               <span className={css.buttonLabel}>
                 {t("PageAction_Controller_reset")}
               </span>
             </button>
           </div>
         </div>
-        <div className="timeline relative w-[418px] h-[24px]">
+        <div className="timeline relative w-104.5 h-6">
           <StepList
             steps={props.steps}
             currentId={currentId}

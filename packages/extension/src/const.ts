@@ -2,6 +2,13 @@ import { OPEN_MODE } from "@shared"
 export { OPEN_MODE, PAGE_ACTION_OPEN_MODE, SEARCH_OPEN_MODE } from "@shared"
 
 export const APP_ID = "selection-command"
+
+/**
+ * Attribute that web pages can put on an element to suppress the popup menu
+ * for selections made inside it, and the link preview for links and buttons
+ * inside it (e.g. the interactive demo on the Hub LP).
+ */
+export const POPUP_DISABLED_ATTR = "data-selection-command-disabled"
 export const VERSION = (
   typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "0.0.0"
 ) as string
@@ -22,6 +29,7 @@ export enum COMMAND_TYPE {
   COPY = "copy",
   LINK_POPUP = "linkPopup",
   GET_TEXT_STYLES = "getTextStyles",
+  HOVER_CARD = "hoverCard",
   API = "api",
   OPTION = "option",
 }
@@ -40,7 +48,8 @@ export const OPEN_MODE_TYPE_MAP = {
   [OPEN_MODE.GET_TEXT_STYLES]: COMMAND_TYPE.GET_TEXT_STYLES,
   [OPEN_MODE.OPTION]: COMMAND_TYPE.OPTION,
   [OPEN_MODE.ADD_PAGE_RULE]: COMMAND_TYPE.OPTION,
-} as const
+  [OPEN_MODE.HOVER_CARD]: COMMAND_TYPE.HOVER_CARD,
+} as const satisfies Record<OPEN_MODE, COMMAND_TYPE>
 
 // Reverse mapping: COMMAND_TYPE -> OPEN_MODE[]
 export const COMMAND_TYPE_OPEN_MODES_MAP = {
@@ -57,8 +66,13 @@ export const COMMAND_TYPE_OPEN_MODES_MAP = {
   [COMMAND_TYPE.LINK_POPUP]: [OPEN_MODE.LINK_POPUP],
   [COMMAND_TYPE.COPY]: [OPEN_MODE.COPY],
   [COMMAND_TYPE.GET_TEXT_STYLES]: [OPEN_MODE.GET_TEXT_STYLES],
+  [COMMAND_TYPE.HOVER_CARD]: [OPEN_MODE.HOVER_CARD],
   [COMMAND_TYPE.OPTION]: [OPEN_MODE.OPTION, OPEN_MODE.ADD_PAGE_RULE],
 } as const
+
+// Default icon for the "Link Popup" command
+export const LINK_POPUP_ICON_URL =
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIGNsYXNzPSJsdWNpZGUgbHVjaWRlLWV4dGVybmFsLWxpbmsgcHJldmlldy1pY29uIj48cGF0aCBkPSJNMTUgM2g2djYiLz48cGF0aCBkPSJNMTAgMTQgMjEgMyIvPjxwYXRoIGQ9Ik0xOCAxM3Y2YTIgMiAwIDAgMS0yIDJINWEyIDIgMCAwIDEtMi0yVjhhMiAyIDAgMCAxIDItMmg2Ii8+PC9zdmc+"
 
 // Metadata for command types
 export const COMMAND_TYPE_METADATA = {
@@ -92,6 +106,11 @@ export const COMMAND_TYPE_METADATA = {
     titleKey: "commandType_getTextStyles_title",
     descKey: "commandType_getTextStyles_desc",
   },
+  [COMMAND_TYPE.HOVER_CARD]: {
+    iconName: "Languages",
+    titleKey: "commandType_hoverCard_title",
+    descKey: "commandType_hoverCard_desc",
+  },
   [COMMAND_TYPE.API]: {
     iconName: "Code",
     titleKey: "commandType_api_title",
@@ -116,6 +135,11 @@ export const COMMAND_TYPE_GROUPS = [
     ],
   },
   {
+    // Results shown on hover; translation is the first.
+    titleKey: "commandGroup_hoverCard_title",
+    types: [COMMAND_TYPE.HOVER_CARD],
+  },
+  {
     titleKey: "commandGroup_singleFunction_title",
     types: [
       COMMAND_TYPE.COPY,
@@ -130,15 +154,14 @@ export const COMMAND_TYPE_GROUPS = [
 ] as const
 
 /**
- * Background script only supports the following modes.
+ * Service worker only supports the following modes.
  * Modes that can operate without text selection.
  */
-export enum OPEN_MODE_BG {
+export enum OPEN_MODE_SERVICE_WORKER {
   POPUP = OPEN_MODE.POPUP,
   WINDOW = OPEN_MODE.WINDOW,
   TAB = OPEN_MODE.TAB,
   BACKGROUND_TAB = OPEN_MODE.BACKGROUND_TAB,
-  SIDE_PANEL = OPEN_MODE.SIDE_PANEL,
   API = OPEN_MODE.API,
   PAGE_ACTION = OPEN_MODE.PAGE_ACTION,
   AI_PROMPT = OPEN_MODE.AI_PROMPT,
@@ -225,6 +248,25 @@ export enum STYLE {
   VERTICAL = "vertical",
 }
 
+export enum THEME {
+  SYSTEM = "system",
+  LIGHT = "light",
+  DARK = "dark",
+}
+
+/**
+ * Attribute that carries the resolved theme ("light" | "dark").
+ * A dedicated name avoids colliding with a host page's own `.dark` class or
+ * `data-theme` attribute.
+ */
+export const THEME_ATTRIBUTE = "data-sc-theme"
+
+export enum FOLDER_STYLE {
+  INHERIT = "inherit",
+  HORIZONTAL = "horizontal",
+  VERTICAL = "vertical",
+}
+
 export enum SPACE_ENCODING {
   PLUS = "plus",
   PERCENT = "percent",
@@ -254,6 +296,7 @@ export enum STYLE_VARIABLE {
   BORDER_COLOR = "border-color",
   FONT_SCALE = "font-scale",
   FONT_COLOR = "font-color",
+  ICON_COLOR = "icon-color",
   IMAGE_SCALE = "image-scale",
   PADDING_SCALE = "padding-scale",
   POPUP_DELAY = "popup-delay",
@@ -266,6 +309,7 @@ export enum SCREEN {
   SERVICE_WORKER = "ServiceWorker",
   COMMAND_HUB = "CommandHub",
   COMMAND_FORM = "CommandForm",
+  ONBOARDING = "Onboarding",
 }
 
 export const POPUP_OPTION = {
@@ -280,6 +324,7 @@ export enum PAGE_ACTION_EVENT {
   keyboard = "keyboard",
   scroll = "scroll",
   input = "input",
+  filePaste = "filePaste",
 }
 
 export enum PAGE_ACTION_CONTROL {
@@ -302,6 +347,21 @@ export enum SelectorType {
   xpath = "xpath",
 }
 
+export enum PAGE_ACTION_CONDITION_ACTION {
+  skip = "skip", // Skip the click if the condition is met
+  waitUntil = "waitUntil", // Poll until the condition is met, then proceed to click
+}
+
+export enum PAGE_ACTION_CONDITION_TYPE {
+  empty = "empty", // Target element is missing or has no text/value
+  // Not yet used by any built-in step builder (e.g. aiPrompt.ts); kept as
+  // part of the generic condition mechanism for future click conditions.
+  visible = "visible", // Target element exists and is visible
+  clickable = "clickable", // Target element exists and passes all clickability checks (not disabled, visible, hit-testable)
+  notEmpty = "notEmpty", // Target element exists and has text/value
+  hidden = "hidden", // No element matching the selector is visible
+}
+
 export const POPUP_OFFSET = 50
 
 export const EXIT_DURATION = 100
@@ -317,11 +377,67 @@ export const HUB_URL = isDebug
   ? "http://localhost:3000"
   : "https://ujiro99.github.io/selection-command"
 
+export const NEW_HUB_URL =
+  import.meta.env?.VITE_NEW_HUB_URL ?? "https://selection-command.com"
+
+export const NEW_HUB_SUPPORTED_LOCALES = [
+  "de",
+  "en",
+  "es",
+  "fr",
+  "hi",
+  "id",
+  "it",
+  "ja",
+  "ko",
+  "ms",
+  "pt-PT",
+  "pt-BR",
+  "ru",
+  "zh-CN",
+] as const
+
+export type NewHubLocale = (typeof NEW_HUB_SUPPORTED_LOCALES)[number]
+
+/**
+ * Open modes that can be shared on the Hub.
+ * The others run only in this extension and are not shared, e.g. COPY,
+ * GET_TEXT_STYLES and HOVER_CARD (whose result depends on on-device APIs
+ * and the user's settings, such as the target language).
+ */
+export const NEW_HUB_SHAREABLE_OPEN_MODES: ReadonlySet<string> = new Set([
+  OPEN_MODE.POPUP,
+  OPEN_MODE.TAB,
+  OPEN_MODE.WINDOW,
+  OPEN_MODE.BACKGROUND_TAB,
+  OPEN_MODE.SIDE_PANEL,
+  OPEN_MODE.PAGE_ACTION,
+  OPEN_MODE.AI_PROMPT,
+])
+
+export { HUB_SHARE_EXCLUDED_IDS } from "@/services/hub/excludedIds"
+
+// When true, the ShareButton always shows regardless of the exclusion/eligibility
+// checks. Used for a support-only build that migrates past default commands to
+// the Hub (see .env.support).
+export const IS_SUPPORT_BUILD = import.meta.env?.VITE_SUPPORT_BUILD === "true"
+
 export const PAGE_ACTION_MAX = 12 // 10 actions + 1 start + 1 end
 
-export const PAGE_ACTION_TIMEOUT = 5000
+export const PAGE_ACTION_TIMEOUT = 5_000 // milliseconds
+
+/** Upper bound of the wait for DOM updates to settle before each step. */
+export const PAGE_ACTION_RENDER_WAIT_MAX = 1_000 // milliseconds
+
+/** Maximum number of URLs that a Link Popup command opens at once. */
+export const LINK_POPUP_MAX_URLS = 20
+
+/** Maximum number of characters to include from HTML attachments (pageHtml/selectionHtml) before truncation (≈1MB). */
+export const PAGE_HTML_MAX_CHARS = 1_000_000
 
 export const OPTION_PAGE_PATH = "src/options_page.html"
+
+export const ONBOARDING_PAGE_PATH = "src/onboarding_page.html"
 
 export const COMMAND_USAGE = {
   REVIEW_THRESHOLD: 100,
@@ -331,6 +447,22 @@ export const COMMAND_USAGE = {
     HAS_SHOWN_REVIEW_REQUEST: "hasShownReviewRequest",
   },
 } as const
+
+export enum COMMAND_SOURCE_TYPE {
+  DEFAULT = "default",
+  SELF_CREATED = "selfCreated",
+  SELF_UPDATED = "selfUpdated",
+  SELF_REINSTALL = "selfReinstall",
+  HUB_COMMUNITY = "hubCommunity",
+  UNKNOWN = "unknown",
+}
+
+export const COMMAND_SOURCE_ID = {
+  DEFAULT: "019db873-cc03-7484-86f1-2d349389ea2b",
+  SELF_CREATED: "019db8a1-4021-7ae7-8a5d-474bf132e8ff",
+  SELF_UPDATED: "019de776-d3ea-76af-99fe-340ae9bab54d",
+  SELF_REINSTALL: "019e1b54-bc00-7be7-afdf-6d723b2847f1",
+}
 
 export const SHORTCUT_PLACEHOLDER = "_placeholder_"
 

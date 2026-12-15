@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 This file provides guidance to AI Agent when working with code in this repository.
 
@@ -20,8 +20,9 @@ This file provides guidance to AI Agent when working with code in this repositor
 - `yarn test` - Vitestを使用したテストの実行
 - `yarn test:ui` - VitestのUIモードでテストを実行
 - `yarn test:coverage` - テストカバレッジを測定
-- `yarn test src/path/to/file.test.ts` - 単一テストファイルの実行
-- `yarn test:e2e` - playwrightを使用したE2Eテストの実行
+- `yarn test src/path/to/__tests__/file.test.ts` - 単一テストファイルの実行
+- `yarn test:e2e` - playwrightを使用したE2Eテストの実行（外部サイトのテストを除く）
+- `yarn test:e2e:external` - 外部サイトに依存するE2Eテスト（`@external`）の実行
 - `yarn pretty-quick` - Prettierによるコード整形
 - `yarn zip` - ビルドされたdistフォルダから配布可能な拡張機能のzipファイルを作成
 
@@ -30,18 +31,25 @@ This file provides guidance to AI Agent when working with code in this repositor
 これは**Selection Command**と呼ばれるChrome拡張機能（Manifest V3）で、
 ユーザーがWebページ上で選択したテキストに対してさまざまなアクションを実行できます。
 
+### 命名ルール: Service Worker とバックグラウンドタブ
+
+「background」が Service Worker と非アクティブタブのどちらを指すのか曖昧にならないよう、以下のルールで命名すること。
+
+- **Service Worker で動作する処理**: `serviceWorker` / `ServiceWorker` を用いる（例: `service_worker.ts`、`services/pageAction/serviceWorker.ts`、`ServiceWorkerData`、`ServiceWorkerCommand`）。`background` や `Bg` という略称は使わない
+- **非アクティブタブ（`active: false`）で動作する処理**: `backgroundTab` / `BackgroundTab` と省略せずに記述する（例: `backgroundTabDispatcher.ts`、`BACKGROUND_TAB_POLL`）
+
 ### 主要コンポーネント
 
 **Chrome拡張機能の構造:**
 
-- `manifest.json` - 権限、コンテンツスクリプト、バックグラウンドワーカーを定義する拡張機能マニフェスト
-- `src/background_script.ts` - 拡張機能のライフサイクルとバックグラウンド操作を処理するサービスワーカー
+- `manifest.json` - 権限、コンテンツスクリプト、Service Workerを定義する拡張機能マニフェスト
+- `src/service_worker.ts` - 拡張機能のライフサイクルとService Worker側の処理を担うエントリーポイント
 - `src/content_script.tsx` - Webページに注入されるメインのコンテンツスクリプト
 - `src/options_page.tsx` - 拡張機能のオプション/設定ページ
 
 **コアアーキテクチャ:**
 
-- **Actions** (`src/action/`) - バックグラウンド操作、ポップアップ処理、ページアクション、コマンド実行を含むコア機能モジュール
+- **Actions** (`src/action/`) - Service Worker からの実行、ポップアップ処理、ページアクション、コマンド実行を含むコア機能モジュール
 - **Components** (`src/components/`) - 機能別に整理されたReactコンポーネント:
   - `menu/` - コンテキストメニューとメニューアイテムコンポーネント
   - `option/` - 設定と構成UI
@@ -52,8 +60,9 @@ This file provides guidance to AI Agent when working with code in this repositor
 - **Hooks** (`src/hooks/`) - 状態管理とChrome拡張機能APIのためのカスタムReactフック
 - **Testing** (`src/test/`) - テスト環境のセットアップとモック設定
   - `setup.ts` - Vitestのセットアップファイル（Chrome拡張機能APIのモック、jsdom環境設定）
-  - `**/*.test.{ts,tsx}` - コンポーネントとサービスのユニットテスト
-  - `**/*.spec.{ts,tsx}` - 統合テストとE2Eテスト
+  - `**/__tests__/*.test.{ts,tsx}` - コンポーネントとサービスのユニットテスト（テスト対象と同階層の `__tests__/` に配置）
+  - `e2e/*.spec.ts` - PlaywrightによるE2Eテスト
+  - テスト方針の詳細は [docs/design/test/testing.md](../../docs/design/test/testing.md) を参照
 
 **主要機能:**
 
@@ -69,7 +78,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 - **ビルドシステム**: Vite with `@crxjs/vite-plugin` for Chrome extension development
 - **UIコンポーネント**: Shadcn
 - **フォームとバリデーション**: react-hook-form and zod
-- **スタイリング**: CSS Modules + Tailwind CSS(ver.3)
+- **スタイリング**: CSS Modules + Tailwind CSS(ver.4、`@tailwindcss/vite`。テーマは `src/components/global.css` の `@theme` で定義)
 - **状態管理**: React hooks with Chrome extension storage APIs
 - **テスト**: Vitest with jsdom for unit/integration testing
 - **e2eテスト**: Playwright for browser automation testing
@@ -81,6 +90,53 @@ This file provides guidance to AI Agent when working with code in this repositor
 - 拡張機能は`public/_locales/`のロケールファイルによる国際化をサポート
 - コンテンツスクリプトのスタイリング分離にShadow DOMを使用
 - 堅牢なXPathセレクター生成のためのRobula+アルゴリズムを実装（`src/lib/robula-plus/`）
+
+### コーディング時の注意事項
+
+- export は必要最低限にすること。
+  - どうしてもテストのために export する場合は、`__tests__/` 内のテストコードからのみアクセスされることを明示するために、以下のようなexportをすること。ただしこの場合も、実装詳細のテストにならないよう注意すること。
+    ```ts
+    /** Test-only exports. Do not use in production code. */
+    export const __test = {
+      foo,
+      bar,
+    }
+    ```
+
+### CSSビルドの重要な仕様
+
+**`@crxjs/vite-plugin` の CSS 自動注入問題**
+
+`@crxjs/vite-plugin` は、content_script の JS ファイル内の CSS import を検出すると、
+ビルド後の `manifest.json` の `content_scripts[].css` フィールドに自動的に追加する。
+
+Chrome はこの `css` フィールドに列挙されたスタイルシートを **Shadow DOM ではなくページの `<document>` に直接注入**する（Chromeの仕様）。
+これにより Tailwind CSS のグローバルリセットなどがページ全体に適用され、ページのスタイルを破壊する。
+
+**対策**: `src/lib/vite-plugin-manifest.ts` の `removeCssFromContentScript` プラグインが、
+ビルド後に全 content_script エントリーの `css` フィールドを削除する。
+CSS は `content_script.tsx` の Shadow DOM 初期化時に `insertCss()` で手動注入している。
+
+> content_script に CSS import を追加する際は、manifest 経由での自動注入が抑制されていることを確認すること。
+> 新たな content_script エントリーを追加した場合も同様に Shadow DOM への手動注入が必要。
+
+**content script のスタイルはユーザーページと相互に干渉させない**
+
+content script はユーザーが閲覧中の任意のページ上で動作するため、ユーザーページへ影響を与えず、
+ユーザーページから影響も受けないようにする。
+
+- **`rem` を使わない**: `rem` は Shadow DOM 内でもユーザーページの root font-size に従う。
+  Tailwind のテーマは `--spacing: 4px` をはじめ、rem で定義されるトークンをすべて px で再定義している。
+  任意値（`w-[2rem]` 等）や CSS Modules でも `rem` は使わず `px` を使うこと。
+  content script の CSS に `rem` が含まれるとビルドが失敗する（`src/lib/findRemUsages.ts`）。
+  素の `rounded` は v4 の組み込みで `0.25rem` 固定のため、代わりに `rounded-sm`（4px）を使う。
+  ブレークポイント（`--breakpoint-*`）も v3 と同じ px で再定義している。
+- **`@property` は Shadow DOM 内で無視される**: Tailwind v4 が `@property` で登録する `--tw-*` の初期値は、
+  `src/lib/postcss-shadow-dom-properties.ts`（PostCSS プラグイン）が Shadow root に注入される CSS 内で宣言している。
+  `@property` をドキュメント（`document.head`）へ注入するなど、Shadow root の外へスタイルを出す方法は取らないこと。
+- **CSS Modules のルールはレイヤー外のため Tailwind のユーティリティ（`@layer utilities`）より常に優先される**:
+  同じ要素に付けるユーティリティ（`hover:bg-accent` 等）と同じプロパティを CSS Modules 側で宣言しないこと（`background: none` 等のリセットも含む）。
+- **CSS Modules で `@apply` を使う場合**は、ファイル先頭に `@reference "<相対パス>/global.css";` を書くこと。
 
 **パスエイリアス**:
 
@@ -119,5 +175,5 @@ This file provides guidance to AI Agent when working with code in this repositor
   - Arrange-Act-Assertパターンを使用
   - Page Object Model パターンを使用して、頻出する操作を抽象化する
     - `packages/extension/e2e/pages/` にページオブジェクトを配置
-  - 詳細な設計書は `docs/test/e2e-test-spec.md` を参照、更新すること
+  - 詳細な設計書は `docs/design/test/e2e-test-spec.md` を参照、更新すること
   - テストの実行前には、必ず `yarn build:e2e` を実行して最新のe2e向けビルドを生成すること

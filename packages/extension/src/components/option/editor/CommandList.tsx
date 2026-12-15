@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react"
+import { flushSync } from "react-dom"
 import { useFieldArray } from "react-hook-form"
 
 import {
@@ -26,7 +27,11 @@ import {
   FoldersSchemaType,
 } from "@/types/schema"
 
-import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
+import {
+  ANALYTICS_EVENTS,
+  sendEvent,
+  getCommandCreateEvent,
+} from "@/services/analytics"
 import { SCREEN, COMMAND_TYPE, OPEN_MODE_TYPE_MAP } from "@/const"
 import type { Command, CommandFolder, SelectionCommand } from "@/types"
 
@@ -37,15 +42,26 @@ import {
   type FlattenNode,
 } from "@/services/option/commandTree"
 import {
-  isCommand,
   isFolder,
   getDescendantFolderIds,
 } from "@/services/option/commandUtils"
 import { isValidDrop } from "@/services/option/dragAndDrop"
+import {
+  editCommandToHub,
+  pushEditToHub,
+  isHubShareable,
+} from "@/services/hubShare"
+import { showHubShareToast } from "@/components/option/HubShareToast"
+import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
+import { enhancedSettings } from "@/services/settings/enhancedSettings"
+import { Settings } from "@/services/settings/settings"
 import { useCommandActions } from "@/hooks/option/useCommandActions"
 import { useCommandDragDrop } from "@/hooks/option/useCommandDragDrop"
+import { useSharedCommandIds } from "@/hooks/option/useSharedCommandIds"
 import { CommandListMenu } from "./CommandListMenu"
 import { CommandTreeRenderer } from "./CommandTreeRenderer"
+import { generateId } from "@/lib/utils"
+import { isSelectionCommand } from "@/lib/commandGuards"
 
 // Drag filtering utilities
 
@@ -62,7 +78,7 @@ const isDescendantOfHiddenFolder = (
   node: FlattenNode,
   hiddenFolderIds: Set<string>,
 ): boolean => {
-  if (isCommand(node.content) || isFolder(node.content)) {
+  if (isSelectionCommand(node.content) || isFolder(node.content)) {
     return !!(
       node.content.parentFolderId &&
       hiddenFolderIds.has(node.content.parentFolderId)
@@ -78,7 +94,7 @@ function commandsFilter(
 ): FlattenNode[] {
   if (!draggingId) return nodes
   const draggingNode = nodes.find((n) => n.id === draggingId)
-  if (isCommand(draggingNode?.content)) {
+  if (isSelectionCommand(draggingNode?.content)) {
     return nodes
   }
   const descendantFolderIds = getDescendantFolderIds(draggingId, folders)
@@ -99,18 +115,24 @@ function isDroppable(
 
 type CommandListProps = {
   control: any
+  // Saves the form to storage right away, skipping the debounce
+  saveNow?: () => Promise<void>
 }
 
-export const CommandList = ({ control }: CommandListProps) => {
+export const CommandList = ({ control, saveNow }: CommandListProps) => {
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [typeSelectionDialogOpen, setTypeSelectionDialogOpen] = useState(false)
   const [commandDialogOpen, _setCommandDialogOpen] = useState(false)
   const [folderDialogOpen, _setFolderDialogOpen] = useState(false)
   const [selectedType, setSelectedType] = useState<COMMAND_TYPE>()
+  const [syncHubOnSave, setSyncHubOnSave] = useState(false)
   const addCommandButtonRef = useRef<HTMLButtonElement>(null)
   const addFolderButtonRef = useRef<HTMLButtonElement>(null)
   const commandsRef = useRef<HTMLUListElement>(null)
   const editDataRef = useRef<Command | CommandFolder | null>(null)
+  const editParamHandledRef = useRef(false)
+
+  const sharedCommandIds = useSharedCommandIds()
 
   const commandArray = useFieldArray<CommandsSchemaType, "commands", "_id">({
     name: "commands",
@@ -139,6 +161,7 @@ export const CommandList = ({ control }: CommandListProps) => {
   const setCommandDialogOpen = (open: boolean) => {
     if (!open) {
       editDataRef.current = null
+      setSyncHubOnSave(false)
     } else {
       sendEvent(
         ANALYTICS_EVENTS.OPEN_DIALOG,
@@ -196,7 +219,7 @@ export const CommandList = ({ control }: CommandListProps) => {
   const commandEditorOpen = (idx: number) => {
     const node = flatten[idx]
     editDataRef.current = node.content
-    if (isCommand(node.content)) {
+    if (isSelectionCommand(node.content)) {
       const command = node.content as SelectionCommand
       const type = OPEN_MODE_TYPE_MAP[command.openMode]
       setSelectedType(type)
@@ -207,7 +230,7 @@ export const CommandList = ({ control }: CommandListProps) => {
   }
 
   const commandUpsert = (data: SelectionCommand | CommandFolder) => {
-    if (isCommand(data)) {
+    if (isSelectionCommand(data)) {
       const idx = commandArray.fields.findIndex((f) => f.id === data.id)
       if (idx >= 0) {
         commandArray.update(idx, data as CommandSchemaType)
@@ -221,12 +244,30 @@ export const CommandList = ({ control }: CommandListProps) => {
       } else {
         commandArray.append(data as CommandSchemaType)
         sendEvent(
-          ANALYTICS_EVENTS.COMMAND_ADD,
+          getCommandCreateEvent(data.openMode),
           {
             event_label: data.openMode,
           },
           SCREEN.OPTION,
         )
+        enhancedSettings
+          .getSection(CACHE_SECTIONS.USER_STATS)
+          .then((userStats) => {
+            if (
+              !userStats.hasShownHubShareToast &&
+              isHubShareable(data as SelectionCommand)
+            ) {
+              showHubShareToast(data as SelectionCommand, () => {
+                Settings.update("hasShownHubShareToast", () => true)
+              })
+            }
+          })
+          .catch((err) => {
+            console.error(
+              "[CommandList] Failed to load user stats for hub share toast:",
+              err,
+            )
+          })
       }
     } else {
       const idx = folderArray.fields.findIndex((f) => f.id === data.id)
@@ -234,9 +275,65 @@ export const CommandList = ({ control }: CommandListProps) => {
         folderArray.update(idx, data)
       } else {
         folderArray.append(data)
+        sendEvent(ANALYTICS_EVENTS.FOLDER_CREATE, {}, SCREEN.OPTION)
       }
     }
   }
+
+  /**
+   * Saves the command and then sends it to the Hub.
+   *
+   * When the Hub acknowledges, the service worker saves the fingerprint of the
+   * sent content to storage. The command must be stored before that: if the
+   * debounced form save ran later, it would overwrite the fingerprint with the
+   * old one in the form, and the command would be marked as edited locally.
+   */
+  const upsertAndSendToHub = async (
+    data: SelectionCommand,
+    send: (command: SelectionCommand) => boolean,
+  ) => {
+    // Commit the update synchronously so that the form schedules its debounced
+    // save now, which saveNow then takes over.
+    flushSync(() => commandUpsert(data))
+    await saveNow?.()
+    send(data)
+  }
+
+  // location.search is fixed at page load (the service worker opens or navigates
+  // the tab with these params via openOptionPage), so it is safe to read it
+  // without adding it to the dependency array.
+  useEffect(() => {
+    if (editParamHandledRef.current) return
+    const params = new URLSearchParams(location.search)
+    const editCommandId = params.get("editCommand")
+    const syncHub = params.get("syncHub")
+
+    if (!editCommandId) {
+      editParamHandledRef.current = true
+      return
+    }
+
+    if (commandArray.fields.length === 0) return
+
+    const command = commandArray.fields.find((f) => f.id === editCommandId)
+    editParamHandledRef.current = true
+    if (!command) {
+      console.warn(
+        `Command with id ${editCommandId} not found. Cannot open edit dialog.`,
+      )
+      return
+    }
+
+    const url = new URL(location.href)
+    url.searchParams.delete("editCommand")
+    url.searchParams.delete("syncHub")
+    history.replaceState(null, "", url)
+
+    editDataRef.current = command as SelectionCommand
+    setSelectedType(OPEN_MODE_TYPE_MAP[command.openMode])
+    setSyncHubOnSave(syncHub === "1")
+    setCommandDialogOpen(true)
+  }, [commandArray.fields])
 
   const commandCopy = (idx: number, title: string) => {
     const node = flatten[idx]
@@ -246,14 +343,20 @@ export const CommandList = ({ control }: CommandListProps) => {
     const index = commandArray.fields.findIndex((f) => f.id === node.id)
     if (index < 0) return
     const cmd = commandArray.fields[index]
-    cmd.id = crypto.randomUUID()
+    cmd.id = generateId()
     cmd.title = title
     commandArray.insert(index + 1, cmd)
   }
 
+  const handleUpdateCommandId = (commandId: string, newId: string) => {
+    Settings.updateCommandId(commandId, newId).catch((err) => {
+      console.error("[handleUpdateCommandId] Failed to update command ID:", err)
+    })
+  }
+
   const commandRemove = (idx: number) => {
     const node = flatten[idx]
-    if (isCommand(node.content)) {
+    if (isSelectionCommand(node.content)) {
       commandArray.remove(
         commandArray.fields.findIndex((f) => f.id === node.id),
       )
@@ -291,13 +394,35 @@ export const CommandList = ({ control }: CommandListProps) => {
         onSelect={handleTypeSelect}
       />
       <CommandEditDialog
+        mode={
+          syncHubOnSave
+            ? "hubEdit"
+            : editDataRef.current != null
+              ? "edit"
+              : "new"
+        }
         open={commandDialogOpen}
         onOpenChange={setCommandDialogOpen}
-        onSubmit={(command) => commandUpsert(command)}
+        onSubmit={(command) => {
+          if (syncHubOnSave) {
+            setSyncHubOnSave(false)
+            void upsertAndSendToHub(command, editCommandToHub)
+          } else {
+            commandUpsert(command)
+          }
+        }}
+        onSubmitAndShare={(command) => {
+          void upsertAndSendToHub(command, pushEditToHub)
+        }}
         folders={folderArray.fields}
-        command={editDataRef.current as SelectionCommand}
+        initialCommand={editDataRef.current as SelectionCommand}
         selectedType={selectedType ?? COMMAND_TYPE.SEARCH}
         onTypeClick={handleTypeClick}
+        isShared={
+          editDataRef.current != null &&
+          isSelectionCommand(editDataRef.current) &&
+          sharedCommandIds.has(editDataRef.current.id)
+        }
       />
       <FolderEditDialog
         open={folderDialogOpen}
@@ -327,6 +452,8 @@ export const CommandList = ({ control }: CommandListProps) => {
               isDroppable={(node, activeNode) =>
                 isDroppable(node, activeNode, folderArray.fields)
               }
+              onUpdateCommandId={handleUpdateCommandId}
+              sharedCommandIds={sharedCommandIds}
             />
           </SortableContext>
         </DndContext>

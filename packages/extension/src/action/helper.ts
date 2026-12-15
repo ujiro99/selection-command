@@ -1,22 +1,36 @@
-import { escapeJson, toUrl } from "@/lib/utils"
+import { escapeJson } from "@/lib/utils"
 import {
   openPopupWindow,
   openPopupWindowMultiple,
   openTab as openTabWithClipboard,
+  openTabs as _openTabs,
   openSidePanel as _openSidePanel,
   closeSidePanel as _closeSidePanel,
   updateSidePanelUrl as _updateSidePanelUrl,
+  setSidePanelUrlDirectly,
+  SidePanelRelayFallbackProps,
   OpenPopupsProps,
   OpenPopupProps,
   OpenPopupAndClickProps,
   OpenTabProps,
+  OpenTabsProps,
   OpenSidePanelProps,
 } from "@/services/chrome"
-import { registerSidePanelTab } from "@/services/pageAction/background-sidePanel"
+import {
+  registerSidePanelTab,
+  registerSidePanelHostTab as _registerSidePanelHostTab,
+} from "@/services/pageAction/serviceWorker-sidePanel"
 import { incrementCommandExecutionCount } from "@/services/commandMetrics"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { Ipc, TabCommand, NavigateSidePanelProps } from "@/services/ipc"
-import { BgData } from "@/services/backgroundData"
+import { ServiceWorkerData } from "@/services/serviceWorkerData"
+import { isSidePanelSupported } from "@/services/sidePanelSupport"
+import { consumePreOpenedSidePanel } from "@/services/sidePanelPreOpen"
+import {
+  SIDE_PANEL_RELAY_PATH,
+  isRelayableUrl,
+  isValidTabId,
+} from "@/services/sidePanelUrl"
 import type { CommandVariable } from "@/types"
 
 type Sender = chrome.runtime.MessageSender
@@ -102,53 +116,90 @@ export const openTab = (
   return true
 }
 
+export const openTabs = (
+  param: OpenTabsProps,
+  _: Sender,
+  response: (res: boolean) => void,
+): boolean => {
+  incrementCommandExecutionCount().then(async () => {
+    try {
+      await _openTabs(param)
+      response(true)
+    } catch (error) {
+      console.error("Failed to execute openTabs:", error)
+      response(false)
+    }
+  })
+  return true
+}
+
 export const openSidePanel = (
   param: OpenSidePanelProps,
   sender: Sender,
   response: (res: unknown) => void,
 ): boolean => {
-  let tabId = sender.tab?.id
-  if (tabId == null) {
-    const bgData = BgData.get()
-    if (bgData.activeTabId == null) {
-      console.warn("No active tab ID available for opening side panel")
-      response(false)
-      return false
+  if (!isSidePanelSupported()) {
+    console.debug("Side panel is not supported in this browser")
+    response(false)
+    return false
+  }
+
+  const open = (tabId: number) => {
+    // The side panel may have been opened by the service worker before the
+    // command ran, when the command started from the browser UI.
+    const preOpened = consumePreOpenedSidePanel(tabId)
+    const run = async () => {
+      const result = await _openSidePanel({ ...param, tabId }, preOpened)
+      incrementCommandExecutionCount(tabId)
+      // No tab ID when, while the clipboard was read, a later command
+      // replaced the page of this side panel, which registers the tab
+      // instead, or the user closed the side panel, which must not be
+      // registered as open.
+      if (result.tabId == null) return
+      // Register the tab ID for tracking
+      const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
+      await ServiceWorkerData.update((data) => ({
+        sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
+          ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
+          : [...data.sidePanelTabs, newEntry],
+      }))
+      // The URL with the clipboard text, read when opening the side panel.
+      registerSidePanelTab(tabId, result.url)
     }
-    tabId = bgData.activeTabId
+    run()
+      .then(() => response(true))
+      .catch((error) => {
+        console.error("Error during side panel operations:", error)
+        response(false)
+      })
   }
 
   // Since it needs to be tied to a user action, avoid asynchronous processing
-  // and open the side panel immediately.
-  _openSidePanel({
-    ...param,
-    tabId,
-  })
+  // and open the side panel immediately whenever a tab ID is available.
+  const tabId = sender.tab?.id ?? ServiceWorkerData.get().activeTabId
+  if (tabId != null) {
+    open(tabId)
+    return true
+  }
+
+  // activeTabId may still be the empty default right after the service worker
+  // restarts. Wait for the persisted state and retry. This path is
+  // asynchronous and may lose the user gesture, but it is only taken when no
+  // tab ID is available synchronously, which would fail anyway.
+  ServiceWorkerData.ready()
     .then(() => {
-      incrementCommandExecutionCount(tabId)
-    })
-    .then(() => {
-      // Register the tab ID for tracking
-      if (tabId) {
-        const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
-        return BgData.update((data) => ({
-          sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
-            ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
-            : [...data.sidePanelTabs, newEntry],
-        }))
+      const activeTabId = ServiceWorkerData.get().activeTabId
+      if (activeTabId == null) {
+        console.warn("No active tab ID available for opening side panel")
+        response(false)
+        return
       }
-    })
-    .then(() => {
-      registerSidePanelTab(tabId, toUrl(param.url))
-    })
-    .then(() => {
-      response(true)
+      open(activeTabId)
     })
     .catch((error) => {
-      console.error("Error during side panel operations:", error)
+      console.error("Failed to load service worker data:", error)
       response(false)
     })
-
   return true
 }
 
@@ -164,8 +215,10 @@ export const closeSidePanel = (
   enhancedSettings
     .get()
     .then(async (settings) => {
-      const bgData = BgData.get()
-      const tab = bgData.sidePanelTabs.find((t) => t.tabId === tabId)
+      // Make sure sidePanelTabs is loaded, not the empty default.
+      await ServiceWorkerData.ready()
+      const serviceWorkerData = ServiceWorkerData.get()
+      const tab = serviceWorkerData.sidePanelTabs.find((t) => t.tabId === tabId)
       if (tab) {
         const autoHideEnabled = tab.isLinkCommand
           ? settings.linkCommand.sidePanelAutoHide
@@ -193,7 +246,7 @@ export const closeSidePanel = (
 export const sidePanelClosed = async (tabId?: number): Promise<void> => {
   if (tabId == null) return
   try {
-    await BgData.update((data) => {
+    await ServiceWorkerData.update((data) => {
       const { [tabId]: _, ...rest } = data.sidePanelUrls
       return {
         sidePanelTabs: data.sidePanelTabs.filter((t) => t.tabId !== tabId),
@@ -211,15 +264,14 @@ export const navigateSidePanel = (
 ): boolean => {
   const { url, tabId } = param
 
-  // URL validation
-  try {
-    const urlObj = new URL(url)
-    if (urlObj.protocol === "javascript:" || urlObj.protocol === "data:") {
-      console.warn("[navigateSidePanel] Invalid protocol:", urlObj.protocol)
-      return false
-    }
-  } catch (e) {
-    console.error("[navigateSidePanel] Invalid URL:", url, e)
+  if (!isSidePanelSupported()) {
+    console.debug("[navigateSidePanel] Side panel is not supported")
+    return false
+  }
+
+  // Allow only web pages, as the sender (useSidePanelNavigation) does.
+  if (!isRelayableUrl(url)) {
+    console.warn("[navigateSidePanel] Invalid URL:", url)
     return false
   }
 
@@ -229,28 +281,94 @@ export const navigateSidePanel = (
     return false
   }
 
-  // Check if tab is in sidePanelTabs
-  const bgData = BgData.get()
-  if (!bgData.sidePanelTabs.some((t) => t.tabId === tabId)) {
-    console.warn("[navigateSidePanel] Tab is not in sidePanelTabs:", tabId)
-    return false
-  }
-
-  // Fire-and-forget: update URL in the background
-  _updateSidePanelUrl({ url, tabId })
+  // Fire-and-forget: update URL without blocking the message handler
+  ServiceWorkerData.ready()
     .then(() => {
-      // Update BgData's sidePanelUrls
-      return BgData.update((data) => ({
-        sidePanelUrls: {
-          ...data.sidePanelUrls,
-          [tabId]: url,
-        },
-      }))
+      // Check if tab is in sidePanelTabs (after the persisted state is loaded)
+      const serviceWorkerData = ServiceWorkerData.get()
+      if (!serviceWorkerData.sidePanelTabs.some((t) => t.tabId === tabId)) {
+        console.warn("[navigateSidePanel] Tab is not in sidePanelTabs:", tabId)
+        return
+      }
+      return _updateSidePanelUrl({ url, tabId }).then(() => {
+        // Update ServiceWorkerData's sidePanelUrls
+        return ServiceWorkerData.update((data) => ({
+          sidePanelUrls: {
+            ...data.sidePanelUrls,
+            [tabId]: url,
+          },
+        }))
+      })
     })
     .catch((error) => {
       console.error("[navigateSidePanel] Error:", error)
     })
 
+  return false
+}
+
+/**
+ * Check whether the message was sent from the side panel relay page of this
+ * extension. The URL is compared without the query and hash so that other
+ * pages are not accepted.
+ */
+const isRelayPageSender = (sender: Sender): boolean => {
+  const relayUrl = chrome.runtime.getURL(SIDE_PANEL_RELAY_PATH)
+  const senderPage = sender.url?.split(/[?#]/)[0]
+  return sender.id === chrome.runtime.id && senderPage === relayUrl
+}
+
+/**
+ * Register the tab hosting the side panel, sent from the relay page when the
+ * side panel is hosted as a tab (e.g. Vivaldi). Content scripts in such a side
+ * panel connect with sender.tab like normal tabs, so the service worker needs
+ * this to treat them as side panels. Responds after the registration so the
+ * relay page can navigate safely.
+ */
+export const registerSidePanelHostTab = (
+  _: unknown,
+  sender: Sender,
+  response: (res: boolean) => void,
+): boolean => {
+  const tabId = sender.tab?.id
+  if (!isRelayPageSender(sender) || !isValidTabId(tabId)) {
+    console.warn("[registerSidePanelHostTab] Invalid sender:", sender.url)
+    response(false)
+    return false
+  }
+
+  _registerSidePanelHostTab(tabId)
+    .then(() => response(true))
+    .catch((e) => {
+      console.error("[registerSidePanelHostTab] Failed:", e)
+      response(false)
+    })
+  return true
+}
+
+/**
+ * Handle a request from the side panel relay page that could not navigate to
+ * the target URL by itself. See services/sidePanelUrl.ts for details.
+ */
+export const sidePanelRelayFallback = (
+  param: SidePanelRelayFallbackProps,
+  sender: Sender,
+): boolean => {
+  const { url, tabId } = param
+
+  // Accept requests only from the relay page of this extension.
+  if (!isRelayPageSender(sender)) {
+    console.warn("[sidePanelRelayFallback] Invalid sender:", sender.url)
+    return false
+  }
+  if (!isRelayableUrl(url) || !isValidTabId(tabId)) {
+    console.warn("[sidePanelRelayFallback] Invalid param:", param)
+    return false
+  }
+
+  setSidePanelUrlDirectly({ url, tabId }).catch((e) => {
+    console.error("[sidePanelRelayFallback] Failed:", e)
+  })
   return false
 }
 

@@ -25,7 +25,7 @@ test.describe("Settings Page", () => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
     await optionsPage.open()
     // importSettings validates command count; if this succeeds, import worked
-    await optionsPage.importSettings()
+    await optionsPage.importSettings(undefined, { via: "ui" })
     await optionsPage.close()
 
     const commands = await getCommands()
@@ -48,7 +48,7 @@ test.describe("Settings Page", () => {
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
     await optionsPage.open()
-    await optionsPage.importSettings(LINK_PREVIEW_SETTINGS_PATH)
+    await optionsPage.importSettings(LINK_PREVIEW_SETTINGS_PATH, { via: "ui" })
     await optionsPage.close()
 
     const userSettings = await getUserSettings()
@@ -69,12 +69,15 @@ test.describe("Settings Page", () => {
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
     await optionsPage.open()
-    await optionsPage.importSettings(HUNDRED_COMMANDS_SETTINGS_PATH)
+    await optionsPage.importSettings(HUNDRED_COMMANDS_SETTINGS_PATH, {
+      via: "ui",
+    })
     await optionsPage.close()
 
     const commands = await getCommands()
     expect(commands).not.toBeNull()
-    expect(commands.length).toBe(102)
+    // 102 commands in the fixture + 1 "Search Commands on Hub" backfilled by migrate1_1_0
+    expect(commands.length).toBe(103)
   })
 
   /**
@@ -120,11 +123,24 @@ test.describe("Settings Page", () => {
     await optionsPage.resetSettings()
     await optionsPage.close()
 
-    // After reset, commands should be different from the imported ones
-    // (defaults are restored)
-    const resetCommands = await getCommands()
-    expect(resetCommands).not.toBeNull()
-    // Default command count is less than the test settings count
-    expect(resetCommands.length).not.toBe(importedCommands.length)
+    // After reset, only the default commands should remain. Default commands
+    // carry sourceType "default", while the imported ones don't.
+    // Poll to tolerate storage propagation delay.
+    await expect
+      .poll(
+        async () => {
+          const commands = (await getCommands()) ?? []
+          return (
+            commands.length > 0 &&
+            commands.every((cmd) => cmd.sourceType === "default")
+          )
+        },
+        {
+          message: "Commands should be restored to defaults after reset",
+          timeout: 5000,
+          intervals: [100, 250, 500],
+        },
+      )
+      .toBe(true)
   })
 })

@@ -15,28 +15,8 @@ import type {
   UserSettings,
   PageRule,
 } from "@/types"
-import { isEmpty } from "@/lib/utils"
+import { findMatchingPageRule } from "@/lib/url"
 import { INHERIT } from "@/const"
-
-// Find page rule that matches current URL
-function findMatchingPageRule(
-  settings: Partial<SettingsType>,
-): PageRule | undefined {
-  if (!settings || typeof window === "undefined") return undefined
-
-  const rule = (settings.pageRules || [])
-    .filter((r) => !isEmpty(r.urlPattern))
-    .find((rule) => {
-      try {
-        const re = new RegExp(rule.urlPattern)
-        return window.location.href.match(re) != null
-      } catch {
-        return false
-      }
-    })
-
-  return rule
-}
 
 // Apply page rule to settings, modifying popupPlacement if needed
 function applyPageRuleToSettings(
@@ -55,16 +35,16 @@ function applyPageRuleToSettings(
 // Type definitions for section-specific hook return values
 type SectionData<T extends CacheSection> =
   T extends typeof CACHE_SECTIONS.COMMANDS
-  ? Command[]
-  : T extends typeof CACHE_SECTIONS.USER_SETTINGS
-  ? UserSettings
-  : T extends typeof CACHE_SECTIONS.STARS
-  ? Star[]
-  : T extends typeof CACHE_SECTIONS.SHORTCUTS
-  ? ShortcutSettings
-  : T extends typeof CACHE_SECTIONS.USER_STATS
-  ? UserStats
-  : any
+    ? Command[]
+    : T extends typeof CACHE_SECTIONS.USER_SETTINGS
+      ? UserSettings
+      : T extends typeof CACHE_SECTIONS.STARS
+        ? Star[]
+        : T extends typeof CACHE_SECTIONS.SHORTCUTS
+          ? ShortcutSettings
+          : T extends typeof CACHE_SECTIONS.USER_STATS
+            ? UserStats
+            : any
 
 // Common async data fetching hook
 function useAsyncData<T>(
@@ -84,24 +64,31 @@ function useAsyncData<T>(
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<Error | null>(null)
   const mountedRef = useRef(true)
+  // The number of loads started. A load that finishes after a later one
+  // started is dropped, so older data never replaces newer data.
+  const loadIdRef = useRef(0)
 
   const loadData = useCallback(async () => {
     if (!mountedRef.current) return
+    const loadId = ++loadIdRef.current
+    const isLatest = () => mountedRef.current && loadId === loadIdRef.current
 
+    // Only the first load reports loading: a refetch after a change keeps
+    // the data loaded until the new one arrives, so the users do not flash
+    // their loading state (e.g. the menu emptying) on every change.
     try {
-      setLoading(true)
       setError(null)
       const result = await loader()
 
-      if (mountedRef.current) {
+      if (isLatest()) {
         setData(result)
       }
     } catch (err) {
-      if (mountedRef.current) {
+      if (isLatest()) {
         setError(err instanceof Error ? err : new Error("Unknown error"))
       }
     } finally {
-      if (mountedRef.current) {
+      if (isLatest()) {
         setLoading(false)
       }
     }
@@ -114,6 +101,9 @@ function useAsyncData<T>(
   // Initial load and cleanup
   useEffect(() => {
     mountedRef.current = true
+    // Report loading again when the deps change: the data loaded for the
+    // previous deps is not the one asked for.
+    setLoading(true)
     loadData()
 
     return () => {
@@ -175,7 +165,8 @@ export function useUserSettings() {
   // Find matching page rule and apply to settings
   const pageRule = useMemo(() => {
     if (!data) return undefined
-    return findMatchingPageRule(data)
+    if (typeof window === "undefined") return undefined
+    return findMatchingPageRule(data.pageRules ?? [], window.location.href)
   }, [data])
 
   const userSettings = useMemo(() => {
@@ -191,54 +182,5 @@ export function useUserSettings() {
     loading,
     error,
     refetch,
-  }
-}
-
-// Settings hook with image cache applied
-export function useSettingsWithImageCache() {
-  const { userSettings: settings, loading: loading1 } = useUserSettings()
-  const { data: commands, loading: loading2 } = useSection(
-    CACHE_SECTIONS.COMMANDS,
-  )
-  const { data: caches, loading: loading3 } = useSection(CACHE_SECTIONS.CACHES)
-  const loading = loading1 || loading2 || loading3
-
-  const { commandsWithCache, foldersWithCache, iconUrls } = useMemo(() => {
-    if (loading || !commands) {
-      return { commandsWithCache: [], foldersWithCache: [], iconUrls: {} }
-    }
-
-    // Commands with cache
-    const commandsWithCache = commands.map((c) => {
-      if (!caches || !caches.images) return c
-      const cache = caches.images[c.iconUrl]
-      const iconUrl = !isEmpty(cache) ? cache : c.iconUrl
-      return { ...c, iconUrl }
-    })
-
-    // Folders with cache
-    const foldersWithCache = (settings.folders || []).map((f) => {
-      if (!f.iconUrl) return f
-      if (!caches || !caches.images) return f
-      const cache = caches.images[f.iconUrl]
-      const iconUrl = !isEmpty(cache) ? cache : f.iconUrl
-      return { ...f, iconUrl }
-    })
-
-    // IconUrls map - contains original URLs before cache application
-    const iconUrls = commands.reduce(
-      (acc, cur) => ({ ...acc, [cur.id]: cur.iconUrl }),
-      {} as Record<string, string>,
-    )
-
-    return { commandsWithCache, foldersWithCache, iconUrls }
-  }, [settings, loading, caches, commands])
-
-  return {
-    userSettings: settings,
-    commands: commandsWithCache,
-    folders: foldersWithCache,
-    iconUrls,
-    loading,
   }
 }

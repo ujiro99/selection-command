@@ -4,10 +4,19 @@ import { cn } from "@/lib/utils"
 import { PartyPopper } from "lucide-react"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { SCREEN } from "@/const"
+import { Logo } from "@/components/brand/Logo"
+import {
+  CHROME_WEB_STORE_REVIEWS_URL,
+  UTM_SOURCE,
+  UTM_MEDIUM,
+  withUtmParams,
+} from "@shared"
 
-const REVIEW_URL =
-  "https://chromewebstore.google.com/detail/nlnhbibaommoelemmdfnkjkgoppkohje/reviews"
-const ICON_URL = chrome.runtime.getURL("icon128.png")
+const REVIEW_URL = withUtmParams(CHROME_WEB_STORE_REVIEWS_URL, {
+  source: UTM_SOURCE.EXTENSION,
+  medium: UTM_MEDIUM.TOAST,
+  campaign: "review-request",
+})
 
 export function showReviewRequestToast(onAccept: () => void): void {
   sendEvent(
@@ -20,17 +29,19 @@ export function showReviewRequestToast(onAccept: () => void): void {
 
   toast.custom(
     (toastId) => (
-      <div className="flex flex-col bg-white border border-gray-200 rounded-lg shadow-lg p-4 text-gray-800">
-        <div className="flex flex-row gap-3 items-center mb-2">
-          <img src={ICON_URL} className="w-7 h-7" />
-          <span className="text-base font-semibold">
-            {t("review_request_title")}
-          </span>
+      <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-lg p-4 text-gray-800 dark:text-gray-200">
+        {/* The logo stands alone as the brand signature, so the title can
+            stay a short sentence without the product name. */}
+        <div className="mb-1">
+          <Logo />
+        </div>
+        <div className="text-base font-semibold mb-1">
+          {t("review_request_title")}
         </div>
         <div className="text-sm mb-4">{t("review_request_message")}</div>
         <div className="flex flex-row gap-3">
           <button
-            className="flex-1 h-9 px-3 rounded-md border border-gray-300 bg-white text-sm font-medium transition hover:bg-gray-50"
+            className="flex-1 h-9 px-3 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm font-medium transition hover:bg-gray-50 dark:hover:bg-gray-800"
             onClick={() => {
               toast.dismiss(toastId)
             }}

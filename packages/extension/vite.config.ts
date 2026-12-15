@@ -2,6 +2,7 @@ import fs from "fs"
 import path from "path"
 import { defineConfig, loadEnv } from "vite"
 import react from "@vitejs/plugin-react"
+import tailwindcss from "@tailwindcss/vite"
 import { crx } from "@crxjs/vite-plugin"
 import { sentryVitePlugin } from "@sentry/vite-plugin"
 import manifest from "./manifest.json"
@@ -9,19 +10,49 @@ import cssInjectedByJsPlugin from "vite-plugin-css-injected-by-js"
 import viteTouchCss from "./src/lib/vite-plugin-touch-css"
 import removeCssFromContentScript from "./src/lib/vite-plugin-manifest"
 import refreshLocales from "./src/lib/vite-plugin-refresh-locales"
+import publicScript from "./src/lib/vite-plugin-public-script"
 import packageJson from "./package.json"
 import { importIfPlugin } from "./src/lib/vite-plugin-import-if"
+import { CONTENT_SCRIPT_CSS_PLACEHOLDER } from "./src/lib/contentScriptCss"
+import shadowDomProperties from "./src/lib/postcss-shadow-dom-properties"
 
 const shouldUploadSourcemaps = process.env.UPLOAD_SOURCEMAP_TO_SENTRY === "true"
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isWatchMode = process.argv.includes("--watch")
-  loadEnv(mode, process.cwd(), "")
+  const env = loadEnv(mode, process.cwd(), "")
+
+  const isProduction = mode === "production"
+  const isDevelopment = mode === "development"
+  // EXTENSION_KEY is the public key from the .crx file. Setting it in manifest.json
+  // pins the Chrome extension ID so it stays consistent across installs and updates.
+  const extensionKey = !isDevelopment ? env.EXTENSION_KEY : undefined
+
+  const activeManifest = isProduction
+    ? {
+        ...manifest,
+        ...(extensionKey ? { key: extensionKey } : {}),
+        content_scripts: manifest.content_scripts.map((cs) => ({
+          ...cs,
+          matches: cs.matches.filter((m) => !m.includes("localhost")),
+        })),
+        externally_connectable: {
+          ...manifest.externally_connectable,
+          matches: manifest.externally_connectable.matches.filter(
+            (m) => !m.includes("localhost"),
+          ),
+        },
+      }
+    : {
+        ...manifest,
+        ...(extensionKey ? { key: extensionKey } : {}),
+      }
 
   const plugins = [
     react(),
-    crx({ manifest }),
+    tailwindcss(),
+    crx({ manifest: activeManifest }),
     ...importIfPlugin({ mode }),
     viteTouchCss({
       cssFilePaths: [path.resolve(__dirname, "src/components/App.css")],
@@ -29,6 +60,7 @@ export default defineConfig(({ mode }) => {
     }),
     removeCssFromContentScript(),
     refreshLocales(),
+    publicScript(["/theme-init.js"]),
   ]
 
   if (mode === "development") {
@@ -69,14 +101,9 @@ export default defineConfig(({ mode }) => {
                 typeof document != "undefined" &&
                 options.attributes != null
               ) {
-                let targetId = "selection-command"
-                if (
-                  options.attributes["data-vite-dev-id"].match(/command_hub/)
-                ) {
-                  targetId = "selection-command-command-hub"
-                }
                 const root =
-                  document.getElementById(targetId)?.shadowRoot ?? document.head // Option page
+                  document.getElementById("selection-command")?.shadowRoot ??
+                  document.head // Option page
                 upsertCss(root)
               }
             } catch (e) {
@@ -108,9 +135,21 @@ export default defineConfig(({ mode }) => {
       __APP_NAME__: JSON.stringify(packageJson.name),
       __APP_VERSION__: JSON.stringify(packageJson.version),
       __AI_SERVICES_JSON__: fs.readFileSync(
-        path.resolve(__dirname, "../hub/public/data/ai-services.json"),
+        path.resolve(__dirname, "../pages/public/data/ai-services.json"),
         "utf-8",
       ),
+      // Replaced with the real content_script CSS file list post-build.
+      // See src/lib/contentScriptCss.ts.
+      __CONTENT_SCRIPT_CSS_FILES__: JSON.stringify([
+        CONTENT_SCRIPT_CSS_PLACEHOLDER,
+      ]),
+    },
+    css: {
+      postcss: {
+        // Tailwind CSS v4 relies on `@property`, which Chrome ignores inside
+        // the content script's Shadow DOM. See postcss-shadow-dom-properties.
+        plugins: [shadowDomProperties()],
+      },
     },
     resolve: {
       alias: {
@@ -144,32 +183,10 @@ export default defineConfig(({ mode }) => {
       emptyOutDir: !isWatchMode, // prevent deleting the dist folder when running in watch mode
       rollupOptions: {
         input: {
-          clipboard: "src/clipboard.html",
-        },
-        output: {
-          // Group all CSS module files into a named chunk so that the
-          // extracted CSS asset gets a predictable name ("components.css").
-          // This avoids content-based heuristics in assetFileNames.
-          manualChunks(id) {
-            if (/\.module\.css(\?.*)?$/.test(id)) {
-              return "components"
-            }
-          },
-          assetFileNames: (assetInfo) => {
-            // Filename-based detection: CSS modules are grouped into the
-            // "components" chunk above, so their CSS asset is named "components.css".
-            if (assetInfo.names?.[0] === "components.css") {
-              return `assets/components.css`
-            }
-            const keepNames = ["content_script.css", "command_hub.css"]
-            if (
-              assetInfo.names?.length > 0 &&
-              keepNames.includes(assetInfo.names[0])
-            ) {
-              return `assets/${assetInfo.names[0]}`
-            }
-            return "assets/[name]-[hash][extname]"
-          },
+          offscreenClipboard: "src/offscreen_clipboard.html",
+          onboarding: "src/onboarding_page.html",
+          sidePanelRelay: "src/side_panel_relay.html",
+          hoverCardWindow: "src/hover_card_window.html",
         },
       },
     },

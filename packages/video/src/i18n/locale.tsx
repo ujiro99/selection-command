@@ -1,0 +1,74 @@
+import React, { createContext, useContext } from "react"
+import { uiFontFamily } from "../theme"
+import { emojiFontFamily, localeFontReady } from "./fonts"
+import { DEFAULT_LOCALE, type Locale } from "./locales"
+
+/*
+ * Locale of the on-screen copy (titles, captions, end card) for React.
+ * The mocked web pages stay in English in every language.
+ */
+
+export { DEFAULT_LOCALE, LOCALES, type Locale } from "./locales"
+
+/** CJK font used after DM Sans for each locale (it has no CJK glyphs). */
+export const CJK_FONT: Partial<Record<Locale, string>> = {
+  ja: "Noto Sans JP",
+  // Simplified Chinese, as in the extension's zh_CN locale.
+  zh: "Noto Sans SC",
+}
+
+export type LocaleStyle = {
+  locale: Locale
+  /** Font stack of titles and captions. */
+  fontFamily: string
+  /** Resolves when the fonts of `fontFamily` are loaded (for measuring). */
+  fontReady: Promise<void>
+  /**
+   * Multiplier for negative letter spacing. Tight tracking suits Latin
+   * display text but makes CJK glyphs collide, so it is disabled there.
+   */
+  tracking: number
+}
+
+export function localeStyle(locale: Locale): LocaleStyle {
+  const cjk = CJK_FONT[locale]
+  return {
+    locale,
+    // The emoji font comes before the CJK fonts, which have monochrome
+    // glyphs for some emoji (e.g. "⚡").
+    fontFamily: [
+      uiFontFamily,
+      `"${emojiFontFamily}"`,
+      cjk && `"${cjk}"`,
+      "system-ui",
+      "sans-serif",
+    ]
+      .filter(Boolean)
+      .join(", "),
+    fontReady: localeFontReady(locale),
+    tracking: cjk ? 0 : 1,
+  }
+}
+
+const LocaleContext = createContext<Locale>(DEFAULT_LOCALE)
+
+export function LocaleProvider({
+  locale,
+  children,
+}: {
+  locale: Locale
+  children: React.ReactNode
+}) {
+  return (
+    <LocaleContext.Provider value={locale}>{children}</LocaleContext.Provider>
+  )
+}
+
+export function useLocale(): Locale {
+  return useContext(LocaleContext)
+}
+
+/** Font and tracking of the current locale, for localized text. */
+export function useLocaleStyle(): LocaleStyle {
+  return localeStyle(useLocale())
+}

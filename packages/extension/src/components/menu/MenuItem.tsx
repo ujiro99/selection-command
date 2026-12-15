@@ -1,21 +1,26 @@
-import React, { useRef, useContext } from "react"
+import React, { useMemo, useRef } from "react"
 import clsx from "clsx"
-import { popupContext } from "@/components/Popup"
+import { usePopupContext } from "@/hooks/usePopupContext"
 import { Tooltip } from "../Tooltip"
 import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
+import { useHoverCard } from "@/hooks/useHoverCard"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
 import { getCommandEnabled } from "@/lib/commandEnabled"
-import { ExecState } from "@/const"
-import type { Command } from "@/types"
+import { isEmpty } from "@/lib/utils"
+import { PopupOption } from "@/services/option/defaultSettings"
+import { ExecState, SIDE } from "@/const"
+import { MenuImage } from "@/components/menu/MenuImage"
+import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import css from "./Menu.module.css"
+import zc from "@/components/zoomCompensation.module.css"
 
 type MenuItemProps = {
   menuRef: React.RefObject<Element>
   onlyIcon: boolean
-  command: Command
+  command: ResolvedCommand
 }
 
 export function MenuItem(props: MenuItemProps): React.ReactNode {
@@ -23,14 +28,33 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
   const { itemState, result, executeCommand, clearResult } =
     useCommandExecutor()
   const onlyIcon = props.onlyIcon
-  const { iconUrl, title } = props.command
+  const { iconUrl, title, preserveOriginalColor } = props.command
+  const { isPreview, inOnboarding } = usePopupContext()
   const { selectionText, target } = useSelectContext()
-  const { isPreview, inTransition } = useContext(popupContext)
-  const { enabled, message: defaultMessage } = getCommandEnabled(props.command)
-  const message = itemState.message || defaultMessage
+  // Searching URLs in a large selection is costly, so the result is kept
+  // while the command and the selection are unchanged.
+  const { enabled, detail } = useMemo(
+    () => getCommandEnabled(props.command, location.href, selectionText),
+    [props.command, selectionText],
+  )
+  // A vertical item shows its title, so the tooltip shows only the detail,
+  // and is hidden when there is no detail.
+  const message = onlyIcon
+    ? itemState.message || [title, detail].filter(Boolean).join("\n")
+    : (detail ?? "")
+  const hoverCard = useHoverCard({
+    command: props.command,
+    selectionText,
+    anchorRef: buttonRef,
+  })
 
   function handleClick(e: React.MouseEvent) {
     if (isPreview) {
+      return
+    }
+    if (hoverCard.enabled) {
+      hoverCard.onClick()
+      e.stopPropagation()
       return
     }
     if (props.menuRef.current == null) {
@@ -38,11 +62,22 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
     }
 
     const rect = props.menuRef.current.getBoundingClientRect()
+    let position = { x: rect.right + 10, y: rect.top }
+
+    // During onboarding, align to the right edge so the on-screen explanation stays visible.
+    if (inOnboarding) {
+      const innerWidth = window.innerWidth
+      const x1 = innerWidth / 2 + 620 / 2 //  width of the explanation box
+      const screenWidth = window.screen.width
+      const x2 = screenWidth - PopupOption.width - 20
+      position = { x: Math.min(x1, x2), y: rect.top }
+    }
+
     const useSecondary = e.metaKey || e.ctrlKey
 
     executeCommand({
       command: props.command,
-      position: { x: rect.right + 10, y: rect.top },
+      position,
       selectionText,
       target,
       useSecondary,
@@ -60,23 +95,36 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           css.button,
           {
             [css.itemHorizontal]: onlyIcon,
-            ["hover:bg-accent"]: !inTransition,
           },
-          "rounded-sm ",
+          // Blocked while the popup or a folder around it animates, and
+          // until the pointer moves over it (see useHoverGate).
+          "hover:not-in-data-[hover-blocked]:bg-accent",
+          zc.roundedSm,
         )}
         role="menuitem"
         aria-label={title}
+        data-command-id={props.command.id}
         ref={buttonRef}
         onClick={handleClick}
         disabled={!enabled}
+        {...(isPreview || !enabled ? {} : hoverCard.triggerProps)}
       >
-        <ImageWithState state={itemState.state} iconUrl={iconUrl} />
+        <ImageWithState
+          state={itemState.state}
+          iconUrl={iconUrl}
+          excludeFromGlobalIconColor={props.command.excludeFromGlobalIconColor}
+          preserveOriginalColor={preserveOriginalColor}
+        />
         {!onlyIcon && <span className={css.itemTitle}>{title}</span>}
       </button>
       <Tooltip
         text={message}
         positionElm={buttonRef.current}
-        disabled={inTransition || (!onlyIcon && enabled)}
+        // A hover card command shows its window on hover instead, unless it
+        // is disabled, e.g. in incognito.
+        disabled={isEmpty(message) || (hoverCard.enabled && enabled)}
+        // Show beside a vertical item so as not to cover the adjacent items.
+        side={onlyIcon ? undefined : SIDE.right}
       />
       <ResultPopup
         visible={result != null}
@@ -92,19 +140,30 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
 type ImageProps = {
   state: ExecState
   iconUrl: string
+  excludeFromGlobalIconColor?: boolean
+  preserveOriginalColor?: boolean
 }
 
 function ImageWithState(props: ImageProps): JSX.Element {
-  const { iconUrl, state: status } = props
+  const {
+    iconUrl,
+    state: status,
+    excludeFromGlobalIconColor,
+    preserveOriginalColor,
+  } = props
   return (
     <>
       {status === ExecState.NONE && (
-        <img className={css.itemImg} src={iconUrl} alt="" aria-hidden="true" />
+        <MenuImage
+          className={css.itemImg}
+          src={iconUrl}
+          alt=""
+          excludeFromGlobalIconColor={excludeFromGlobalIconColor}
+          preserveOriginalColor={preserveOriginalColor}
+        />
       )}
       {status === ExecState.EXECUTING && (
-        <RefreshCw
-          className={`${css.itemImg} ${css.apiIconLoading} rotate`}
-        />
+        <RefreshCw className={`${css.itemImg} ${css.apiIconLoading} rotate`} />
       )}
       {status === ExecState.SUCCESS && (
         <Check className={`${css.itemImg} ${css.apiIconSuccess}`} />

@@ -50,6 +50,9 @@
   "Option_labelSave": {
     "message": "保存する"
   },
+  "Option_labelShare": {
+    "message": "更新 & 共有"
+  },
   "Option_labelDetail": {
     "message": "詳細"
   },
@@ -89,6 +92,9 @@
   "Option_Find": {
     "message": "コマンドを探す"
   },
+  "Option_Command_new": {
+    "message": "コマンド作成"
+  },
   "Option_Command_edit": {
     "message": "コマンド編集"
   },
@@ -124,6 +130,12 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "キーを選択"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "フォーカス切替時もメニューを維持する"
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "コマンド実行後に別タブやウィンドウへ移動したり、サイドパネルを開いたりしても、選択メニューと選択テキストを維持します。戻ってきたときに続けて別のコマンドを実行できます。"
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Ctrl"
@@ -200,8 +212,23 @@
   "Option_inheritPopupPlacement": {
     "message": "メニュー表示位置を全体設定から継承"
   },
-  "Option_popupAnimation": {
-    "message": "メニュー表示アニメーション"
+  "Option_popupSpeed": {
+    "message": "メニュー表示速度"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "速度プリセット"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "標準"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "高速"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "瞬時"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "この起動方法では 0 ms に固定されます。"
   },
   "Option_popupAutoCloseDelay": {
     "message": "ポップアップ自動クローズまでの時間"
@@ -231,7 +258,7 @@
     "message": "マウスポインタ"
   },
   "Option_style": {
-    "message": "メニュースタイル"
+    "message": "メニューの並び方"
   },
   "Option_style_vertical": {
     "message": "縦並び"
@@ -256,6 +283,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "`%s`を選択テキストに置き換えて表示します。"
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "使用可能なプレースホルダー:\n%s : 選択テキスト\n%pageUrl : 表示中のページのURL\n※ いずれもURLエンコードされます。"
   },
   "Option_iconUrl": {
     "message": "アイコンURL"
@@ -317,6 +347,9 @@
   "Option_openMode_sidePanel_desc": {
     "message": "サイドパネルで開く。"
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "このブラウザはサイドパネルに対応していません。"
+  },
   "Option_openMode_api": {
     "message": "API"
   },
@@ -344,6 +377,9 @@
   "Option_commandType_description": {
     "message": "作成するコマンドの種類を選択してください"
   },
+  "Option_commandType_hubLink": {
+    "message": "コマンドを探す"
+  },
   "Option_commandType_search_title": {
     "message": "検索"
   },
@@ -369,16 +405,22 @@
     "message": "選択テキストをクリップボードにコピーします"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "リンクポップアップ"
+    "message": "リンクを開く"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "選択したテキスト内のリンクを一括で開きます"
+    "message": "選択範囲内のリンクやURLをまとめて開きます"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "スタイル取得"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "選択テキストのスタイル情報を取得します"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "翻訳"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "メニュー項目にマウスポインターを合わせると、選択したテキストを翻訳します"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Webページ起動"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "ホバーカード"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "単機能"
@@ -486,7 +531,10 @@
     "message": "プロンプト"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "プロンプトのテンプレート。挿入メニューで変数（選択テキスト、URL、クリップボード）を追加できます。"
+    "message": "入力するプロンプトのテンプレートです。メニューから変数を追加できます。"
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・ブラウザ言語コードの例: en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "プロンプトをここに入力..."
@@ -497,14 +545,59 @@
   "Option_userVariables_desc": {
     "message": "入力時に使用できる独自の変数を定義します（最大5個）"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "入力時に使用できる独自の変数を定義します。"
+  },
+  "Option_userVariable_name_desc": {
+    "message": "PageActionの入力ステップ内でキー名として使用できます。"
+  },
+  "Option_userVariable_value_label": {
+    "message": "実行時に展開される文字列"
+  },
   "Option_userVariable_name": {
     "message": "変数名"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "残り"
   },
   "Option_userVariable_value": {
     "message": "値"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(名前未設定)"
+  },
+  "Option_userVariable_remove": {
+    "message": "変数を削除"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "この変数は $count$ 箇所で使用されています。それらの参照は置換されなくなります。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "名前を変更すると、既存の $count$ 箇所の参照が置換されなくなります。",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "変数を追加"
+  },
+  "Option_userVariable_recommended": {
+    "message": "おすすめ・$service$ ではよく使われます",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "変数名は必須です"
@@ -645,7 +738,13 @@
     "message": "アイコンのみ表示"
   },
   "Option_onlyIcon_desc": {
-    "message": "※ 横並びのときのみ有効"
+    "message": "※ 親フォルダが横並びのときのみ有効"
+  },
+  "Option_folder_style": {
+    "message": "メニューの並び方"
+  },
+  "Option_folder_style_desc": {
+    "message": "このフォルダのメニューの並び方を指定します。\"継承\"を選択すると親フォルダと同じになります。"
   },
   "Option_pageRules": {
     "message": "ページルール"
@@ -661,6 +760,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "ページルールを入力してください。"
+  },
+  "Option_pageRules_sortBy": {
+    "message": "並び替え:"
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "ドメイン"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "作成日"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "優先度"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "URLパターンでフィルタ..."
   },
   "Option_urlPattern": {
     "message": "URLパターン"
@@ -680,6 +794,30 @@
   "Option_userStyles_desc": {
     "message": "ポップアップの表示をカスタマイズできます。"
   },
+  "Option_theme": {
+    "message": "テーマ"
+  },
+  "Option_theme_desc": {
+    "message": "ポップアップメニューや拡張機能の画面の配色です。"
+  },
+  "Option_theme_system": {
+    "message": "システム設定に従う"
+  },
+  "Option_theme_light": {
+    "message": "ライト"
+  },
+  "Option_theme_dark": {
+    "message": "ダーク"
+  },
+  "Option_followBrowserZoom": {
+    "message": "ブラウザのズームに追従"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "ポップアップメニューの大きさをページのズームに合わせます。"
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "オンにすると、ページのズーム倍率に合わせてポップアップメニューも拡大・縮小されます。サイトごとにズームを設定している場合は、サイトによってポップアップメニューの大きさが変わります。オフにすると、ズーム倍率に関係なく常に同じ大きさで表示します。"
+  },
   "Option_userStyles_add": {
     "message": "ユーザースタイル編集"
   },
@@ -696,7 +834,13 @@
     "message": "背景色"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "メニューの背景色を指定します。デフォルト: #FFFFFF"
+    "message": "メニューの背景色を指定します。デフォルト: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "枠線色"
@@ -705,10 +849,46 @@
     "message": "文字の色"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "メニューの枠線色を指定します。デフォルト: #F3F4F6"
+    "message": "メニューの枠線色を指定します。デフォルト: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "文字の色を指定します。デフォルト: #0F172A"
+    "message": "文字の色を指定します。デフォルト: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "アイコンの色"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "アイコンの色を指定します。デフォルト: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "全体のアイコン色を適用しない"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "全体のアイコン色が設定されている場合でも、このアイコン本来の色を保持します。"
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "このアイコンは全体のアイコン色設定から自動的に除外され、本来の色を保持します。"
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "自動"
   },
   "Option_userStyles_option_font_scale": {
     "message": "文字サイズの倍率"
@@ -745,6 +925,15 @@
   },
   "Option_copy_tooltip": {
     "message": "コピー"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "Hubに共有"
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "共有済み"
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "未反映の変更あり。クリックして反映"
   },
   "Option_remove_title": {
     "message": "削除しますか？"
@@ -791,8 +980,11 @@
   "Option_zod_invalid_variable_name": {
     "message": "変数名は文字で始まり、文字、数字、アンダースコアのみを含む必要があります"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "この名前は組み込み変数で予約されています"
+  },
   "Option_zod_string_min": {
-    "message": "長さ $key$ 文字以上で入力してください。",
+    "message": "長さ$key$文字以上で入力してください。",
     "placeholders": {
       "key": {
         "content": "$1",
@@ -801,7 +993,7 @@
     }
   },
   "Option_zod_string_max": {
-    "message": "長さ $key$ 文字以下で入力してください。",
+    "message": "長さ$key$文字以下で入力してください。",
     "placeholders": {
       "key": {
         "content": "$1",
@@ -811,6 +1003,9 @@
   },
   "Option_zod_url": {
     "message": "URL形式で入力してください。"
+  },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "プロンプトに含められるHTML添付は1つまでです。"
   },
   "zod_pageUrl_required_for_currentTab": {
     "message": "現在のタブ選択中は、ページURLは必須です。"
@@ -824,8 +1019,21 @@
   "PageAction_InputMenu_mark_clipboard": {
     "message": "クリップボードから挿入されます"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "ブラウザ言語コードが挿入されます",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "ページ全体のHTMLを添付します"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "選択範囲のHTMLを添付します"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "テキスト挿入"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "HTML添付"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "選択テキスト"
@@ -835,6 +1043,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "クリップボード"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "ブラウザ言語コード"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "表示中のページ"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "選択範囲"
   },
   "PageAction_InputEditor_title": {
     "message": "Inputアクションの編集"
@@ -954,13 +1171,25 @@
     "message": "Selection Command Hubから、<b>ページアクションコマンドの共有と取得</b>ができます。 "
   },
   "review_request_title": {
-    "message": "Selection Commandを使っていただき、ありがとうございます！"
+    "message": "ご利用いただき、ありがとうございます！"
   },
   "review_request_message": {
     "message": "この拡張機能を気に入っていただけたら、Chrome Web Storeでのレビューをお願いします。皆様のフィードバックが改善の糧となります！"
   },
   "review_request_button": {
     "message": "レビューする"
+  },
+  "hub_share_toast_title": {
+    "message": "コマンドが作成されました！"
+  },
+  "hub_share_toast_message": {
+    "message": "Selection Command Hubへ共有してみませんか？"
+  },
+  "hub_share_toast_button": {
+    "message": "共有する"
+  },
+  "hub_share_toast_later": {
+    "message": "後で"
   },
   "Option_shortcuts": {
     "message": "ショートカットキー"
@@ -1085,6 +1314,9 @@
   "Option_displayMode_desc": {
     "message": "ウィンドウの表示方法です。"
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "選択範囲内のリンクやURLを開く方法です。"
+  },
   "Option_openModeSecondary_desc": {
     "message": "メニューをCtrl + クリックしたときの動作です。"
   },
@@ -1202,6 +1434,24 @@
   "review_request_later": {
     "message": "後で"
   },
+  "commandUpdate_confirm_title": {
+    "message": "コマンドを更新しますか？"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "「$title$」はこのブラウザで編集されています。更新すると、編集した内容は Hub の最新版で上書きされます。\nフォルダやショートカットの設定はそのまま残ります。",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "上書きして更新"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "キャンセル"
+  },
   "developersupport_title": {
     "message": "開発者を応援"
   },
@@ -1240,5 +1490,318 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "このページでは実行できません（ページURLが一致しません）"
+  },
+  "Menu_disabled_incognito": {
+    "message": "シークレット ウィンドウでは実行できません"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "選択範囲にURLが見つかりません"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "サイドパネルでは複数のURLを開けません（$count$個）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "$max$件までです（$count$件中）",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "クリックではサイドパネルに複数のURLを開けません（$count$個）。Ctrl + クリックで開けます",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Ctrl + クリックではサイドパネルに複数のURLを開けません（$count$個）",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "Hubへログイン"
+  },
+  "onboarding_step0Title": {
+    "message": "インストールありがとうございます！"
+  },
+  "onboarding_step0Body": {
+    "message": "まずは1分で、実際に使いながら試してみましょう。"
+  },
+  "onboarding_startButton": {
+    "message": "はじめる"
+  },
+  "onboarding_skipButton": {
+    "message": "スキップ"
+  },
+  "onboarding_welcomeMessage": {
+    "message": "インストールありがとうございます"
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "さっそく、3つの人気機能を使ってみましょう！"
+  },
+  "onboarding_welcomeContinue": {
+    "message": "クリックして続ける"
+  },
+  "onboarding_step1Explain": {
+    "message": "気になるテキストを選択して、すぐに検索してみましょう。"
+  },
+  "onboarding_step1TargetText": {
+    "message": "選択テキストをワンクリックで検索できる拡張機能"
+  },
+  "onboarding_step1TargetWord": {
+    "message": "テキスト"
+  },
+  "onboarding_selectHint": {
+    "message": "下のテキストをドラッグして選択"
+  },
+  "onboarding_doubleClickHint": {
+    "message": "どれかの単語をダブルクリック"
+  },
+  "onboarding_railSelect": {
+    "message": "選択"
+  },
+  "onboarding_railCommand": {
+    "message": "コマンド"
+  },
+  "onboarding_railResultSearch": {
+    "message": "検索"
+  },
+  "onboarding_step1Callout": {
+    "message": "このコマンドを実行すると、Googleで検索できます。"
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "もとの画面を選択すると、ウィンドウが自動的に消えます"
+  },
+  "onboarding_step1Callout_2": {
+    "message": "画面のどこかをクリック"
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "これで、気になった情報をすぐに検索できました"
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "よく使う検索エンジンを登録すれば、すぐに呼び出せます。"
+  },
+  "onboarding_step2Explain": {
+    "message": "次は、選択したテキストをAIに聞いてみましょう。"
+  },
+  "onboarding_step2TargetText": {
+    "message": "Web上のテキストをプロンプトに埋め込んで実行できるChrome拡張機能によって、どんなことが出来るかアイデアを考えてください。"
+  },
+  "onboarding_step2Callout": {
+    "message": "このコマンドを実行すると、選択したテキスト + プロンプトをAIに送れます。"
+  },
+  "onboarding_railResultAi": {
+    "message": "AI"
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "選択したテキスト + プロンプトをAIへ送信中..."
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "Webページを読みながら、その場でAIに質問できました"
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "「要約して」「この企業を分析」などをすぐにAIへ指示できます。\nプロンプトは自由にカスタマイズができます。"
+  },
+  "onboarding_step3Explain": {
+    "message": "リンク先をタブを開かずに確認してみましょう。"
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "サンプルリンク"
+  },
+  "onboarding_railResultPreview": {
+    "message": "プレビュー"
+  },
+  "onboarding_step3Callout": {
+    "message": "このリンクを$key$+クリックすると、プレビューできます。",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "長押しでプレビューできます。"
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "少しドラッグするとプレビューできます。"
+  },
+  "onboarding_clickKeycap": {
+    "message": "クリック"
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "もとの画面を選択すると、ウィンドウが自動的に消えます"
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "これで、リンク先をその場で確認できました"
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "ページを見て、すぐに戻って来れました！\nタブ操作の手間を減らし、やるべきことに集中できます。"
+  },
+  "onboarding_nextButton": {
+    "message": "次へ"
+  },
+  "onboarding_step4_title": {
+    "message": "好きにカスタマイズ"
+  },
+  "onboarding_step4Explain": {
+    "message": "コマンドはいつでも追加・編集できます"
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "設定画面で作成・編集"
+  },
+  "onboarding_step4HubHeading": {
+    "message": "Selection Command Hubで発見"
+  },
+  "onboarding_completeTitle": {
+    "message": "準備は完了です！"
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Commandを使う準備が整いました。\nページ上のテキストを選択して、さっそく使ってみましょう。"
+  },
+  "onboarding_openSettingsButton": {
+    "message": "設定を開く"
+  },
+  "onboarding_closeButton": {
+    "message": "閉じて使ってみる"
+  },
+  "HoverCard_loading": {
+    "message": "翻訳中…"
+  },
+  "HoverCard_downloading": {
+    "message": "言語パックをダウンロード中… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "言語パックをダウンロード"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "初回の翻訳には言語パックが必要です"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "ダウンロードサイズはブラウザや言語によって異なります。\nダウンロード後はオフラインでも翻訳できます。"
+  },
+  "HoverCard_unavailable": {
+    "message": "このブラウザでは翻訳を利用できません"
+  },
+  "HoverCard_unsupported": {
+    "message": "この言語には対応していません"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "$lang$からの翻訳には対応していません",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "辞書に該当する項目がありません"
+  },
+  "HoverCard_notApplicable": {
+    "message": "すでに翻訳先の言語です"
+  },
+  "HoverCard_failed": {
+    "message": "翻訳できませんでした。もう一度お試しください"
+  },
+  "HoverCard_empty": {
+    "message": "この選択範囲には表示できる結果がありません"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Wiktionary で見る"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "辞書に項目がないため、訳語のみ表示しています。"
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "最前面に表示"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "最前面のウィンドウに表示しています。閉じると、このウィンドウも閉じます。"
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Wiktionary の語義を、Chrome の組み込み翻訳で$lang$に訳しています。",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "翻訳先の言語"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "ブラウザの表示言語（$lang$）",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "1単語は辞書で表示"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "1単語だけの場合は辞書で調べます。"
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Chrome 組み込み翻訳"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "このテキストは端末内では翻訳できません。リンクを開くと、選択したテキストが Google に送信されます。"
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Google 翻訳で見る"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "1単語を選択したときは、翻訳の代わりに Wiktionary の辞書の項目を表示します。単語は Wiktionary に送信されます。"
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "おすすめ・Wiktionaryを使って単語の意味や品詞が分かります"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "辞書の設定を開く"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "コマンドの設定を開いて、1単語を辞書で調べるようにします"
+  },
+  "HoverCard_tooLong": {
+    "message": "テキストが長すぎるため翻訳できません"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "端末内で翻訳できるのは $max$ 文字までです。リンクを開くと、選択したテキストが Google に送信されます。",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

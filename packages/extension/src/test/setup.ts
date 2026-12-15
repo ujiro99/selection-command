@@ -276,9 +276,25 @@ global.chrome = {
       removeListener: vi.fn(),
     },
   },
-  storage: defaultStorageMocks,
+  storage: {
+    ...defaultStorageMocks,
+    session: {
+      get: vi.fn(),
+      set: vi.fn(),
+      remove: vi.fn(),
+      clear: vi.fn(),
+      setAccessLevel: vi.fn(),
+    },
+  },
   runtime: {
     sendMessage: vi.fn(),
+    setUninstallURL: vi.fn(),
+    OnInstalledReason: {
+      INSTALL: "install",
+      UPDATE: "update",
+      CHROME_UPDATE: "chrome_update",
+      SHARED_MODULE_UPDATE: "shared_module_update",
+    },
     onInstalled: {
       addListener: vi.fn(),
     },
@@ -286,6 +302,10 @@ global.chrome = {
       addListener: vi.fn(),
     },
     onMessage: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    },
+    onMessageExternal: {
       addListener: vi.fn(),
       removeListener: vi.fn(),
     },
@@ -297,6 +317,7 @@ global.chrome = {
     id: "test-extension-id",
   },
   tabs: {
+    get: vi.fn(),
     query: vi.fn(),
     sendMessage: vi.fn(),
     create: vi.fn(),
@@ -312,18 +333,27 @@ global.chrome = {
     onActivated: {
       addListener: vi.fn(),
     },
+    onZoomChange: {
+      addListener: vi.fn(),
+    },
+    getZoom: vi.fn(),
   },
   contextMenus: {
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
     removeAll: vi.fn(),
+    onClicked: {
+      addListener: vi.fn(),
+    },
   },
   i18n: {
     getMessage: vi.fn((key: string) => key),
     getUILanguage: vi.fn(() => "en"),
   },
   windows: {
+    create: vi.fn(),
+    remove: vi.fn(),
     onBoundsChanged: {
       addListener: vi.fn(),
       removeListener: vi.fn(),
@@ -342,7 +372,14 @@ global.chrome = {
     },
   },
   sidePanel: {
+    open: vi.fn().mockResolvedValue(undefined),
+    close: vi.fn().mockResolvedValue(undefined),
+    setOptions: vi.fn().mockResolvedValue(undefined),
     onClosed: {
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+    },
+    onOpened: {
       addListener: vi.fn(),
       removeListener: vi.fn(),
     },
@@ -364,12 +401,78 @@ Object.defineProperty(window, "matchMedia", {
   })),
 })
 
+// Mock localStorage with an in-memory implementation.
+// Node.js 25+ exposes its own `localStorage` global, which takes precedence
+// over the one from jsdom and has no Storage methods unless
+// `--localstorage-file` is given. Replacing it keeps tests independent of
+// the Node.js version.
+class LocalStorageMock implements Storage {
+  private store = new Map<string, string>()
+
+  get length(): number {
+    return this.store.size
+  }
+
+  clear(): void {
+    this.store.clear()
+  }
+
+  getItem(key: string): string | null {
+    return this.store.get(key) ?? null
+  }
+
+  key(index: number): string | null {
+    return Array.from(this.store.keys())[index] ?? null
+  }
+
+  removeItem(key: string): void {
+    this.store.delete(key)
+  }
+
+  setItem(key: string, value: string): void {
+    this.store.set(key, String(value))
+  }
+}
+
+Object.defineProperty(globalThis, "localStorage", {
+  configurable: true,
+  writable: true,
+  value: new LocalStorageMock(),
+})
+
 // Mock ResizeObserver
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
   disconnect: vi.fn(),
 }))
+
+// jsdom implements neither DataTransfer nor ClipboardEvent. Give the file
+// paste code (pasteFileInto) a minimal stand-in that keeps the pasted files.
+class MockDataTransfer {
+  files: File[] = []
+  items = {
+    add: (file: File) => {
+      this.files.push(file)
+    },
+  }
+}
+class MockClipboardEvent extends Event {
+  clipboardData: MockDataTransfer | null
+  constructor(
+    type: string,
+    init?: EventInit & { clipboardData?: MockDataTransfer },
+  ) {
+    super(type, init)
+    this.clipboardData = init?.clipboardData ?? null
+  }
+}
+if (typeof globalThis.DataTransfer === "undefined") {
+  globalThis.DataTransfer = MockDataTransfer as any
+}
+if (typeof globalThis.ClipboardEvent === "undefined") {
+  globalThis.ClipboardEvent = MockClipboardEvent as any
+}
 
 // Mock requestAnimationFrame
 global.requestAnimationFrame = vi.fn((cb) => setTimeout(cb, 0)) as any

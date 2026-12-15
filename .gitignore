@@ -19,9 +19,11 @@
 .DS_Store
 .env
 .env.local
+.env.development
 .env.development.local
 .env.test.local
 .env.production.local
+.env.e2e
 .git
 tsconfig.tsbuildinfo
 
@@ -41,6 +43,7 @@ yarn-error.log*
 # Playwright
 **/playwright-report
 **/test-results
+**/selector-check-results
 **/playwright/.cache
 
 # Serena
@@ -48,3 +51,9 @@ yarn-error.log*
 
 # vite
 .vite
+packages/extension/.env.development
+
+.claude/settings.local.json
+
+# Release notes preview (yarn release-notes)
+RELEASE_NOTES.md

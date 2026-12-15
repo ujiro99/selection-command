@@ -50,6 +50,9 @@
   "Option_labelSave": {
     "message": "Создать"
   },
+  "Option_labelShare": {
+    "message": "Обновить & Поделиться"
+  },
   "Option_labelDetail": {
     "message": "Детали"
   },
@@ -89,6 +92,9 @@
   "Option_Find": {
     "message": "Поиск команды"
   },
+  "Option_Command_new": {
+    "message": "Создать команду"
+  },
   "Option_Command_edit": {
     "message": "Редактировать команду"
   },
@@ -124,6 +130,12 @@
   },
   "Option_startupMethod_keyboard_placeholder": {
     "message": "Выберите клавишу"
+  },
+  "Option_keepMenuOpenOnFocusChange": {
+    "message": "Не закрывать меню при смене фокуса"
+  },
+  "Option_keepMenuOpenOnFocusChange_desc": {
+    "message": "Сохраняет меню выбора и выделенный текст при переключении вкладок или окон, или открытии боковой панели, после выполнения команды, чтобы вы могли вернуться и выполнить другую команду для того же выделения."
   },
   "Option_keyboardParam_Control_windows": {
     "message": "Ctrl"
@@ -200,8 +212,23 @@
   "Option_inheritPopupPlacement": {
     "message": "Наследовать позицию меню из глобальных настроек"
   },
-  "Option_popupAnimation": {
-    "message": "Анимация Отображения Меню"
+  "Option_popupSpeed": {
+    "message": "Скорость Отображения Меню"
+  },
+  "Option_popupSpeed_preset": {
+    "message": "Пресет скорости"
+  },
+  "Option_popupSpeed_standard": {
+    "message": "Стандартная"
+  },
+  "Option_popupSpeed_fast": {
+    "message": "Быстрая"
+  },
+  "Option_popupSpeed_instant": {
+    "message": "Мгновенная"
+  },
+  "Option_popupSpeed_delayIgnored": {
+    "message": "Для этого способа запуска фиксировано 0 мс."
   },
   "Option_popupAutoCloseDelay": {
     "message": "Задержка Автозакрытия Всплывающего Окна"
@@ -231,7 +258,7 @@
     "message": "Указатель мыши"
   },
   "Option_style": {
-    "message": "Стиль меню"
+    "message": "Расположение меню"
   },
   "Option_style_vertical": {
     "message": "Вертикальный"
@@ -256,6 +283,9 @@
   },
   "Option_searchUrl_desc": {
     "message": "Заменяет `%s` на выбранный текст."
+  },
+  "Option_urlPlaceholders_tooltip": {
+    "message": "Доступные заполнители:\n%s : Выделенный текст\n%pageUrl : URL текущей страницы\n* Оба значения кодируются для URL."
   },
   "Option_iconUrl": {
     "message": "URL иконки"
@@ -317,11 +347,14 @@
   "Option_openMode_sidePanel_desc": {
     "message": "Открыть в боковой панели."
   },
+  "Option_openMode_sidePanel_unsupported_desc": {
+    "message": "Боковая панель не поддерживается в этом браузере."
+  },
   "Option_openMode_api": {
     "message": "API"
   },
   "Option_openMode_linkPopup": {
-    "message": "Всплывающее окно ссылки"
+    "message": "Открыть ссылки"
   },
   "Option_openMode_copy": {
     "message": "Копировать текст"
@@ -343,6 +376,9 @@
   },
   "Option_commandType_description": {
     "message": "Пожалуйста, выберите тип команды, которую вы хотите создать"
+  },
+  "Option_commandType_hubLink": {
+    "message": "Найти команды"
   },
   "Option_commandType_search_title": {
     "message": "Поиск"
@@ -369,16 +405,22 @@
     "message": "Копировать выбранный текст в буфер обмена"
   },
   "Option_commandType_linkPopup_title": {
-    "message": "Всплывающее окно ссылки"
+    "message": "Открыть ссылки"
   },
   "Option_commandType_linkPopup_desc": {
-    "message": "Открыть ссылки в выбранном тексте в пакетном режиме"
+    "message": "Открывает ссылки и URL из выделения"
   },
   "Option_commandType_getTextStyles_title": {
     "message": "Получить стили"
   },
   "Option_commandType_getTextStyles_desc": {
     "message": "Получить информацию о стиле выбранного текста"
+  },
+  "Option_commandType_hoverCard_title": {
+    "message": "Перевод"
+  },
+  "Option_commandType_hoverCard_desc": {
+    "message": "Переводит выделенный текст при наведении на пункт меню"
   },
   "Option_commandType_api_title": {
     "message": "API"
@@ -388,6 +430,9 @@
   },
   "Option_commandGroup_webPage_title": {
     "message": "Запуск веб-страниц"
+  },
+  "Option_commandGroup_hoverCard_title": {
+    "message": "Карточка при наведении"
   },
   "Option_commandGroup_singleFunction_title": {
     "message": "Одиночные функции"
@@ -486,7 +531,10 @@
     "message": "Промпт"
   },
   "Option_aiPrompt_prompt_desc": {
-    "message": "Шаблон промпта. Используйте меню вставки для добавления переменных (выбранный текст, URL, буфер обмена)."
+    "message": "Это шаблон вводимого запроса. Вы можете добавлять переменные из меню."
+  },
+  "Option_aiPrompt_prompt_desc_2": {
+    "message": "・Пример языкового кода браузера: en, es, zh_CN"
   },
   "Option_aiPrompt_prompt_placeholder": {
     "message": "Введите ваш промпт здесь..."
@@ -497,14 +545,59 @@
   "Option_userVariables_desc": {
     "message": "Определить пользовательские переменные для полей ввода (макс 5)"
   },
+  "Option_userVariable_dialog_desc": {
+    "message": "Определите пользовательскую переменную для полей ввода."
+  },
+  "Option_userVariable_name_desc": {
+    "message": "Используйте это имя как ключ в шагах ввода PageAction."
+  },
+  "Option_userVariable_value_label": {
+    "message": "Текст при выполнении"
+  },
   "Option_userVariable_name": {
     "message": "Имя переменной"
+  },
+  "Option_userVariable_name_remaining": {
+    "message": "Осталось"
   },
   "Option_userVariable_value": {
     "message": "Значение"
   },
+  "Option_userVariable_unnamed": {
+    "message": "(без имени)"
+  },
+  "Option_userVariable_remove": {
+    "message": "Удалить переменную"
+  },
+  "Option_userVariable_remove_inUse": {
+    "message": "Эта переменная используется в $count$ мест(ах). Эти ссылки перестанут подставляться.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Option_userVariable_rename_inUse": {
+    "message": "После переименования $count$ существующих ссылок перестанут подставляться.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
   "Option_userVariable_add": {
     "message": "Добавить переменную"
+  },
+  "Option_userVariable_recommended": {
+    "message": "Рекомендуется — часто используется с $service$",
+    "placeholders": {
+      "service": {
+        "content": "$1",
+        "example": "ChatGPT"
+      }
+    }
   },
   "Option_userVariable_name_required": {
     "message": "Имя переменной обязательно"
@@ -528,31 +621,31 @@
     "message": "Мгновенная команда"
   },
   "Option_instantCommand_desc": {
-    "message": "Мгновенно выполняет указанную команду при выборе текста с удержанием клавиши-модификатора."
+    "message": "Выполняет указанную команду мгновенно при выборе текста с нажатой клавишей-модификатором."
   },
   "Option_instantCommandEnabled": {
     "message": "Включить мгновенную команду"
   },
   "Option_instantCommandEnabled_desc": {
-    "message": "Когда включено, команды будут выполняться мгновенно без отображения меню."
+    "message": "При включении команды выполняются мгновенно без отображения меню."
   },
   "Option_instantCommandId": {
     "message": "Команда для выполнения"
   },
   "Option_instantCommandId_desc": {
-    "message": "Выберите команду, которая будет выполняться вместе с клавишей-модификатором."
+    "message": "Выберите команду для выполнения в сочетании с клавишей-модификатором."
   },
   "Option_instantCommandId_placeholder": {
-    "message": "Выбрать команду..."
+    "message": "Выберите команду..."
   },
   "Option_instantCommandModifierKey": {
     "message": "Клавиша-модификатор"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "Выберите клавишу, которую нужно удерживать при выборе текста."
+    "message": "Выберите клавишу для нажатия при выборе текста."
   },
   "Option_instantCommandModifierKey_placeholder": {
-    "message": "Выбрать клавишу..."
+    "message": "Выберите клавишу..."
   },
   "Option_linkCommand": {
     "message": "Предпросмотр ссылки"
@@ -645,7 +738,13 @@
     "message": "Показывать только иконку"
   },
   "Option_onlyIcon_desc": {
-    "message": "* Эффективно только в горизонтальном режиме"
+    "message": "* Эффективно только когда родительская папка горизонтальна"
+  },
+  "Option_folder_style": {
+    "message": "Расположение меню"
+  },
+  "Option_folder_style_desc": {
+    "message": "Установите расположение меню для этой папки. Выберите 'Наследовать', чтобы использовать то же расположение, что и в родительской папке."
   },
   "Option_pageRules": {
     "message": "Правила страницы"
@@ -661,6 +760,21 @@
   },
   "Option_pageRules_add_desc": {
     "message": "Введите правило страницы."
+  },
+  "Option_pageRules_sortBy": {
+    "message": "Сортировка:"
+  },
+  "Option_pageRules_sortBy_domain": {
+    "message": "Домен"
+  },
+  "Option_pageRules_sortBy_createdAt": {
+    "message": "Создано"
+  },
+  "Option_pageRules_sortBy_priority": {
+    "message": "Приоритет"
+  },
+  "Option_pageRules_filter_placeholder": {
+    "message": "Фильтр по шаблону URL..."
   },
   "Option_urlPattern": {
     "message": "Шаблон URL"
@@ -680,6 +794,30 @@
   "Option_userStyles_desc": {
     "message": "Вы можете настроить отображение всплывающего меню."
   },
+  "Option_theme": {
+    "message": "Тема"
+  },
+  "Option_theme_desc": {
+    "message": "Цветовая схема всплывающего меню и страниц этого расширения."
+  },
+  "Option_theme_system": {
+    "message": "Как в системе"
+  },
+  "Option_theme_light": {
+    "message": "Светлая"
+  },
+  "Option_theme_dark": {
+    "message": "Тёмная"
+  },
+  "Option_followBrowserZoom": {
+    "message": "Учитывать масштаб браузера"
+  },
+  "Option_followBrowserZoom_desc": {
+    "message": "Меняет размер всплывающего меню вместе с масштабом страницы."
+  },
+  "Option_followBrowserZoom_tooltip": {
+    "message": "Если включено, всплывающее меню увеличивается и уменьшается вместе с масштабом страницы. Если масштаб задан для отдельных сайтов, размер всплывающего меню на разных сайтах будет разным. Если выключено, всплывающее меню всегда сохраняет один и тот же размер независимо от масштаба."
+  },
   "Option_userStyles_add": {
     "message": "Редактировать пользовательский стиль"
   },
@@ -696,7 +834,13 @@
     "message": "Цвет фона"
   },
   "Option_userStyles_desc_background_color": {
-    "message": "Укажите цвет фона меню. По умолчанию: #FFFFFF"
+    "message": "Укажите цвет фона меню. По умолчанию: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#FFFFFF"
+      }
+    }
   },
   "Option_userStyles_option_border_color": {
     "message": "Цвет границы"
@@ -705,10 +849,46 @@
     "message": "Цвет шрифта"
   },
   "Option_userStyles_desc_border_color": {
-    "message": "Укажите цвет границы меню. По умолчанию: #F3F4F6"
+    "message": "Укажите цвет границы меню. По умолчанию: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#F3F4F6"
+      }
+    }
   },
   "Option_userStyles_desc_font_color": {
-    "message": "Укажите цвет шрифта. По умолчанию: #0F172A"
+    "message": "Укажите цвет шрифта. По умолчанию: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_userStyles_option_icon_color": {
+    "message": "Цвет иконок"
+  },
+  "Option_userStyles_desc_icon_color": {
+    "message": "Укажите цвет иконок. По умолчанию: $default$",
+    "placeholders": {
+      "default": {
+        "content": "$1",
+        "example": "#0F172A"
+      }
+    }
+  },
+  "Option_excludeFromGlobalIconColor": {
+    "message": "Исключить из глобального цвета иконок"
+  },
+  "Option_excludeFromGlobalIconColor_desc": {
+    "message": "Сохраняет исходный цвет этой иконки, даже если задан глобальный цвет иконок."
+  },
+  "Option_excludeFromGlobalIconColor_favicon_desc": {
+    "message": "Фавиконки автоматически исключаются из глобального цвета иконок и сохраняют свои исходные цвета."
+  },
+  "Option_excludeFromGlobalIconColor_automatic": {
+    "message": "Автоматически"
   },
   "Option_userStyles_option_font_scale": {
     "message": "Масштаб размера шрифта"
@@ -745,6 +925,15 @@
   },
   "Option_copy_tooltip": {
     "message": "Дублировать"
+  },
+  "Option_shareButton_tooltip": {
+    "message": "Поделиться в Hub"
+  },
+  "Option_shareButton_shared_tooltip": {
+    "message": "Уже опубликовано"
+  },
+  "Option_shareButton_modified_tooltip": {
+    "message": "Есть несинхронизированные изменения. Нажмите, чтобы синхронизировать"
   },
   "Option_remove_title": {
     "message": "Вы уверены, что хотите удалить это?"
@@ -791,6 +980,9 @@
   "Option_zod_invalid_variable_name": {
     "message": "Имя переменной должно начинаться с буквы и содержать только буквы, цифры и подчеркивания"
   },
+  "Option_zod_reserved_variable_name": {
+    "message": "Это имя зарезервировано для встроенной переменной"
+  },
   "Option_zod_string_min": {
     "message": "Введите строку длиной не менее $key$ символов.",
     "placeholders": {
@@ -812,6 +1004,9 @@
   "Option_zod_url": {
     "message": "Введите в формате URL."
   },
+  "Option_zod_aiPrompt_multipleHtmlAttachments": {
+    "message": "Запрос может содержать только одно вложение HTML."
+  },
   "zod_pageUrl_required_for_currentTab": {
     "message": "URL страницы обязателен при выборе режима текущей вкладки."
   },
@@ -827,8 +1022,21 @@
     "message": "Будет вставлен текст из буфера обмена",
     "description": "for INSERT.CLIPBOARD"
   },
+  "PageAction_InputMenu_mark_lang": {
+    "message": "Будет вставлен языковой код вашего браузера",
+    "description": "for INSERT.LANG"
+  },
+  "PageAction_InputMenu_mark_pageHtml": {
+    "message": "Полный HTML страницы будет прикреплён в виде файла"
+  },
+  "PageAction_InputMenu_mark_selectionHtml": {
+    "message": "HTML выбранного диапазона будет прикреплён в виде файла"
+  },
   "PageAction_InputMenu_insertText": {
     "message": "Вставить текст"
+  },
+  "PageAction_InputMenu_fileAttach": {
+    "message": "Прикрепить HTML"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Выбранный текст"
@@ -838,6 +1046,15 @@
   },
   "PageAction_InputMenu_clipboard": {
     "message": "Буфер обмена"
+  },
+  "PageAction_InputMenu_lang": {
+    "message": "Язык браузера"
+  },
+  "PageAction_InputMenu_pageHtml": {
+    "message": "Текущая страница"
+  },
+  "PageAction_InputMenu_selectionHtml": {
+    "message": "Выделение"
   },
   "PageAction_InputEditor_title": {
     "message": "Редактировать содержимое"
@@ -957,13 +1174,25 @@
     "message": "Вы можете делиться и импортировать команды действий страницы в Selection Command Hub."
   },
   "review_request_title": {
-    "message": "Спасибо за использование Selection Command!"
+    "message": "Спасибо, что пользуетесь!"
   },
   "review_request_message": {
     "message": "Если вы находите это расширение полезным, оставьте отзыв в Chrome Web Store. Ваш отзыв помогает нам улучшаться!"
   },
   "review_request_button": {
     "message": "Написать отзыв"
+  },
+  "hub_share_toast_title": {
+    "message": "Команда создана!"
+  },
+  "hub_share_toast_message": {
+    "message": "Хотите поделиться ею в Selection Command Hub?"
+  },
+  "hub_share_toast_button": {
+    "message": "Поделиться"
+  },
+  "hub_share_toast_later": {
+    "message": "Позже"
   },
   "Option_shortcuts": {
     "message": "Горячие клавиши"
@@ -1088,6 +1317,9 @@
   "Option_displayMode_desc": {
     "message": "Способ отображения окна."
   },
+  "Option_linkPopup_displayMode_desc": {
+    "message": "Способ открытия ссылок и URL из выделения."
+  },
   "Option_openModeSecondary_desc": {
     "message": "Поведение при Ctrl + клике по меню."
   },
@@ -1205,6 +1437,24 @@
   "review_request_later": {
     "message": "Позже"
   },
+  "commandUpdate_confirm_title": {
+    "message": "Обновить эту команду?"
+  },
+  "commandUpdate_confirm_message": {
+    "message": "«$title$» была изменена в этом браузере. При обновлении ваши изменения будут заменены последней версией из Hub.\nНастройки папки и сочетаний клавиш сохранятся.",
+    "placeholders": {
+      "title": {
+        "content": "$1",
+        "example": "Google Search"
+      }
+    }
+  },
+  "commandUpdate_confirm_overwrite": {
+    "message": "Перезаписать и обновить"
+  },
+  "commandUpdate_confirm_cancel": {
+    "message": "Отмена"
+  },
   "developersupport_title": {
     "message": "Поддержать разработчика"
   },
@@ -1243,5 +1493,318 @@
   },
   "Menu_disabled_urlNotMatch": {
     "message": "Невозможно выполнить на этой странице (URL страницы не совпадает)"
+  },
+  "Menu_disabled_incognito": {
+    "message": "Недоступно в окнах в режиме инкогнито"
+  },
+  "Menu_disabled_notUrl": {
+    "message": "В выделении не найден URL"
+  },
+  "Menu_disabled_multipleUrls": {
+    "message": "Боковая панель не может открыть несколько URL (найдено: $count$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_tooManyUrls": {
+    "message": "Открывается не более $max$ URL (найдено: $count$)",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "20"
+      },
+      "count": {
+        "content": "$2",
+        "example": "25"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelClick": {
+    "message": "Щелчок не может открыть несколько URL на боковой панели (найдено: $count$). Используйте Ctrl + щелчок",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "Menu_linkPopup_sidePanelCtrlClick": {
+    "message": "Ctrl + щелчок не может открыть несколько URL на боковой панели (найдено: $count$)",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "2"
+      }
+    }
+  },
+  "hub_login": {
+    "message": "Войти в Hub"
+  },
+  "onboarding_step0Title": {
+    "message": "Спасибо за установку!"
+  },
+  "onboarding_step0Body": {
+    "message": "Давайте потратим примерно минуту, чтобы попробовать его в деле."
+  },
+  "onboarding_startButton": {
+    "message": "Начать"
+  },
+  "onboarding_skipButton": {
+    "message": "Пропустить"
+  },
+  "onboarding_welcomeMessage": {
+    "message": "Спасибо за установку"
+  },
+  "onboarding_welcomeIntroduction": {
+    "message": "Давайте сразу попробуем три популярные функции!"
+  },
+  "onboarding_welcomeContinue": {
+    "message": "Нажмите, чтобы продолжить"
+  },
+  "onboarding_step1Explain": {
+    "message": "Выделите текст ниже, чтобы сразу попробовать поиск."
+  },
+  "onboarding_step1TargetText": {
+    "message": "Расширение, позволяющее искать выделенный текст одним щелчком."
+  },
+  "onboarding_step1TargetWord": {
+    "message": "Расширение"
+  },
+  "onboarding_selectHint": {
+    "message": "Перетащите, чтобы выделить текст ниже"
+  },
+  "onboarding_doubleClickHint": {
+    "message": "Дважды щёлкните любое слово"
+  },
+  "onboarding_railSelect": {
+    "message": "Выделение"
+  },
+  "onboarding_railCommand": {
+    "message": "Команда"
+  },
+  "onboarding_railResultSearch": {
+    "message": "Поиск"
+  },
+  "onboarding_step1Callout": {
+    "message": "Нажмите эту команду, чтобы выполнить поиск в Google."
+  },
+  "onboarding_step1ReturnHint": {
+    "message": "Вернитесь на эту вкладку, и окно автоматически закроется."
+  },
+  "onboarding_step1Callout_2": {
+    "message": "Нажмите в любом месте экрана"
+  },
+  "onboarding_step1ValueMessage": {
+    "message": "Готово — теперь вы можете мгновенно искать всё, что выделите"
+  },
+  "onboarding_step1ValueSubmessage": {
+    "message": "Добавьте часто используемые поисковые системы, чтобы мгновенно открывать их."
+  },
+  "onboarding_step2Explain": {
+    "message": "Далее давайте спросим ИИ о тексте ниже."
+  },
+  "onboarding_step2TargetText": {
+    "message": "Подумайте, что можно сделать с помощью расширения Chrome, которое позволяет вставлять текст из интернета в запрос и выполнять его."
+  },
+  "onboarding_step2Callout": {
+    "message": "Выполните эту команду, чтобы отправить выделенный текст + запрос в ИИ."
+  },
+  "onboarding_railResultAi": {
+    "message": "ИИ"
+  },
+  "onboarding_step2WaitReturn": {
+    "message": "Отправка выделенного текста + запроса в ИИ..."
+  },
+  "onboarding_step2ValueMessage": {
+    "message": "Теперь вы можете спрашивать ИИ о чём угодно прямо на странице, которую читаете"
+  },
+  "onboarding_step2ValueSubmessage": {
+    "message": "Сразу давайте ИИ команды «сделай краткое содержание» или «проанализируй эту компанию».\nНастройте промпт так, как вам удобно."
+  },
+  "onboarding_step3Explain": {
+    "message": "Давайте просмотрим ссылку без открытия новой вкладки."
+  },
+  "onboarding_step3LinkLabel": {
+    "message": "Пример ссылки"
+  },
+  "onboarding_railResultPreview": {
+    "message": "Просмотр"
+  },
+  "onboarding_step3Callout": {
+    "message": "Нажмите $key$ и щёлкните по этой ссылке, чтобы увидеть предпросмотр.",
+    "placeholders": {
+      "key": {
+        "content": "$1",
+        "example": "Shift"
+      }
+    }
+  },
+  "onboarding_step3Callout_hold": {
+    "message": "Нажмите и удерживайте эту ссылку, чтобы увидеть предпросмотр."
+  },
+  "onboarding_step3Callout_drag": {
+    "message": "Немного перетащите эту ссылку, чтобы увидеть предпросмотр."
+  },
+  "onboarding_clickKeycap": {
+    "message": "Клик"
+  },
+  "onboarding_step3ReturnHint": {
+    "message": "Вернитесь на эту вкладку, и окно автоматически закроется."
+  },
+  "onboarding_step3ValueMessage": {
+    "message": "Готово — теперь вы можете просматривать ссылки, не покидая страницу"
+  },
+  "onboarding_step3ValueSubmessage": {
+    "message": "Вы просмотрели страницу и сразу вернулись!\nТратьте меньше времени на управление вкладками и сосредоточьтесь на своих задачах."
+  },
+  "onboarding_nextButton": {
+    "message": "Далее"
+  },
+  "onboarding_step4_title": {
+    "message": "Настройте по своему вкусу"
+  },
+  "onboarding_step4Explain": {
+    "message": "Команды можно добавлять и редактировать в любое время"
+  },
+  "onboarding_step4SettingsHeading": {
+    "message": "Создать и изменить в настройках"
+  },
+  "onboarding_step4HubHeading": {
+    "message": "Найдите на Selection Command Hub"
+  },
+  "onboarding_completeTitle": {
+    "message": "Всё готово!"
+  },
+  "onboarding_completeBody": {
+    "message": "Selection Command готов к использованию.\nПросто выделите текст на любой странице, чтобы начать."
+  },
+  "onboarding_openSettingsButton": {
+    "message": "Открыть настройки"
+  },
+  "onboarding_closeButton": {
+    "message": "Закрыть и попробовать"
+  },
+  "HoverCard_loading": {
+    "message": "Перевод…"
+  },
+  "HoverCard_downloading": {
+    "message": "Скачивание языкового пакета… $percent$%",
+    "placeholders": {
+      "percent": {
+        "content": "$1",
+        "example": "42"
+      }
+    }
+  },
+  "HoverCard_needsActivation": {
+    "message": "Скачать языковой пакет"
+  },
+  "HoverCard_languagePackTitle": {
+    "message": "При первом переводе скачивается языковой пакет"
+  },
+  "HoverCard_languagePackNote": {
+    "message": "Размер загрузки зависит от браузера и языков.\nПосле этого перевод работает и без интернета."
+  },
+  "HoverCard_unavailable": {
+    "message": "Перевод недоступен в этом браузере"
+  },
+  "HoverCard_unsupported": {
+    "message": "Этот язык не поддерживается"
+  },
+  "HoverCard_unsupportedLanguage": {
+    "message": "Перевод с этого языка ($lang$) не поддерживается",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Icelandic"
+      }
+    }
+  },
+  "HoverCard_notFound": {
+    "message": "Не найдено в словаре"
+  },
+  "HoverCard_notApplicable": {
+    "message": "Выбранный текст уже на нужном языке"
+  },
+  "HoverCard_failed": {
+    "message": "Не удалось перевести. Попробуйте ещё раз"
+  },
+  "HoverCard_empty": {
+    "message": "Для этого выделения нечего показать"
+  },
+  "HoverCard_openWiktionary": {
+    "message": "Открыть в Викисловаре"
+  },
+  "HoverCard_wordTranslationOnly": {
+    "message": "Словарная статья не найдена. Показан только перевод."
+  },
+  "HoverCard_pictureInPicture": {
+    "message": "Поверх других окон"
+  },
+  "HoverCard_pictureInPictureActive": {
+    "message": "Показано в окне поверх других. Если закрыть его, это окно тоже закроется."
+  },
+  "HoverCard_definitionsTranslated": {
+    "message": "Определения из Wiktionary переведены ($lang$) встроенным переводчиком Chrome.",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardTargetLanguage": {
+    "message": "Язык перевода"
+  },
+  "Option_hoverCardTargetLanguage_system": {
+    "message": "Язык интерфейса браузера ($lang$)",
+    "placeholders": {
+      "lang": {
+        "content": "$1",
+        "example": "Japanese"
+      }
+    }
+  },
+  "Option_hoverCardWordLookup": {
+    "message": "Словарь для одного слова"
+  },
+  "Option_hoverCardWordLookup_desc": {
+    "message": "Если выделено одно слово, ищет его в словаре."
+  },
+  "HoverCard_source_chromeTranslator": {
+    "message": "Встроенный переводчик Chrome"
+  },
+  "HoverCard_translateSite_message": {
+    "message": "Этот текст нельзя перевести на этом устройстве. Если открыть ссылку, выделенный текст будет отправлен в Google."
+  },
+  "HoverCard_openGoogleTranslate": {
+    "message": "Открыть в Google Переводчике"
+  },
+  "Option_hoverCardWordLookup_tooltip": {
+    "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
+  },
+  "Option_hoverCardWordLookup_recommend": {
+    "message": "Рекомендуем · Показывает значение и часть речи слова с помощью Wiktionary"
+  },
+  "HoverCard_wordLookupHint": {
+    "message": "Открыть настройки словаря"
+  },
+  "HoverCard_wordLookupHint_title": {
+    "message": "Открывает настройки команды, чтобы искать одно слово в словаре"
+  },
+  "HoverCard_tooLong": {
+    "message": "Этот текст слишком длинный для перевода"
+  },
+  "HoverCard_translateSite_tooLong": {
+    "message": "На этом устройстве можно переводить тексты длиной до $max$ символов. Если открыть ссылку, выделенный текст будет отправлен в Google.",
+    "placeholders": {
+      "max": {
+        "content": "$1",
+        "example": "2,000"
+      }
+    }
   }
 }

@@ -1,9 +1,9 @@
-import { Ipc, BgCommand } from "@/services/ipc"
+import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { isValidString } from "@/lib/utils"
 import { getWindowPosition } from "@/services/screen"
 import { POPUP_TYPE, SPACE_ENCODING } from "@/const"
-import { PopupOption } from "@/services/option/defaultSettings"
-import type { ExecuteCommandParams } from "@/types"
+import { resolvePopupSize } from "@/services/option/defaultSettings"
+import type { ActionExecuteParams } from "@/types"
 import type { OpenPopupProps } from "@/services/chrome"
 
 export const Popup = {
@@ -11,8 +11,9 @@ export const Popup = {
     selectionText,
     command,
     position,
-    useClipboard,
-  }: ExecuteCommandParams) {
+    selectionFromClipboard,
+    pageUrl,
+  }: ActionExecuteParams) {
     if (!isValidString(command.searchUrl)) {
       console.error("searchUrl is not valid.")
       return
@@ -24,18 +25,18 @@ export const Popup = {
 
     const windowPosition = await getWindowPosition()
 
-    Ipc.send<OpenPopupProps>(BgCommand.openPopup, {
+    Ipc.send<OpenPopupProps>(ServiceWorkerCommand.openPopup, {
       commandId: command.id,
       url: {
         searchUrl: command.searchUrl,
         spaceEncoding: command.spaceEncoding ?? SPACE_ENCODING.PLUS,
         selectionText,
-        useClipboard: useClipboard ?? false,
+        selectionFromClipboard,
+        pageUrl: pageUrl ?? "",
       },
       top: Math.floor(windowPosition.top + position.y),
       left: Math.floor(windowPosition.left + position.x),
-      height: command.popupOption?.height ?? PopupOption.height,
-      width: command.popupOption?.width ?? PopupOption.width,
+      ...resolvePopupSize(command.popupOption),
       type: POPUP_TYPE.POPUP,
     })
   },

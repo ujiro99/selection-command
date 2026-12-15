@@ -13,19 +13,27 @@ import { useUserSettings, useSection } from "@/hooks/useSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { useLeftClickHold } from "@/hooks/useLeftClickHold"
 import Default, { PopupOption } from "@/services/option/defaultSettings"
-import { isPopup, isLinkCommand, isMac } from "@/lib/utils"
+import { isPopup, isMac } from "@/lib/utils"
+import { isLinkCommand } from "@/lib/commandGuards"
 import {
   isClickableElement,
   findAnchorElement,
+  findPressedAnchorElement,
+  isInDisabledArea,
   ScreenSize,
 } from "@/services/dom"
 import { getScreenSize } from "@/services/screen"
 import { sendEvent, ANALYTICS_EVENTS } from "@/services/analytics"
+import {
+  dispatchCommandExecuted,
+  isOnboardingPage,
+} from "@/components/onboarding/onboardingEvents"
 
 const isTargetEvent = (e: MouseEvent): boolean => {
   return (
     e.button === MOUSE.LEFT &&
     !isPopup(e.target as Element) &&
+    !isInDisabledArea(e.target as Node) &&
     (findAnchorElement(e) != null || isClickableElement(e.target as Element))
   )
 }
@@ -40,8 +48,7 @@ type DetectLinkCommandReturn = {
 }
 
 type SubHookReturn =
-  | Omit<DetectLinkCommandReturn, "showIndicator">
-  | Record<string, never>
+  Omit<DetectLinkCommandReturn, "showIndicator"> | Record<string, never>
 
 const empty = {
   inProgress: false,
@@ -56,8 +63,8 @@ export function useDetectLinkCommand(): DetectLinkCommandReturn {
   const command = commands?.find(isLinkCommand) as Command
   const enabled =
     pageRule == null ||
-      pageRule.linkCommandEnabled == undefined ||
-      pageRule.linkCommandEnabled === LINK_COMMAND_ENABLED.INHERIT
+    pageRule.linkCommandEnabled == undefined ||
+    pageRule.linkCommandEnabled === LINK_COMMAND_ENABLED.INHERIT
       ? settings.linkCommand?.enabled === LINK_COMMAND_ENABLED.ENABLE
       : pageRule.linkCommandEnabled === LINK_COMMAND_ENABLED.ENABLE
 
@@ -77,7 +84,16 @@ export function useDetectLinkCommand(): DetectLinkCommandReturn {
         changeState: onChangeState,
         target,
       })
-      sendEvent(ANALYTICS_EVENTS.LINK_COMMAND, { id: "link_preview" })
+
+      if (!isOnboardingPage(location.href)) {
+        sendEvent(ANALYTICS_EVENTS.LINK_COMMAND, {
+          event_label: "link_preview",
+        })
+      }
+      dispatchCommandExecuted({
+        commandId: command.id,
+        commandType: command.openMode,
+      })
     },
     [command],
   )
@@ -110,7 +126,7 @@ function useDetectDrag(
   const dragEnabled =
     enabled &&
     settings.linkCommand?.startupMethod?.method ===
-    LINK_COMMAND_STARTUP_METHOD.DRAG
+      LINK_COMMAND_STARTUP_METHOD.DRAG
 
   const threshold =
     settings.linkCommand?.startupMethod?.threshold ??
@@ -137,7 +153,7 @@ function useDetectDrag(
       const current = { x: e.clientX, y: e.clientY }
       const distance = Math.sqrt(
         Math.pow(current.x - startPosition.x, 2) +
-        Math.pow(current.y - startPosition.y, 2),
+          Math.pow(current.y - startPosition.y, 2),
       )
       setMousePosition(current)
       setInProgress(distance > playPixel)
@@ -151,7 +167,7 @@ function useDetectDrag(
       if (activate && command) {
         const h = command.popupOption?.height ?? PopupOption.height
         const w = command.popupOption?.width ?? PopupOption.width
-        const screen = await getScreenSize()
+        const screen = await getScreenSize({ top: e.screenY, left: e.screenX })
         const position = { x: e.screenX, y: e.screenY - 50 }
         position.x = Math.min(position.x, screen.width - w + screen.left)
         position.y = Math.min(position.y, screen.height - h + screen.top - 60)
@@ -225,7 +241,7 @@ function useDetectKeyboard(
   const keyboardEnabled =
     enabled &&
     settings.linkCommand?.startupMethod?.method ===
-    LINK_COMMAND_STARTUP_METHOD.KEYBOARD
+      LINK_COMMAND_STARTUP_METHOD.KEYBOARD
   const key = settings.linkCommand?.startupMethod?.keyboardParam
   const popupOption = command?.popupOption ?? PopupOption
   const [target, setTarget] = useState<Element | null>(null)
@@ -272,12 +288,36 @@ function useDetectKeyboard(
 
   return keyboardEnabled
     ? {
-      progress: 0,
-      mousePosition,
-      inProgress: mousePress,
-      preventLinkClick: true,
-    }
+        progress: 0,
+        mousePosition,
+        inProgress: mousePress,
+        preventLinkClick: true,
+      }
     : {}
+}
+
+// Percentage of the hold duration after which the indicator may appear.
+const INDICATOR_START_PROGRESS = 40
+// Extra wait before showing the indicator, so that an ordinary click
+// (which often lasts 100-150ms) does not flash it (#597).
+const INDICATOR_DELAY_MS = 100
+// Minimum time the indicator stays visible before the hold completes. The
+// indicator is hidden as soon as the hold is detected, so a threshold too
+// close to 100% (e.g. a fixed 90% cap on a 200ms hold) would show it for
+// less than a frame. Short hold durations would otherwise also push the
+// threshold past 100%, and the indicator would never be shown.
+const MIN_INDICATOR_VISIBLE_MS = 50
+
+/**
+ * Progress (percentage) above which the long press indicator is shown.
+ * Capped so that the indicator is visible for at least
+ * MIN_INDICATOR_VISIBLE_MS before the hold completes.
+ */
+const calcIndicatorThreshold = (holdDuration: number): number => {
+  const delayed =
+    INDICATOR_START_PROGRESS + (INDICATOR_DELAY_MS / holdDuration) * 100
+  const latest = 100 - (MIN_INDICATOR_VISIBLE_MS / holdDuration) * 100
+  return Math.max(Math.min(delayed, latest), 0)
 }
 
 function useDetectClickHold(
@@ -289,16 +329,21 @@ function useDetectClickHold(
   const clickHoldEnabled =
     enabled &&
     settings.linkCommand?.startupMethod?.method ===
-    LINK_COMMAND_STARTUP_METHOD.LEFT_CLICK_HOLD
+      LINK_COMMAND_STARTUP_METHOD.LEFT_CLICK_HOLD
   const duration =
-    settings.linkCommand?.startupMethod?.leftClickHoldParam ?? 200
+    settings.linkCommand?.startupMethod?.leftClickHoldParam ?? 300
   const detectLinkRef = useRef(false)
   const [forceClear, setForceClear] = useState(false)
-  const playProgress = 40 // percentage to start progress.
+  const indicatorThreshold = calcIndicatorThreshold(duration)
 
   const { detectHoldLink, position, progress, linkElement } = useLeftClickHold({
     enable: clickHoldEnabled && !forceClear,
     holdDuration: duration,
+    // Long press is the default for new installs (#542), so keep it from
+    // firing while dragging a link, or on buttons where it would re-click
+    // them in the preview window.
+    cancelOnMove: true,
+    anchorOnly: true,
   })
 
   const clear = () => {
@@ -325,6 +370,8 @@ function useDetectClickHold(
     if (!clickHoldEnabled) return
     const handleMouseDown = (e: MouseEvent) => {
       if (!isTargetEvent(e)) return
+      // Matches anchorOnly above: no progress indicator on buttons.
+      if (findPressedAnchorElement(e) == null) return
       detectLinkRef.current = true
     }
     const handleMouseUp = () => {
@@ -343,10 +390,16 @@ function useDetectClickHold(
 
   return clickHoldEnabled && detectLinkRef.current
     ? {
-      mousePosition: position,
-      inProgress: progress > playProgress,
-      progress: progress,
-      preventLinkClick: detectHoldLink,
-    }
+        mousePosition: position,
+        inProgress: progress > indicatorThreshold,
+        progress: progress,
+        preventLinkClick: detectHoldLink,
+      }
     : {}
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  isTargetEvent,
+  calcIndicatorThreshold,
 }
