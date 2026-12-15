@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
+import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
 
 /** The hover card command defined in hover-card-settings.json. */
 const HOVER_CARD_COMMAND_ID = "hc-translate"
@@ -214,6 +215,25 @@ test.describe("Hover card window", () => {
     // Dismissal must not block the next selection.
     await testPage.selectText()
     await expect(menubar).toBeVisible()
+  })
+
+  test("E2E-129-b: the focus moving to the page dismisses both the hover window and the menu", async ({
+    context,
+    page,
+  }) => {
+    const { item, menubar } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+    await expect(hoverWindow.locator("main")).toBeVisible()
+
+    // On macOS, the page does not get the click that takes the focus from
+    // the hover window: only the focus change tells it.
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    const { windowId } = await getTabWindowInfo(context, page)
+    await simulateWindowFocus(context, windowId)
+    await closed
+    await expect(menubar).toBeHidden()
   })
 
   /**

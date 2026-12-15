@@ -2,6 +2,7 @@ import {
   useState,
   useEffect,
   useMemo,
+  useCallback,
   forwardRef,
   type CSSProperties,
 } from "react"
@@ -21,6 +22,7 @@ import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { isMac, onHover, cn } from "@/lib/utils"
 import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
+import { Ipc, TabCommand } from "@/services/ipc"
 import {
   getEffectivePopupSpeedValues,
   toPopupSpeedValues,
@@ -118,6 +120,23 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
 
     const handleOnHover = (hover: boolean) => setIsHover(hover)
 
+    // Selection tracking is paused while the hover window holds the menu
+    // open. Clear the cached selection to dismiss both.
+    const dismissWithHoverWindow = useCallback(() => {
+      setIsHover(false)
+      setSelectionText("")
+    }, [setSelectionText])
+
+    // On macOS, the page does not get the click that takes the focus from
+    // the hover window: the service worker tells it, once the window closed.
+    useEffect(() => {
+      if (isPreview) return
+      return Ipc.addListener(TabCommand.hoverWindowDismissed, () => {
+        dismissWithHoverWindow()
+        return false
+      })
+    }, [isPreview, dismissWithHoverWindow])
+
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they
     // are mostly black glyphs that would vanish on the dark background.
@@ -175,10 +194,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
                   detail.originalEvent.button !== MOUSE.LEFT
                 )
                   return
-                // Selection tracking is paused while the hover window holds
-                // the menu open. Clear the cached selection to dismiss both.
-                setIsHover(false)
-                setSelectionText("")
+                dismissWithHoverWindow()
               }}
               {...onHover(handleOnHover, true)}
               {...hoverGate}

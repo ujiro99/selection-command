@@ -353,6 +353,20 @@ describe("hoverWindowService", () => {
     expect(hover).toBeNull()
   })
 
+  it("HC-HW-17-a: tells the closed state, to close the menu too", async () => {
+    hover = { ...shown, ownerTabId: 3 }
+    const onClosed = vi.fn()
+    // The window itself: not closed, not told.
+    svc.onHoverWindowFocusChanged(7, onClosed)
+    await pastFocusDelay()
+    expect(onClosed).not.toHaveBeenCalled()
+    svc.onHoverWindowFocusChanged(1, onClosed)
+    await pastFocusDelay()
+    expect(onClosed).toHaveBeenCalledWith(
+      expect.objectContaining({ windowId: 7, ownerTabId: 3 }),
+    )
+  })
+
   it("HC-HW-18: stays when the focus moves while the window is being created", async () => {
     // The new window takes the focus before its id is known.
     hover = { ...shown, windowId: null }

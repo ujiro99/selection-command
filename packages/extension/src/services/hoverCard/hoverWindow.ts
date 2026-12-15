@@ -53,6 +53,8 @@ export type HoverWindowState = HoverCardWindowInput & {
    * from this whether it shows the window, and closes only its own.
    */
   ownerId: string
+  /** The tab of the menu item, which the service worker records. */
+  ownerTabId?: number
   /** Screen bounds of the window, once known; updated as it moves. */
   bounds?: WindowBounds
 }

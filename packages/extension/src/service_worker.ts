@@ -59,6 +59,7 @@ import type {
   HoverWindowResizeProps,
   HideHoverWindowProps,
   PromoteHoverWindowProps,
+  ShowHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import {
@@ -221,7 +222,10 @@ const findTabTargetWindowId = async (
  * resolves to false did nothing, which is not a success either.
  */
 const hoverCardHandler =
-  <P>(action: (param: P) => Promise<unknown>, failure: string) =>
+  <P>(
+    action: (param: P, sender: Sender) => Promise<unknown>,
+    failure: string,
+  ) =>
   (param: P, sender: Sender, response: (res: unknown) => void): boolean => {
     // The windows are extension pages, which cannot open in incognito in
     // the "spanning" mode: they would open as normal windows showing the
@@ -230,7 +234,7 @@ const hoverCardHandler =
       response(false)
       return false
     }
-    action(param)
+    action(param, sender)
       .then((result) => response(result !== false))
       .catch((e) => {
         console.error(failure, e)
@@ -471,7 +475,8 @@ const commandFuncs = {
     "Failed to open the hover card window",
   ),
   [ServiceWorkerCommand.showHoverWindow]: hoverCardHandler(
-    showHoverWindow,
+    (param: ShowHoverWindowProps, sender) =>
+      showHoverWindow({ ...param, ownerTabId: sender.tab?.id }),
     "Failed to show the hover window",
   ),
   [ServiceWorkerCommand.hideHoverWindow]: hoverCardHandler(
@@ -602,8 +607,19 @@ chrome.action.onClicked.addListener(() => {
 const handleWindowFocusChanged = async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
 
-  // The hover window closes once another window takes the focus.
-  onHoverWindowFocusChanged(windowId)
+  // The hover window closes once another window takes the focus. A click on
+  // the page of its menu closes the menu too: on macOS, the page does not
+  // get that click.
+  onHoverWindowFocusChanged(windowId, ({ ownerTabId }) => {
+    if (ownerTabId == null) return
+    chrome.tabs
+      .get(ownerTabId)
+      .then((tab) => {
+        if (tab.windowId !== windowId) return
+        return Ipc.sendTab(ownerTabId, TabCommand.hoverWindowDismissed)
+      })
+      .catch(() => {})
+  })
 
   // The hover card windows take the focus when shown, e.g. on hover over a
   // menu item: that must not close the popups, including the one the menu

@@ -115,6 +115,8 @@ export enum TabCommand {
   getSelection = "getSelection",
   clickElement = "clickElement",
   closeMenu = "closeMenu",
+  /** The hover window closed on a click on the page of its menu. */
+  hoverWindowDismissed = "hoverWindowDismissed",
   showReviewRequest = "showReviewRequest",
   showToast = "showToast",
   confirmCommandUpdate = "confirmCommandUpdate",

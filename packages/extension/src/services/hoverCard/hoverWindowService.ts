@@ -330,8 +330,13 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
  * A focus out of the browser, e.g. to another app, keeps it.
  * Set at once, so that a show right after it cancels it; the last focus
  * change wins.
+ * onClosed gets the closed state, e.g. to close the menu too: on macOS, the
+ * page does not get the click that took the focus.
  */
-export function onHoverWindowFocusChanged(windowId: number): void {
+export function onHoverWindowFocusChanged(
+  windowId: number,
+  onClosed?: (state: HoverWindowState) => void,
+): void {
   cancelFocusClose()
   focusCloseTimer = setTimeout(() => {
     focusCloseTimer = undefined
@@ -341,6 +346,7 @@ export function onHoverWindowFocusChanged(windowId: number): void {
       // the focus then.
       if (state?.windowId == null || state.windowId === windowId) return
       await close(state, "focus moved")
+      onClosed?.(state)
     }).catch(console.error)
   }, HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS)
 }
