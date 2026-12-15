@@ -549,6 +549,9 @@
     "message": "Svuota il primo input"
   },
   "Option_clearFirstInput_desc": {
+    "message": "Attiva o disattiva la cancellazione automatica del testo già inserito"
+  },
+  "Option_clearFirstInput_tooltip": {
     "message": "Prima del primo input, cancella il testo rimasto nel campo (ad es. un messaggio non inviato ripristinato dal sito). Disattiva per aggiungere al testo esistente."
   },
   "Option_userVariable_dialog_desc": {

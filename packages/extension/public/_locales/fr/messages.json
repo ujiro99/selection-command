@@ -549,6 +549,9 @@
     "message": "Vider la première saisie"
   },
   "Option_clearFirstInput_desc": {
+    "message": "Activer ou désactiver l’effacement automatique du texte déjà saisi"
+  },
+  "Option_clearFirstInput_tooltip": {
     "message": "Avant la première saisie, efface le texte restant dans le champ (par ex. un message non envoyé restauré par le site). Désactivez pour ajouter au texte existant."
   },
   "Option_userVariable_dialog_desc": {

@@ -549,6 +549,9 @@
     "message": "Vaciar la primera entrada"
   },
   "Option_clearFirstInput_desc": {
+    "message": "Activar o desactivar el borrado automático del texto existente"
+  },
+  "Option_clearFirstInput_tooltip": {
     "message": "Antes de la primera entrada, borra el texto que quede en el campo (p. ej., un mensaje no enviado que el sitio haya restaurado). Desactívalo para añadir al texto existente."
   },
   "Option_userVariable_dialog_desc": {

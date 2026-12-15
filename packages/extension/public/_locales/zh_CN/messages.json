@@ -549,6 +549,9 @@
     "message": "首次输入前清空"
   },
   "Option_clearFirstInput_desc": {
+    "message": "开启或关闭自动清除已输入文本"
+  },
+  "Option_clearFirstInput_tooltip": {
     "message": "在首次输入之前，清除输入框中残留的文本（例如网站恢复的未发送消息）。如需在现有文本后追加，请关闭此项。"
   },
   "Option_userVariable_dialog_desc": {

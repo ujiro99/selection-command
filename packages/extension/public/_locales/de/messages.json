@@ -549,6 +549,9 @@
     "message": "Erste Eingabe vorher leeren"
   },
   "Option_clearFirstInput_desc": {
+    "message": "Automatisches Löschen vorhandener Texte ein- oder ausschalten"
+  },
+  "Option_clearFirstInput_tooltip": {
     "message": "Vor der ersten Eingabe wird im Feld verbliebener Text gelöscht (z. B. eine von der Website wiederhergestellte, nicht gesendete Nachricht). Ausschalten, um an vorhandenen Text anzuhängen."
   },
   "Option_userVariable_dialog_desc": {
