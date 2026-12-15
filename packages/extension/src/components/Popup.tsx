@@ -25,7 +25,7 @@ import {
   getEffectivePopupSpeedValues,
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
-import { EXIT_DURATION, SIDE, ALIGN } from "@/const"
+import { EXIT_DURATION, SIDE, ALIGN, MOUSE } from "@/const"
 
 import css from "./Popup.module.css"
 import zc from "./zoomCompensation.module.css"
@@ -43,7 +43,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     useSidePanelAutoClose()
 
     const { userSettings } = useUserSettings()
-    const { setDetectSelectionEnabled } = useSelectContext()
+    const { setDetectSelectionEnabled, setSelectionText } = useSelectContext()
 
     const [inTransition, setInTransition] = useState(false)
     const [shouldRender, setShouldRender] = useState(false)
@@ -168,6 +168,18 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
                 isPreview && "z-10",
               )}
               style={userStyles}
+              onPointerDownOutside={({ detail }) => {
+                if (
+                  !held ||
+                  isPreview ||
+                  detail.originalEvent.button !== MOUSE.LEFT
+                )
+                  return
+                // Selection tracking is paused while the hover window holds
+                // the menu open. Clear the cached selection to dismiss both.
+                setIsHover(false)
+                setSelectionText("")
+              }}
               {...onHover(handleOnHover, true)}
               {...hoverGate}
             >
