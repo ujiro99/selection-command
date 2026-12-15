@@ -246,6 +246,7 @@ const PageActionInputSchema = z.object({
   selectorType: z.nativeEnum(SelectorType),
   value: z.string(),
   clearBefore: z.boolean().optional(),
+  clearBeforeIfPossible: z.boolean().optional(),
 })
 
 const PageActionKeyboardSchema = z.object({
@@ -341,6 +342,7 @@ export const PageActionOption = z
     openMode: z.nativeEnum(PAGE_ACTION_OPEN_MODE),
     steps: z.array(PageActionStepSchema),
     userVariables: userVariablesSchema.optional(),
+    clearFirstInput: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.openMode === PAGE_ACTION_OPEN_MODE.CURRENT_TAB && !data.pageUrl) {

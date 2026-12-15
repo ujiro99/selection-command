@@ -2,6 +2,8 @@ import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import {
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
+  hasEnteredText,
   setTextControlValue,
 } from "../inputUtils"
 
@@ -246,7 +248,8 @@ describe("clearInput", () => {
 
   it("removes emptied list items", () => {
     const div = document.createElement("div")
-    div.innerHTML = "<p>intro</p><ul><li><p>one</p></li><li><p>two</p></li></ul>"
+    div.innerHTML =
+      "<p>intro</p><ul><li><p>one</p></li><li><p>two</p></li></ul>"
     document.body.appendChild(div)
 
     clearInput(div)
@@ -327,5 +330,89 @@ describe("setTextControlValue", () => {
     expect(input.value).toBe("")
     expect(events[0].inputType).toBe("deleteContentBackward")
     expect(events[0].data).toBeNull()
+  })
+})
+
+describe("clearLeftoverInput", () => {
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  it("CLI-01: empties a textarea holding leftover text", () => {
+    const textarea = document.createElement("textarea")
+    textarea.value = "restored prompt"
+    document.body.appendChild(textarea)
+
+    clearLeftoverInput(textarea)
+
+    expect(textarea.value).toBe("")
+  })
+
+  it("CLI-02: leaves an empty textarea untouched", () => {
+    const textarea = document.createElement("textarea")
+    document.body.appendChild(textarea)
+    const onInput = vi.fn()
+    textarea.addEventListener("input", onInput)
+
+    clearLeftoverInput(textarea)
+
+    expect(onInput).not.toHaveBeenCalled()
+  })
+
+  it("CLI-03: keeps the structure of an empty contenteditable editor", () => {
+    const div = createEditableDiv()
+    div.innerHTML = '<div data-contents="true"><div>\n  </div></div>'
+    const onInput = vi.fn()
+    div.addEventListener("input", onInput)
+
+    clearLeftoverInput(div)
+
+    expect(div.querySelector("[data-contents]")).not.toBeNull()
+    expect(onInput).not.toHaveBeenCalled()
+  })
+
+  it("CLI-04: empties a contenteditable holding leftover text", () => {
+    const div = createEditableDiv()
+    div.innerHTML = "<p>restored prompt</p>"
+
+    clearLeftoverInput(div)
+
+    expect(div.textContent).toBe("")
+  })
+
+  it("CLI-05: ignores elements that do not hold typed text", () => {
+    const div = document.createElement("div")
+    div.textContent = "not editable"
+    const date = document.createElement("input")
+    date.type = "date"
+    date.value = "2026-01-01"
+
+    clearLeftoverInput(div)
+    clearLeftoverInput(date)
+
+    expect(div.textContent).toBe("not editable")
+    expect(date.value).toBe("2026-01-01")
+  })
+})
+
+describe("clearLeftoverInput (fixed-value inputs)", () => {
+  it("CLI-07: keeps the value of a checkbox", () => {
+    const checkbox = document.createElement("input")
+    checkbox.type = "checkbox"
+    checkbox.value = "on"
+
+    clearLeftoverInput(checkbox)
+
+    expect(checkbox.value).toBe("on")
+  })
+})
+
+describe("hasEnteredText", () => {
+  it("CLI-06: ignores whitespace and placeholders in a contenteditable", () => {
+    const div = document.createElement("div")
+    div.innerHTML = '<p> </p><span contenteditable="false">Ask anything</span>'
+    expect(hasEnteredText(div)).toBe(false)
+    div.querySelector("p")!.textContent = "draft"
+    expect(hasEnteredText(div)).toBe(true)
   })
 })

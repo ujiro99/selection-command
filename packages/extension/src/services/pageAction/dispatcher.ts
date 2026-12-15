@@ -4,6 +4,8 @@ import {
   isTextControl,
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
+  isNonTextInput,
 } from "@/services/dom"
 import { isMac, isEmpty } from "@/lib/utils"
 import { waitForElement, resolveClickTarget } from "./elementWait"
@@ -108,33 +110,32 @@ export const PageActionDispatcher = {
       })
       // Discard text restored from a previous session (e.g. ChatGPT), even
       // when there is nothing to type: it would be submitted instead.
-      if (param.clearBefore && (isEditable(element) || isTextControl(element)))
+      if (
+        param.clearBefore &&
+        (isEditable(element) || isTextControl(element))
+      ) {
         clearInput(element)
+      } else if (
+        param.clearBeforeIfPossible &&
+        !isEmpty(value) &&
+        !isNonTextInput(element)
+      ) {
+        // Best effort: a select or date input holds no typed text to clear.
+        clearLeftoverInput(element)
+      }
       if (!isEmpty(value)) {
-        // For select elements: set value directly and dispatch change event
-        if (element instanceof HTMLSelectElement) {
-          element.value = value
-          element.dispatchEvent(new Event("change", { bubbles: true }))
-          return [true]
-        }
-
-        // For non-text input types: set value directly and dispatch events
-        if (
-          element instanceof HTMLInputElement &&
-          [
-            "range",
-            "color",
-            "date",
-            "datetime-local",
-            "month",
-            "week",
-            "time",
-          ].includes(element.type)
-        ) {
-          element.value = value
-          element.dispatchEvent(new Event("input", { bubbles: true }))
-          element.dispatchEvent(new Event("change", { bubbles: true }))
-          return [true]
+        // Select and non-text inputs (date, color, ...) take a chosen value.
+        if (isNonTextInput(element)) {
+          const el = element as HTMLSelectElement | HTMLInputElement
+          el.value = value
+          if (el instanceof HTMLInputElement) {
+            el.dispatchEvent(new Event("input", { bubbles: true }))
+          }
+          el.dispatchEvent(new Event("change", { bubbles: true }))
+          // Nothing to clear here; clear the next input instead.
+          return param.clearBeforeIfPossible
+            ? [true, undefined, { clearDeferred: true }]
+            : [true]
         }
 
         if (isEditable(element)) {
@@ -151,6 +152,9 @@ export const PageActionDispatcher = {
           element.focus()
           await user.type(element, value, { skipClick: true })
         }
+      } else if (param.clearBeforeIfPossible) {
+        // Nothing was entered; clear before the next input that enters text.
+        return [true, undefined, { clearDeferred: true }]
       }
     } else {
       console.warn(`Element not found for: ${selector}`)

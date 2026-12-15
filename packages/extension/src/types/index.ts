@@ -322,6 +322,11 @@ export type PageActionOption = {
   openMode: PAGE_ACTION_OPEN_MODE
   steps: Array<PageActionStep>
   userVariables?: Array<UserVariable>
+  /**
+   * Clear text left in the first input before typing (e.g. an unsent prompt
+   * restored by ChatGPT). Enabled unless explicitly set to false.
+   */
+  clearFirstInput?: boolean
 }
 
 export type PageActionRecorderOption = {
