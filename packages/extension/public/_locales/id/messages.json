@@ -1483,7 +1483,10 @@
     "message": "Dukung Pengembang"
   },
   "developersupport_review": {
-    "message": "Ulas di Chrome Web Store"
+    "message": "Ulas di Store"
+  },
+  "developersupport_github": {
+    "message": "Beri bintang di GitHub"
   },
   "developersupport_coffee": {
     "message": "Kirim dukungan Anda"

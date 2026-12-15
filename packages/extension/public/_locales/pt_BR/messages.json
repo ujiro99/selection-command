@@ -1483,7 +1483,10 @@
     "message": "Apoiar o desenvolvedor"
   },
   "developersupport_review": {
-    "message": "Avaliar na Chrome Web Store"
+    "message": "Avaliar na loja"
+  },
+  "developersupport_github": {
+    "message": "Dar uma estrela no GitHub"
   },
   "developersupport_coffee": {
     "message": "Envie seu apoio"
