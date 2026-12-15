@@ -2,7 +2,6 @@ import {
   useState,
   useEffect,
   useMemo,
-  useCallback,
   forwardRef,
   type CSSProperties,
 } from "react"
@@ -27,7 +26,7 @@ import {
   getEffectivePopupSpeedValues,
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
-import { EXIT_DURATION, SIDE, ALIGN, MOUSE } from "@/const"
+import { EXIT_DURATION, SIDE, ALIGN } from "@/const"
 
 import css from "./Popup.module.css"
 import zc from "./zoomCompensation.module.css"
@@ -120,22 +119,18 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
 
     const handleOnHover = (hover: boolean) => setIsHover(hover)
 
-    // Selection tracking is paused while the hover window holds the menu
-    // open. Clear the cached selection to dismiss both.
-    const dismissWithHoverWindow = useCallback(() => {
-      setIsHover(false)
-      setSelectionText("")
-    }, [setSelectionText])
-
-    // On macOS, the page does not get the click that takes the focus from
-    // the hover window: the service worker tells it, once the window closed.
+    // A click on the page takes the focus from the hover window, which then
+    // closes: the service worker tells it, as the page does not get that
+    // click on macOS. Selection tracking is paused while the hover window
+    // holds the menu open. Clear the cached selection to dismiss both.
     useEffect(() => {
       if (isPreview) return
       return Ipc.addListener(TabCommand.hoverWindowDismissed, () => {
-        dismissWithHoverWindow()
+        setIsHover(false)
+        setSelectionText("")
         return false
       })
-    }, [isPreview, dismissWithHoverWindow])
+    }, [isPreview, setSelectionText])
 
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they
@@ -187,15 +182,6 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
                 isPreview && "z-10",
               )}
               style={userStyles}
-              onPointerDownOutside={({ detail }) => {
-                if (
-                  !held ||
-                  isPreview ||
-                  detail.originalEvent.button !== MOUSE.LEFT
-                )
-                  return
-                dismissWithHoverWindow()
-              }}
               {...onHover(handleOnHover, true)}
               {...hoverGate}
             >

@@ -187,41 +187,11 @@ test.describe("Hover card window", () => {
     await closed
   })
 
-  test("E2E-129-a: clicking the page dismisses both the hover window and the menu", async ({
+  test("E2E-129-a: the focus moving to the page dismisses both the hover window and the menu", async ({
     context,
     page,
   }) => {
     const { item, menubar, testPage } = await openMenu(page)
-    const opened = waitForHoverWindow(context)
-    await item.hover()
-    const hoverWindow = await opened
-    await expect(hoverWindow.locator("main")).toBeVisible()
-
-    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
-    // Some sites keep the selection on click. Dismiss even without selectionchange.
-    await page.evaluate(() => {
-      document.addEventListener(
-        "mousedown",
-        (event) => event.preventDefault(),
-        {
-          once: true,
-        },
-      )
-    })
-    await page.mouse.click(1, 1)
-    await closed
-    await expect(menubar).toBeHidden()
-
-    // Dismissal must not block the next selection.
-    await testPage.selectText()
-    await expect(menubar).toBeVisible()
-  })
-
-  test("E2E-129-b: the focus moving to the page dismisses both the hover window and the menu", async ({
-    context,
-    page,
-  }) => {
-    const { item, menubar } = await openMenu(page)
     const opened = waitForHoverWindow(context)
     await item.hover()
     const hoverWindow = await opened
@@ -234,6 +204,10 @@ test.describe("Hover card window", () => {
     await simulateWindowFocus(context, windowId)
     await closed
     await expect(menubar).toBeHidden()
+
+    // Dismissal must not block the next selection.
+    await testPage.selectText()
+    await expect(menubar).toBeVisible()
   })
 
   /**
