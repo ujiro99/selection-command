@@ -263,16 +263,19 @@ describe("withClearBeforeFirstInput", () => {
       step("i2", { type: "input", label: "a", selector: "#a", value: "y" }),
     ]
 
+    const original = structuredClone(steps)
     const result = withClearBeforeFirstInput(steps)
 
-    expect(result.map((s) => s.param.clearBeforeIfPossible)).toEqual([
-      undefined,
-      true,
-      undefined,
-      undefined,
+    expect(result).toEqual([
+      original[0],
+      {
+        ...original[1],
+        param: { ...original[1].param, clearBeforeIfPossible: true },
+      },
+      original[2],
+      original[3],
     ])
-    // The original steps are left untouched.
-    expect(steps[1].param.clearBeforeIfPossible).toBeUndefined()
+    expect(steps).toEqual(original)
   })
 
   it("CF-02: returns the steps unchanged when there is no input step", () => {
@@ -292,7 +295,7 @@ describe("withClearBeforeIfPossible", () => {
 
     const result = withClearBeforeIfPossible(step)
 
-    expect(result.param.clearBeforeIfPossible).toBe(true)
+    expect(result.param).toEqual({ ...step.param, clearBeforeIfPossible: true })
     expect(step.param.clearBeforeIfPossible).toBeUndefined()
   })
 
