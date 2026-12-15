@@ -5,7 +5,7 @@ import type {
   UserSettings,
   Version,
 } from "@/types"
-import { STYLE, VERSION } from "@/const"
+import { VERSION } from "@/const"
 import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "./const"
 import { BaseStorage } from "./index"
 import { CommandStorage } from "@/services/storage/commandStorage"
@@ -32,45 +32,13 @@ export type RestoredBackup = Omit<BackupData, "version" | "timestamp">
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value != null && typeof value === "object" && !Array.isArray(value)
 
-// Incomplete snapshots must not replace the current settings.
-const isBackupSettings = (value: unknown): value is BackupSettings =>
+// Only check the migration inputs here. Older snapshots may lack newer fields.
+const canMigrateSettings = (value: unknown): boolean =>
   isObject(value) &&
   typeof value.settingVersion === "string" &&
   /^\d+\.\d+\.\d+$/.test(value.settingVersion) &&
-  isObject(value.startupMethod) &&
-  typeof value.startupMethod.method === "string" &&
-  isObject(value.popupPlacement) &&
-  typeof value.popupPlacement.side === "string" &&
-  typeof value.popupPlacement.align === "string" &&
-  typeof value.popupPlacement.sideOffset === "number" &&
-  typeof value.popupPlacement.alignOffset === "number" &&
-  isObject(value.linkCommand) &&
-  isObject(value.linkCommand.startupMethod) &&
-  typeof value.linkCommand.startupMethod.method === "string" &&
-  typeof value.linkCommand.enabled === "string" &&
-  typeof value.linkCommand.openMode === "string" &&
-  typeof value.linkCommand.showIndicator === "boolean" &&
-  typeof value.linkCommand.sidePanelAutoHide === "boolean" &&
   Array.isArray(value.pageRules) &&
-  value.pageRules.every(
-    (rule) => isObject(rule) && typeof rule.urlPattern === "string",
-  ) &&
-  (value.style === STYLE.HORIZONTAL || value.style === STYLE.VERTICAL) &&
-  Array.isArray(value.userStyles) &&
-  value.userStyles.every(
-    (style) =>
-      isObject(style) && typeof style.name === "string" && style.value != null,
-  ) &&
-  isObject(value.shortcuts) &&
-  Array.isArray(value.shortcuts.shortcuts) &&
-  value.shortcuts.shortcuts.every(
-    (shortcut) =>
-      isObject(shortcut) &&
-      typeof shortcut.id === "string" &&
-      typeof shortcut.commandId === "string",
-  ) &&
-  isObject(value.windowOption) &&
-  typeof value.windowOption.sidePanelAutoHide === "boolean"
+  value.pageRules.every(isObject)
 
 /**
  * Build the settings to back up from the stored user settings, which keep
@@ -150,7 +118,7 @@ export abstract class BaseBackupManager {
           timestamp: backup.timestamp,
           commands: backup.commands,
           folders: Array.isArray(backup.folders) ? backup.folders : undefined,
-          settings: isBackupSettings(backup.settings)
+          settings: canMigrateSettings(backup.settings)
             ? backup.settings
             : undefined,
         }

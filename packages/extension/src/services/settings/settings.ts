@@ -55,7 +55,7 @@ export const Settings = {
     // Shortcuts
     data.shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
 
-    data = await migrate(data)
+    data = await migrate(data, { persistCommands: true })
 
     data.folders = data.folders.filter((folder) => !!folder.title)
     if (!excludeOptions) {

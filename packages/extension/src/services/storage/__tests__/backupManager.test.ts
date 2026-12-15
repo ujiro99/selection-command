@@ -365,6 +365,16 @@ describe("BackupManager", () => {
     })
 
     describe("settings", () => {
+      it("BM-35: should keep older settings for migration", async () => {
+        const settings = { settingVersion: "0.14.0", pageRules: [] }
+        vi.mocked(BaseStorage.get).mockResolvedValue({
+          timestamp: 1,
+          commands: [],
+          settings,
+        })
+        expect((await manager.restoreFromBackup()).settings).toEqual(settings)
+      })
+
       it("BM-32: should keep the backed-up settings", async () => {
         const { commands, folders, ...settings } = DefaultSettings
         ;(BaseStorage.get as any).mockResolvedValue({
@@ -382,9 +392,9 @@ describe("BackupManager", () => {
       it.each([
         "invalid",
         { settingVersion: "1.5.1" },
-        { ...DefaultSettings, shortcuts: {} },
+        { ...DefaultSettings, pageRules: [null] },
         { ...DefaultSettings, pageRules: undefined },
-        { ...DefaultSettings, linkCommand: {} },
+        { ...DefaultSettings, settingVersion: "invalid" },
       ])("BM-33: should drop invalid settings (%#)", async (settings) => {
         ;(BaseStorage.get as any).mockResolvedValue({
           version: "test",

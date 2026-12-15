@@ -7,6 +7,7 @@ import DefaultSettings, {
 } from "../option/defaultSettings"
 import {
   VERSION,
+  INHERIT,
   LINK_COMMAND_STARTUP_METHOD,
   LINK_COMMAND_ENABLED,
   SIDE,
@@ -17,11 +18,14 @@ import { generateId, versionDiff, VersionDiff } from "@/lib/utils"
 import { isLinkCommand } from "@/lib/commandGuards"
 import { getUILanguage } from "@/services/i18n"
 
-export const migrate = async (data: SettingsType): Promise<SettingsType> => {
+export const migrate = async (
+  data: SettingsType,
+  { persistCommands = false } = {},
+): Promise<SettingsType> => {
   const currentVersion = data.settingVersion
 
   if (versionDiff(currentVersion, "0.10.0") === VersionDiff.Old) {
-    data = await migrate0_10_0(data)
+    data = await migrate0_10_0(data, persistCommands)
   }
   if (versionDiff(currentVersion, "0.10.3") === VersionDiff.Old) {
     data = migrate0_10_3(data)
@@ -49,14 +53,18 @@ export const migrate = async (data: SettingsType): Promise<SettingsType> => {
   return data
 }
 
-const migrate0_10_0 = async (data: SettingsType): Promise<SettingsType> => {
+const migrate0_10_0 = async (
+  data: SettingsType,
+  persistCommands: boolean,
+): Promise<SettingsType> => {
   // Add a link command if not exists.
   const linkCommands = data.commands.filter(isLinkCommand)
   if (linkCommands.length === 0) {
     const defaultLinkCommand = DefaultCommands.find(isLinkCommand)
     if (defaultLinkCommand != null) {
       data.commands.push(defaultLinkCommand)
-      await Storage.setCommands(data.commands)
+      // Imports persist once after migration and validation.
+      if (persistCommands) await Storage.setCommands(data.commands)
       console.debug("migrate 0.10.0 link command")
     }
   }
@@ -66,7 +74,7 @@ const migrate0_10_0 = async (data: SettingsType): Promise<SettingsType> => {
 const migrate0_10_3 = (data: SettingsType): SettingsType => {
   // Add a linkCommand if not exists.
   if (data.linkCommand == null) {
-    data.linkCommand = DefaultSettings.linkCommand
+    data.linkCommand = structuredClone(DefaultSettings.linkCommand)
     console.debug("migrate 0.10.3 link command")
   }
   if (data.linkCommand.enabled == null) {
@@ -130,7 +138,10 @@ const migrate0_11_9 = (data: SettingsType): SettingsType => {
   // 2. Convert POPUP_PLACEMENT to PopupPlacement as PageRules
   if (data.pageRules != null && Array.isArray(data.pageRules)) {
     data.pageRules = data.pageRules.map((pr) => {
-      if (pr.popupPlacement != null && typeof pr.popupPlacement === "string") {
+      if (
+        pr.popupPlacement !== INHERIT &&
+        typeof pr.popupPlacement === "string"
+      ) {
         const [oldSide, oldAlign] = (pr.popupPlacement as string).split("-")
         pr.popupPlacement = {
           ...PopupPlacement,
