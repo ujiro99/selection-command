@@ -1,3 +1,4 @@
+import DefaultSettings from "@/services/option/defaultSettings"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Command, CommandFolder } from "@/types"
 import { OPEN_MODE } from "@/const"
@@ -219,7 +220,7 @@ describe("BackupManager", () => {
             version: "test",
             timestamp: expect.any(Number),
             commands: mockCommands,
-            folders: [],
+            folders: undefined,
             settings: {},
           },
         )
@@ -313,7 +314,7 @@ describe("BackupManager", () => {
         expect(result).toBe(null)
       })
 
-      it("BM-14: should handle missing folders as empty array", async () => {
+      it("BM-14: should handle missing folders as absent", async () => {
         const backupWithoutFolders = {
           version: "test",
           timestamp: 12345,
@@ -327,11 +328,11 @@ describe("BackupManager", () => {
           version: "test",
           timestamp: 12345,
           commands: [],
-          folders: [],
+          folders: undefined,
         })
       })
 
-      it("BM-15: should handle non-array folders as empty array", async () => {
+      it("BM-15: should handle non-array folders as absent", async () => {
         const backupWithInvalidFolders = {
           version: "test",
           timestamp: 12345,
@@ -346,7 +347,7 @@ describe("BackupManager", () => {
           version: "test",
           timestamp: 12345,
           commands: [],
-          folders: [],
+          folders: undefined,
         })
       })
 
@@ -365,7 +366,26 @@ describe("BackupManager", () => {
 
     describe("settings", () => {
       it("BM-32: should keep the backed-up settings", async () => {
-        const settings = { pageRules: [{ urlPattern: "a" }] }
+        const { commands, folders, ...settings } = DefaultSettings
+        ;(BaseStorage.get as any).mockResolvedValue({
+          version: "test",
+          timestamp: 1,
+          commands,
+          folders,
+          settings,
+        })
+
+        expect((await manager.getLastBackupData())?.settings).toEqual(settings)
+        expect((await manager.restoreFromBackup()).settings).toEqual(settings)
+      })
+
+      it.each([
+        "invalid",
+        { settingVersion: "1.5.1" },
+        { ...DefaultSettings, shortcuts: {} },
+        { ...DefaultSettings, pageRules: undefined },
+        { ...DefaultSettings, linkCommand: {} },
+      ])("BM-33: should drop invalid settings (%#)", async (settings) => {
         ;(BaseStorage.get as any).mockResolvedValue({
           version: "test",
           timestamp: 1,
@@ -374,31 +394,28 @@ describe("BackupManager", () => {
           settings,
         })
 
-        expect((await manager.getLastBackupData())?.settings).toEqual(settings)
-        expect((await manager.restoreFromBackup()).settings).toEqual(settings)
-      })
-
-      it("BM-33: should drop invalid settings", async () => {
-        ;(BaseStorage.get as any).mockResolvedValue({
-          version: "test",
-          timestamp: 1,
-          commands: [],
-          folders: [],
-          settings: "invalid",
-        })
-
         expect((await manager.getLastBackupData())?.settings).toBeUndefined()
       })
 
-      it("BM-34: should skip settings when user settings are missing", async () => {
+      it("BM-34: should back up the storage defaults when settings are unsaved", async () => {
         mockCommandStorage.loadCommands.mockResolvedValue([{ id: "cmd1" }])
-        ;(BaseStorage.get as any).mockResolvedValue(undefined)
+        const shortcuts = { shortcuts: [] }
+        vi.mocked(BaseStorage.get).mockImplementation(async (key) =>
+          key === STORAGE_KEY.SHORTCUTS ? shortcuts : DefaultSettings,
+        )
 
         await manager.performBackup()
 
         expect(BaseStorage.set).toHaveBeenCalledWith(
           LOCAL_STORAGE_KEY.DAILY_COMMANDS_BACKUP,
-          expect.objectContaining({ settings: undefined }),
+          expect.objectContaining({
+            folders: DefaultSettings.folders,
+            settings: expect.objectContaining({
+              settingVersion: DefaultSettings.settingVersion,
+              pageRules: DefaultSettings.pageRules,
+              shortcuts,
+            }),
+          }),
         )
       })
     })
@@ -461,7 +478,7 @@ describe("BackupManager", () => {
         })
       })
 
-      it("BM-20: should handle missing folders as empty array", async () => {
+      it("BM-20: should handle missing folders as absent", async () => {
         const backupWithoutFolders = {
           version: "test",
           timestamp: 12345,
@@ -473,7 +490,7 @@ describe("BackupManager", () => {
 
         expect(result).toEqual({
           commands: [],
-          folders: [],
+          folders: undefined,
         })
       })
 

@@ -524,6 +524,14 @@ describe("importExport", () => {
       })
     })
 
+    it("IE-32: should preserve current folders when the backup omits them", async () => {
+      backupMocks.legacy.restoreFromBackup.mockResolvedValue({ commands })
+
+      await restoreFromBackup(BACKUP_TYPES.LEGACY)
+
+      expect(mockSettings.set).toHaveBeenCalledWith({ ...current, commands })
+    })
+
     it("IE-29: should return false without saving when backup has no commands", async () => {
       backupMocks.weekly.restoreFromBackup.mockResolvedValue({
         commands: [],
