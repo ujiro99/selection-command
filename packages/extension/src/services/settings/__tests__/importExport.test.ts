@@ -22,7 +22,10 @@ import { migrate } from "@/services/settings/migration"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import DefaultSettings from "@/services/option/defaultSettings"
+import DefaultSettings, {
+  emptySettings,
+  getDefaultCommands,
+} from "@/services/option/defaultSettings"
 import { APP_ID, INHERIT, LINK_COMMAND_ENABLED, POPUP_ENABLED } from "@/const"
 
 const backupMocks = vi.hoisted(() => ({
@@ -315,6 +318,18 @@ describe("importExport", () => {
       })
     })
 
+    it("IE-14-a: passes the imported command order to Settings.set", async () => {
+      mockEnhancedSettings.get.mockResolvedValue(structuredClone(emptySettings))
+      const commands = getDefaultCommands("en").slice(0, 3).reverse()
+      const expected = commands.map(({ id }) => id)
+
+      await importSettings({ ...DefaultSettings, commands })
+
+      expect(
+        mockSettings.set.mock.calls[0][0].commands.map(({ id }) => id),
+      ).toEqual(expected)
+    })
+
     it("IE-15: should use default values when local states are undefined", async () => {
       mockEnhancedSettings.get.mockResolvedValue({} as any)
 
@@ -507,12 +522,18 @@ describe("importExport", () => {
     ] as const)(
       "IE-27: should restore from the %s backup manager",
       async (type, manager) => {
-        manager.restoreFromBackup.mockResolvedValue({ commands, folders })
+        manager.restoreFromBackup.mockResolvedValue({
+          commands: [...commands].reverse(),
+          folders,
+        })
 
         const result = await restoreFromBackup(type)
 
         expect(result).toBe(true)
         expect(manager.restoreFromBackup).toHaveBeenCalledTimes(1)
+        expect(
+          mockSettings.set.mock.calls[0][0].commands.map(({ id }) => id),
+        ).toEqual(["c2", "c1"])
       },
     )
 
