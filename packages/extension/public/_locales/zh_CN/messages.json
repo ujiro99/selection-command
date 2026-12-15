@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "为输入字段定义自定义变量（最多 5 个）"
   },
+  "Option_clearFirstInput": {
+    "message": "首次输入前清空"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "开启或关闭自动清除已输入文本"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "在首次输入之前，清除输入框中残留的文本（例如网站恢复的未发送消息）。如需在现有文本后追加，请关闭此项。"
+  },
   "Option_userVariable_dialog_desc": {
     "message": "为输入字段定义自定义变量。"
   },
@@ -1213,7 +1222,7 @@
     "message": "无可用备份"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "从备份恢复命令"
+    "message": "从备份恢复命令和设置"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "未找到备份数据。"
@@ -1255,7 +1264,7 @@
     "message": "警告："
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "这将用备份数据替换所有当前命令。"
+    "message": "这将用备份数据替换所有当前命令和设置。"
   },
   "Option_RestoreFromBackup_failed": {
     "message": "从备份恢复失败。"

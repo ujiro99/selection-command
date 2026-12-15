@@ -18,10 +18,12 @@ import {
 } from "../importExport"
 import type { BackupStatusMap, BackupEntry } from "../importExport"
 import { Storage, STORAGE_KEY } from "@/services/storage"
-import { Settings, migrate } from "@/services/settings/settings"
+import { migrate } from "@/services/settings/migration"
+import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { APP_ID } from "@/const"
+import DefaultSettings from "@/services/option/defaultSettings"
+import { APP_ID, INHERIT, LINK_COMMAND_ENABLED, POPUP_ENABLED } from "@/const"
 
 const backupMocks = vi.hoisted(() => ({
   legacy: { getLastBackupData: vi.fn(), restoreFromBackup: vi.fn() },
@@ -49,6 +51,8 @@ vi.mock("@/services/storage", async (importOriginal) => {
 
 vi.mock("@/services/settings/settings", () => ({
   Settings: { reset: vi.fn(), set: vi.fn() },
+}))
+vi.mock("@/services/settings/migration", () => ({
   migrate: vi.fn(),
 }))
 
@@ -280,7 +284,7 @@ describe("importExport", () => {
       mockSettings.set.mockResolvedValue(true as any)
     })
 
-    it("IE-14: should keep local-only states and reset stars", async () => {
+    it("IE-14: should keep local-only states", async () => {
       mockEnhancedSettings.get.mockResolvedValue({
         commandExecutionCount: 10,
         hasShownReviewRequest: true,
@@ -292,7 +296,6 @@ describe("importExport", () => {
         folders: [{ id: "f1" }],
         commandExecutionCount: 999,
         hasShownOnboarding: false,
-        stars: [{ id: "s1" }],
       } as any
 
       await importSettings(importJson)
@@ -304,7 +307,6 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: true,
         hasShownHubShareToast: true,
         hasShownOnboarding: true,
-        stars: [],
       }
       expect(mockMigrate).toHaveBeenCalledWith(expected)
       expect(mockSettings.set).toHaveBeenCalledWith({
@@ -325,7 +327,6 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: false,
         hasShownHubShareToast: false,
         hasShownOnboarding: false,
-        stars: [],
       })
     })
 
@@ -479,7 +480,6 @@ describe("importExport", () => {
       commands: [{ id: "current" }],
       folders: [{ id: "old" }],
       pageRules: [{ urlPattern: "current" }],
-      stars: [{ id: "s1" }],
       commandExecutionCount: 5,
       hasShownReviewRequest: true,
       hasDismissedPromptHistoryBanner: true,
@@ -487,7 +487,6 @@ describe("importExport", () => {
       hasShownOnboarding: true,
     }
     const localStates = {
-      stars: [{ id: "s1" }],
       commandExecutionCount: 5,
       hasShownReviewRequest: true,
       hasDismissedPromptHistoryBanner: true,
@@ -532,6 +531,14 @@ describe("importExport", () => {
       })
     })
 
+    it("IE-32: should preserve current folders when the backup omits them", async () => {
+      backupMocks.legacy.restoreFromBackup.mockResolvedValue({ commands })
+
+      await restoreFromBackup(BACKUP_TYPES.LEGACY)
+
+      expect(mockSettings.set).toHaveBeenCalledWith({ ...current, commands })
+    })
+
     it("IE-29: should return false without saving when backup has no commands", async () => {
       backupMocks.weekly.restoreFromBackup.mockResolvedValue({
         commands: [],
@@ -556,12 +563,119 @@ describe("importExport", () => {
       )
     })
 
+    const rule = {
+      urlPattern: "https://example.com/*",
+      popupEnabled: POPUP_ENABLED.ENABLE,
+      popupPlacement: INHERIT,
+      linkCommandEnabled: LINK_COMMAND_ENABLED.INHERIT,
+    }
+
+    it.each([
+      { popupPlacement: undefined },
+      {
+        popupPlacement: { ...DefaultSettings.popupPlacement, side: "invalid" },
+      },
+      {
+        popupPlacement: { ...DefaultSettings.popupPlacement, alignOffset: 101 },
+      },
+      { popupEnabled: undefined },
+      { linkCommandEnabled: "invalid" },
+    ])(
+      "IE-33: should keep current settings for an invalid page rule (%#)",
+      async (invalid) => {
+        backupMocks.daily.restoreFromBackup.mockResolvedValue({
+          commands,
+          folders,
+          settings: {
+            ...DefaultSettings,
+            pageRules: [{ ...rule, ...invalid }],
+          },
+        })
+        await restoreFromBackup(BACKUP_TYPES.DAILY)
+        expect(mockSettings.set).toHaveBeenCalledTimes(1)
+        expect(mockSettings.set).toHaveBeenCalledWith({
+          ...current,
+          commands,
+          folders,
+        })
+      },
+    )
+
+    it("IE-34: should migrate legacy placements and missing fields before validation", async () => {
+      const actual =
+        await vi.importActual<typeof import("../migration")>("../migration")
+      mockMigrate.mockImplementation(actual.migrate)
+      const settings = structuredClone(DefaultSettings)
+      backupMocks.daily.restoreFromBackup.mockResolvedValue({
+        commands,
+        folders,
+        settings: {
+          ...settings,
+          settingVersion: "0.11.4",
+          windowOption: undefined,
+          linkCommand: {
+            ...settings.linkCommand,
+            sidePanelAutoHide: undefined,
+          },
+          pageRules: [
+            rule,
+            {
+              ...rule,
+              popupPlacement: "bottom-end",
+              linkCommandEnabled: undefined,
+            },
+          ],
+        },
+      })
+      await restoreFromBackup(BACKUP_TYPES.DAILY)
+      expect(mockSettings.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          windowOption: DefaultSettings.windowOption,
+          linkCommand: DefaultSettings.linkCommand,
+          pageRules: [
+            rule,
+            {
+              ...rule,
+              popupPlacement: {
+                ...DefaultSettings.popupPlacement,
+                side: "bottom",
+                align: "end",
+              },
+            },
+          ],
+        }),
+      )
+    })
+
+    it("IE-35: should discard command mutations when legacy settings fail validation", async () => {
+      const actual =
+        await vi.importActual<typeof import("../migration")>("../migration")
+      mockMigrate.mockImplementationOnce(actual.migrate)
+      backupMocks.daily.restoreFromBackup.mockResolvedValue({
+        commands: [{ id: "original" }],
+        folders,
+        settings: {
+          ...DefaultSettings,
+          settingVersion: "0.9.0",
+          shortcuts: {},
+        },
+      })
+      await restoreFromBackup(BACKUP_TYPES.DAILY)
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+      expect(mockSettings.set).toHaveBeenCalledWith({
+        ...current,
+        commands: [{ id: "original" }],
+        folders,
+      })
+    })
+
     it("IE-31: should restore the backed-up settings, keeping local-only states", async () => {
       const settings = {
+        ...DefaultSettings,
         settingVersion: "1.0.0",
-        pageRules: [{ urlPattern: "backup" }],
+        pageRules: [rule],
         style: "vertical",
-        shortcuts: { shortcuts: [{ id: "sc1" }] },
+        shortcuts: { shortcuts: [{ id: "sc1", commandId: "c1" }] },
       }
       backupMocks.daily.restoreFromBackup.mockResolvedValue({
         commands,

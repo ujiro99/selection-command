@@ -76,7 +76,6 @@ export enum ServiceWorkerCommand {
   getPopupKeepOpen = "getPopupKeepOpen",
   setPopupKeepOpen = "setPopupKeepOpen",
   onHidden = "onHidden",
-  toggleStar = "toggleStar",
   getTabId = "getTabId",
   getActiveTabId = "getActiveTabId",
   getZoom = "getZoom",
@@ -215,6 +214,8 @@ export namespace ExecPageAction {
   export type Return = {
     result: boolean
     message?: string
+    /** The input step could not take its clear; apply it to the next input. */
+    clearDeferred?: boolean
   }
 }
 

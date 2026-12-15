@@ -455,28 +455,6 @@ const commandFuncs = {
     return true
   },
 
-  [ServiceWorkerCommand.toggleStar]: (
-    param: { id: string },
-    _: Sender,
-    response: (res: unknown) => void,
-  ): boolean => {
-    const toggle = async () => {
-      const settings = await enhancedSettings.get()
-      const idx = settings.stars.findIndex((s) => s.id === param.id)
-      if (idx >= 0) {
-        settings.stars.splice(idx, 1)
-      } else {
-        settings.stars.push({
-          id: param.id,
-        })
-      }
-      await Settings.set(settings, true)
-      response(true)
-    }
-    toggle()
-    return true
-  },
-
   [ServiceWorkerCommand.getTabId]: getTabId,
   [ServiceWorkerCommand.getActiveTabId]: getActiveTabId,
   [ServiceWorkerCommand.getZoom]: getZoom,

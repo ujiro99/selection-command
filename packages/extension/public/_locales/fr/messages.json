@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Définir des variables personnalisées pour les champs de saisie (max 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Vider la première saisie"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Activer ou désactiver l’effacement automatique du texte déjà saisi"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Avant la première saisie, efface le texte restant dans le champ (par ex. un message non envoyé restauré par le site). Désactivez pour ajouter au texte existant."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Définissez une variable personnalisée pour les champs de saisie."
   },
@@ -1213,7 +1222,7 @@
     "message": "Aucune sauvegarde disponible"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurer les commandes depuis la sauvegarde"
+    "message": "Restaurer les commandes et les paramètres depuis la sauvegarde"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Aucune donnée de sauvegarde trouvée."
@@ -1255,7 +1264,7 @@
     "message": "Attention :"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ceci remplacera toutes les commandes actuelles par les données de sauvegarde."
+    "message": "Ceci remplacera toutes les commandes et tous les paramètres actuels par les données de sauvegarde."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Échec de la restauration depuis la sauvegarde."

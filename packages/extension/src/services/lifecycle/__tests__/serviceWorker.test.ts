@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { Settings } from "@/services/settings/settings"
+import { Storage } from "@/services/storage"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
 import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
 import { registerLifecycleListeners } from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
-  Settings: { reset: vi.fn(), saveForExistingInstall: vi.fn() },
+  Settings: { reset: vi.fn() },
 }))
 vi.mock("@/services/aiPromptFaviconSync", () => ({
   syncAiPromptFavicons: vi.fn(),
@@ -52,7 +52,7 @@ const getOnInstalled = (): OnInstalled => {
 describe("onInstalled", () => {
   beforeEach(() => {
     vi.mocked(openWhatsNewTab).mockReset()
-    vi.mocked(Settings.saveForExistingInstall).mockReset()
+    vi.spyOn(Storage, "has").mockResolvedValue(true)
     vi.mocked(ContextMenu.init).mockReset()
     vi.mocked(removeLegacyAuthSession).mockClear()
   })
@@ -75,7 +75,7 @@ describe("onInstalled", () => {
   })
 
   it("LC-03: 既存設定の保存に失敗してもWhat's Newを開く", async () => {
-    vi.mocked(Settings.saveForExistingInstall).mockRejectedValue(
+    vi.mocked(Storage.has).mockRejectedValue(
       new Error("quota"),
     )
     vi.spyOn(console, "error").mockImplementation(() => {})
@@ -115,5 +115,16 @@ describe("onInstalled", () => {
     })
 
     expect(removeLegacyAuthSession).not.toHaveBeenCalled()
+  })
+
+  it("LC-07: 更新時は旧バージョンが保存したスターを削除する", async () => {
+    const remove = vi.spyOn(chrome.storage.local, "remove")
+
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+
+    expect(remove).toHaveBeenCalledWith(["stars"])
   })
 })

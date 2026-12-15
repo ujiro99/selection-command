@@ -45,6 +45,7 @@ import { InputField } from "@/components/option/field/InputField"
 import { InfoTooltip } from "@/components/option/field/InfoTooltip"
 import { IconField } from "@/components/option/field/IconField"
 import { SelectField } from "@/components/option/field/SelectField"
+import { SwitchField } from "@/components/option/field/SwitchField"
 import { TextareaField } from "@/components/option/field/TextareaField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
@@ -215,6 +216,7 @@ const getDefault = (
         openMode: PAGE_ACTION_OPEN_MODE.POPUP,
         steps: [],
         userVariables: [],
+        clearFirstInput: true,
       },
     }
   }
@@ -459,6 +461,7 @@ const CommandEditDialogInner = ({
         size: getValues("popupOption") ?? POPUP_OPTION,
         steps: getValues("pageActionOption.steps"),
         userVariables: getValues("pageActionOption.userVariables"),
+        clearFirstInput: getValues("pageActionOption.clearFirstInput"),
       },
     )
     await Ipc.send(ServiceWorkerCommand.startPageActionRecorder, {
@@ -899,6 +902,17 @@ const CommandEditDialogInner = ({
                           name: t(`openMode_${mode}`),
                           value: mode,
                         }))}
+                      />
+                    )}
+
+                    {openMode === OPEN_MODE.PAGE_ACTION && (
+                      <SwitchField
+                        control={form.control}
+                        name="pageActionOption.clearFirstInput"
+                        formLabel={t("clearFirstInput")}
+                        description={t("clearFirstInput_desc")}
+                        tooltip={t("clearFirstInput_tooltip")}
+                        fallbackValue
                       />
                     )}
 

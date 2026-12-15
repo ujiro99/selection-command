@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Takrifkan pembolehubah tersuai untuk medan input (maks 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Kosongkan input pertama"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Hidupkan atau matikan pemadaman automatik teks sedia ada"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Sebelum input pertama, padam teks yang tertinggal dalam medan (cth. mesej belum dihantar yang dipulihkan oleh tapak). Matikan untuk menambah pada teks sedia ada."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Takrifkan pemboleh ubah tersuai untuk medan input."
   },
@@ -1216,7 +1225,7 @@
     "message": "Tiada sandaran tersedia"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Pulihkan arahan dari sandaran"
+    "message": "Pulihkan arahan dan tetapan dari sandaran"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Data sandaran tidak dijumpai."
@@ -1258,7 +1267,7 @@
     "message": "Amaran:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ini akan menggantikan semua arahan semasa dengan data sandaran."
+    "message": "Ini akan menggantikan semua arahan dan tetapan semasa dengan data sandaran."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Gagal memulihkan dari sandaran."

@@ -16,7 +16,8 @@ export interface BackupData {
   version: string
   timestamp: number
   commands: Command[]
-  folders: CommandFolder[]
+  /** Absent in older backups. An empty array explicitly clears folders. */
+  folders?: CommandFolder[]
   /** Missing in backups created before the settings were backed up. */
   settings?: BackupSettings
 }
@@ -25,6 +26,14 @@ export type RestoredBackup = Omit<BackupData, "version" | "timestamp">
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value != null && typeof value === "object" && !Array.isArray(value)
+
+// Only check the migration inputs here. Older snapshots may lack newer fields.
+const canMigrateSettings = (value: unknown): boolean =>
+  isObject(value) &&
+  typeof value.settingVersion === "string" &&
+  /^\d+\.\d+\.\d+$/.test(value.settingVersion) &&
+  Array.isArray(value.pageRules) &&
+  value.pageRules.every(isObject)
 
 type SettingsBackup = Pick<BackupData, "version" | "timestamp"> & {
   settings: UserSettings
@@ -95,8 +104,8 @@ export abstract class BaseBackupManager {
           version: backup.version,
           timestamp: backup.timestamp,
           commands,
-          folders: Array.isArray(folders) ? folders : [],
-          settings,
+          folders: Array.isArray(folders) ? folders : undefined,
+          settings: canMigrateSettings(settings) ? settings : undefined,
         }
       }
       if ("commands" in backup && Array.isArray(backup.commands)) {
@@ -104,8 +113,10 @@ export abstract class BaseBackupManager {
           version: backup.version,
           timestamp: backup.timestamp,
           commands: backup.commands,
-          folders: Array.isArray(backup.folders) ? backup.folders : [],
-          settings: isObject(backup.settings) ? backup.settings : undefined,
+          folders: Array.isArray(backup.folders) ? backup.folders : undefined,
+          settings: canMigrateSettings(backup.settings)
+            ? backup.settings
+            : undefined,
         }
       }
       return null

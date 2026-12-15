@@ -127,6 +127,77 @@ export const isTextControl = (
 ): el is HTMLTextAreaElement | HTMLInputElement =>
   el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement
 
+/** Input types whose value is chosen rather than typed as text. */
+const NON_TEXT_INPUT_TYPES = [
+  "range",
+  "color",
+  "date",
+  "datetime-local",
+  "month",
+  "week",
+  "time",
+]
+
+/**
+ * Input types whose value is not text entered by the user, so there is no
+ * leftover text to clear.
+ */
+const NON_TYPED_INPUT_TYPES = [
+  "checkbox",
+  "radio",
+  "file",
+  "hidden",
+  "button",
+  "submit",
+  "reset",
+  "image",
+]
+
+/**
+ * Whether the element takes a chosen value (select, date, color, ...)
+ * instead of typed text.
+ */
+export const isNonTextInput = (
+  el: Element,
+): el is HTMLSelectElement | HTMLInputElement =>
+  el instanceof HTMLSelectElement ||
+  (el instanceof HTMLInputElement && NON_TEXT_INPUT_TYPES.includes(el.type))
+
+/**
+ * Replace the value of a select or non-text input (date, color, ...) and
+ * notify listeners. The value is chosen, not typed, so it is never appended.
+ * Doesn't depend on focus, so it works in background tabs too.
+ *
+ * @returns false when the element rejects the value (no option of a select
+ * matches it, or a date input can't parse it); the previous value is kept and
+ * no event is fired.
+ */
+export const setChosenValue = (
+  el: HTMLSelectElement | HTMLInputElement,
+  value: string,
+): boolean => {
+  const prev = el.value
+  // Set via the prototype setter so that frameworks tracking the instance
+  // property (React) notice the change and handle the events below.
+  const proto =
+    el instanceof HTMLSelectElement
+      ? HTMLSelectElement.prototype
+      : HTMLInputElement.prototype
+  const setter = Object.getOwnPropertyDescriptor(proto, "value")?.set
+  if (setter) setter.call(el, value)
+  else el.value = value
+  // A rejected value leaves no option selected / an empty date.
+  if (value !== "" && el.value === "") {
+    if (setter) setter.call(el, prev)
+    else el.value = prev
+    return false
+  }
+  // Browsers fire input then change on both selects and inputs.
+  el.dispatchEvent(new Event("input", { bubbles: true }))
+  el.dispatchEvent(new Event("change", { bubbles: true }))
+  return true
+}
+
 /**
  * Placeholders drawn with CSS (Quill's `.ql-blank::before`, ProseMirror's
  * `[data-placeholder]::before`, ...) are not part of textContent anyway;
@@ -202,4 +273,28 @@ export const clearInput = (el: Element) => {
       bubbles: true,
     }),
   )
+}
+
+/**
+ * Whether the input holds text entered by the user (or restored by the page).
+ * Whitespace-only text nodes are part of the editor structure, not entered
+ * text, and placeholders are ignored.
+ */
+export const hasEnteredText = (el: Element): boolean => {
+  if (isTextControl(el)) return el.value !== ""
+  return enteredTextNodes(el).some((node) => node.data.trim() !== "")
+}
+
+/**
+ * Clear text left in the input, as a best effort: does nothing when the input
+ * is empty, so an editor's structure is not touched needlessly, and skips
+ * elements that do not hold typed text.
+ */
+export const clearLeftoverInput = (el: Element) => {
+  if (isNonTextInput(el)) return
+  // Checkbox, radio, file, ... keep a fixed value, not typed text.
+  if (el instanceof HTMLInputElement && NON_TYPED_INPUT_TYPES.includes(el.type))
+    return
+  if (!isTextControl(el) && !isEditable(el)) return
+  if (hasEnteredText(el)) clearInput(el)
 }

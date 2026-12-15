@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Definisci variabili personalizzate per i campi di input (max 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Svuota il primo input"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Attiva o disattiva la cancellazione automatica del testo già inserito"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Prima del primo input, cancella il testo rimasto nel campo (ad es. un messaggio non inviato ripristinato dal sito). Disattiva per aggiungere al testo esistente."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Definisci una variabile personalizzata per i campi di input."
   },
@@ -1213,7 +1222,7 @@
     "message": "Nessun backup disponibile"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Ripristina comandi da backup"
+    "message": "Ripristina comandi e impostazioni da backup"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Nessun dato di backup trovato."
@@ -1255,7 +1264,7 @@
     "message": "Attenzione:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Questo sostituirà tutti i comandi attuali con i dati del backup."
+    "message": "Questo sostituirà tutti i comandi e le impostazioni attuali con i dati del backup."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Ripristino da backup fallito."

@@ -1,5 +1,5 @@
 import { readUserSettings } from "@/services/storage/readUserSettings"
-import type { UserSettings, Caches, SettingsType } from "@/types"
+import type { UserSettings, Caches, UserStats } from "@/types"
 import { Storage } from "@/services/storage"
 import {
   DailyBackupManager,
@@ -10,7 +10,9 @@ import type {
   BackupData,
   BaseBackupManager,
 } from "@/services/storage/backupManager"
-import { Settings, migrate } from "@/services/settings/settings"
+import { backupSettingsSchema } from "./backupSettings"
+import { migrate } from "@/services/settings/migration"
+import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isBase64 } from "@/lib/utils"
@@ -142,14 +144,12 @@ export function readSettingsFile(file: File): Promise<UserSettings> {
  * Import settings, keeping the user's local-only states.
  */
 export async function importSettings(importJson: UserSettings): Promise<void> {
-  await applySettings(importJson, await enhancedSettings.get(), false)
+  await Settings.set(
+    await prepareImport(importJson, await enhancedSettings.get()),
+  )
 }
 
-async function applySettings(
-  settings: UserSettings,
-  current: SettingsType,
-  preserveStars: boolean,
-): Promise<void> {
+async function prepareImport(importJson: UserSettings, current: UserStats) {
   const {
     commandExecutionCount = 0,
     hasShownReviewRequest = false,
@@ -157,16 +157,14 @@ async function applySettings(
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
   } = current
-  const data = await migrate({
-    ...settings,
+  return migrate({
+    ...importJson,
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,
     hasShownHubShareToast,
     hasShownOnboarding,
-    stars: preserveStars ? current.stars : [],
   })
-  await Settings.set(data)
 }
 
 const toBackupEntry = (backup: BackupData | null | undefined): BackupEntry => {
@@ -261,13 +259,31 @@ export async function restoreFromBackup(type: BackupType): Promise<boolean> {
   const data = await createBackupManager(type).restoreFromBackup()
   if (data.commands.length === 0) return false
 
-  // Backups created before the settings were backed up keep the current ones.
   const current = await enhancedSettings.get()
-  const settings = data.settings ?? current
-  await applySettings(
-    { ...settings, commands: data.commands, folders: data.folders },
-    current,
-    true,
+  const folders = data.folders ?? current.folders
+  if (data.settings) {
+    // Migrations mutate commands and rules. Keep the originals for fallback.
+    const snapshot = structuredClone({
+      ...data.settings,
+      commands: data.commands,
+      folders,
+    })
+    const migrated = await prepareImport(snapshot, current).catch((error) => {
+      console.warn("Failed to migrate backup settings:", error)
+      return undefined
+    })
+    if (migrated && backupSettingsSchema.safeParse(migrated).success) {
+      await Settings.set(migrated)
+      return true
+    }
+  }
+
+  // Legacy or invalid settings: keep the current settings and restore commands and folders.
+  await Settings.set(
+    await prepareImport(
+      { ...current, commands: data.commands, folders },
+      current,
+    ),
   )
   return true
 }

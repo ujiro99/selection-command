@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "इनपुट फ़ील्ड के लिए कस्टम वेरिएबल परिभाषित करें (अधिकतम 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "पहले इनपुट से पहले साफ़ करें"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "पहले से दर्ज टेक्स्ट को अपने आप मिटाना चालू या बंद करें"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "पहले इनपुट से पहले, फ़ील्ड में बचा हुआ टेक्स्ट हटा देता है (जैसे साइट द्वारा पुनर्स्थापित बिना भेजा गया संदेश)। मौजूदा टेक्स्ट में जोड़ने के लिए बंद करें।"
+  },
   "Option_userVariable_dialog_desc": {
     "message": "इनपुट फ़ील्ड के लिए एक कस्टम वेरिएबल परिभाषित करें।"
   },
@@ -1213,7 +1222,7 @@
     "message": "कोई बैकअप उपलब्ध नहीं"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "बैकअप से कमांड पुनर्स्थापित करें"
+    "message": "बैकअप से कमांड और सेटिंग्स पुनर्स्थापित करें"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "कोई बैकअप डेटा नहीं मिला।"
@@ -1255,7 +1264,7 @@
     "message": "चेतावनी:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "यह सभी वर्तमान कमांड को बैकअप डेटा से बदल देगा।"
+    "message": "यह सभी वर्तमान कमांड और सेटिंग्स को बैकअप डेटा से बदल देगा।"
   },
   "Option_RestoreFromBackup_failed": {
     "message": "बैकअप से पुनर्स्थापना विफल।"

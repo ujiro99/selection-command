@@ -15,6 +15,7 @@ const setSidePanel = (value: unknown) => {
 // Mock dependencies
 vi.mock("@/services/settings/enhancedSettings")
 vi.mock("@/services/settings/settings")
+vi.mock("@/services/settings/migrateOnUpdate", { spy: true })
 vi.mock("@/services/settings/settingsCache")
 vi.mock("@/services/aiPromptFaviconSync")
 vi.mock("@/services/storage")
@@ -263,7 +264,6 @@ describe("Service Worker Migration", () => {
         linkCommandEnabled: "inherit" as const,
       },
     ],
-    stars: [{ id: "existing-star-1" }, { id: "existing-star-2" }],
     shortcuts: {
       shortcuts: [
         {
@@ -293,7 +293,6 @@ describe("Service Worker Migration", () => {
       commands: [],
       folders: [],
       pageRules: [],
-      stars: [],
       shortcuts: { shortcuts: [] },
       commandExecutionCount: 0,
       hasShownReviewRequest: false,
@@ -303,7 +302,6 @@ describe("Service Worker Migration", () => {
       commands: [],
       folders: [],
       pageRules: [],
-      stars: [],
       shortcuts: { shortcuts: [] },
       commandExecutionCount: 0,
       hasShownReviewRequest: false,
@@ -381,97 +379,6 @@ describe("Service Worker Migration", () => {
     ])
   })
 
-  it("MG-01-c: should call enhancedSettings.get() in toggleStar function and pass correct values to Settings.set", async () => {
-    // Test case 1: Adding a star (ID not in stars array)
-    const testId = "new-test-star"
-    const initialSettings = createTestSettings()
-
-    mockEnhancedSettings.get.mockResolvedValue(initialSettings as any)
-
-    // Import the module and get test exports
-    const { testExports } = await import("../service_worker")
-
-    // Call the toggleStar function to add a new star
-    const mockResponse = vi.fn()
-    const mockSender = {} as chrome.runtime.MessageSender
-
-    testExports.commandFuncs[ServiceWorkerCommand.toggleStar](
-      { id: testId },
-      mockSender,
-      mockResponse,
-    )
-
-    // Wait for async operations
-    await new Promise((resolve) => setTimeout(resolve, 10))
-
-    // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
-    expect(mockEnhancedSettings.get).toHaveBeenCalled()
-
-    // Verify that Settings.set was called with the star added
-    expect(mockSettings.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stars: expect.arrayContaining([
-          { id: "existing-star-1" },
-          { id: "existing-star-2" },
-          { id: testId }, // New star should be added
-        ]),
-      }),
-      true,
-    )
-  })
-
-  it("MG-01-c-remove: should remove existing star in toggleStar function", async () => {
-    // Test case 2: Removing a star (ID exists in stars array)
-    const existingStarId = "existing-star-2"
-    const initialSettings = createTestSettings({
-      stars: [
-        { id: "existing-star-1" },
-        { id: existingStarId },
-        { id: "existing-star-3" },
-      ],
-    })
-
-    mockEnhancedSettings.get.mockResolvedValue(initialSettings as any)
-
-    // Import the module and get test exports
-    const { testExports } = await import("../service_worker")
-
-    // Call the toggleStar function to remove an existing star
-    const mockResponse = vi.fn()
-    const mockSender = {} as chrome.runtime.MessageSender
-
-    testExports.commandFuncs[ServiceWorkerCommand.toggleStar](
-      { id: existingStarId },
-      mockSender,
-      mockResponse,
-    )
-
-    // Wait for async operations
-    await new Promise((resolve) => setTimeout(resolve, 10))
-
-    // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
-    expect(mockEnhancedSettings.get).toHaveBeenCalled()
-
-    // Verify that Settings.set was called with the star removed
-    expect(mockSettings.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stars: expect.arrayContaining([
-          { id: "existing-star-1" },
-          { id: "existing-star-3" },
-        ]),
-      }),
-      true,
-    )
-
-    // Verify that the removed star is not in the array
-    const setCall =
-      mockSettings.set.mock.calls[mockSettings.set.mock.calls.length - 1]
-    const settingsArg = setCall[0]
-    expect(settingsArg.stars).not.toContain(
-      expect.objectContaining({ id: existingStarId }),
-    )
-  })
-
   const setupOnCommand = async ({
     tab,
     tabSelection,
@@ -533,7 +440,6 @@ describe("Service Worker Migration", () => {
       },
       ServiceWorkerCommand: {
         addPageRule: "addPageRule",
-        toggleStar: "toggleStar",
       },
       TabCommand: {
         executeAction: "executeAction",
@@ -1042,9 +948,18 @@ describe("onInstalled: installed analytics event", () => {
 describe("onInstalled: onboarding diagnostics (#479)", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.doMock("@/services/storage", () => ({
+      Storage: {
+        addListener: vi.fn(),
+        has: vi.fn().mockResolvedValue(true),
+        set: vi.fn(),
+      },
+      SESSION_STORAGE_KEY: {},
+    }))
   })
 
   afterEach(() => {
+    vi.doUnmock("@/services/storage")
     // clearAllMocks keeps implementations, which would leak between tests.
     vi.mocked(chrome.tabs.create).mockReset()
   })
@@ -1183,12 +1098,14 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it("IN-10: saves the settings of the existing install on update", async () => {
+  it("IN-10: runs migrations on update", async () => {
     await runInstall({}, undefined, chrome.runtime.OnInstalledReason.UPDATE)
 
     const { Settings: FreshSettings } =
       await import("@/services/settings/settings")
-    expect(FreshSettings.saveForExistingInstall).toHaveBeenCalled()
+    const { migrateOnUpdate } =
+      await import("@/services/settings/migrateOnUpdate")
+    expect(migrateOnUpdate).toHaveBeenCalled()
     expect(FreshSettings.reset).not.toHaveBeenCalled()
   })
 
@@ -1197,7 +1114,9 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
 
     const { Settings: FreshSettings } =
       await import("@/services/settings/settings")
-    expect(FreshSettings.saveForExistingInstall).not.toHaveBeenCalled()
+    const { migrateOnUpdate } =
+      await import("@/services/settings/migrateOnUpdate")
+    expect(migrateOnUpdate).not.toHaveBeenCalled()
     expect(FreshSettings.reset).toHaveBeenCalled()
   })
 
@@ -1225,9 +1144,8 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     await runInstall(
       {},
       async () => {
-        const { Settings: FreshSettings } =
-          await import("@/services/settings/settings")
-        vi.mocked(FreshSettings.saveForExistingInstall).mockRejectedValueOnce(
+        const { Storage } = await import("@/services/storage")
+        vi.mocked(Storage.has).mockRejectedValueOnce(
           new Error("Sync quota exceeded"),
         )
       },

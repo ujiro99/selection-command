@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Tentukan variabel kustom untuk field input (maks 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Kosongkan input pertama"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Aktifkan atau nonaktifkan penghapusan otomatis teks yang sudah ada"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Sebelum input pertama, hapus teks yang tersisa di kolom (mis. pesan belum terkirim yang dipulihkan oleh situs). Matikan untuk menambahkan ke teks yang ada."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Tentukan variabel khusus untuk bidang input."
   },
@@ -1216,7 +1225,7 @@
     "message": "Tidak ada cadangan tersedia"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Pulihkan perintah dari cadangan"
+    "message": "Pulihkan perintah dan pengaturan dari cadangan"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Data cadangan tidak ditemukan."
@@ -1258,7 +1267,7 @@
     "message": "Peringatan:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ini akan mengganti semua perintah saat ini dengan data cadangan."
+    "message": "Ini akan mengganti semua perintah dan pengaturan saat ini dengan data cadangan."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Gagal memulihkan dari cadangan."

@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Definir variáveis personalizadas para campos de entrada (máx 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Limpar a primeira entrada"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Ativar ou desativar a remoção automática do texto já introduzido"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Antes da primeira entrada, apaga o texto que ficou no campo (por exemplo, uma mensagem não enviada restaurada pelo site). Desative para acrescentar ao texto existente."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Defina uma variável personalizada para os campos de entrada."
   },
@@ -1216,7 +1225,7 @@
     "message": "Nenhuma cópia de segurança disponível"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurar comandos da cópia de segurança"
+    "message": "Restaurar comandos e definições da cópia de segurança"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Nenhum dado de cópia de segurança encontrado."
@@ -1258,7 +1267,7 @@
     "message": "Aviso:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Isto substituirá todos os comandos actuais pelos dados da cópia de segurança."
+    "message": "Isto substituirá todos os comandos e definições actuais pelos dados da cópia de segurança."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Falha ao restaurar da cópia de segurança."

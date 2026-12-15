@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Benutzerdefinierte Variablen für Eingabefelder definieren (max. 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Erste Eingabe vorher leeren"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Automatisches Löschen vorhandener Texte ein- oder ausschalten"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Vor der ersten Eingabe wird im Feld verbliebener Text gelöscht (z. B. eine von der Website wiederhergestellte, nicht gesendete Nachricht). Ausschalten, um an vorhandenen Text anzuhängen."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Definieren Sie eine benutzerdefinierte Variable für Eingabefelder."
   },
@@ -1213,7 +1222,7 @@
     "message": "Kein Backup verfügbar"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Befehle aus Backup wiederherstellen"
+    "message": "Befehle und Einstellungen aus Backup wiederherstellen"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Keine Backup-Daten gefunden."
@@ -1255,7 +1264,7 @@
     "message": "Warnung:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Dies ersetzt alle aktuellen Befehle durch die Backup-Daten."
+    "message": "Dies ersetzt alle aktuellen Befehle und Einstellungen durch die Backup-Daten."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Wiederherstellung aus Backup fehlgeschlagen."
