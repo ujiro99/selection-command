@@ -39,6 +39,7 @@ import {
 
 const RETRY_INTERVAL_MS = 200
 const MAX_RETRIES = 20 // 4 seconds
+const SHARE_ACK_TIMEOUT_MS = 10_000
 const EDIT_CONNECT_TIMEOUT_MS = 10_000
 const EDIT_COMMAND_ACK_TIMEOUT_MS = 10_000
 const PUSH_EDIT_CONNECT_TIMEOUT_MS = 10_000
@@ -64,12 +65,18 @@ export const shareCommandToHub = (
   _: Sender,
   response: (res: unknown) => void,
 ): boolean => {
-  let retries = 0
-  // tabId is set after the tab is created; onPortConnect checks against this value
-  // so that early port connections (before the await resolves) are safely ignored.
   let tabId: number | undefined
-  // Declared outside try so it can be removed in the catch block as well.
   let onPortConnect: ((port: chrome.runtime.Port) => void) | undefined
+  let ackTimeout: ReturnType<typeof setTimeout> | undefined
+  let cleanupPort: (() => void) | undefined
+
+  const stopListening = () => {
+    clearTimeout(ackTimeout)
+    if (onPortConnect) {
+      chrome.runtime.onConnectExternal.removeListener(onPortConnect)
+      onPortConnect = undefined
+    }
+  }
 
   const share = async () => {
     try {
@@ -94,22 +101,39 @@ export const shareCommandToHub = (
       let idRegenerateCount = 0
       const MAX_ID_REGENERATE = 3
 
-      // Use a named function expression so the handler can remove itself via
-      // `portConnect` (inner self-reference, always valid inside the handler).
-      // The outer `onPortConnect` variable is used for cleanup in error paths
-      // (tab creation failure / catch block) where the inner name is not in scope.
-      onPortConnect = function portConnect(port: chrome.runtime.Port) {
-        if (port.name !== "hub-share") return
-        if (port.sender?.tab?.id !== tabId) return
+      let updatingId = false
 
-        chrome.runtime.onConnectExternal.removeListener(portConnect)
+      onPortConnect = (port) => {
+        if (
+          port.name !== "hub-share" ||
+          !tabId ||
+          port.sender?.tab?.id !== tabId
+        )
+          return
 
+        // A remount can open a replacement before the old port disconnects.
+        cleanupPort?.()
+        let retries = 0
         const cleanup = () => {
           clearInterval(timer)
           port.onMessage.removeListener(onMessage)
+          port.onDisconnect.removeListener(cleanup)
+          cleanupPort = undefined
+        }
+        cleanupPort = cleanup
+
+        const send = () => {
+          try {
+            port.postMessage({ type: "share-command", command: currentParam })
+          } catch (err) {
+            // The port can close before onDisconnect is delivered.
+            cleanup()
+            console.warn("[shareCommandToHub] Failed to send command:", err)
+          }
         }
 
         const onMessage = async (msg: unknown) => {
+          if (cleanupPort !== cleanup || updatingId) return
           const type = (msg as { type?: string })?.type
 
           if (type === "share-command-ack") {
@@ -120,7 +144,7 @@ export const shareCommandToHub = (
               idRegenerateCount < MAX_ID_REGENERATE
             ) {
               idRegenerateCount++
-              clearInterval(timer)
+              updatingId = true
 
               const oldId = currentParam.id
               const newId = generateId()
@@ -132,28 +156,28 @@ export const shareCommandToHub = (
                   "[shareCommandToHub] Failed to update command ID:",
                   err,
                 )
-                port.onMessage.removeListener(onMessage)
+                stopListening()
+                cleanupPort?.()
                 return
+              } finally {
+                updatingId = false
               }
 
               currentParam = { ...currentParam, id: newId }
-              port.postMessage({ type: "share-command", command: currentParam })
+              if (cleanupPort === cleanup) send()
               return
             }
 
-            // Stop retry timer now that ack is received
+            stopListening()
             clearInterval(timer)
-
-            if (ack.errorCode) {
-              // Error: stop listening
-              port.onMessage.removeListener(onMessage)
-            }
-            // Success: keep listener to await share-command-submitted
+            // Keep the acknowledged port until the user submits the command.
+            if (ack.errorCode) cleanup()
             return
           }
 
           if (type === "share-command-submitted") {
-            port.onMessage.removeListener(onMessage)
+            stopListening()
+            cleanup()
             saveHubContentStamp(currentParam.id, stamp).catch((err) => {
               console.error(
                 "[shareCommandToHub] Failed to save content stamp:",
@@ -171,9 +195,11 @@ export const shareCommandToHub = (
           }
         }
         port.onMessage.addListener(onMessage)
+        port.onDisconnect.addListener(cleanup)
 
         // Post the command repeatedly until ack is received or max retries exceeded
         const timer = setInterval(() => {
+          if (updatingId) return
           retries++
           if (retries > MAX_RETRIES) {
             cleanup()
@@ -182,10 +208,9 @@ export const shareCommandToHub = (
             )
             return
           }
-          port.postMessage({ type: "share-command", command: currentParam })
+          send()
         }, RETRY_INTERVAL_MS)
       }
-      // Register listener before tab creation so the Hub page can connect immediately on load
       chrome.runtime.onConnectExternal.addListener(onPortConnect)
 
       const hubUrl = `${NEW_HUB_URL}/${param.locale}/dashboard/mycommands`
@@ -193,17 +218,20 @@ export const shareCommandToHub = (
         chrome.tabs.create({ url: hubUrl }, resolve),
       )
       if (!tab?.id) {
-        chrome.runtime.onConnectExternal.removeListener(onPortConnect)
+        stopListening()
         response(false)
         return
       }
       tabId = tab.id
+      // Reconnecting must not extend the overall handshake deadline.
+      ackTimeout = setTimeout(() => {
+        stopListening()
+        cleanupPort?.()
+      }, SHARE_ACK_TIMEOUT_MS)
 
       response(true)
     } catch (err) {
-      if (onPortConnect) {
-        chrome.runtime.onConnectExternal.removeListener(onPortConnect)
-      }
+      stopListening()
       console.error("[ShareCommandToHub] Failed to open hub tab:", err)
       response(false)
     }
