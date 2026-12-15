@@ -85,6 +85,7 @@ export enum ServiceWorkerCommand {
   showHoverWindow = "showHoverWindow",
   hideHoverWindow = "hideHoverWindow",
   moveHoverWindow = "moveHoverWindow",
+  hoverWindowResize = "hoverWindowResize",
   hoverWindowPointer = "hoverWindowPointer",
   promoteHoverWindow = "promoteHoverWindow",
   savePictureInPictureSize = "savePictureInPictureSize",
@@ -114,6 +115,11 @@ export enum TabCommand {
   getSelection = "getSelection",
   clickElement = "clickElement",
   closeMenu = "closeMenu",
+  /**
+   * The hover window closed as the window of its menu took the focus, e.g.
+   * on a click on the page or on the menu.
+   */
+  hoverWindowDismissed = "hoverWindowDismissed",
   showReviewRequest = "showReviewRequest",
   showToast = "showToast",
   confirmCommandUpdate = "confirmCommandUpdate",

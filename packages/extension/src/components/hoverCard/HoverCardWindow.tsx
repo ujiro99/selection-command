@@ -5,11 +5,12 @@ import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   HoverWindowStore,
   type HoverWindowState,
+  type HoverWindowResizeProps,
   type PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { toCssVariables } from "@/services/option/userStyles"
-import { cn } from "@/lib/utils"
+import { cn, isMac } from "@/lib/utils"
 import css from "./HoverCardWindow.module.css"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isHoverCardCommand } from "@/lib/commandGuards"
@@ -114,6 +115,9 @@ function useWindowInput() {
  * that it is not hidden while the pointer is on it. Leaving it is told by
  * the page the menu is on, once the pointer moves there: off this page,
  * e.g. on the window's frame while resizing it, it still counts as here.
+ * On macOS, the page gets no mouse events while this window has the focus,
+ * so this page tells the leave, except onto the title bar; a move or resize
+ * postpones the hide.
  */
 function useHoverWindowPointer(enabled: boolean) {
   useEffect(() => {
@@ -126,8 +130,13 @@ function useHoverWindowPointer(enabled: boolean) {
       told = true
       reportHoverWindowPointer("window", true).catch(() => {})
     }
-    const onLeave = () => {
+    const tellsLeave = isMac()
+    const onLeave = (e: MouseEvent) => {
       told = false
+      // Out through the top edge is onto the title bar, e.g. to move the
+      // window: the menu item is not there.
+      if (!tellsLeave || e.clientY <= 0) return
+      reportHoverWindowPointer("window", false).catch(() => {})
     }
     root.addEventListener("mouseenter", onEnter)
     // mouseenter may not fire, e.g. when the window opened under the
@@ -171,6 +180,25 @@ export function HoverCardWindow() {
   const loadedOnce = useRef(false)
 
   useHoverWindowPointer(mode === "hover")
+
+  // Chrome only reports committed bounds to the worker. Send the outer
+  // dimensions during the drag too, including the frame used by windows.create.
+  const commandId = input?.commandId
+  useEffect(() => {
+    if (mode !== "hover" || windowId == null || !commandId) return
+    const onResize = () => {
+      const { outerWidth: width, outerHeight: height } = window
+      if (document.hidden || width <= 0 || height <= 0) return
+      Ipc.send<HoverWindowResizeProps>(ServiceWorkerCommand.hoverWindowResize, {
+        windowId,
+        commandId,
+        width,
+        height,
+      }).catch(console.error)
+    }
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [mode, windowId, commandId])
 
   // Esc closes the hover window, e.g. after a click in it gave it the focus.
   // The kept window is a window of its own, closed as any other.

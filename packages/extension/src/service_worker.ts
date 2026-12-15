@@ -48,14 +48,18 @@ import {
   hideHoverWindow,
   moveHoverWindow,
   onHoverWindowPointer,
+  onHoverWindowResize,
   promoteHoverWindow,
   onHoverWindowRemoved,
   onHoverWindowBoundsChanged,
+  onHoverWindowFocusChanged,
 } from "@/services/hoverCard/hoverWindowService"
 import type {
   HoverWindowPointerProps,
+  HoverWindowResizeProps,
   HideHoverWindowProps,
   PromoteHoverWindowProps,
+  ShowHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { TRANSLATE_SITE_POPUP_ID } from "@/services/hoverCard/translateSite"
 import {
@@ -218,7 +222,10 @@ const findTabTargetWindowId = async (
  * resolves to false did nothing, which is not a success either.
  */
 const hoverCardHandler =
-  <P>(action: (param: P) => Promise<unknown>, failure: string) =>
+  <P>(
+    action: (param: P, sender: Sender) => Promise<unknown>,
+    failure: string,
+  ) =>
   (param: P, sender: Sender, response: (res: unknown) => void): boolean => {
     // The windows are extension pages, which cannot open in incognito in
     // the "spanning" mode: they would open as normal windows showing the
@@ -227,7 +234,7 @@ const hoverCardHandler =
       response(false)
       return false
     }
-    action(param)
+    action(param, sender)
       .then((result) => response(result !== false))
       .catch((e) => {
         console.error(failure, e)
@@ -468,7 +475,8 @@ const commandFuncs = {
     "Failed to open the hover card window",
   ),
   [ServiceWorkerCommand.showHoverWindow]: hoverCardHandler(
-    showHoverWindow,
+    (param: ShowHoverWindowProps, sender) =>
+      showHoverWindow({ ...param, ownerTabId: sender.tab?.id }),
     "Failed to show the hover window",
   ),
   [ServiceWorkerCommand.hideHoverWindow]: hoverCardHandler(
@@ -479,6 +487,11 @@ const commandFuncs = {
   [ServiceWorkerCommand.moveHoverWindow]: hoverCardHandler(
     moveHoverWindow,
     "Failed to move the hover window",
+  ),
+  [ServiceWorkerCommand.hoverWindowResize]: hoverCardHandler(
+    (param: HoverWindowResizeProps) =>
+      onHoverWindowResize(param, updateWindowSize),
+    "Failed to record the hover window size",
   ),
   [ServiceWorkerCommand.hoverWindowPointer]: hoverCardHandler(
     async (param: HoverWindowPointerProps) =>
@@ -594,6 +607,20 @@ chrome.action.onClicked.addListener(() => {
 const handleWindowFocusChanged = async (windowId: number) => {
   if (windowId === chrome.windows.WINDOW_ID_NONE) return
 
+  // The hover window closes once another window takes the focus. The page
+  // of its menu is told, to close the menu too unless the pointer is on it:
+  // on macOS, the page gets no event of the click that took the focus.
+  onHoverWindowFocusChanged(windowId, ({ ownerTabId }) => {
+    if (ownerTabId == null) return
+    chrome.tabs
+      .get(ownerTabId)
+      .then((tab) => {
+        if (tab.windowId !== windowId) return
+        return Ipc.sendTab(ownerTabId, TabCommand.hoverWindowDismissed)
+      })
+      .catch(() => {})
+  })
+
   // The hover card windows take the focus when shown, e.g. on hover over a
   // menu item: that must not close the popups, including the one the menu
   // is in, nor make the window the active tab.
@@ -658,12 +685,11 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
   // A minimized window (e.g. the kept window in Picture-in-Picture)
   // does not have the size the user set.
   const minimized = window.state === "minimized"
-  if (!minimized) {
-    // The page uses it to tell the pointer on the window's edge.
-    onHoverWindowBoundsChanged(window).catch((e) =>
-      console.error("Failed to record the hover window bounds", e),
-    )
-  }
+  const boundsUpdated = minimized
+    ? undefined
+    : onHoverWindowBoundsChanged(window).catch((e) =>
+        console.error("Failed to record the hover window bounds", e),
+      )
   if (window.id != null && window.width && window.height) {
     const hoverCardCommandId = await getHoverCardWindowCommandId(
       window.id,
@@ -673,6 +699,8 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
     })
     if (hoverCardCommandId != null) {
       if (!minimized) {
+        // Let any in-flight drag save finish before writing the committed size.
+        await boundsUpdated
         await updateWindowSize(hoverCardCommandId, window.width, window.height)
       }
       return

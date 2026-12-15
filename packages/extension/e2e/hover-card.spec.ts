@@ -1,7 +1,8 @@
-import type { BrowserContext, Page } from "@playwright/test"
+import type { BrowserContext, Locator, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
+import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
 
 /** The hover card command defined in hover-card-settings.json. */
 const HOVER_CARD_COMMAND_ID = "hc-translate"
@@ -104,7 +105,50 @@ test.describe("Hover card window", () => {
     const hoverWindow = await opened
 
     await expect(hoverWindow.locator("main")).toBeVisible()
+    // A small move within the item must keep the original window open past
+    // the 500 ms hide delay, even if another window would reopen afterward.
+    const box = await item.boundingBox()
+    if (!box) throw new Error("Hover item disappeared")
+    await page.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2)
+    await page.waitForTimeout(1_000)
+    expect(hoverWindow.isClosed()).toBe(false)
     await expect(menubar).toBeVisible()
+  })
+
+  test("E2E-127-a: saves the last drag size even if the hover window closes before commit", async ({
+    context,
+    page,
+    getCommands,
+  }) => {
+    const { item } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+    await expect(hoverWindow.locator("main")).toBeVisible()
+
+    // Simulate live resize events without a committed chrome.windows bounds change.
+    await hoverWindow.evaluate(() => {
+      for (const width of [510, 530, 550]) {
+        Object.defineProperty(window, "outerWidth", {
+          value: width,
+          configurable: true,
+        })
+        Object.defineProperty(window, "outerHeight", {
+          value: 380,
+          configurable: true,
+        })
+        window.dispatchEvent(new Event("resize"))
+      }
+    })
+    await hoverWindow.close()
+    await expect
+      .poll(
+        async () =>
+          (await getCommands()).find(
+            (command) => command.id === HOVER_CARD_COMMAND_ID,
+          )?.popupOption,
+      )
+      .toMatchObject({ width: 550, height: 380 })
   })
 
   /**
@@ -141,6 +185,58 @@ test.describe("Hover card window", () => {
     const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
     await page.mouse.move(1, 1)
     await closed
+  })
+
+  /**
+   * E2E-129-a: The hover window closes once the window of the page takes
+   * the focus. On macOS, the page gets no event of the click that took it:
+   * the hover state tells whether the menu stays.
+   */
+  const openAndFocusPage = async (
+    context: BrowserContext,
+    page: Page,
+    moveAway: (menubar: Locator) => Promise<void>,
+  ) => {
+    const opened = await openMenu(page)
+    const hoverWindowOpened = waitForHoverWindow(context)
+    await opened.item.hover()
+    const hoverWindow = await hoverWindowOpened
+    await expect(hoverWindow.locator("main")).toBeVisible()
+
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    const { windowId } = await getTabWindowInfo(context, page)
+    // Where the click that takes the focus lands, within the hide delay.
+    await moveAway(opened.menubar)
+    await simulateWindowFocus(context, windowId)
+    await closed
+    return opened
+  }
+
+  test("E2E-129-a: the focus moving to the page with the pointer on it dismisses the menu", async ({
+    context,
+    page,
+  }) => {
+    const { menubar, testPage } = await openAndFocusPage(context, page, () =>
+      page.mouse.move(1, 1),
+    )
+    await expect(menubar).toBeHidden()
+
+    // Dismissal must not block the next selection.
+    await testPage.selectText()
+    await expect(menubar).toBeVisible()
+  })
+
+  test("E2E-129-b: the focus moving to the page with the pointer on the menu keeps the menu", async ({
+    context,
+    page,
+  }) => {
+    // Off the hover card item, which would show the window again.
+    const { menubar } = await openAndFocusPage(context, page, (menubar) =>
+      menubar.hover({ position: { x: 2, y: 2 } }),
+    )
+    // Past the menu's exit transition, had it been dismissed.
+    await page.waitForTimeout(500)
+    await expect(menubar).toBeVisible()
   })
 
   /**
