@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "@playwright/test"
+import type { BrowserContext, Locator, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
@@ -187,26 +187,55 @@ test.describe("Hover card window", () => {
     await closed
   })
 
-  test("E2E-129-a: the focus moving to the page dismisses both the hover window and the menu", async ({
+  /**
+   * E2E-129-a: The hover window closes once the window of the page takes
+   * the focus. On macOS, the page gets no event of the click that took it:
+   * the hover state tells whether the menu stays.
+   */
+  const openAndFocusPage = async (
+    context: BrowserContext,
+    page: Page,
+    moveAway: (menubar: Locator) => Promise<void>,
+  ) => {
+    const opened = await openMenu(page)
+    const hoverWindowOpened = waitForHoverWindow(context)
+    await opened.item.hover()
+    const hoverWindow = await hoverWindowOpened
+    await expect(hoverWindow.locator("main")).toBeVisible()
+
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    const { windowId } = await getTabWindowInfo(context, page)
+    // Where the click that takes the focus lands, within the hide delay.
+    await moveAway(opened.menubar)
+    await simulateWindowFocus(context, windowId)
+    await closed
+    return opened
+  }
+
+  test("E2E-129-a: the focus moving to the page with the pointer on it dismisses the menu", async ({
     context,
     page,
   }) => {
-    const { item, menubar, testPage } = await openMenu(page)
-    const opened = waitForHoverWindow(context)
-    await item.hover()
-    const hoverWindow = await opened
-    await expect(hoverWindow.locator("main")).toBeVisible()
-
-    // On macOS, the page does not get the click that takes the focus from
-    // the hover window: only the focus change tells it.
-    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
-    const { windowId } = await getTabWindowInfo(context, page)
-    await simulateWindowFocus(context, windowId)
-    await closed
+    const { menubar, testPage } = await openAndFocusPage(context, page, () =>
+      page.mouse.move(1, 1),
+    )
     await expect(menubar).toBeHidden()
 
     // Dismissal must not block the next selection.
     await testPage.selectText()
+    await expect(menubar).toBeVisible()
+  })
+
+  test("E2E-129-b: the focus moving to the page with the pointer on the menu keeps the menu", async ({
+    context,
+    page,
+  }) => {
+    // Off the hover card item, which would show the window again.
+    const { menubar } = await openAndFocusPage(context, page, (menubar) =>
+      menubar.hover({ position: { x: 2, y: 2 } }),
+    )
+    // Past the menu's exit transition, had it been dismissed.
+    await page.waitForTimeout(500)
     await expect(menubar).toBeVisible()
   })
 

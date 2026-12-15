@@ -21,7 +21,7 @@ export const HOVER_WINDOW_HIDE_DELAY_MS = 500
  * click on a menu item gives the focus to the page first, and its show
  * comes right after: the show keeps the window.
  */
-export const HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS = 100
+export const HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS = 150
 
 /** Gap between the menu item and the window. */
 export const HOVER_WINDOW_GAP = 4

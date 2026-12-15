@@ -26,7 +26,7 @@ import {
   getEffectivePopupSpeedValues,
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
-import { EXIT_DURATION, SIDE, ALIGN } from "@/const"
+import { APP_ID, EXIT_DURATION, SIDE, ALIGN } from "@/const"
 
 import css from "./Popup.module.css"
 import zc from "./zoomCompensation.module.css"
@@ -119,15 +119,21 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
 
     const handleOnHover = (hover: boolean) => setIsHover(hover)
 
-    // A click on the page takes the focus from the hover window, which then
-    // closes: the service worker tells it, as the page does not get that
-    // click on macOS. Selection tracking is paused while the hover window
-    // holds the menu open. Clear the cached selection to dismiss both.
+    // The hover window closes once the window of the page takes the focus,
+    // e.g. on a click on the page or on the menu. On macOS, the page gets
+    // no event of the click that took the focus, but its hover state tells
+    // where the pointer is. Off the menu, dismiss the menu too.
+    // Selection tracking is paused while the hover window holds the menu
+    // open. Clear the cached selection to dismiss it.
     useEffect(() => {
       if (isPreview) return
       return Ipc.addListener(TabCommand.hoverWindowDismissed, () => {
-        setIsHover(false)
-        setSelectionText("")
+        // The menu is in the shadow root of this host.
+        const onMenu = document.getElementById(APP_ID)?.matches(":hover")
+        if (!onMenu) {
+          setIsHover(false)
+          setSelectionText("")
+        }
         return false
       })
     }, [isPreview, setSelectionText])
