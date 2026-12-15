@@ -1,12 +1,7 @@
-import type {
-  Command,
-  CommandFolder,
-  ShortcutSettings,
-  UserSettings,
-  Version,
-} from "@/types"
+import { readUserSettings } from "./readUserSettings"
+import type { Command, CommandFolder, UserSettings, Version } from "@/types"
 import { VERSION } from "@/const"
-import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "./const"
+import { LOCAL_STORAGE_KEY } from "./const"
 import { BaseStorage } from "./index"
 import { CommandStorage } from "@/services/storage/commandStorage"
 import { versionDiff, VersionDiff } from "@/lib/utils"
@@ -40,17 +35,8 @@ const canMigrateSettings = (value: unknown): boolean =>
   Array.isArray(value.pageRules) &&
   value.pageRules.every(isObject)
 
-/**
- * Build the settings to back up from the stored user settings, which keep
- * their shortcuts under a separate key.
- */
-const toBackupSettings = (
-  userSettings: UserSettings,
-  shortcuts: ShortcutSettings,
-): BackupSettings => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { commands, folders, ...settings } = userSettings
-  return { ...settings, shortcuts }
+type SettingsBackup = Pick<BackupData, "version" | "timestamp"> & {
+  settings: UserSettings
 }
 
 export abstract class BaseBackupManager {
@@ -76,32 +62,26 @@ export abstract class BaseBackupManager {
 
   async performBackup(): Promise<void> {
     try {
-      // Read settings directly from storage to avoid circular dependency
-      const [commands, userSettings, shortcuts] = await Promise.all([
-        new CommandStorage().loadCommands(),
-        BaseStorage.get<UserSettings>(STORAGE_KEY.USER),
-        BaseStorage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS),
-      ])
-      const folders = userSettings.folders
-      const folderCount = folders?.length ?? 0
+      const { settings, hasUserSettings } = await readUserSettings({
+        get: BaseStorage.get,
+        getCommands: () => new CommandStorage().loadCommands(),
+      })
+      const { commands, folders } = settings
 
-      if (commands.length === 0 && folderCount === 0) {
+      if (commands.length === 0 && folders.length === 0) {
         console.debug("No commands or folders to backup")
         return
       }
 
-      const backup: BackupData = {
-        version: this.VERSION,
-        timestamp: Date.now(),
-        commands: commands,
-        folders,
-        settings: toBackupSettings(userSettings, shortcuts),
-      }
+      const metadata = { version: this.VERSION, timestamp: Date.now() }
+      const backup: SettingsBackup | BackupData = hasUserSettings
+        ? { ...metadata, settings }
+        : { ...metadata, commands, folders }
 
       await BaseStorage.set(this.BACKUP_KEY, backup)
 
       console.debug(
-        `${this.VERSION} backup completed: ${commands.length} commands and ${folderCount} folders backed up`,
+        `${this.VERSION} backup completed: ${commands.length} commands and ${folders.length} folders backed up`,
       )
     } catch (error) {
       console.error(`Failed to perform ${this.VERSION} backup:`, error)
@@ -110,9 +90,25 @@ export abstract class BaseBackupManager {
 
   async getLastBackupData(): Promise<BackupData | null> {
     try {
-      const backup = await BaseStorage.get<BackupData>(this.BACKUP_KEY)
+      const backup = await BaseStorage.get<BackupData | SettingsBackup>(
+        this.BACKUP_KEY,
+      )
 
-      if (backup && backup.timestamp && Array.isArray(backup.commands)) {
+      if (!backup?.timestamp) return null
+
+      // Normalize both formats to the existing restore and status API.
+      if (isObject(backup.settings) && "commands" in backup.settings) {
+        const { commands, folders, ...settings } = backup.settings
+        if (!Array.isArray(commands)) return null
+        return {
+          version: backup.version,
+          timestamp: backup.timestamp,
+          commands,
+          folders: Array.isArray(folders) ? folders : undefined,
+          settings: canMigrateSettings(settings) ? settings : undefined,
+        }
+      }
+      if ("commands" in backup && Array.isArray(backup.commands)) {
         return {
           version: backup.version,
           timestamp: backup.timestamp,

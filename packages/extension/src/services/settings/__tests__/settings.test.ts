@@ -77,10 +77,11 @@ describe("Settings", () => {
       }
       const mockShortcuts = { shortcuts: [] }
 
-      mockStorage.get
-        .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockUserStats)
-        .mockResolvedValueOnce(mockShortcuts)
+      mockStorage.get.mockImplementation(async (key) => {
+        if (key === STORAGE_KEY.USER) return mockUserSettings
+        if (key === STORAGE_KEY.USER_STATS) return mockUserStats
+        if (key === STORAGE_KEY.SHORTCUTS) return mockShortcuts
+      })
       mockStorage.getCommands.mockResolvedValue(DefaultCommands)
 
       const result = await Settings.get()

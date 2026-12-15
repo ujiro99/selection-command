@@ -17,7 +17,7 @@ import {
   restoreFromBackup,
 } from "../importExport"
 import type { BackupStatusMap, BackupEntry } from "../importExport"
-import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "@/services/storage"
+import { Storage, STORAGE_KEY } from "@/services/storage"
 import { migrate } from "@/services/settings/migration"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
@@ -350,15 +350,15 @@ describe("importExport", () => {
     })
 
     it("IE-17: should return AVAILABLE with info for existing backups", async () => {
-      mockStorage.get.mockResolvedValue(backup(3, [{ id: "f1" }]))
+      backupMocks.legacy.getLastBackupData.mockResolvedValue(
+        backup(3, [{ id: "f1" }]),
+      )
       backupMocks.daily.getLastBackupData.mockResolvedValue(backup(2, []))
       backupMocks.weekly.getLastBackupData.mockResolvedValue(backup(1))
 
       const result = await checkBackupStatus()
 
-      expect(mockStorage.get).toHaveBeenCalledWith(
-        LOCAL_STORAGE_KEY.COMMANDS_BACKUP,
-      )
+      expect(backupMocks.legacy.getLastBackupData).toHaveBeenCalledOnce()
       expect(result).toEqual({
         [BACKUP_TYPES.LEGACY]: entry(AVAILABLE, {
           timestamp: 1700000000000,
@@ -379,7 +379,9 @@ describe("importExport", () => {
     })
 
     it("IE-18: should return NONE for missing or invalid backups", async () => {
-      mockStorage.get.mockResolvedValue({ commands: "invalid" })
+      backupMocks.legacy.getLastBackupData.mockResolvedValue({
+        commands: "invalid",
+      })
       backupMocks.daily.getLastBackupData.mockResolvedValue(null)
       backupMocks.weekly.getLastBackupData.mockResolvedValue(undefined)
 
@@ -389,7 +391,9 @@ describe("importExport", () => {
     })
 
     it("IE-19: should treat empty commands array as NONE", async () => {
-      mockStorage.get.mockResolvedValue(backup(0, [{ id: "f1" }]))
+      backupMocks.legacy.getLastBackupData.mockResolvedValue(
+        backup(0, [{ id: "f1" }]),
+      )
       backupMocks.daily.getLastBackupData.mockResolvedValue(backup(0))
       backupMocks.weekly.getLastBackupData.mockResolvedValue(backup(1))
 
@@ -403,7 +407,9 @@ describe("importExport", () => {
 
     it("IE-20: should return NONE for all when an error occurs", async () => {
       const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {})
-      mockStorage.get.mockRejectedValue(new Error("storage error"))
+      backupMocks.legacy.getLastBackupData.mockRejectedValue(
+        new Error("storage error"),
+      )
 
       const result = await checkBackupStatus()
 

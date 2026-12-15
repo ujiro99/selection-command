@@ -1,5 +1,6 @@
-import type { UserStats, UserSettings, Caches, ShortcutSettings } from "@/types"
-import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "@/services/storage"
+import { readUserSettings } from "@/services/storage/readUserSettings"
+import type { UserSettings, Caches, UserStats } from "@/types"
+import { Storage } from "@/services/storage"
 import {
   DailyBackupManager,
   WeeklyBackupManager,
@@ -85,9 +86,7 @@ export async function resetSettings(): Promise<void> {
  * Build the settings data to be exported.
  */
 export async function buildExportData(): Promise<UserSettings> {
-  const data = await Storage.get<UserSettings>(STORAGE_KEY.USER)
-  data.commands = await Storage.getCommands()
-  data.shortcuts = await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)
+  const { settings: data } = await readUserSettings(Storage)
 
   // for back compatibility
   // cache key to image data url
@@ -188,9 +187,7 @@ const toBackupEntry = (backup: BackupData | null | undefined): BackupEntry => {
  */
 export async function checkBackupStatus(): Promise<BackupStatusMap> {
   try {
-    const legacyBackup = await Storage.get<BackupData>(
-      LOCAL_STORAGE_KEY.COMMANDS_BACKUP,
-    )
+    const legacyBackup = await new LegacyBackupManager().getLastBackupData()
     const dailyBackup = await new DailyBackupManager().getLastBackupData()
     const weeklyBackup = await new WeeklyBackupManager().getLastBackupData()
     return {

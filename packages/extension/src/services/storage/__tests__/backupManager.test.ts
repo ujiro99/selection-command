@@ -169,9 +169,9 @@ describe("BackupManager", () => {
           {
             version: "test",
             timestamp: expect.any(Number),
-            commands: mockCommands,
-            folders: mockFolders,
             settings: {
+              commands: mockCommands,
+              folders: mockFolders,
               settingVersion: "1.2.3",
               pageRules: mockPageRules,
               style: "vertical",
@@ -219,9 +219,7 @@ describe("BackupManager", () => {
           {
             version: "test",
             timestamp: expect.any(Number),
-            commands: mockCommands,
-            folders: undefined,
-            settings: {},
+            settings: { commands: mockCommands, folders: [] },
           },
         )
       })
@@ -365,6 +363,39 @@ describe("BackupManager", () => {
     })
 
     describe("settings", () => {
+      it("BM-36: should reject malformed nested commands on restore", async () => {
+        vi.mocked(BaseStorage.get).mockResolvedValue({
+          timestamp: 12345,
+          settings: { commands: "invalid", folders: [{ id: "folder" }] },
+        })
+        expect(await manager.restoreFromBackup()).toEqual({
+          commands: [],
+          folders: [],
+        })
+      })
+
+      it("BM-37: should restore settings saved in the export format", async () => {
+        const commands = [{ id: "cmd1" }]
+        const folders = [{ id: "folder1" }]
+        const shortcuts = { shortcuts: [] }
+        mockCommandStorage.loadCommands.mockResolvedValue(commands)
+        vi.mocked(BaseStorage.get).mockImplementation(async (key) =>
+          key === STORAGE_KEY.USER
+            ? { folders, shortcuts, settingVersion: "1.5.1", pageRules: [] }
+            : undefined,
+        )
+
+        await manager.performBackup()
+        const [, backup] = vi.mocked(BaseStorage.set).mock.calls[0]
+        vi.mocked(BaseStorage.get).mockResolvedValue(backup)
+
+        expect(await manager.restoreFromBackup()).toEqual({
+          commands,
+          folders,
+          settings: { shortcuts, settingVersion: "1.5.1", pageRules: [] },
+        })
+      })
+
       it("BM-35: should keep older settings for migration", async () => {
         const settings = { settingVersion: "0.14.0", pageRules: [] }
         vi.mocked(BaseStorage.get).mockResolvedValue({
@@ -419,8 +450,8 @@ describe("BackupManager", () => {
         expect(BaseStorage.set).toHaveBeenCalledWith(
           LOCAL_STORAGE_KEY.DAILY_COMMANDS_BACKUP,
           expect.objectContaining({
-            folders: DefaultSettings.folders,
             settings: expect.objectContaining({
+              folders: DefaultSettings.folders,
               settingVersion: DefaultSettings.settingVersion,
               pageRules: DefaultSettings.pageRules,
               shortcuts,
