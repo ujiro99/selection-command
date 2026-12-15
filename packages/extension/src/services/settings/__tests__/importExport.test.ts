@@ -507,12 +507,18 @@ describe("importExport", () => {
     ] as const)(
       "IE-27: should restore from the %s backup manager",
       async (type, manager) => {
-        manager.restoreFromBackup.mockResolvedValue({ commands, folders })
+        manager.restoreFromBackup.mockResolvedValue({
+          commands: [...commands].reverse(),
+          folders,
+        })
 
         const result = await restoreFromBackup(type)
 
         expect(result).toBe(true)
         expect(manager.restoreFromBackup).toHaveBeenCalledTimes(1)
+        expect(
+          mockSettings.set.mock.calls[0][0].commands.map(({ id }) => id),
+        ).toEqual(["c2", "c1"])
       },
     )
 

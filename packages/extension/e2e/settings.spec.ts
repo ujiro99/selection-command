@@ -103,6 +103,31 @@ test.describe("Settings Page", () => {
     expect(exportedSettings.commands.length).toBeGreaterThan(0)
   })
 
+  test("E2E-83-a: preserve mixed storage order across export and UI import", async ({
+    context,
+    extensionId,
+    getCommands,
+  }) => {
+    const optionsPage = new OptionsPage(context, extensionId, getCommands)
+    await optionsPage.open()
+    await optionsPage.importSettings()
+    const settings = JSON.parse(await optionsPage.exportSettings())
+    // Force the second command into local storage, between two sync commands.
+    settings.commands[1].searchUrl =
+      "https://example.com/?q=" + "x".repeat(9000)
+    const ids = (commands: { id: string }[]) => commands.map(({ id }) => id)
+    const expected = ids(settings.commands)
+    await optionsPage.importSettings(settings, { via: "ui" })
+    const exported = JSON.parse(await optionsPage.exportSettings())
+    expect(ids(exported.commands)).toEqual(expected)
+
+    await optionsPage.resetSettings()
+    await optionsPage.importSettings(exported, { via: "ui" })
+    const restored = JSON.parse(await optionsPage.exportSettings())
+    expect(ids(restored.commands)).toEqual(expected)
+    await optionsPage.close()
+  })
+
   /**
    * E2E-84: Verify that resetting settings restores default values.
    */

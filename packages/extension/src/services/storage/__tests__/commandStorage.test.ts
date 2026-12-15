@@ -426,12 +426,9 @@ describe("CommandStorage actual implementation tests", () => {
         const expectedSyncIds = syncCommands.map((cmd) => cmd.id)
         expect(resultIds).toEqual(expectedSyncIds)
 
-        // GlobalCommandMetadata should be regenerated based on sync commands order
-        const globalMetadata: GlobalCommandMetadata = localStorage.get(
-          LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA,
-        )
-        expect(globalMetadata).toBeDefined()
-        expect(globalMetadata.globalOrder).toEqual(["sync1", "sync2", "sync3"])
+        expect(
+          localStorage.has(LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA),
+        ).toBe(false)
       })
 
       it("CS-05-c: should handle sync and GlobalCommandMetadata inconsistency (synced from different browser case)", async () => {
@@ -502,18 +499,49 @@ describe("CommandStorage actual implementation tests", () => {
         // Should include new sync4
         expect(resultIds).toContain("sync4")
 
-        // GlobalCommandMetadata should be regenerated
-        const updatedGlobalMetadata: GlobalCommandMetadata = localStorage.get(
-          LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA,
-        )
-        expect(updatedGlobalMetadata).toBeDefined()
+        expect(resultIds).toEqual([
+          "sync1",
+          "local1",
+          "local2",
+          "sync3",
+          "sync4",
+        ])
+        expect(
+          localStorage.get(LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA),
+        ).toEqual(gmd)
+      })
 
-        // The new order should:
-        // 1. Remove deleted sync commands (sync2)
-        // 2. Add new sync commands after the last existing sync command position
-        const expectedOrder = ["sync1", "local1", "local2", "sync3", "sync4"]
-        expect(updatedGlobalMetadata.globalOrder).toEqual(expectedOrder)
-        expect(result.map((cmd) => cmd.id)).toEqual(expectedOrder)
+      it("CS-05-d: preserves import order across a read before sync finishes", async () => {
+        const key = LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA
+        const order = ["A", "B", "C"]
+        // Local writes have completed while sync still contains the previous settings.
+        syncStorage.set(STORAGE_KEY.SYNC_COMMAND_METADATA, {
+          count: 1,
+          version: 1,
+        })
+        syncStorage.set(cmdSyncKey(0), createCommand("old"))
+        localStorage.set(LOCAL_STORAGE_KEY.LOCAL_COMMAND_METADATA, {
+          count: 1,
+          version: 2,
+        })
+        localStorage.set(cmdLocalKey(0), createCommand("B"))
+        localStorage.set(key, {
+          globalOrder: order,
+          version: 2,
+          lastUpdated: 2,
+        })
+
+        await commandStorge.loadCommands()
+
+        syncStorage.set(STORAGE_KEY.SYNC_COMMAND_METADATA, {
+          count: 2,
+          version: 2,
+        })
+        syncStorage.set(cmdSyncKey(0), createCommand("A"))
+        syncStorage.set(cmdSyncKey(1), createCommand("C"))
+        const commands = await commandStorge.loadCommands()
+        expect(commands.map((command) => command.id)).toEqual(order)
+        expect(mockStorageInterface.set).not.toHaveBeenCalled()
       })
     })
 
@@ -807,67 +835,6 @@ describe("CommandStorage actual implementation tests", () => {
         expect(allocatedIds.size).toBe(originalIds.size)
         expect(allocatedIds).toEqual(originalIds)
       })
-    })
-  })
-
-  describe("Command metadata validation", () => {
-    it("CS-25: should validate global consistency with correct order", async () => {
-      const commandStorage = new CommandStorage(mockStorageInterface)
-      const commands = [createCommand("1"), createCommand("2")]
-
-      // Access private metadata manager for testing
-      const metadataManager = (commandStorage as any).metadataManager
-
-      // Mock global metadata with correct order
-      mockStorageInterface.get.mockResolvedValue({
-        globalOrder: ["1", "2"],
-        version: 123456,
-        lastUpdated: 123456,
-      })
-
-      // Call the actual validateGlobalConsistency method
-      const result = await metadataManager.validateGlobalConsistency(commands)
-
-      // Should return true for correct order
-      expect(result).toBe(true)
-    })
-
-    it("CS-26: should fail global consistency with wrong order", async () => {
-      const commandStorage = new CommandStorage(mockStorageInterface)
-      const commands = [createCommand("1"), createCommand("2")]
-
-      // Access private metadata manager for testing
-      const metadataManager = (commandStorage as any).metadataManager
-
-      // Mock global metadata with wrong order
-      mockStorageInterface.get.mockResolvedValue({
-        globalOrder: ["2", "1"], // Wrong order
-        version: 123456,
-        lastUpdated: 123456,
-      })
-
-      // Call the actual validateGlobalConsistency method
-      const result = await metadataManager.validateGlobalConsistency(commands)
-
-      // Should return false for incorrect order
-      expect(result).toBe(false)
-    })
-
-    it("CS-27: should fail global consistency when metadata is missing", async () => {
-      const commandStorage = new CommandStorage(mockStorageInterface)
-      const commands = [createCommand("1")]
-
-      // Access private metadata manager for testing
-      const metadataManager = (commandStorage as any).metadataManager
-
-      // Mock no global metadata
-      mockStorageInterface.get.mockResolvedValue(null)
-
-      // Call the actual validateGlobalConsistency method
-      const result = await metadataManager.validateGlobalConsistency(commands)
-
-      // Should return false when metadata is missing
-      expect(result).toBe(false)
     })
   })
 })
