@@ -104,6 +104,13 @@ test.describe("Hover card window", () => {
     const hoverWindow = await opened
 
     await expect(hoverWindow.locator("main")).toBeVisible()
+    // A small move within the item must keep the original window open past
+    // the 500 ms hide delay, even if another window would reopen afterward.
+    const box = await item.boundingBox()
+    if (!box) throw new Error("Hover item disappeared")
+    await page.mouse.move(box.x + box.width / 2 + 2, box.y + box.height / 2)
+    await page.waitForTimeout(1_000)
+    expect(hoverWindow.isClosed()).toBe(false)
     await expect(menubar).toBeVisible()
   })
 

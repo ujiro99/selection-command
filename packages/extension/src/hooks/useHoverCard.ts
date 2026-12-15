@@ -241,9 +241,13 @@ export function useHoverCard({ command, selectionText, anchorRef }: Params) {
     if (!enabled) return
     window.clearTimeout(showTimer.current)
     if (!mayShow()) return
-    // Off the page while the window has the focus: on macOS, maybe still on
-    // the item.
-    if (isMac() && e.relatedTarget == null && !document.hasFocus()) {
+    // React sets relatedTarget to window for a mouseout with no destination.
+    // Check the native event for the spurious leave on an unfocused Mac page.
+    if (
+      isMac() &&
+      e.nativeEvent.relatedTarget == null &&
+      !document.hasFocus()
+    ) {
       leaveUntold.current = true
       return
     }

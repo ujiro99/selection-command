@@ -1,5 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { renderHook, act } from "@testing-library/react"
+import { useRef } from "react"
+import {
+  renderHook,
+  act,
+  fireEvent,
+  render as renderComponent,
+} from "@testing-library/react"
 import { OPEN_MODE } from "@/const"
 import { popupContext, type ContextType } from "@/hooks/usePopupContext"
 import type { HoverWindowState } from "@/services/hoverCard/hoverWindow"
@@ -72,14 +78,15 @@ describe("useHoverCard", () => {
 
   let anchor: HTMLButtonElement
 
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <popupContext.Provider value={{ holdOpen } as unknown as ContextType}>
+      {children}
+    </popupContext.Provider>
+  )
+
   const render = (cmd: object = command) => {
     anchor = document.createElement("button")
     document.body.replaceChildren(anchor)
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <popupContext.Provider value={{ holdOpen } as unknown as ContextType}>
-        {children}
-      </popupContext.Provider>
-    )
     return renderHook(
       ({ text }) =>
         useHoverCard({
@@ -99,7 +106,7 @@ describe("useHoverCard", () => {
     ({
       screenX,
       screenY,
-      relatedTarget: document.body,
+      nativeEvent: new MouseEvent("mouseout", { relatedTarget: document.body }),
     }) as unknown as React.MouseEvent
 
   /** Hovers the item, and the service worker shows its window. */
@@ -297,7 +304,20 @@ describe("useHoverCard", () => {
   describe("a leave off the page while the window has the focus", () => {
     // On macOS, Chrome sends it on the first move once the window has the
     // focus, though the pointer is still on the item.
-    const leavePage = { screenX: 0, screenY: 0, relatedTarget: null }
+    // Dispatch through React so onMouseLeave receives a real synthetic event.
+    const MenuItem = () => {
+      const anchorRef = useRef<HTMLButtonElement>(null)
+      const { triggerProps } = useHoverCard({
+        command: command as never,
+        selectionText: "Bonjour",
+        anchorRef,
+      })
+      return (
+        <button ref={anchorRef} {...triggerProps}>
+          Translate
+        </button>
+      )
+    }
     const move = (client: { clientX: number; clientY: number }) =>
       act(() => {
         document.body.dispatchEvent(
@@ -320,20 +340,26 @@ describe("useHoverCard", () => {
       isMac.mockReturnValue(false)
     })
 
-    const shownAndLeft = () => {
-      const { result } = render()
-      hover(result)
-      vi.spyOn(anchor, "getBoundingClientRect").mockReturnValue(
+    const shownAndLeft = (relatedTarget: EventTarget | null = null) => {
+      const { getByRole } = renderComponent(<MenuItem />, { wrapper })
+      const item = getByRole("button", { name: "Translate" })
+      vi.spyOn(item, "getBoundingClientRect").mockReturnValue(
         new DOMRect(10, 10, 20, 20),
       )
+      fireEvent.mouseOver(item)
+      act(() => {
+        vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
+      })
+      expect(showHoverWindow).toHaveBeenCalledOnce()
+      act(() => publish({ ownerId: ownerOf(), commandId: "cmd-1" }))
       reportHoverWindowPointer.mockClear()
-      act(() =>
-        result.current.triggerProps.onMouseLeave(
-          leavePage as unknown as React.MouseEvent,
-        ),
-      )
-      return result
+      fireEvent.mouseOut(item, { relatedTarget })
     }
+
+    it("HC-HWH-16-a: reports a move to another page element even without focus", () => {
+      shownAndLeft(document.body)
+      expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
+    })
 
     it("HC-HWH-16: does not tell the leave", () => {
       shownAndLeft()
