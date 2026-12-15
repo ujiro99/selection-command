@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import {
   MOUSE,
-  KEYBOARD,
   LINK_COMMAND_ENABLED,
   LINK_COMMAND_STARTUP_METHOD,
   POPUP_OFFSET,
@@ -13,7 +12,7 @@ import { useUserSettings, useSection } from "@/hooks/useSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { useLeftClickHold } from "@/hooks/useLeftClickHold"
 import Default, { PopupOption } from "@/services/option/defaultSettings"
-import { isPopup, isMac } from "@/lib/utils"
+import { isPopup, isModifierPressed } from "@/lib/utils"
 import { isLinkCommand } from "@/lib/commandGuards"
 import {
   isClickableElement,
@@ -220,18 +219,6 @@ const calcPopupPosition = async (
   return { x, y }
 }
 
-const checkValidKey = (key: string | undefined, e: MouseEvent): boolean => {
-  let detect = false
-  key === KEYBOARD.SHIFT && e.shiftKey && (detect = true)
-  key === KEYBOARD.CTRL && e.ctrlKey && (detect = true)
-  key === KEYBOARD.ALT && e.altKey && (detect = true)
-  key === KEYBOARD.META && e.metaKey && (detect = true)
-  if (isMac()) {
-    key === KEYBOARD.CTRL && e.metaKey && (detect = true)
-  }
-  return detect
-}
-
 function useDetectKeyboard(
   enabled: boolean,
   settings: UserSettings,
@@ -254,7 +241,7 @@ function useDetectKeyboard(
     const onMouseDown = (e: MouseEvent) => {
       if (!keyboardEnabled) return
       if (!isTargetEvent(e)) return
-      if (!checkValidKey(key, e)) return
+      if (!isModifierPressed(key, e)) return
       setTarget(e.target as Element)
       setMousePosition({ x: e.clientX, y: e.clientY })
       setMousePress(true)
@@ -270,7 +257,7 @@ function useDetectKeyboard(
 
     const onClick = async (e: MouseEvent) => {
       if (!keyboardEnabled) return
-      if (!checkValidKey(key, e)) return
+      if (!isModifierPressed(key, e)) return
       if (target == null) return
       const pos = await calcPopupPosition(e.clientX, command)
       onDetect(pos, target as Element)

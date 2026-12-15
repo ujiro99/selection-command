@@ -18,6 +18,7 @@ import {
   FOLDER_STYLE,
   COMMAND_SOURCE_TYPE,
   LINK_POPUP_ICON_URL,
+  KEYBOARD,
 } from "@/const"
 
 import { t } from "@/services/i18n"
@@ -454,6 +455,12 @@ export const ShortcutCommandSchema = z.object({
 
 export const shortcutSettingsSchema = z.object({
   shortcuts: z.array(ShortcutCommandSchema),
+})
+
+export const instantCommandSettingsSchema = z.object({
+  enabled: z.boolean(),
+  commandId: z.string().optional(),
+  modifierKey: z.nativeEnum(KEYBOARD).optional(),
 })
 
 export const userStyleSchema = z.object({

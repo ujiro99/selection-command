@@ -12,6 +12,7 @@ import { showReviewRequestToast } from "@/components/ReviewRequestToast"
 import { InvisibleItem } from "@/components/menu/InvisibleItem"
 import { CommandUpdateConfirmDialog } from "@/components/CommandUpdateConfirmDialog"
 import { HoverCardWindowSync } from "@/components/hoverCard/HoverCardWindowSync"
+import { InstantCommandDetector } from "@/components/InstantCommandDetector"
 import { PageActionContextProvider } from "@/providers/pageActionContextProvider"
 import { SelectContextProvider } from "@/providers/SelectContextProvider"
 import { TabContextProvider } from "@/providers/TabContextProvider"
@@ -97,6 +98,7 @@ export function App({ rootElm }: Props) {
               <InvisibleItem positionElm={positionElm} />
             </zoomCompensationContext.Provider>
             <LinkSelector />
+            {userSettings.instantCommand?.enabled && <InstantCommandDetector />}
             <PopupControls />
             <PageActionRunner />
             <PageActionRecorder />

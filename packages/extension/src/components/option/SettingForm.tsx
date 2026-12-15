@@ -10,6 +10,7 @@ import {
   BookOpen,
   Paintbrush,
   AppWindow,
+  Zap,
 } from "lucide-react"
 
 import { Form } from "@/components/ui/form"
@@ -67,6 +68,7 @@ import {
   popupPlacementSchema,
   shortcutSettingsSchema,
   userStyleSchema,
+  instantCommandSettingsSchema,
 } from "@/types/schema"
 
 // Side panel is an optional capability (e.g. not available on Opera).
@@ -136,6 +138,7 @@ const formSchema = z
     pageRules: z.array(pageRuleSchema),
     userStyles: z.array(userStyleSchema),
     shortcuts: shortcutSettingsSchema,
+    instantCommand: instantCommandSettingsSchema.optional(),
   })
   .strict()
 
@@ -174,6 +177,12 @@ export function SettingForm({ className }: { className?: string }) {
   const isLoadingRef = useRef<boolean>()
   const loadingRef = useRef<HTMLDivElement>(null)
   const os = isMac() ? "mac" : "windows"
+  const keyboardOptions = e2a(KEYBOARD)
+    .filter((k) => k !== KEYBOARD.META)
+    .map((key) => ({
+      name: t(`keyboardParam_${key}_${os}`),
+      value: key,
+    }))
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -191,6 +200,7 @@ export function SettingForm({ className }: { className?: string }) {
       pageRules: emptySettings.pageRules,
       userStyles: emptySettings.userStyles,
       shortcuts: emptySettings.shortcuts,
+      instantCommand: emptySettings.instantCommand,
     },
   })
   const { reset, getValues, setValue, register, subscribe } = form
@@ -216,6 +226,12 @@ export function SettingForm({ className }: { className?: string }) {
   const linkCommandSidePanelUnsupported =
     !sidePanelSupported &&
     linkCommandOpenMode === DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL
+
+  const instantCommandEnabled = useWatch({
+    control: form.control,
+    name: "instantCommand.enabled",
+    defaultValue: false,
+  })
 
   // Common function to load and transform settings data
   const loadSettingsData = async () => {
@@ -471,12 +487,7 @@ export function SettingForm({ className }: { className?: string }) {
               name="startupMethod.keyboardParam"
               formLabel={t("startupMethod_param_keyboard")}
               placeholder={t("startupMethod_keyboard_placeholder")}
-              options={e2a(KEYBOARD)
-                .filter((k) => k != KEYBOARD.META)
-                .map((key) => ({
-                  name: t(`keyboardParam_${key}_${os}`),
-                  value: key,
-                }))}
+              options={keyboardOptions}
             />
           )}
           {startupMethod === STARTUP_METHOD.LEFT_CLICK_HOLD && (
@@ -540,6 +551,46 @@ export function SettingForm({ className }: { className?: string }) {
         </section>
         <hr />
 
+        <section id="instantCommand" className="space-y-3">
+          <h3 className="text-xl font-semibold flex items-center">
+            <Zap size={22} className="mr-2 stroke-gray-600" />
+            {t("instantCommand")}
+          </h3>
+          <p className="text-base">{t("instantCommand_desc")}</p>
+          <SwitchField
+            control={form.control}
+            name="instantCommand.enabled"
+            formLabel={t("instantCommandEnabled")}
+            description={t("instantCommandEnabled_desc")}
+          />
+          {instantCommandEnabled && (
+            <>
+              <SelectField
+                control={form.control}
+                name="instantCommand.commandId"
+                formLabel={t("instantCommandId")}
+                description={t("instantCommandId_desc")}
+                placeholder={t("instantCommandId_placeholder")}
+                options={getValues("commands")
+                  .filter(isSelectionCommand)
+                  .map((cmd) => ({
+                    name: cmd.title,
+                    value: cmd.id,
+                  }))}
+              />
+              <SelectField
+                control={form.control}
+                name="instantCommand.modifierKey"
+                formLabel={t("instantCommandModifierKey")}
+                description={t("instantCommandModifierKey_desc")}
+                placeholder={t("instantCommandModifierKey_placeholder")}
+                options={keyboardOptions}
+              />
+            </>
+          )}
+        </section>
+        <hr />
+
         <section id="linkCommand" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
             <Eye
@@ -591,12 +642,7 @@ export function SettingForm({ className }: { className?: string }) {
               control={form.control}
               name="linkCommand.startupMethod.keyboardParam"
               formLabel={t("linkCommandStartupMethod_keyboard")}
-              options={e2a(KEYBOARD)
-                .filter((k) => k != KEYBOARD.META)
-                .map((key) => ({
-                  name: t(`keyboardParam_${key}_${os}`),
-                  value: key,
-                }))}
+              options={keyboardOptions}
             />
           )}
           {linkCommandMethod === LINK_COMMAND_STARTUP_METHOD.DRAG && (

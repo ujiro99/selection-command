@@ -13,7 +13,7 @@ type Props = PopupProps & {
 
 export function useDetectStartup(props: Props) {
   const { positionElm, isPreview, isHover } = props
-  const { selectionText } = useSelectContext()
+  const { selectionText, menuSuppressedText } = useSelectContext()
   const [hide, setHide] = useState(false)
   const { userSettings: settings, pageRule } = useUserSettings()
   const { method, leftClickHoldParam } = settings.startupMethod || {}
@@ -23,6 +23,7 @@ export function useDetectStartup(props: Props) {
     visible = visible && pageRule.popupEnabled === POPUP_ENABLED.ENABLE
   }
   visible = visible && !hide
+  visible = visible && selectionText !== menuSuppressedText
   visible = visible || isPreview === true
 
   useEffect(() => {
