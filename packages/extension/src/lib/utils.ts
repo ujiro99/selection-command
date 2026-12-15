@@ -5,7 +5,7 @@ import { cn, capitalize, isEmpty, sleep } from "@shared"
 
 // Re-export for other files to use
 export { cn, capitalize, isEmpty, sleep }
-import { APP_ID } from "@/const"
+import { APP_ID, KEYBOARD } from "@/const"
 // Imported from the standalone module (not the barrel) to avoid a cycle back
 // into this file through @/services/pageAction.
 import { InsertSymbol } from "@/services/pageAction/insertSymbols"
@@ -142,6 +142,28 @@ export function hexToHsl(hex: string): [number, number, number] {
  * Check if the user is using a Mac.
  * @returns {boolean} True if the user is using a Mac.
  */
+/**
+ * Check whether the modifier key of the setting is pressed in the event.
+ * On Mac, CTRL also matches the Command (meta) key.
+ */
+export function isModifierPressed(
+  key: string | undefined,
+  e: MouseEvent,
+): boolean {
+  switch (key) {
+    case KEYBOARD.SHIFT:
+      return e.shiftKey
+    case KEYBOARD.CTRL:
+      return e.ctrlKey || (isMac() && e.metaKey)
+    case KEYBOARD.ALT:
+      return e.altKey
+    case KEYBOARD.META:
+      return e.metaKey
+    default:
+      return false
+  }
+}
+
 export function isMac(): boolean {
   return navigator.userAgent.indexOf("Mac") !== -1
 }

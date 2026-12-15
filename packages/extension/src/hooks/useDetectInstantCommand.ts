@@ -1,10 +1,8 @@
-import { useEffect, useCallback } from "react"
-import { KEYBOARD } from "@/const"
+import { useEffect, useRef } from "react"
 import { useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
-import { Command } from "@/types"
-import { isEmpty, isMac } from "@/lib/utils"
+import { isEmpty, isModifierPressed } from "@/lib/utils"
 
 /**
  * Hook to detect and execute instant command when modifier key + text selection occurs
@@ -14,72 +12,39 @@ export function useDetectInstantCommand() {
   const { selectionText, target } = useSelectContext()
   const { executeCommand } = useCommandExecutor()
 
-  const enabled = settings.instantCommand?.enabled ?? false
-  const commandId = settings.instantCommand?.commandId
-  const modifierKey = settings.instantCommand?.modifierKey
+  const {
+    enabled = false,
+    commandId,
+    modifierKey,
+  } = settings.instantCommand ?? {}
+  const command = settings.commands?.find((cmd) => cmd.id === commandId)
 
-  // Find the command from settings
-  const command = settings.commands?.find((cmd) => cmd.id === commandId) as
-    Command | undefined
-
-  const checkModifierKey = useCallback(
-    (event: MouseEvent): boolean => {
-      if (!modifierKey) return false
-
-      switch (modifierKey) {
-        case KEYBOARD.SHIFT:
-          return event.shiftKey
-        case KEYBOARD.CTRL:
-          // On Mac, Ctrl is mapped to Meta key
-          return isMac() ? event.metaKey : event.ctrlKey
-        case KEYBOARD.ALT:
-          return event.altKey
-        case KEYBOARD.META:
-          return event.metaKey
-        default:
-          return false
-      }
-    },
-    [modifierKey],
-  )
+  // Keep the latest values in a ref so the listener is registered only when
+  // the settings change, not on every selection change.
+  const latestRef = useRef({ selectionText, target, executeCommand })
+  latestRef.current = { selectionText, target, executeCommand }
 
   useEffect(() => {
     if (!enabled || !command || !modifierKey) return
 
     const handleMouseUp = (event: MouseEvent) => {
-      // Check if modifier key is pressed
-      if (!checkModifierKey(event)) return
+      if (!isModifierPressed(modifierKey, event)) return
 
-      // Check if there's selected text (from context)
-      if (!selectionText || isEmpty(selectionText)) return
-
-      // Execute the instant command
-      const position = {
-        x: event.clientX,
-        y: event.clientY,
-      }
+      const { selectionText, target, executeCommand } = latestRef.current
+      if (isEmpty(selectionText)) return
 
       executeCommand({
         command,
-        position,
+        position: { x: event.clientX, y: event.clientY },
         selectionText,
-        target: target ?? null,
+        target,
       })
     }
 
-    // Listen to mouseup event to detect selection completion with modifier key
+    // Listen to mouseup to detect selection completion with modifier key
     window.addEventListener("mouseup", handleMouseUp)
-
     return () => {
       window.removeEventListener("mouseup", handleMouseUp)
     }
-  }, [
-    enabled,
-    command,
-    modifierKey,
-    checkModifierKey,
-    executeCommand,
-    target,
-    selectionText,
-  ])
+  }, [enabled, command, modifierKey])
 }

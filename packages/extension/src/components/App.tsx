@@ -98,7 +98,7 @@ export function App({ rootElm }: Props) {
               <InvisibleItem positionElm={positionElm} />
             </zoomCompensationContext.Provider>
             <LinkSelector />
-            <InstantCommandDetector />
+            {userSettings.instantCommand?.enabled && <InstantCommandDetector />}
             <PopupControls />
             <PageActionRunner />
             <PageActionRecorder />

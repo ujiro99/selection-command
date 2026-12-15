@@ -177,6 +177,12 @@ export function SettingForm({ className }: { className?: string }) {
   const isLoadingRef = useRef<boolean>()
   const loadingRef = useRef<HTMLDivElement>(null)
   const os = isMac() ? "mac" : "windows"
+  const keyboardOptions = e2a(KEYBOARD)
+    .filter((k) => k !== KEYBOARD.META)
+    .map((key) => ({
+      name: t(`keyboardParam_${key}_${os}`),
+      value: key,
+    }))
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -481,12 +487,7 @@ export function SettingForm({ className }: { className?: string }) {
               name="startupMethod.keyboardParam"
               formLabel={t("startupMethod_param_keyboard")}
               placeholder={t("startupMethod_keyboard_placeholder")}
-              options={e2a(KEYBOARD)
-                .filter((k) => k != KEYBOARD.META)
-                .map((key) => ({
-                  name: t(`keyboardParam_${key}_${os}`),
-                  value: key,
-                }))}
+              options={keyboardOptions}
             />
           )}
           {startupMethod === STARTUP_METHOD.LEFT_CLICK_HOLD && (
@@ -583,12 +584,7 @@ export function SettingForm({ className }: { className?: string }) {
                 formLabel={t("instantCommandModifierKey")}
                 description={t("instantCommandModifierKey_desc")}
                 placeholder={t("instantCommandModifierKey_placeholder")}
-                options={e2a(KEYBOARD)
-                  .filter((k) => k !== KEYBOARD.META)
-                  .map((key) => ({
-                    name: t(`keyboardParam_${key}_${os}`),
-                    value: key,
-                  }))}
+                options={keyboardOptions}
               />
             </>
           )}
@@ -646,12 +642,7 @@ export function SettingForm({ className }: { className?: string }) {
               control={form.control}
               name="linkCommand.startupMethod.keyboardParam"
               formLabel={t("linkCommandStartupMethod_keyboard")}
-              options={e2a(KEYBOARD)
-                .filter((k) => k != KEYBOARD.META)
-                .map((key) => ({
-                  name: t(`keyboardParam_${key}_${os}`),
-                  value: key,
-                }))}
+              options={keyboardOptions}
             />
           )}
           {linkCommandMethod === LINK_COMMAND_STARTUP_METHOD.DRAG && (
