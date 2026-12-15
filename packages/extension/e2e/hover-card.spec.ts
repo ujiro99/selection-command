@@ -114,6 +114,42 @@ test.describe("Hover card window", () => {
     await expect(menubar).toBeVisible()
   })
 
+  test("E2E-127-a: saves the last drag size even if the hover window closes before commit", async ({
+    context,
+    page,
+    getCommands,
+  }) => {
+    const { item } = await openMenu(page)
+    const opened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await opened
+    await expect(hoverWindow.locator("main")).toBeVisible()
+
+    // Simulate live resize events without a committed chrome.windows bounds change.
+    await hoverWindow.evaluate(() => {
+      for (const width of [510, 530, 550]) {
+        Object.defineProperty(window, "outerWidth", {
+          value: width,
+          configurable: true,
+        })
+        Object.defineProperty(window, "outerHeight", {
+          value: 380,
+          configurable: true,
+        })
+        window.dispatchEvent(new Event("resize"))
+      }
+    })
+    await hoverWindow.close()
+    await expect
+      .poll(
+        async () =>
+          (await getCommands()).find(
+            (command) => command.id === HOVER_CARD_COMMAND_ID,
+          )?.popupOption,
+      )
+      .toMatchObject({ width: 550, height: 380 })
+  })
+
   /**
    * E2E-128: The window hides once the pointer leaves the item, unless the
    * pointer enters the window.

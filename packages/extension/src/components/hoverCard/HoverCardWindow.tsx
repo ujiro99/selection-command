@@ -5,6 +5,7 @@ import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   HoverWindowStore,
   type HoverWindowState,
+  type HoverWindowResizeProps,
   type PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
@@ -179,6 +180,25 @@ export function HoverCardWindow() {
   const loadedOnce = useRef(false)
 
   useHoverWindowPointer(mode === "hover")
+
+  // Chrome only reports committed bounds to the worker. Send the outer
+  // dimensions during the drag too, including the frame used by windows.create.
+  const commandId = input?.commandId
+  useEffect(() => {
+    if (mode !== "hover" || windowId == null || !commandId) return
+    const onResize = () => {
+      const { outerWidth: width, outerHeight: height } = window
+      if (document.hidden || width <= 0 || height <= 0) return
+      Ipc.send<HoverWindowResizeProps>(ServiceWorkerCommand.hoverWindowResize, {
+        windowId,
+        commandId,
+        width,
+        height,
+      }).catch(console.error)
+    }
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [mode, windowId, commandId])
 
   // Esc closes the hover window, e.g. after a click in it gave it the focus.
   // The kept window is a window of its own, closed as any other.

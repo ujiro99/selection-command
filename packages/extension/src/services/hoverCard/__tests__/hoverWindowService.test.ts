@@ -267,6 +267,64 @@ describe("hoverWindowService", () => {
     expect(chrome.windows.remove).toHaveBeenCalledWith(7)
   })
 
+  describe("live resizing", () => {
+    const resize = { windowId: 7, commandId: "cmd-1", width: 500, height: 350 }
+    const save = vi.fn(async () => {})
+
+    beforeEach(() => {
+      hover = shown
+      save.mockClear()
+    })
+
+    it("HC-HW-21: saves the latest size and postpones a pending hide", async () => {
+      svc.onHoverWindowPointer("window", false)
+      await vi.advanceTimersByTimeAsync(350)
+      await svc.onHoverWindowResize(resize, save)
+      await vi.advanceTimersByTimeAsync(150)
+      await svc.onHoverWindowResize({ ...resize, width: 550 }, save)
+      await vi.advanceTimersByTimeAsync(150)
+      expect(save).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(save).toHaveBeenCalledExactlyOnceWith("cmd-1", 550, 350)
+      expect(chrome.windows.remove).not.toHaveBeenCalled()
+      await pastDelay()
+      expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    })
+
+    it("HC-HW-22: checkpoints a continuous drag and flushes on close", async () => {
+      for (let i = 0; i < 10; i++) {
+        await svc.onHoverWindowResize({ ...resize, width: 500 + i }, save)
+        await vi.advanceTimersByTimeAsync(100)
+      }
+      expect(save).toHaveBeenCalledExactlyOnceWith("cmd-1", 509, 350)
+      await svc.onHoverWindowResize({ ...resize, height: 410 }, save)
+      await svc.hideHoverWindow(props.ownerId, "menu closed")
+      expect(save).toHaveBeenLastCalledWith("cmd-1", 500, 410)
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(save).toHaveBeenCalledTimes(2)
+    })
+
+    it("HC-HW-23: committed bounds supersede a pending size", async () => {
+      await svc.onHoverWindowResize(resize, save)
+      await svc.onHoverWindowBoundsChanged({
+        id: 7,
+        top: 10,
+        left: 20,
+        width: 520,
+        height: 360,
+      } as chrome.windows.Window)
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(save).not.toHaveBeenCalled()
+    })
+
+    it("HC-HW-24: ignores reports from another window or a previous command", async () => {
+      await svc.onHoverWindowResize({ ...resize, windowId: 8 }, save)
+      await svc.onHoverWindowResize({ ...resize, commandId: "other" }, save)
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(save).not.toHaveBeenCalled()
+    })
+  })
+
   it("HC-HW-16: does not start a hide when the window moves", async () => {
     hover = shown
     await svc.onHoverWindowBoundsChanged({

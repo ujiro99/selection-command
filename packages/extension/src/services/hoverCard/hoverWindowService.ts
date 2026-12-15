@@ -10,6 +10,7 @@ import {
   HOVER_WINDOW_HIDE_DELAY_MS,
   HoverWindowStore,
   type HoverWindowPointerTarget,
+  type HoverWindowResizeProps,
   type HoverWindowState,
   type MoveHoverWindowProps,
   type ShowHoverWindowProps,
@@ -61,12 +62,71 @@ const cancelHide = () => {
   hideTimer = undefined
 }
 
+// Keep the trailing save in the worker so closing the window cannot lose it.
+// Checkpoint long drags even when resize events never pause.
+const RESIZE_DEBOUNCE_MS = 200
+const RESIZE_MAX_WAIT_MS = 1000
+type SaveSize = (
+  commandId: string,
+  width: number,
+  height: number,
+) => Promise<void>
+let pendingResize:
+  | {
+      size: HoverWindowResizeProps
+      save: SaveSize
+      debounce: ReturnType<typeof setTimeout>
+      checkpoint: ReturnType<typeof setTimeout>
+    }
+  | undefined
+
+const clearResize = () => {
+  if (!pendingResize) return
+  clearTimeout(pendingResize.debounce)
+  clearTimeout(pendingResize.checkpoint)
+  pendingResize = undefined
+}
+
+const flushResize = async () => {
+  if (!pendingResize) return
+  const { size, save } = pendingResize
+  clearResize()
+  // A storage error must not prevent closing or reusing the window.
+  await save(size.commandId, size.width, size.height).catch(console.error)
+}
+
+const queueResizeSave = () => enqueue(flushResize).catch(console.error)
+
+export function onHoverWindowResize(
+  size: HoverWindowResizeProps,
+  save: SaveSize,
+): Promise<void> {
+  return enqueue(async () => {
+    // Reuse and close both flush the pending size. Only the first event of
+    // each burst needs to read session storage.
+    const state = pendingResize?.size ?? (await HoverWindowStore.get())
+    if (state?.windowId !== size.windowId || state.commandId !== size.commandId)
+      return
+    if (hideTimer != null) scheduleHide()
+    clearTimeout(pendingResize?.debounce)
+    pendingResize = {
+      size,
+      save,
+      debounce: setTimeout(queueResizeSave, RESIZE_DEBOUNCE_MS),
+      checkpoint:
+        pendingResize?.checkpoint ??
+        setTimeout(queueResizeSave, RESIZE_MAX_WAIT_MS),
+    }
+  })
+}
+
 /** Forgets the window and its pointer; the caller closes the window. */
 const forget = async () => {
   cancelHide()
   cancelFocusClose()
   pointer.anchor = false
   pointer.window = false
+  await flushResize()
   await HoverWindowStore.set(null)
 }
 
@@ -117,6 +177,7 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
   cancelFocusClose()
   onHoverWindowPointer("anchor", true)
   return enqueue(async () => {
+    await flushResize()
     const { top, left, width, height, ...input } = param
     const current = await HoverWindowStore.get()
 
@@ -184,6 +245,8 @@ export function onHoverWindowBoundsChanged(
     // The pointer may be on the window's frame, resizing it: the hide waits
     // until the window stops changing.
     if (hideTimer != null) scheduleHide()
+    // The committed bounds are saved by the browser event handler.
+    clearResize()
     const b = state.bounds
     if (
       b?.top === top &&

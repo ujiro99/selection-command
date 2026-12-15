@@ -344,6 +344,23 @@ describe("HoverCardWindow", () => {
         }),
       )
 
+    it("HCW-20: reports the outer size during a drag and stops on unmount", async () => {
+      const { unmount } = render(<HoverCardWindow />)
+      await screen.findByText("result")
+      send.mockClear()
+      fireEvent.resize(window)
+      expect(send).toHaveBeenCalledWith("hoverWindowResize", {
+        windowId: 9,
+        commandId: "cmd-1",
+        width: window.outerWidth,
+        height: window.outerHeight,
+      })
+      unmount()
+      send.mockClear()
+      fireEvent.resize(window)
+      expect(send).not.toHaveBeenCalled()
+    })
+
     it("HCW-17: closes the hover window on Escape", async () => {
       const remove = vi.fn(async () => {})
       chrome.windows.remove = remove as unknown as typeof chrome.windows.remove

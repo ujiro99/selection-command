@@ -48,6 +48,7 @@ import {
   hideHoverWindow,
   moveHoverWindow,
   onHoverWindowPointer,
+  onHoverWindowResize,
   promoteHoverWindow,
   onHoverWindowRemoved,
   onHoverWindowBoundsChanged,
@@ -55,6 +56,7 @@ import {
 } from "@/services/hoverCard/hoverWindowService"
 import type {
   HoverWindowPointerProps,
+  HoverWindowResizeProps,
   HideHoverWindowProps,
   PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
@@ -481,6 +483,11 @@ const commandFuncs = {
     moveHoverWindow,
     "Failed to move the hover window",
   ),
+  [ServiceWorkerCommand.hoverWindowResize]: hoverCardHandler(
+    (param: HoverWindowResizeProps) =>
+      onHoverWindowResize(param, updateWindowSize),
+    "Failed to record the hover window size",
+  ),
   [ServiceWorkerCommand.hoverWindowPointer]: hoverCardHandler(
     async (param: HoverWindowPointerProps) =>
       onHoverWindowPointer(param.target, param.inside),
@@ -662,12 +669,11 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
   // A minimized window (e.g. the kept window in Picture-in-Picture)
   // does not have the size the user set.
   const minimized = window.state === "minimized"
-  if (!minimized) {
-    // The page uses it to tell the pointer on the window's edge.
-    onHoverWindowBoundsChanged(window).catch((e) =>
-      console.error("Failed to record the hover window bounds", e),
-    )
-  }
+  const boundsUpdated = minimized
+    ? undefined
+    : onHoverWindowBoundsChanged(window).catch((e) =>
+        console.error("Failed to record the hover window bounds", e),
+      )
   if (window.id != null && window.width && window.height) {
     const hoverCardCommandId = await getHoverCardWindowCommandId(
       window.id,
@@ -677,6 +683,8 @@ chrome.windows.onBoundsChanged.addListener(async (window) => {
     })
     if (hoverCardCommandId != null) {
       if (!minimized) {
+        // Let any in-flight drag save finish before writing the committed size.
+        await boundsUpdated
         await updateWindowSize(hoverCardCommandId, window.width, window.height)
       }
       return

@@ -64,6 +64,13 @@ export type ShowHoverWindowProps = Omit<HoverWindowState, "windowId"> & {
   height: number
 }
 
+export type HoverWindowResizeProps = {
+  windowId: number
+  commandId: string
+  width: number
+  height: number
+}
+
 export type MoveHoverWindowProps = { top: number; left: number }
 
 /**

@@ -85,6 +85,7 @@ export enum ServiceWorkerCommand {
   showHoverWindow = "showHoverWindow",
   hideHoverWindow = "hideHoverWindow",
   moveHoverWindow = "moveHoverWindow",
+  hoverWindowResize = "hoverWindowResize",
   hoverWindowPointer = "hoverWindowPointer",
   promoteHoverWindow = "promoteHoverWindow",
   savePictureInPictureSize = "savePictureInPictureSize",
