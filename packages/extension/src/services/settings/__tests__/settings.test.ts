@@ -1,5 +1,7 @@
+import { migrateOnUpdate } from "../migrateOnUpdate"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { Settings, migrate } from "../settings"
+import { migrate } from "@/services/settings/migration"
+import { Settings } from "../settings"
 import { Storage, STORAGE_KEY } from "../../storage"
 import { OptionSettings } from "../../option/optionSettings"
 import DefaultSettings, {
@@ -20,6 +22,9 @@ import * as utils from "@/lib/utils"
 import { isLinkCommand } from "@/lib/commandGuards"
 
 // Mock dependencies
+vi.mock("@/services/hub/serviceWorker", () => ({
+  removeLegacyAuthSession: vi.fn(),
+}))
 vi.mock("../../storage")
 vi.mock("../../option/optionSettings")
 vi.mock("../../iconCache")
@@ -165,17 +170,9 @@ describe("Settings", () => {
       mockStorage.get.mockResolvedValue(oldSettings)
       mockStorage.getCommands.mockResolvedValue([])
 
-      // Mock migrate function
-      const migrateSpy = vi.fn().mockResolvedValue({
-        ...oldSettings,
-        settingVersion: VERSION,
-      })
-      vi.doMock("../settings", () => ({ migrate: migrateSpy }))
+      const settings = await Settings.get()
 
-      await Settings.get()
-
-      // Migration should be called (note: this tests the flow, actual migration testing is separate)
-      expect(mockStorage.get).toHaveBeenCalled()
+      expect(settings.settingVersion).toBe(VERSION)
     })
 
     it("ST-07: should handle storage errors gracefully", async () => {
@@ -488,7 +485,7 @@ describe("Settings", () => {
     })
   })
 
-  describe("saveForExistingInstall method", () => {
+  describe("migrateOnUpdate", () => {
     beforeEach(() => {
       setupDefaultMocks()
     })
@@ -500,7 +497,7 @@ describe("Settings", () => {
         key === STORAGE_KEY.USER ? structuredClone(DefaultSettings) : {},
       )
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.has).toHaveBeenCalledWith(STORAGE_KEY.USER)
       expect(mockStorage.set).toHaveBeenCalledWith(
@@ -516,7 +513,7 @@ describe("Settings", () => {
         key === STORAGE_KEY.USER ? structuredClone(DefaultSettings) : {},
       )
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.set).toHaveBeenCalledWith(
         STORAGE_KEY.USER,
@@ -534,7 +531,7 @@ describe("Settings", () => {
     it("ST-36: should not change the saved settings", async () => {
       mockStorage.has.mockResolvedValue(true)
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.set).not.toHaveBeenCalled()
       expect(mockStorage.setCommands).not.toHaveBeenCalled()

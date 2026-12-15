@@ -18,7 +18,8 @@ import {
 } from "../importExport"
 import type { BackupStatusMap, BackupEntry } from "../importExport"
 import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "@/services/storage"
-import { Settings, migrate } from "@/services/settings/settings"
+import { migrate } from "@/services/settings/migration"
+import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { APP_ID } from "@/const"
@@ -49,6 +50,8 @@ vi.mock("@/services/storage", async (importOriginal) => {
 
 vi.mock("@/services/settings/settings", () => ({
   Settings: { reset: vi.fn(), set: vi.fn() },
+}))
+vi.mock("@/services/settings/migration", () => ({
   migrate: vi.fn(),
 }))
 

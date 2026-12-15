@@ -12,8 +12,7 @@ import {
 import { getInstallEnvironmentParams } from "@/services/installEnvironment"
 import { ensureOnboardingAssignment } from "@/services/experiments"
 import { openWhatsNewTab } from "@/services/whatsNew"
-import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
-import { LOCAL_STORAGE_KEY } from "@/services/storage/const"
+import { migrateOnUpdate } from "@/services/settings/migrateOnUpdate"
 import { getHubLocale } from "@/services/hubShare"
 import {
   checkAndPerformDailyBackup,
@@ -125,21 +124,11 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
     }
 
     if (details.reason === chrome.runtime.OnInstalledReason.UPDATE) {
-      // Wrapped so that a failure here does not skip the steps below.
-      try {
-        await Settings.saveForExistingInstall()
-      } catch (error) {
-        console.error("Failed to save settings of the existing install:", error)
-      }
+      await migrateOnUpdate()
       // Tell the user what changed in this version. Not awaited, so a slow
       // tab creation (e.g. no window yet) never delays the context menu
       // setup below. Never rejects.
       void openWhatsNewTab(details.previousVersion)
-      // Drop the Hub session older versions stored (#593). Nothing writes it
-      // any more, so once per update is enough. Never rejects.
-      void removeLegacyAuthSession()
-      // Drop the stars older versions stored. Never rejects.
-      void removeLegacyStars()
     }
 
     stage = "context_menu"
@@ -217,15 +206,6 @@ const onStartup = () => {
  * Register the install and startup listeners.
  * Must be called synchronously while the service worker starts.
  */
-// Stars moved to the Hub, so the list older versions stored is unused.
-const removeLegacyStars = async (): Promise<void> => {
-  try {
-    await chrome.storage.local.remove([LOCAL_STORAGE_KEY.STARS as string])
-  } catch (error) {
-    console.error("Failed to remove stars:", error)
-  }
-}
-
 export const registerLifecycleListeners = (): void => {
   chrome.runtime.onInstalled.addListener(onInstalled)
   chrome.runtime.onStartup.addListener(onStartup)

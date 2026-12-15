@@ -15,6 +15,7 @@ const setSidePanel = (value: unknown) => {
 // Mock dependencies
 vi.mock("@/services/settings/enhancedSettings")
 vi.mock("@/services/settings/settings")
+vi.mock("@/services/settings/migrateOnUpdate", { spy: true })
 vi.mock("@/services/settings/settingsCache")
 vi.mock("@/services/aiPromptFaviconSync")
 vi.mock("@/services/storage")
@@ -947,9 +948,18 @@ describe("onInstalled: installed analytics event", () => {
 describe("onInstalled: onboarding diagnostics (#479)", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.doMock("@/services/storage", () => ({
+      Storage: {
+        addListener: vi.fn(),
+        has: vi.fn().mockResolvedValue(true),
+        set: vi.fn(),
+      },
+      SESSION_STORAGE_KEY: {},
+    }))
   })
 
   afterEach(() => {
+    vi.doUnmock("@/services/storage")
     // clearAllMocks keeps implementations, which would leak between tests.
     vi.mocked(chrome.tabs.create).mockReset()
   })
@@ -1088,12 +1098,14 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it("IN-10: saves the settings of the existing install on update", async () => {
+  it("IN-10: runs migrations on update", async () => {
     await runInstall({}, undefined, chrome.runtime.OnInstalledReason.UPDATE)
 
     const { Settings: FreshSettings } =
       await import("@/services/settings/settings")
-    expect(FreshSettings.saveForExistingInstall).toHaveBeenCalled()
+    const { migrateOnUpdate } =
+      await import("@/services/settings/migrateOnUpdate")
+    expect(migrateOnUpdate).toHaveBeenCalled()
     expect(FreshSettings.reset).not.toHaveBeenCalled()
   })
 
@@ -1102,7 +1114,9 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
 
     const { Settings: FreshSettings } =
       await import("@/services/settings/settings")
-    expect(FreshSettings.saveForExistingInstall).not.toHaveBeenCalled()
+    const { migrateOnUpdate } =
+      await import("@/services/settings/migrateOnUpdate")
+    expect(migrateOnUpdate).not.toHaveBeenCalled()
     expect(FreshSettings.reset).toHaveBeenCalled()
   })
 
@@ -1130,9 +1144,8 @@ describe("onInstalled: onboarding diagnostics (#479)", () => {
     await runInstall(
       {},
       async () => {
-        const { Settings: FreshSettings } =
-          await import("@/services/settings/settings")
-        vi.mocked(FreshSettings.saveForExistingInstall).mockRejectedValueOnce(
+        const { Storage } = await import("@/services/storage")
+        vi.mocked(Storage.has).mockRejectedValueOnce(
           new Error("Sync quota exceeded"),
         )
       },

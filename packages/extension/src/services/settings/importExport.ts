@@ -9,7 +9,8 @@ import type {
   BackupData,
   BaseBackupManager,
 } from "@/services/storage/backupManager"
-import { Settings, migrate } from "@/services/settings/settings"
+import { migrate } from "@/services/settings/migration"
+import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isBase64 } from "@/lib/utils"
