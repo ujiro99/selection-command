@@ -406,7 +406,8 @@ export class CommandStorage {
       localSavePromises.push(this.storage.set(key, command))
     })
 
-    // Add metadata save to the same promise batch
+    // Rebuild globalOrder from the full list on save so newly synced IDs are
+    // recorded and deleted IDs are dropped without writing during reads.
     const metadataSavePromises = [
       this.metadataManager.saveCommandMetadata(
         allocation.syncMetadata,

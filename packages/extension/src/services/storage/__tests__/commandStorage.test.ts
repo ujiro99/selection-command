@@ -431,13 +431,7 @@ describe("CommandStorage actual implementation tests", () => {
         ).toBe(false)
       })
 
-      it("CS-05-c: should handle sync and GlobalCommandMetadata inconsistency (synced from different browser case)", async () => {
-        // Setup: Different browser added/removed sync commands, causing inconsistency
-        // const originalSyncCommands = [
-        //   createCommand("sync1"),
-        //   createCommand("sync2"),
-        //   createCommand("sync3"),
-        // ]
+      it("CS-05-c: appends new synced IDs and drops deleted IDs from globalOrder on the next save", async () => {
         const currentSyncCommands = [
           createCommand("sync1"),
           createCommand("sync3"),
@@ -482,33 +476,16 @@ describe("CommandStorage actual implementation tests", () => {
 
         const result = await commandStorge.loadCommands()
 
-        // Should load all existing commands (current sync + local)
-        expect(result).toHaveLength(5) // 3 sync + 2 local
+        const expectedOrder = ["sync1", "local1", "local2", "sync3", "sync4"]
+        expect(result.map(({ id }) => id)).toEqual(expectedOrder)
+        const key = LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA
+        expect(localStorage.get(key).globalOrder).toEqual(
+          inconsistentGlobalOrder,
+        )
+        expect(mockStorageInterface.set).not.toHaveBeenCalled()
 
-        // Should include all current sync commands
-        const currentSyncIds = currentSyncCommands.map((cmd) => cmd.id)
-        const localIds = localCommands.map((cmd) => cmd.id)
-        const resultIds = result.map((cmd) => cmd.id)
-
-        currentSyncIds.forEach((id) => expect(resultIds).toContain(id))
-        localIds.forEach((id) => expect(resultIds).toContain(id))
-
-        // Should NOT include deleted sync2
-        expect(resultIds).not.toContain("sync2")
-
-        // Should include new sync4
-        expect(resultIds).toContain("sync4")
-
-        expect(resultIds).toEqual([
-          "sync1",
-          "local1",
-          "local2",
-          "sync3",
-          "sync4",
-        ])
-        expect(
-          localStorage.get(LOCAL_STORAGE_KEY.GLOBAL_COMMAND_METADATA),
-        ).toEqual(gmd)
+        await commandStorge.saveCommands(result)
+        expect(localStorage.get(key).globalOrder).toEqual(expectedOrder)
       })
 
       it("CS-05-d: preserves import order across a read before sync finishes", async () => {

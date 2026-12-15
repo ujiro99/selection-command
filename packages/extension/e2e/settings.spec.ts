@@ -1,3 +1,5 @@
+import { CMD_PREFIX } from "@/services/storage/const"
+import { getServiceWorker } from "./utils/windows"
 import { test, expect } from "./fixtures"
 import { OptionsPage } from "./pages/OptionsPage"
 import path from "path"
@@ -112,12 +114,34 @@ test.describe("Settings Page", () => {
     await optionsPage.open()
     await optionsPage.importSettings()
     const settings = JSON.parse(await optionsPage.exportSettings())
-    // Force the second command into local storage, between two sync commands.
+    expect(settings.commands.length).toBeGreaterThanOrEqual(3)
+    const worker = await getServiceWorker(context)
+    const syncLimit = await worker.evaluate(
+      () => chrome.storage.sync.QUOTA_BYTES_PER_ITEM,
+    )
+    // Exceed the sync item limit so only the middle of the first three commands goes local.
     settings.commands[1].searchUrl =
-      "https://example.com/?q=" + "x".repeat(9000)
+      "https://example.com/?q=" + "x".repeat(syncLimit)
     const ids = (commands: { id: string }[]) => commands.map(({ id }) => id)
     const expected = ids(settings.commands)
     await optionsPage.importSettings(settings, { via: "ui" })
+    const storedIds = await worker.evaluate(async (prefix) => {
+      type StoredCommands = Record<string, { id: string }>
+      const sync = await chrome.storage.sync.get<StoredCommands>([
+        prefix + "0",
+        prefix + "1",
+      ])
+      const local = await chrome.storage.local.get<StoredCommands>(
+        prefix + "local-0",
+      )
+      return [
+        sync[prefix + "0"]?.id,
+        local[prefix + "local-0"]?.id,
+        sync[prefix + "1"]?.id,
+      ]
+    }, CMD_PREFIX)
+    expect(storedIds).toEqual(expected.slice(0, 3))
+
     const exported = JSON.parse(await optionsPage.exportSettings())
     expect(ids(exported.commands)).toEqual(expected)
 
