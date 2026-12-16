@@ -23,6 +23,19 @@ describe("syncRestore", () => {
       expect(isRemovedFromOutside({ "0": { newValue: { a: 1 } } })).toBe(false)
     })
 
+    it.each([
+      ["利用状況", "3"],
+      ["ショートカット", "4"],
+      ["コマンドのメタデータ", "5"],
+    ])(
+      "SR-01-b: ユーザー設定がなくても、%sのキーが消えたら外部からの削除とみなす",
+      (_, key) => {
+        expect(isRemovedFromOutside({ [key]: { oldValue: { a: 1 } } })).toBe(
+          true,
+        )
+      },
+    )
+
     it("SR-04: コマンドだけの削除（余りのコマンドの削除）は外部からの削除とみなさない", () => {
       expect(
         isRemovedFromOutside({
