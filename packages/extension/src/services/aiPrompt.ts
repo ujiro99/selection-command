@@ -1,4 +1,4 @@
-import { HUB_URL } from "@/const"
+import { HUB_URL, VERSION } from "@/const"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import type { Caches, AiService } from "@/types"
 import {
@@ -22,14 +22,18 @@ const todayStr = (): string => new Date().toISOString().slice(0, 10)
  *  2. Fetch from the external endpoint and cache for the day.
  *  3. On fetch failure, return the latest cached data (any date).
  *  4. If no cache at all, return the hardcoded fallback list.
+ * Only a cache saved by this extension version is used (see
+ * AiServicesCache.version).
  */
 export const getAiServices = async (): Promise<AiService[]> => {
   const today = todayStr()
 
   // 1. Check today's cache
   const caches = await Storage.get<Caches>(LOCAL_STORAGE_KEY.CACHES)
-  if (caches.aiServices?.date === today) {
-    return caches.aiServices.services
+  const cache =
+    caches.aiServices?.version === VERSION ? caches.aiServices : undefined
+  if (cache?.date === today) {
+    return cache.services
   }
 
   // 2. Fetch from external endpoint
@@ -51,7 +55,7 @@ export const getAiServices = async (): Promise<AiService[]> => {
     // 3. Save to cache
     await Storage.set<Caches>(LOCAL_STORAGE_KEY.CACHES, {
       ...caches,
-      aiServices: { date: today, services },
+      aiServices: { date: today, version: VERSION, services },
     })
 
     return services
@@ -59,8 +63,8 @@ export const getAiServices = async (): Promise<AiService[]> => {
     console.warn("Failed to fetch AI service configs:", error)
 
     // 4. Use stale cache if available
-    if (caches.aiServices?.services?.length) {
-      return caches.aiServices.services
+    if (cache?.services?.length) {
+      return cache.services
     }
 
     // 5. Final fallback: hardcoded defaults

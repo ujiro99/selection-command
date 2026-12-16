@@ -82,7 +82,6 @@ test.describe("Menu Layout", () => {
     page,
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings(MENU_STYLE_SETTINGS_PATH)
     await optionsPage.close()
 
@@ -134,7 +133,6 @@ test.describe("Menu Layout", () => {
     page,
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings(MENU_STYLE_SETTINGS_PATH)
     await optionsPage.close()
 
@@ -183,7 +181,6 @@ test.describe("Menu Layout", () => {
     page,
   }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
-    await optionsPage.open()
     await optionsPage.importSettings(MENU_STYLE_SETTINGS_PATH)
     await optionsPage.close()
 

@@ -30,6 +30,7 @@
    - 共通ユーティリティと型定義
    - extension と pages で共有される基本型
    - ブランドアセット（マークの形状・ブランドカラー。`src/branding/`）。pages と video で共有
+   - ブランドの React コンポーネント（BrandMark・Logo。`src/branding/react/`、`@shared/branding/react` で import）。pages・extension・video で共有。インラインスタイルのみで書き、フォントは各パッケージから渡す
 
 4. **packages/video** (`@selection-command/video`)
    - Remotion によるプロモーション動画（Chrome Web Store / Product Hunt / LP 用）を作成
@@ -70,7 +71,8 @@ yarn build:e2e             # e2e用にビルド
 yarn test                  # テスト実行
 yarn test:ui               # テストUIモード
 yarn test:coverage         # カバレッジ測定
-yarn test:e2e              # playwright test
+yarn test:e2e              # playwright test（外部サイトのテストを除く）
+yarn test:e2e:external     # 外部サイトに依存するテストのみ
 yarn lint                  # ESLint実行
 yarn zip                   # 配布用zip作成
 ```

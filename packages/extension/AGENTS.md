@@ -21,7 +21,8 @@ This file provides guidance to AI Agent when working with code in this repositor
 - `yarn test:ui` - VitestのUIモードでテストを実行
 - `yarn test:coverage` - テストカバレッジを測定
 - `yarn test src/path/to/__tests__/file.test.ts` - 単一テストファイルの実行
-- `yarn test:e2e` - playwrightを使用したE2Eテストの実行
+- `yarn test:e2e` - playwrightを使用したE2Eテストの実行（外部サイトのテストを除く）
+- `yarn test:e2e:external` - 外部サイトに依存するE2Eテスト（`@external`）の実行
 - `yarn pretty-quick` - Prettierによるコード整形
 - `yarn zip` - ビルドされたdistフォルダから配布可能な拡張機能のzipファイルを作成
 

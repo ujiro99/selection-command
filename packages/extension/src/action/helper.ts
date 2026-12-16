@@ -1,5 +1,4 @@
 import { escapeJson } from "@/lib/utils"
-import { toUrl } from "@/lib/url"
 import {
   openPopupWindow,
   openPopupWindowMultiple,
@@ -149,31 +148,26 @@ export const openSidePanel = (
     // The side panel may have been opened by the service worker before the
     // command ran, when the command started from the browser UI.
     const preOpened = consumePreOpenedSidePanel(tabId)
-    _openSidePanel(
-      {
-        ...param,
-        tabId,
-      },
-      preOpened,
-    )
-      .then(() => {
-        incrementCommandExecutionCount(tabId)
-      })
-      .then(() => {
-        // Register the tab ID for tracking
-        const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
-        return ServiceWorkerData.update((data) => ({
-          sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
-            ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
-            : [...data.sidePanelTabs, newEntry],
-        }))
-      })
-      .then(() => {
-        registerSidePanelTab(tabId, toUrl(param.url))
-      })
-      .then(() => {
-        response(true)
-      })
+    const run = async () => {
+      const result = await _openSidePanel({ ...param, tabId }, preOpened)
+      incrementCommandExecutionCount(tabId)
+      // No tab ID when, while the clipboard was read, a later command
+      // replaced the page of this side panel, which registers the tab
+      // instead, or the user closed the side panel, which must not be
+      // registered as open.
+      if (result.tabId == null) return
+      // Register the tab ID for tracking
+      const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
+      await ServiceWorkerData.update((data) => ({
+        sidePanelTabs: data.sidePanelTabs.some((t) => t.tabId === tabId)
+          ? data.sidePanelTabs.map((t) => (t.tabId === tabId ? newEntry : t))
+          : [...data.sidePanelTabs, newEntry],
+      }))
+      // The URL with the clipboard text, read when opening the side panel.
+      registerSidePanelTab(tabId, result.url)
+    }
+    run()
+      .then(() => response(true))
       .catch((error) => {
         console.error("Error during side panel operations:", error)
         response(false)
@@ -275,15 +269,9 @@ export const navigateSidePanel = (
     return false
   }
 
-  // URL validation
-  try {
-    const urlObj = new URL(url)
-    if (urlObj.protocol === "javascript:" || urlObj.protocol === "data:") {
-      console.warn("[navigateSidePanel] Invalid protocol:", urlObj.protocol)
-      return false
-    }
-  } catch (e) {
-    console.error("[navigateSidePanel] Invalid URL:", url, e)
+  // Allow only web pages, as the sender (useSidePanelNavigation) does.
+  if (!isRelayableUrl(url)) {
+    console.warn("[navigateSidePanel] Invalid URL:", url)
     return false
   }
 

@@ -160,7 +160,10 @@ packages/extension/
 - **テスト対象**: クリティカルパスのみに絞る（全画面を網羅しない）
 - **テストページ**: `packages/pages` がデプロイする `/en/test` ページを利用する
 - **フレーキー対策**: `page.waitForSelector` より `expect(locator).toBeVisible()` を優先
-- **並列実行**: `launchPersistentContext` の競合を避けるため `workers: 1` で実行
+- **並列実行**: テストごとに一時プロフィールで Chrome を起動する（`fixtures.ts`）ため、テスト同士は独立しており並列に実行できる。ワーカー数はローカル 4、CI 3（GitHub ホストのランナーは 4 vCPU）
+- **設定のインポート**: `OptionsPage.importSettings()` は既定で、E2E ビルドの Service Worker が公開する `__e2eImportSettings`（設定画面のインポートと同じ関数）で設定を読み込む。設定画面のインポート操作そのものを確認するテスト（E2E-80〜82）だけ `{ via: "ui" }` で画面から行う
+- **タイムアウト**: 操作 15 秒・ページ遷移 20 秒を上限とし、止まった操作をその場で失敗させる（テスト全体のタイムアウトまで待たない）
+- **外部サイトのテスト**: Amazon などの外部サイトに依存するテストには `@external` タグを付ける。Playwright の `external` プロジェクトに分かれ、通常の実行（`default` プロジェクト）には含まれない。CI ではもともとスキップする
 - **スクリーンショット**: 失敗時のみ取得（`only-on-failure`）
 
 ### 実行コマンド
@@ -168,7 +171,8 @@ packages/extension/
 ```bash
 # packages/extension 内で
 yarn build:e2e             # E2E 用ビルド（実行前に必ず実施）
-yarn test:e2e              # E2E テスト実行
+yarn test:e2e              # E2E テスト実行（外部サイトのテストを除く）
+yarn test:e2e:external     # 外部サイトに依存するテスト（@external）だけを実行
 ```
 
 ### 設定ファイル
@@ -178,7 +182,7 @@ yarn test:e2e              # E2E テスト実行
 
 ## AI サービスのセレクタチェック
 
-`packages/pages/public/data/ai-services.json` に定義された各 AI サービスのセレクタ（`inputSelectors` / `submitSelectors`）が実サイトで有効かを確認する仕組み。
+`packages/pages/public/data/ai-services.json` に定義された各 AI サービスのセレクタ（`inputSelectors` / `submitSelectors` / `autoSubmitWhen` / `uploadingSelectors`）が実サイトで有効かを確認する仕組み。
 
 - スクリプト: `packages/extension/scripts/check-ai-selectors.ts`
 - 判定ロジック（CI と拡張機能内チェックで共有）: `packages/extension/src/services/aiSelectorCheck/`
@@ -190,14 +194,16 @@ yarn test:e2e              # E2E テスト実行
 | --------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | `pass`    | 各セレクタ配列のいずれかが一致                                                            | —                                                        |
 | `fail`    | いずれかの配列で一致するセレクタが無い                                                    | issue 作成（既存 open issue へは追記）+ ワークフロー失敗 |
-| `blocked` | Bot チャレンジ / ログイン画面、または判定不能（`unclassified`）によりページを検査できない | ワークフロー失敗（通知メールのみ）                       |
-| `error`   | ナビゲーションタイムアウト等                                                              | ワークフロー失敗（通知メールのみ）                       |
+| `blocked` | Bot チャレンジ / ログイン画面、または判定不能（`unclassified`）によりページを検査できない | 失敗判定から除外（job summary / artifacts のみ）         |
+| `error`   | ナビゲーションタイムアウト等                                                              | 失敗判定から除外（job summary / artifacts のみ）         |
 
 - 拡張機能は各配列を `a, b, c` と連結して使うため、配列内のいずれか 1 つが一致すれば合格とする
 - `submitSelectors` は入力によってボタンが変化する（例: 音声モードボタン → 送信ボタン）ため、①初回表示後（`submitSelectors (initial)`）と ②入力欄へダミーテキストを入力した後（`submitSelectors (after input)`、送信はしない）の 2 状態で照合し、**両方でいずれかのセレクタが一致**すれば合格とする
   - 観測できない状態は `skipped` として判定から除外する（入力欄が見つからない場合の ②、拡張機能内チェックで入力欄に下書きがある場合の ①）
+- `autoSubmitWhen` は初回表示後の画面で照合する（例: ChatGPT のログインボタン）
+- `uploadingSelectors` はダミーファイル（スクリプト内で生成する約 3MB の PNG）を添付し、アップロード中の状態を高速ポーリングで照合する。送信はせず、アップロード完了後に添付ファイルをチャット入力欄から削除する。添付自体ができない場合（未ログイン等）は `skipped` として判定から除外する
 - `copySelectors` は回答生成後にしか出現しないため対象外
-- ログイン必須の `claude` は対象外（スクリプト内 `EXCLUDED_SERVICE_IDS`）
+- ログイン必須の `claude` と、Cloudflare の Bot 判定を受ける `perplexity` は対象外（スクリプト内 `EXCLUDED_SERVICE_IDS`）
 
 ### ページ状態の判定（Gemini）
 
@@ -206,7 +212,7 @@ yarn test:e2e              # E2E テスト実行
 - Gemini API（`gemini-3.1-flash-lite`、構造化出力）に URL・タイトル・表示テキスト先頭（CI ではスクリーンショットも）を渡し、`ok` / `blocked` / `login_required` を返させる。呼び出し形式は selection-command-hub の `src/infrastructure/gemini/content-classifier.ts` に準拠
 - `blocked` / `login_required` でも confidence が 0.7 未満の場合は信用せず `ok`（セレクタ破損として issue 化）に倒す。誤判定で本来の破損が見逃されるより、誤 issue を閉じる方が低コストなため
 - ページ本文は信頼できない入力として区切り（`<visible_text>`）付きで渡し、本文内の指示に従わないよう SYSTEM_PROMPT で指示している
-- API キー未設定・API エラー時は推測せず `pageState: "unclassified"` とし、`blocked` と同様に扱う（issue は作らず、ワークフロー失敗の通知メールのみ）。そのため CI では `GEMINI_API_KEY` の登録が実質必須
+- API キー未設定・API エラー時は推測せず `pageState: "unclassified"` とし、`blocked` と同様に扱う（issue は作らず、失敗判定からも除外する）。そのため CI では `GEMINI_API_KEY` の登録が実質必須
 - API キーの設定
   - CI / ローカルスクリプト: 環境変数 `GEMINI_API_KEY`（GitHub Actions では Secrets の `GEMINI_API_KEY`）
   - 拡張機能内チェック: 設定画面の `localStorage` の `selectionCommand.geminiApiKey`

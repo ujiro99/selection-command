@@ -17,6 +17,10 @@ export const SELECTOR_KIND = {
   SUBMIT_INITIAL: "submitSelectors (initial)",
   /** submitSelectors after a dummy text was typed into the input. */
   SUBMIT_AFTER_INPUT: "submitSelectors (after input)",
+  /** autoSubmitWhen on the initial page (e.g. a login button). */
+  AUTO_SUBMIT_WHEN: "autoSubmitWhen",
+  /** uploadingSelectors while a dummy file attachment is uploading. */
+  UPLOADING: "uploadingSelectors",
 } as const
 type SelectorKind = (typeof SELECTOR_KIND)[keyof typeof SELECTOR_KIND]
 
@@ -90,6 +94,17 @@ const VERDICT_ICON: Record<Verdict, string> = {
 }
 
 /**
+ * Escapes text for a cell of a Markdown table. Backslashes are escaped first,
+ * so that a backslash in the text cannot cancel the escape of a pipe. Line
+ * breaks are replaced with spaces, as they would end the row.
+ */
+const escapeTableCell = (text: string): string =>
+  text
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .replace(/[\r\n]+/g, " ")
+
+/**
  * Render results as a Markdown report (used for GitHub issues and the
  * workflow job summary).
  */
@@ -101,12 +116,12 @@ export const toMarkdown = (results: ServiceCheckResult[]): string => {
   for (const r of results) {
     const detail =
       r.verdict === VERDICT.BLOCKED
-        ? `page state: \`${r.pageState}\` (${r.finalUrl ?? r.url})` +
+        ? `page state: \`${r.pageState}\` (${escapeTableCell(r.finalUrl ?? r.url)})` +
           (r.classification
-            ? ` — ${r.classification.reason.replace(/\|/g, "\\|")}`
+            ? ` — ${escapeTableCell(r.classification.reason)}`
             : "")
         : r.verdict === VERDICT.ERROR
-          ? (r.error ?? "").replace(/\|/g, "\\|").split("\n")[0]
+          ? escapeTableCell((r.error ?? "").split(/\r?\n/)[0])
           : r.groups
               .filter((g) => !isGroupPassed(g))
               .map((g) => `\`${g.kind}\` not found`)

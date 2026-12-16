@@ -6,8 +6,10 @@ import type {
   PageActionStep,
 } from "@/types"
 import type { PageAction } from "@/services/pageAction"
+import { skipConditionWaitMs } from "./elementWait"
 import {
   PAGE_ACTION_TIMEOUT as TIMEOUT,
+  PAGE_ACTION_RENDER_WAIT_MAX,
   PAGE_ACTION_CONTROL,
   PAGE_ACTION_EVENT,
   PAGE_ACTION_CONDITION_ACTION,
@@ -21,18 +23,40 @@ const CLICK_TYPES: string[] = [
 
 /**
  * Upper bound of how long a step may take to execute, including its delay.
- * A click with a waitUntil condition first polls the condition (up to its own
- * timeout) and then waits for the target element (up to TIMEOUT), so both
- * waits are added together.
+ * A click first resolves its condition (a waitUntil condition polls up to its
+ * own timeout, a skip condition see skipConditionWaitMs), then waits up to
+ * waitClickableMs, and finally for the target element (up to TIMEOUT), so
+ * these waits are added together.
  */
 export const getStepTimeout = (step: PageActionStep): number => {
   const base = TIMEOUT + (step.delayMs ?? 0)
   if (!CLICK_TYPES.includes(step.param.type)) return base
-  const condition = (step.param as PageAction.Click).condition
-  if (condition?.actionType !== PAGE_ACTION_CONDITION_ACTION.waitUntil) {
-    return base
+  const { condition, waitClickableMs = 0 } = step.param as PageAction.Click
+  let conditionWait = 0
+  if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.waitUntil) {
+    conditionWait = condition.timeout ?? TIMEOUT
+  } else if (condition?.actionType === PAGE_ACTION_CONDITION_ACTION.skip) {
+    conditionWait = skipConditionWaitMs(condition)
   }
-  return base + (condition.timeout ?? TIMEOUT)
+  return base + conditionWait + waitClickableMs
+}
+
+const TYPING_TYPES: string[] = [
+  PAGE_ACTION_EVENT.input,
+  PAGE_ACTION_EVENT.filePaste,
+]
+
+/**
+ * How long to wait for the page's reply to a step before giving up on it.
+ * getStepTimeout() only covers the step's own waits (it also sizes the
+ * progress shown to the user), but before them the page first waits for DOM
+ * updates to settle, and typing or pasting the value itself takes time too
+ * (one line at a time, or a file of up to ~1MB). Without this margin a step
+ * that is still running is cut off, e.g. when the input appears late.
+ */
+export const getStepReplyTimeout = (step: PageActionStep): number => {
+  const typing = TYPING_TYPES.includes(step.param.type) ? TIMEOUT : 0
+  return getStepTimeout(step) + PAGE_ACTION_RENDER_WAIT_MAX + typing
 }
 
 /**

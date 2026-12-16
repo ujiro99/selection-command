@@ -4,10 +4,10 @@ import {
   Pencil,
   Plus,
   Save,
-  Sparkles,
   Trash2,
   TriangleAlert,
 } from "lucide-react"
+import { RecommendBadge } from "@/components/RecommendBadge"
 import {
   Dialog,
   DialogClose,
@@ -226,15 +226,11 @@ export const UserVariablesField = ({
                     {suggestion.name}
                   </button>
                   {suggestion.recommendedBy && (
-                    <span className="flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2 py-1 text-xs text-emerald-700 dark:text-emerald-300">
-                      <Sparkles
-                        size={12}
-                        className="stroke-emerald-600 dark:stroke-emerald-400"
-                      />
+                    <RecommendBadge>
                       {t("userVariable_recommended", [
                         suggestion.recommendedBy,
                       ])}
-                    </span>
+                    </RecommendBadge>
                   )}
                 </div>
               )}

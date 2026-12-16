@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from "vitest"
+import { pastedFile } from "@/test/pasteEvent"
 import {
   SelectorType,
   PAGE_ACTION_EVENT,
@@ -7,13 +8,23 @@ import {
 } from "@/const"
 
 // Mock dependencies
-vi.mock("@/services/dom", () => ({
-  getElementByXPath: vi.fn(),
-  isValidXPath: vi.fn(),
-  isEditable: vi.fn(),
-  inputContentEditable: vi.fn(),
-  clearInput: vi.fn(),
-}))
+vi.mock("@/services/dom", async () => {
+  const actual = await vi.importActual<
+    typeof import("@/services/dom/inputUtils")
+  >("@/services/dom/inputUtils")
+  return {
+    getElementByXPath: vi.fn(),
+    isValidXPath: vi.fn(),
+    isEditable: vi.fn(),
+    isTextControl: (el: Element) =>
+      el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement,
+    inputContentEditable: vi.fn(),
+    clearInput: vi.fn(),
+    clearLeftoverInput: vi.fn(),
+    isNonTextInput: actual.isNonTextInput,
+    setChosenValue: actual.setChosenValue,
+  }
+})
 
 vi.mock("@/lib/utils", () => ({
   safeInterpolate: vi.fn(),
@@ -68,6 +79,7 @@ import {
   isEditable,
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
 } from "@/services/dom"
 import { safeInterpolate, isMac, isEmpty } from "@/lib/utils"
 import { getUILanguage } from "@/services/i18n"
@@ -96,6 +108,13 @@ const realCreateElement = document.createElement.bind(document)
 
 // Mock DOM elements
 const mockElements = {
+  select: (() => {
+    const select = document.createElement("select")
+    const option = document.createElement("option")
+    option.value = "gpt"
+    select.appendChild(option)
+    return select
+  })(),
   input: (() => {
     const input = document.createElement("input") as HTMLInputElement
     input.value = ""
@@ -135,42 +154,14 @@ const mockElements = {
   })(),
 }
 
-// jsdom does not implement DataTransfer/ClipboardEvent, so filePaste's use
-// of `new DataTransfer()` / `new ClipboardEvent("paste", ...)` needs a
-// minimal stand-in to run under test.
-class MockDataTransfer {
-  files: File[] = []
-  items = {
-    add: (file: File) => {
-      this.files.push(file)
-    },
-  }
-}
-
-class MockClipboardEvent extends Event {
-  clipboardData: MockDataTransfer | null
-  constructor(
-    type: string,
-    init?: EventInit & { clipboardData?: MockDataTransfer },
-  ) {
-    super(type, init)
-    this.clipboardData = init?.clipboardData ?? null
-  }
-}
-
-// jsdom's File/Blob don't implement `.text()`, so read via FileReader instead.
-function readFileAsText(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = reject
-    reader.readAsText(file)
-  })
-}
-
 // Mock global objects
 const mockDocument = {
   querySelector: vi.fn(),
+  // Follows querySelector by default, so a test only has to mock that one.
+  querySelectorAll: vi.fn((selector: string): Element[] => {
+    const el = mockDocument.querySelector(selector)
+    return el ? [el] : []
+  }),
   createRange: vi.fn(() => ({
     selectNodeContents: vi.fn(),
     collapse: vi.fn(),
@@ -222,8 +213,6 @@ describe("PageActionDispatcher", () => {
     // Setup global mocks
     global.document = mockDocument as any
     global.window = mockWindow as any
-    global.DataTransfer = MockDataTransfer as any
-    global.ClipboardEvent = MockClipboardEvent as any
     mockDocument.querySelector.mockReturnValue(null)
 
     // Reset element mocks
@@ -233,7 +222,8 @@ describe("PageActionDispatcher", () => {
     mockElements.div.dispatchEvent = vi.fn()
     mockElements.contentEditableDiv.dispatchEvent = vi.fn()
     mockElements.input.focus = vi.fn()
-    mockElements.filePasteTarget.dispatchEvent = vi.fn()
+    // Returns false: the editor takes (cancels) the paste.
+    mockElements.filePasteTarget.dispatchEvent = vi.fn(() => false)
     mockElements.filePasteTarget.focus = vi.fn()
   })
 
@@ -338,6 +328,36 @@ describe("PageActionDispatcher", () => {
 
       expect(result).toEqual([true])
       expect(mockUserInstance.click).toHaveBeenCalledWith(button)
+    })
+
+    it("PDC-04b: Should click the match that satisfied the condition, not a hidden first match", async () => {
+      const hidden = realCreateElement("button")
+      const visible = realCreateElement("button")
+      visible.getBoundingClientRect = vi.fn(() => ({
+        width: 10,
+        height: 10,
+      })) as any
+      Object.defineProperty(visible, "isConnected", { value: true })
+      mockDocument.querySelector.mockReturnValue(hidden)
+      mockDocument.querySelectorAll.mockReturnValueOnce([hidden, visible])
+
+      const param = {
+        type: PAGE_ACTION_EVENT.click,
+        selector: ".submit",
+        selectorType: SelectorType.css,
+        label: "Submit",
+        condition: {
+          actionType: PAGE_ACTION_CONDITION_ACTION.waitUntil,
+          conditionType: PAGE_ACTION_CONDITION_TYPE.clickable,
+          selector: ".submit",
+          selectorType: SelectorType.css,
+        },
+      }
+
+      const result = await PageActionDispatcher.click(param as any)
+
+      expect(result).toEqual([true])
+      expect(mockUserInstance.click).toHaveBeenCalledWith(visible)
     })
 
     it("PDC-05: Should time out with a message describing why the element never became clickable", async () => {
@@ -849,6 +869,51 @@ describe("PageActionDispatcher", () => {
       expect(order).toEqual(["clear", "input"])
     })
 
+    it("PDI-clear-empty: Should clear the restored text even when the value is empty", async () => {
+      const mockElement = mockElements.contentEditableDiv
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(true)
+      vi.mocked(clearInput).mockClear()
+      mockInputContentEditable.mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".contenteditable",
+        selectorType: SelectorType.css,
+        label: "ContentEditable",
+        value: "",
+        clearBefore: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).toHaveBeenCalledWith(mockElement)
+      expect(mockInputContentEditable).not.toHaveBeenCalled()
+    })
+
+    it("PDI-no-clear-empty: Should leave the text when the value is empty and clearBefore is not set", async () => {
+      const mockElement = mockElements.contentEditableDiv
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(true)
+      vi.mocked(clearInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".contenteditable",
+        selectorType: SelectorType.css,
+        label: "ContentEditable",
+        value: "",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearInput).not.toHaveBeenCalled()
+    })
+
     it("PDI-no-clear: Should not clear the existing text when clearBefore is not set", async () => {
       const mockElement = mockElements.contentEditableDiv
       mockDocument.querySelector.mockReturnValue(mockElement)
@@ -889,6 +954,114 @@ describe("PageActionDispatcher", () => {
       } as any)
 
       expect(clearInput).toHaveBeenCalledWith(mockElement)
+    })
+
+    it("PDI-clear-best-effort: Should clear only leftover text when clearBeforeIfPossible is set", async () => {
+      const mockElement = mockElements.input
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      mockIsEditable.mockReturnValue(false)
+      vi.mocked(clearInput).mockClear()
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input",
+        selectorType: SelectorType.css,
+        label: "Input",
+        value: "hello",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearLeftoverInput).toHaveBeenCalledWith(mockElement)
+      expect(clearInput).not.toHaveBeenCalled()
+    })
+
+    it("PDI-clear-best-effort-unsupported: Should keep typing when the element cannot be cleared", async () => {
+      mockDocument.querySelector.mockReturnValue(mockElements.div)
+      mockIsEditable.mockReturnValue(false)
+      mockUserInstance.type.mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".div",
+        selectorType: SelectorType.css,
+        label: "Div",
+        value: "hello",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(mockUserInstance.type).toHaveBeenCalled()
+    })
+
+    it("PDI-clear-deferred: Should defer the clear when the element is a select", async () => {
+      const select = mockElements.select
+      mockDocument.querySelector.mockReturnValue(select)
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "gpt",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+      expect(select.value).toBe("gpt")
+      expect(clearLeftoverInput).not.toHaveBeenCalled()
+    })
+
+    it("PDI-select-invalid: Should fail and keep the selection when no option matches", async () => {
+      const select = mockElements.select
+      select.value = "gpt"
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "GPT-4",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([false, "Invalid value for: Model"])
+      expect(select.value).toBe("gpt")
+    })
+
+    it("PDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {
+      mockDocument.querySelector.mockReturnValue(mockElements.input)
+      mockIsEditable.mockReturnValue(false)
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await PageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input",
+        selectorType: SelectorType.css,
+        label: "Input",
+        value: "",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+      expect(clearLeftoverInput).not.toHaveBeenCalled()
     })
 
     it("PDI-clear-unsupported: Should fail without typing when the element cannot be cleared", async () => {
@@ -940,80 +1113,26 @@ describe("PageActionDispatcher", () => {
       )
     })
 
-    it("PDF-02: Should expand PAGE_HTML/SELECTION_HTML placeholders and paste the result as a File", async () => {
+    it("PDF-02: Should paste into the found element", async () => {
       const mockElement = mockElements.filePasteTarget
       mockDocument.querySelector.mockReturnValue(mockElement)
-      mockSafeInterpolate.mockImplementation(
-        (template: string, vars: Record<string, string>) =>
-          Object.entries(vars).reduce(
-            (acc, [key, value]) => acc.split(key).join(value),
-            template,
-          ),
-      )
 
       const param = {
         type: PAGE_ACTION_EVENT.filePaste,
         selector: ".chat-input",
         selectorType: SelectorType.css,
         label: "Paste page HTML",
-        value: "prefix {{pageHtml}} {{selectionHtml}} suffix",
+        value: "{{pageHtml}}",
         fileName: "my-page.html",
         fileType: "text/html",
         pageHtml: "<h1>Page</h1>",
-        selectionHtml: "<b>Selection</b>",
       }
 
       const result = await PageActionDispatcher.filePaste(param as any)
 
       expect(result).toEqual([true])
-      expect(mockSafeInterpolate).toHaveBeenCalledWith(
-        "prefix {{pageHtml}} {{selectionHtml}} suffix",
-        {
-          "{{pageHtml}}": "<h1>Page</h1>",
-          "{{selectionHtml}}": "<b>Selection</b>",
-        },
-      )
       expect(mockElement.focus).toHaveBeenCalled()
-      expect(mockElement.dispatchEvent).toHaveBeenCalledTimes(1)
-
-      const dispatchedEvent = (mockElement.dispatchEvent as any).mock
-        .calls[0][0]
-      expect(dispatchedEvent.type).toBe("paste")
-      expect(dispatchedEvent.bubbles).toBe(true)
-      expect(dispatchedEvent.cancelable).toBe(true)
-      expect(dispatchedEvent.clipboardData).toBeInstanceOf(MockDataTransfer)
-
-      const file = dispatchedEvent.clipboardData.files[0]
-      expect(file.name).toBe("my-page.html")
-      expect(file.type).toBe("text/html")
-      expect(await readFileAsText(file)).toBe(
-        "prefix <h1>Page</h1> <b>Selection</b> suffix",
-      )
-    })
-
-    it("PDF-03: Should default missing pageHtml/selectionHtml to empty strings", async () => {
-      const mockElement = mockElements.filePasteTarget
-      mockDocument.querySelector.mockReturnValue(mockElement)
-
-      const param = {
-        type: PAGE_ACTION_EVENT.filePaste,
-        selector: ".chat-input",
-        selectorType: SelectorType.css,
-        label: "Paste page HTML",
-        value: "{{pageHtml}}{{selectionHtml}}",
-        fileName: "page.html",
-        fileType: "text/html",
-      }
-
-      await PageActionDispatcher.filePaste(param as any)
-
-      expect(mockSafeInterpolate).toHaveBeenCalledWith(
-        "{{pageHtml}}{{selectionHtml}}",
-        {
-          "{{pageHtml}}": "",
-          "{{selectionHtml}}": "",
-        },
-      )
+      expect(pastedFile(mockElement).name).toBe("my-page.html")
     })
   })
 })

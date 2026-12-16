@@ -98,12 +98,69 @@ describe("normalizeServices", () => {
   })
 })
 
+describe("normalizeServices autoSubmitWhen", () => {
+  it("NS-07: should keep an autoSubmitWhen array", () => {
+    const result = normalizeServices([
+      {
+        id: "chatgpt",
+        url: "https://chatgpt.com",
+        queryUrl: "https://chatgpt.com/#?q=%s",
+        autoSubmit: true,
+        autoSubmitWhen: ["button[data-login-button]"],
+      },
+    ])
+    expect(result[0].autoSubmitWhen).toEqual(["button[data-login-button]"])
+  })
+
+  it("NS-08: should ignore an autoSubmitWhen that is not an array", () => {
+    const result = normalizeServices([
+      {
+        id: "chatgpt",
+        url: "https://chatgpt.com",
+        queryUrl: "https://chatgpt.com/#?q=%s",
+        autoSubmitWhen: "button[data-login-button]",
+      },
+    ])
+    expect(result[0].autoSubmitWhen).toBeUndefined()
+  })
+})
+
+describe("normalizeServices uploadingSelectors", () => {
+  const service = {
+    id: "gemini",
+    url: "https://gemini.google.com/app",
+    inputSelectors: [".ql-editor"],
+    submitSelectors: ["button.send"],
+  }
+
+  it("NS-09: should keep an uploadingSelectors array", () => {
+    const result = normalizeServices([
+      { ...service, uploadingSelectors: ["uploader-file-preview mat-spinner"] },
+    ])
+    expect(result[0].uploadingSelectors).toEqual([
+      "uploader-file-preview mat-spinner",
+    ])
+  })
+
+  it("NS-10: should ignore an uploadingSelectors that is not an array", () => {
+    const result = normalizeServices([
+      { ...service, uploadingSelectors: "uploader-file-preview mat-spinner" },
+    ])
+    expect(result[0].uploadingSelectors).toBeUndefined()
+  })
+})
+
 describe("AI_SERVICES_FALLBACK", () => {
   it("AF-01: should include chatgpt with queryUrl", () => {
     const chatgpt = AI_SERVICES_FALLBACK.find((s) => s.id === "chatgpt")
     expect(chatgpt).toBeDefined()
     expect(chatgpt?.queryUrl).toBe("https://chatgpt.com/#?q=%s")
     expect(chatgpt?.autoSubmit).toBe(true)
+  })
+
+  it("AF-01b: should include chatgpt with autoSubmitWhen for the login button", () => {
+    const chatgpt = AI_SERVICES_FALLBACK.find((s) => s.id === "chatgpt")
+    expect(chatgpt?.autoSubmitWhen).toEqual(["button[data-login-button]"])
   })
 
   it("AF-02: should include claude with queryUrl", () => {

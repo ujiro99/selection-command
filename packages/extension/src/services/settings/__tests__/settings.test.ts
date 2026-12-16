@@ -1,5 +1,7 @@
+import { migrateOnUpdate } from "../migrateOnUpdate"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { Settings, migrate } from "../settings"
+import { migrate } from "@/services/settings/migration"
+import { Settings } from "../settings"
 import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "../../storage"
 import { OptionSettings } from "../../option/optionSettings"
 import DefaultSettings, {
@@ -15,11 +17,14 @@ import {
   LINK_COMMAND_STARTUP_METHOD,
   KEYBOARD,
 } from "@/const"
-import type { Command, SettingsType, Star } from "@/types"
+import type { Command, SettingsType } from "@/types"
 import * as utils from "@/lib/utils"
 import { isLinkCommand } from "@/lib/commandGuards"
 
 // Mock dependencies
+vi.mock("@/services/hub/serviceWorker", () => ({
+  removeLegacyAuthSession: vi.fn(),
+}))
 vi.mock("../../storage")
 vi.mock("../../option/optionSettings")
 vi.mock("../../iconCache")
@@ -70,18 +75,17 @@ describe("Settings", () => {
         folders: [{ id: "1", title: "Test Folder", iconUrl: "" }],
         pageRules: [],
       }
-      const mockStars = [{ id: "1" }]
       const mockUserStats = {
         commandExecutionCount: 5,
         hasShownReviewRequest: false,
       }
       const mockShortcuts = { shortcuts: [] }
 
-      mockStorage.get
-        .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockStars)
-        .mockResolvedValueOnce(mockUserStats)
-        .mockResolvedValueOnce(mockShortcuts)
+      mockStorage.get.mockImplementation(async (key) => {
+        if (key === STORAGE_KEY.USER) return mockUserSettings
+        if (key === STORAGE_KEY.USER_STATS) return mockUserStats
+        if (key === STORAGE_KEY.SHORTCUTS) return mockShortcuts
+      })
       mockStorage.getCommands.mockResolvedValue(DefaultCommands)
 
       const result = await Settings.get()
@@ -91,7 +95,6 @@ describe("Settings", () => {
           settingVersion: VERSION,
           commands: [...DefaultCommands, ...mockOptionSettings.commands],
           folders: [mockUserSettings.folders[0], mockOptionSettings.folder],
-          stars: mockStars,
           commandExecutionCount: mockUserStats.commandExecutionCount,
           hasShownReviewRequest: mockUserStats.hasShownReviewRequest,
           shortcuts: mockShortcuts,
@@ -172,17 +175,9 @@ describe("Settings", () => {
       mockStorage.get.mockResolvedValue(oldSettings)
       mockStorage.getCommands.mockResolvedValue([])
 
-      // Mock migrate function
-      const migrateSpy = vi.fn().mockResolvedValue({
-        ...oldSettings,
-        settingVersion: VERSION,
-      })
-      vi.doMock("../settings", () => ({ migrate: migrateSpy }))
+      const settings = await Settings.get()
 
-      await Settings.get()
-
-      // Migration should be called (note: this tests the flow, actual migration testing is separate)
-      expect(mockStorage.get).toHaveBeenCalled()
+      expect(settings.settingVersion).toBe(VERSION)
     })
 
     it("ST-07: should handle storage errors gracefully", async () => {
@@ -205,7 +200,6 @@ describe("Settings", () => {
       hasDismissedPromptHistoryBanner: false,
       hasShownHubShareToast: false,
       hasShownOnboarding: false,
-      stars: [] as Star[],
     }
 
     it("ST-08: should save settings data correctly", async () => {
@@ -232,7 +226,6 @@ describe("Settings", () => {
         STORAGE_KEY.SHORTCUTS,
         mockSettings.shortcuts,
       )
-      expect(mockStorage.set).toHaveBeenCalledWith("stars", mockSettings.stars)
     })
 
     it("ST-09: should skip image cache processing when serviceWorker is true", async () => {
@@ -422,7 +415,7 @@ describe("Settings", () => {
     })
   })
 
-  describe("saveForExistingInstall method", () => {
+  describe("migrateOnUpdate", () => {
     beforeEach(() => {
       setupDefaultMocks()
     })
@@ -434,7 +427,7 @@ describe("Settings", () => {
         key === STORAGE_KEY.USER ? structuredClone(DefaultSettings) : {},
       )
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.has).toHaveBeenCalledWith(STORAGE_KEY.USER)
       expect(mockStorage.set).toHaveBeenCalledWith(
@@ -450,7 +443,7 @@ describe("Settings", () => {
         key === STORAGE_KEY.USER ? structuredClone(DefaultSettings) : {},
       )
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.set).toHaveBeenCalledWith(
         STORAGE_KEY.USER,
@@ -471,7 +464,7 @@ describe("Settings", () => {
         async (key) => key === LOCAL_STORAGE_KEY.INSTALLED_VERSION,
       )
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.set).not.toHaveBeenCalled()
       expect(mockStorage.setCommands).not.toHaveBeenCalled()
@@ -480,7 +473,7 @@ describe("Settings", () => {
     it("ST-36: should not change the saved settings", async () => {
       mockStorage.has.mockResolvedValue(true)
 
-      await Settings.saveForExistingInstall()
+      await migrateOnUpdate()
 
       expect(mockStorage.set).not.toHaveBeenCalled()
       expect(mockStorage.setCommands).not.toHaveBeenCalled()
@@ -594,48 +587,6 @@ describe("Settings", () => {
       expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER_STATS, {
         commandExecutionCount: 4,
       })
-    })
-  })
-
-  describe("toggleStar method", () => {
-    beforeEach(() => {
-      setupDefaultMocks()
-    })
-
-    it("ST-42: should add the star, saving only the stars", async () => {
-      mockStorage.get.mockImplementation(async (key) =>
-        key === LOCAL_STORAGE_KEY.STARS ? [{ id: "a" }] : {},
-      )
-
-      await Settings.toggleStar("b")
-
-      expect(mockStorage.set).toHaveBeenCalledTimes(1)
-      expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
-        { id: "a" },
-        { id: "b" },
-      ])
-    })
-
-    it("ST-43: should remove the star when it already exists", async () => {
-      mockStorage.get.mockImplementation(async (key) =>
-        key === LOCAL_STORAGE_KEY.STARS ? [{ id: "a" }, { id: "b" }] : {},
-      )
-
-      await Settings.toggleStar("a")
-
-      expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
-        { id: "b" },
-      ])
-    })
-
-    it("ST-44: should add the star when no star is saved", async () => {
-      mockStorage.get.mockResolvedValue(null)
-
-      await Settings.toggleStar("a")
-
-      expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
-        { id: "a" },
-      ])
     })
   })
 
@@ -799,7 +750,6 @@ describe("migrate function", () => {
       hasDismissedPromptHistoryBanner: false,
       hasShownHubShareToast: false,
       hasShownOnboarding: false,
-      stars: [] as Star[],
     }
 
     const result = await migrate(latestData)

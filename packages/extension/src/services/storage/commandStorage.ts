@@ -227,20 +227,6 @@ class CommandMetadataManager {
     }
   }
 
-  async validateGlobalConsistency(allCommands: Command[]): Promise<boolean> {
-    const globalMetadata = await this.loadGlobalCommandMetadata()
-    if (!globalMetadata) return false
-
-    // Check if global order matches actual commands
-    const actualIds = allCommands.map((cmd) => cmd.id)
-    const expectedIds = globalMetadata.globalOrder
-
-    return (
-      actualIds.length === expectedIds.length &&
-      actualIds.every((id, index) => id === expectedIds[index])
-    )
-  }
-
   // Migration determination
   async needsMigration(): Promise<boolean> {
     const [metadata, globalMetadata] = await Promise.all([
@@ -278,7 +264,7 @@ export class CommandStorage {
       // Step 1: Determine storage allocation
       const allocation = this.calculator.analyzeAndAllocate(commands)
 
-      // Step 2: Save commands and metadata atomically
+      // Step 2: Save commands and metadata
       if (migration) {
         await this.saveCommandsAndMetadata(allocation, commands.length)
       } else {
@@ -312,43 +298,12 @@ export class CommandStorage {
         this.loadFromLocal(localMetadata?.count || 0),
       ])
 
-      // Step 3: Merge and order commands with fallback
+      // Local and sync writes can finish at different times. Never persist an
+      // order inferred from a partial read. Only a full save owns globalOrder.
       const allCommands = [...syncCommands, ...localCommands]
-      let orderedCommands: Command[]
-
-      if (globalMetadata) {
-        // Reorder commands according to global order, ignoring non-existent commands
-        orderedCommands = this.reorderCommands(
-          allCommands,
-          globalMetadata.globalOrder,
-        )
-
-        // Check if there are missing commands
-        const expectedCount = globalMetadata.globalOrder.length
-        const actualCount = orderedCommands.length
-
-        if (actualCount < expectedCount) {
-          console.debug(
-            `Missing ${expectedCount - actualCount} commands from global order`,
-          )
-          await this.updateGlobalMetadata(orderedCommands)
-        }
-      } else {
-        // Fallback: merge with sync commands first
-        orderedCommands = allCommands
-        await this.updateGlobalMetadata(orderedCommands)
-      }
-
-      // Step 4: Global Consistency checks
-      if (
-        globalMetadata &&
-        !(await this.metadataManager.validateGlobalConsistency(orderedCommands))
-      ) {
-        console.debug("Global consistency check failed")
-        await this.updateGlobalMetadata(orderedCommands)
-      }
-
-      return orderedCommands
+      return globalMetadata
+        ? this.reorderCommands(allCommands, globalMetadata.globalOrder)
+        : allCommands
     } catch (error) {
       console.error("Failed to load commands:", error)
       throw error
@@ -448,7 +403,8 @@ export class CommandStorage {
       localSavePromises.push(this.storage.set(key, command))
     })
 
-    // Add metadata save to the same promise batch
+    // Rebuild globalOrder from the full list on save so newly synced IDs are
+    // recorded and deleted IDs are dropped without writing during reads.
     const metadataSavePromises = [
       this.metadataManager.saveCommandMetadata(
         allocation.syncMetadata,
@@ -457,7 +413,7 @@ export class CommandStorage {
       this.metadataManager.saveGlobalCommandMetadata(allocation.globalMetadata),
     ]
 
-    // Save commands and metadata atomically in parallel
+    // Wait for both storage areas before removing surplus commands
     await Promise.all([
       ...syncSavePromises,
       ...localSavePromises,
@@ -520,15 +476,5 @@ export class CommandStorage {
     orderedCommands.push(...commandMap.values())
 
     return orderedCommands
-  }
-
-  private async updateGlobalMetadata(actualCommands: Command[]): Promise<void> {
-    const updatedGlobalMetadata: GlobalCommandMetadata = {
-      globalOrder: actualCommands.map((cmd) => cmd.id),
-      version: Date.now(),
-      lastUpdated: Date.now(),
-    }
-    // Update global metadata to match actual commands
-    await this.metadataManager.saveGlobalCommandMetadata(updatedGlobalMetadata)
   }
 }

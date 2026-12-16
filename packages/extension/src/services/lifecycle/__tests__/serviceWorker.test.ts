@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Settings } from "@/services/settings/settings"
+import { Storage } from "@/services/storage"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
 import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
@@ -8,14 +9,12 @@ import {
   getOrCreateClientId,
   sendEvent,
 } from "@/services/analytics"
-import { Storage } from "@/services/storage"
 import { restoreRemovedSyncData } from "@/services/settings/syncRestore"
 import { registerLifecycleListeners } from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
   Settings: {
     initForInstall: vi.fn().mockResolvedValue(false),
-    saveForExistingInstall: vi.fn(),
   },
 }))
 vi.mock("@/services/settings/syncRestore", () => ({
@@ -50,7 +49,7 @@ vi.mock("@/services/hub/serviceWorker", () => ({
   removeLegacyAuthSession: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock("@/services/storage", () => ({
-  Storage: { addListener: vi.fn() },
+  Storage: { addListener: vi.fn(), has: vi.fn() },
   STORAGE_KEY: { USER: 0 },
 }))
 vi.mock("@/services/storage/backupCheck", () => ({
@@ -72,7 +71,7 @@ const getOnInstalled = (): OnInstalled => {
 describe("onInstalled", () => {
   beforeEach(() => {
     vi.mocked(openWhatsNewTab).mockReset()
-    vi.mocked(Settings.saveForExistingInstall).mockReset()
+    vi.mocked(Storage.has).mockResolvedValue(true)
     vi.mocked(ContextMenu.init).mockReset()
     vi.mocked(removeLegacyAuthSession).mockClear()
   })
@@ -95,9 +94,7 @@ describe("onInstalled", () => {
   })
 
   it("LC-03: 既存設定の保存に失敗してもWhat's Newを開く", async () => {
-    vi.mocked(Settings.saveForExistingInstall).mockRejectedValue(
-      new Error("quota"),
-    )
+    vi.mocked(Storage.has).mockRejectedValue(new Error("quota"))
     vi.spyOn(console, "error").mockImplementation(() => {})
 
     await getOnInstalled()({
@@ -163,6 +160,17 @@ describe("onInstalled", () => {
     })
 
     expect(Settings.initForInstall).not.toHaveBeenCalled()
+  })
+
+  it("LC-07: 更新時は旧バージョンが保存したスターを削除する", async () => {
+    const remove = vi.spyOn(chrome.storage.local, "remove")
+
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+
+    expect(remove).toHaveBeenCalledWith(["stars"])
   })
 })
 

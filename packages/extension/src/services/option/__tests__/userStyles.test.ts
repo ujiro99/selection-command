@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest"
 import { STYLE_VARIABLE } from "@/const"
-import { usesIconColor, getDefaultValue } from "../userStyles"
+import { usesIconColor, getDefaultValue, toCssVariables } from "../userStyles"
 
 describe("usesIconColor", () => {
   const iconColor = { name: STYLE_VARIABLE.ICON_COLOR, value: "#123456" }
@@ -45,5 +45,18 @@ describe("getDefaultValue", () => {
   it("US-10: 正常系: ダーク用の初期値がない変数はテーマに関係なく同じ値を返す", () => {
     expect(getDefaultValue(STYLE_VARIABLE.FONT_SCALE, true)).toBe(1)
     expect(getDefaultValue(STYLE_VARIABLE.POPUP_DELAY, true)).toBe(250)
+  })
+})
+
+describe("toCssVariables", () => {
+  it("US-32: 正常系: 文字色は HSL の成分にも分けて出力する", () => {
+    expect(
+      toCssVariables([{ name: STYLE_VARIABLE.FONT_COLOR, value: "#ff0000" }]),
+    ).toEqual({
+      "--sc-font-color": "#ff0000",
+      "--sc-font-color-h": "0deg",
+      "--sc-font-color-s": "100%",
+      "--sc-font-color-l": "50%",
+    })
   })
 })

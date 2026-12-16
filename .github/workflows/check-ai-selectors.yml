@@ -4,15 +4,18 @@ name: Check AI Service Selectors
 # still match the live AI service pages.
 #
 # - Selector not found  -> open (or comment on) an issue, and fail the run.
-# - Blocked / error     -> only fail the run. GitHub emails a failure
-#                          notification to the user who last changed the
-#                          schedule (or triggered the run manually).
+# - Blocked / error     -> recorded in the job summary and artifacts only;
+#                          the run does not fail. A block usually comes from
+#                          the CI environment (bot challenge / login wall),
+#                          not from a broken selector, so blocked services
+#                          are excluded from the failure verdict.
 #
 # Jobs:
 #   check   : runs the check (read-only). It succeeds even when selectors
 #             are broken, so that the following jobs get its outputs.
 #   report  : opens / comments on the issue (the only job that can write).
-#   verdict : fails the run when something is broken or blocked.
+#   verdict : fails the run when something is broken. Blocked services are
+#             excluded and never fail the run.
 
 on:
   schedule:
@@ -134,8 +137,13 @@ jobs:
     timeout-minutes: 5
 
     steps:
-      - name: Fail on broken or blocked
-        if: needs.check.outputs.broken == 'true' || needs.check.outputs.blocked == 'true'
+      - name: Note blocked services
+        if: needs.check.outputs.blocked == 'true'
+        run: |
+          echo "::notice::Some services were blocked in the CI environment (blocked=true). Blocked is excluded from the failure verdict; see the check job summary and artifacts for details."
+
+      - name: Fail on broken
+        if: needs.check.outputs.broken == 'true'
         run: |
           echo "broken=${{ needs.check.outputs.broken }} blocked=${{ needs.check.outputs.blocked }}"
           exit 1

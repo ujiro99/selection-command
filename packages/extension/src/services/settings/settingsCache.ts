@@ -7,7 +7,6 @@ import { CMD_PREFIX } from "@/services/storage/const"
 export const CACHE_SECTIONS = {
   COMMANDS: "commands",
   USER_SETTINGS: "userSettings",
-  STARS: "stars",
   SHORTCUTS: "shortcuts",
   USER_STATS: "userStats",
   CACHES: "caches",
@@ -17,7 +16,6 @@ export const CACHE_SECTIONS = {
 export type CacheSection =
   | typeof CACHE_SECTIONS.COMMANDS
   | typeof CACHE_SECTIONS.USER_SETTINGS
-  | typeof CACHE_SECTIONS.STARS
   | typeof CACHE_SECTIONS.SHORTCUTS
   | typeof CACHE_SECTIONS.USER_STATS
   | typeof CACHE_SECTIONS.CACHES
@@ -78,7 +76,6 @@ export class SettingsCacheManager {
     [STORAGE_KEY.USER.toString(), CACHE_SECTIONS.USER_SETTINGS],
     [STORAGE_KEY.USER_STATS.toString(), CACHE_SECTIONS.USER_STATS],
     [STORAGE_KEY.SHORTCUTS.toString(), CACHE_SECTIONS.SHORTCUTS],
-    [LOCAL_STORAGE_KEY.STARS, CACHE_SECTIONS.STARS],
     [LOCAL_STORAGE_KEY.CACHES, CACHE_SECTIONS.CACHES],
   ])
 
@@ -179,9 +176,6 @@ export class SettingsCacheManager {
 
       case CACHE_SECTIONS.USER_SETTINGS:
         return (await Storage.get<UserSettings>(STORAGE_KEY.USER)) as T
-
-      case CACHE_SECTIONS.STARS:
-        return (await Storage.get(LOCAL_STORAGE_KEY.STARS)) as T
 
       case CACHE_SECTIONS.SHORTCUTS:
         return (await Storage.get<ShortcutSettings>(STORAGE_KEY.SHORTCUTS)) as T

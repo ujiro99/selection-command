@@ -1,6 +1,9 @@
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
-import { STARTUP_METHOD, KEYBOARD } from "../src/const"
+import { STARTUP_METHOD, KEYBOARD, STYLE_VARIABLE } from "../src/const"
+
+// Popup delay (ms) long enough to tell a delayed menu from an immediate one.
+const LONG_POPUP_DELAY = 6_000
 
 /**
  * E2E-10: Verify that the popup menu appears when text is selected on the page.
@@ -25,18 +28,24 @@ test("E2E-11: popup menu appears on text selection and press a ShiftKey", async 
   await testPage.open()
 
   // Act: Set the startup method to "keyboard" and dispatch a Shift key press after selecting text.
+  // A long popup delay is set too: the keyboard startup must ignore it.
   await setUserSettings({
     startupMethod: {
       method: STARTUP_METHOD.KEYBOARD,
       keyboardParam: KEYBOARD.SHIFT,
     },
+    userStyles: [
+      { name: STYLE_VARIABLE.POPUP_DELAY, value: String(LONG_POPUP_DELAY) },
+      { name: STYLE_VARIABLE.POPUP_DURATION, value: "150" },
+    ],
   })
   await testPage.selectText("h1, h2, h3", false)
+  const menubar = await testPage.getMenuBar()
   await page.keyboard.press(KEYBOARD.SHIFT)
 
-  // Assert
-  const menubar = await testPage.getMenuBar()
-  await expect(menubar).toBeVisible()
+  // Assert: the menu appears well before the popup delay elapses, i.e. the
+  // delay is treated as 0.
+  await expect(menubar).toBeVisible({ timeout: LONG_POPUP_DELAY / 3 })
 })
 
 /**

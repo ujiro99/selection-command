@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils"
 import { PartyPopper } from "lucide-react"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { SCREEN } from "@/const"
+import { Logo } from "@/components/brand/Logo"
 import {
   CHROME_WEB_STORE_REVIEWS_URL,
   UTM_SOURCE,
@@ -16,7 +17,6 @@ const REVIEW_URL = withUtmParams(CHROME_WEB_STORE_REVIEWS_URL, {
   medium: UTM_MEDIUM.TOAST,
   campaign: "review-request",
 })
-const ICON_URL = chrome.runtime.getURL("icon128.png")
 
 export function showReviewRequestToast(onAccept: () => void): void {
   sendEvent(
@@ -30,11 +30,13 @@ export function showReviewRequestToast(onAccept: () => void): void {
   toast.custom(
     (toastId) => (
       <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg shadow-lg p-4 text-gray-800 dark:text-gray-200">
-        <div className="flex flex-row gap-3 items-center mb-2">
-          <img src={ICON_URL} className="w-7 h-7" />
-          <span className="text-base font-semibold">
-            {t("review_request_title")}
-          </span>
+        {/* The logo stands alone as the brand signature, so the title can
+            stay a short sentence without the product name. */}
+        <div className="mb-1">
+          <Logo />
+        </div>
+        <div className="text-base font-semibold mb-1">
+          {t("review_request_title")}
         </div>
         <div className="text-sm mb-4">{t("review_request_message")}</div>
         <div className="flex flex-row gap-3">

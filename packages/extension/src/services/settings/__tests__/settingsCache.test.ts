@@ -145,7 +145,6 @@ describe("SettingsCacheManager", () => {
     it("SC-11: should load from storage for each section type", async () => {
       const mockCommands = [createMockCommand({ id: "1", title: "test" })]
       const mockUserSettings = { theme: "dark" }
-      const mockStars = [{ id: "1" }]
       const mockShortcuts = { shortcuts: [] }
       const mockUserStats = { commandExecutionCount: 5 }
       const mockCaches = { images: {} }
@@ -153,7 +152,6 @@ describe("SettingsCacheManager", () => {
       mockStorage.getCommands.mockResolvedValue(mockCommands)
       mockStorage.get
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockStars)
         .mockResolvedValueOnce(mockShortcuts)
         .mockResolvedValueOnce(mockUserStats)
         .mockResolvedValueOnce(mockCaches)
@@ -165,9 +163,6 @@ describe("SettingsCacheManager", () => {
 
       const userSettings = await cacheManager.get(CACHE_SECTIONS.USER_SETTINGS)
       expect(userSettings).toEqual(mockUserSettings)
-
-      const stars = await cacheManager.get(CACHE_SECTIONS.STARS)
-      expect(stars).toEqual(mockStars)
 
       const shortcuts = await cacheManager.get(CACHE_SECTIONS.SHORTCUTS)
       expect(shortcuts).toEqual(mockShortcuts)
@@ -307,7 +302,6 @@ describe("SettingsCacheManager", () => {
         [STORAGE_KEY.USER]: { newValue: {}, oldValue: {} },
         [STORAGE_KEY.USER_STATS]: { newValue: {}, oldValue: {} },
         [STORAGE_KEY.SHORTCUTS]: { newValue: {}, oldValue: {} },
-        [LOCAL_STORAGE_KEY.STARS]: { newValue: {}, oldValue: {} },
         [LOCAL_STORAGE_KEY.CACHES]: { newValue: {}, oldValue: {} },
         [cmdSyncKey(123)]: { newValue: {}, oldValue: {} },
       }
@@ -318,7 +312,7 @@ describe("SettingsCacheManager", () => {
       vi.advanceTimersByTime(10) // 5ms + buffer
 
       // Verify call count and arguments since invalidate is called per section
-      expect(invalidateSpy).toHaveBeenCalledTimes(6)
+      expect(invalidateSpy).toHaveBeenCalledTimes(5)
 
       // Verify that each section is invalidated individually
       const calledSections = invalidateSpy.mock.calls.map((call) => call[0][0])
@@ -327,7 +321,6 @@ describe("SettingsCacheManager", () => {
           CACHE_SECTIONS.USER_SETTINGS,
           CACHE_SECTIONS.USER_STATS,
           CACHE_SECTIONS.SHORTCUTS,
-          CACHE_SECTIONS.STARS,
           CACHE_SECTIONS.CACHES,
           CACHE_SECTIONS.COMMANDS,
         ]),

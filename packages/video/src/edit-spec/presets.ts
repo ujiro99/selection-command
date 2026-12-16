@@ -17,7 +17,7 @@ const lpIntro: Preset = {
   },
   endCard: {
     duration: 1.6,
-    enter: { type: "fadeThrough", color: "#ffffff", out: 0.4, in: 0.8 },
+    enter: { type: "fadeThrough", color: "#ffffff", out: 0.4, in: 0.4 },
   },
   camera: { move: { duration: 0.45, easing: "easeOut" } },
   click: { color: "rgba(60, 60, 60, 0.35)", radius: 22, duration: 0.3 },

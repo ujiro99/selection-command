@@ -4,6 +4,7 @@ import { usePopupContext } from "@/hooks/usePopupContext"
 import { Tooltip } from "../Tooltip"
 import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
+import { useHoverCard } from "@/hooks/useHoverCard"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
 import { getCommandEnabled } from "@/lib/commandEnabled"
@@ -41,9 +42,19 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
   const message = onlyIcon
     ? itemState.message || [title, detail].filter(Boolean).join("\n")
     : (detail ?? "")
+  const hoverCard = useHoverCard({
+    command: props.command,
+    selectionText,
+    anchorRef: buttonRef,
+  })
 
   function handleClick(e: React.MouseEvent) {
     if (isPreview) {
+      return
+    }
+    if (hoverCard.enabled) {
+      hoverCard.onClick()
+      e.stopPropagation()
       return
     }
     if (props.menuRef.current == null) {
@@ -96,6 +107,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
         ref={buttonRef}
         onClick={handleClick}
         disabled={!enabled}
+        {...(isPreview || !enabled ? {} : hoverCard.triggerProps)}
       >
         <ImageWithState
           state={itemState.state}
@@ -108,7 +120,9 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       <Tooltip
         text={message}
         positionElm={buttonRef.current}
-        disabled={isEmpty(message)}
+        // A hover card command shows its window on hover instead, unless it
+        // is disabled, e.g. in incognito.
+        disabled={isEmpty(message) || (hoverCard.enabled && enabled)}
         // Show beside a vertical item so as not to cover the adjacent items.
         side={onlyIcon ? undefined : SIDE.right}
       />

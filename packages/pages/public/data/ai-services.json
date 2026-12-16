@@ -5,12 +5,17 @@
     "url": "https://chatgpt.com",
     "queryUrl": "https://chatgpt.com/#?q=%s",
     "autoSubmit": true,
+    "autoSubmitWhen": ["button[data-login-button]"],
     "faviconUrl": "https://chatgpt.com/cdn/assets/favicon-light.2e21f504de.svg",
     "inputSelectors": ["[contenteditable='true']", "#mobile-composer-prompt"],
     "submitSelectors": [
       "form button[type='submit']",
       "button[data-composer-submit]",
       "button:has(svg.icon-primary-action)"
+    ],
+    "uploadingSelectors": [
+      "form [role='progressbar']",
+      "form span[role='status']"
     ]
   },
   {
@@ -23,6 +28,10 @@
       "[data-test-id='send-button-container'] button",
       "button mat-icon[fonticon='arrow_upward']",
       "button mat-icon[fonticon='mic']"
+    ],
+    "uploadingSelectors": [
+      "uploader-file-preview mat-spinner",
+      "uploader-file-preview .gem-attachment-content.loading"
     ],
     "copySelectors": [
       "copy-button button",
@@ -40,10 +49,8 @@
       "div[contenteditable='true'][aria-label]",
       "div[contenteditable='true'].ProseMirror"
     ],
-    "submitSelectors": [
-      "button:has(span.bg-fill-brand)",
-      "[data-cds='SplitDropdownButton'] button"
-    ]
+    "submitSelectors": ["button[data-testid='chat-input-send']"],
+    "uploadingSelectors": ["[data-testid='file-thumbnail'][aria-busy='true']"]
   },
   {
     "id": "perplexity",
@@ -60,6 +67,7 @@
     "submitSelectors": [
       "button[aria-label='Submit']",
       "div.col-end-3:has(div[contenteditable='true'][role='textbox']) ~ div > button.bg-button-bg"
-    ]
+    ],
+    "uploadingSelectors": ["[class*='group/attachment'] [aria-busy='true']"]
   }
 ]

@@ -82,6 +82,8 @@ export function EditVideo({ recordingSizes, ...spec }: EditVideoProps) {
                   item={item}
                   output={output}
                   showCaptions={edit.showCaptions}
+                  // The first item enters by the fade-in, not by a transition.
+                  enterFrames={i === 0 ? edit.fadeInFrames : item.enter.frames}
                   // Without the size (e.g. no calculateMetadata), assume the
                   // recording has the output's size.
                   recording={
@@ -155,11 +157,14 @@ function Item({
   recording,
   output,
   showCaptions,
+  enterFrames,
 }: {
   item: ResolvedItem
   recording: Size
   output: Size
   showCaptions: boolean
+  /** Frames until the item is fully shown (its entering transition). */
+  enterFrames: number
 }) {
   switch (item.type) {
     case "titleCard":
@@ -168,10 +173,11 @@ function Item({
           index={item.index}
           title={item.title}
           subtitle={item.subtitle}
+          enterFrames={enterFrames}
         />
       )
     case "endCard":
-      return <EndCard tagline={item.tagline} />
+      return <EndCard tagline={item.tagline} enterFrames={enterFrames} />
     case "clip":
       return (
         <Clip

@@ -4,6 +4,7 @@ import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
 import { isServiceWorker } from "@/lib/utils"
+import { isChromeWebStoreUrl } from "@/lib/url"
 
 // Constants for connection
 const CONNECTION_TIMEOUT = 3000
@@ -75,12 +76,20 @@ export enum ServiceWorkerCommand {
   getPopupKeepOpen = "getPopupKeepOpen",
   setPopupKeepOpen = "setPopupKeepOpen",
   onHidden = "onHidden",
-  toggleStar = "toggleStar",
   getTabId = "getTabId",
   getActiveTabId = "getActiveTabId",
   getZoom = "getZoom",
   closeTab = "closeTab",
   resolveIconColors = "resolveIconColors",
+  openHoverCardWindow = "openHoverCardWindow",
+  showHoverWindow = "showHoverWindow",
+  hideHoverWindow = "hideHoverWindow",
+  moveHoverWindow = "moveHoverWindow",
+  hoverWindowResize = "hoverWindowResize",
+  hoverWindowPointer = "hoverWindowPointer",
+  promoteHoverWindow = "promoteHoverWindow",
+  savePictureInPictureSize = "savePictureInPictureSize",
+  fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
@@ -106,6 +115,11 @@ export enum TabCommand {
   getSelection = "getSelection",
   clickElement = "clickElement",
   closeMenu = "closeMenu",
+  /**
+   * The hover window closed as the window of its menu took the focus, e.g.
+   * on a click on the page or on the menu.
+   */
+  hoverWindowDismissed = "hoverWindowDismissed",
   showReviewRequest = "showReviewRequest",
   showToast = "showToast",
   confirmCommandUpdate = "confirmCommandUpdate",
@@ -115,6 +129,11 @@ export enum TabCommand {
   execPageAction = "execPageAction",
   // Developer tools
   checkAiSelectors = "checkAiSelectors",
+}
+
+export type OpenOptionProps = {
+  /** Opens the edit dialog of this command. */
+  editCommandId?: string
 }
 
 /** Asks the user whether to overwrite a locally edited command. */
@@ -201,6 +220,8 @@ export namespace ExecPageAction {
   export type Return = {
     result: boolean
     message?: string
+    /** The input step could not take its clear; apply it to the next input. */
+    clearDeferred?: boolean
   }
 }
 
@@ -545,7 +566,7 @@ export const Ipc = {
       .filter(
         (t) =>
           t.id != null &&
-          !t.url?.includes("chromewebstore.google.com") &&
+          !isChromeWebStoreUrl(t.url) &&
           t.status === "complete",
       )
       .map((tab) =>
