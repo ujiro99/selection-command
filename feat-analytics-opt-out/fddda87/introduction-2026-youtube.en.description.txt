@@ -1,0 +1,15 @@
+Selection Command is a Chrome extension that runs actions on the text you select: search it, ask AI about it, preview links, and more, without leaving the page.
+
+Chapters
+0:00 Text Search
+0:10 Ask AI
+0:25 Link Preview
+0:39 Discover Commands
+
+▼ Install from the Chrome Web Store
+https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026
+
+▼ Find more commands on Selection Command Hub
+https://selection-command.com
+
+#ChromeExtension #Productivity #AI

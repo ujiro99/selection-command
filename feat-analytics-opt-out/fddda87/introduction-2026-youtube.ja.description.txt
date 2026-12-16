@@ -1,0 +1,15 @@
+Selection Command は、Webページで選択したテキストに対して、検索・AIへの質問・リンク先のプレビューなどをすばやく実行できるChrome拡張機能です。ページを離れずに使えます。
+
+チャプター
+0:00 テキスト検索
+0:10 AIに質問
+0:25 リンク先のプレビュー
+0:39 コマンドを見つける
+
+▼ Chrome ウェブストアからインストール
+https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=youtube&utm_medium=video&utm_campaign=introduction-2026
+
+▼ Selection Command Hub でコマンドを探す
+https://selection-command.com
+
+#Chrome拡張機能 #効率化 #AI
