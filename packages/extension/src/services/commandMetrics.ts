@@ -16,10 +16,9 @@ export const incrementCommandExecutionCount = async (
 
     // Increment command execution count
     count++
-    await Settings.update(
+    await Settings.updateUserStats(
       COMMAND_USAGE.SETTING_KEY.COMMAND_EXECUTION_COUNT,
       () => count,
-      true,
     )
 
     // Show review request when threshold is exceeded

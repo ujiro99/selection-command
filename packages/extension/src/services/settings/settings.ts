@@ -181,6 +181,31 @@ export const Settings = {
     return Settings.set(updatedSettings, serviceWorker)
   },
 
+  /**
+   * Update one of the user stats, saving nothing but the user stats.
+   * Unlike update, which saves every setting it read, this never saves the
+   * defaults read before the settings synced from another device have
+   * arrived, e.g. on finishing the onboarding right after install (#619).
+   */
+  updateUserStats: async <K extends keyof UserStats>(
+    key: K,
+    updater: (value: UserStats[K]) => UserStats[K],
+  ): Promise<void> => {
+    const stats = await Storage.get<UserStats>(STORAGE_KEY.USER_STATS)
+    await Storage.set<UserStats>(STORAGE_KEY.USER_STATS, {
+      ...stats,
+      [key]: updater(stats?.[key]),
+    })
+  },
+
+  /**
+   * Save the stars, which are kept in chrome.storage.local. Unlike set, this
+   * saves nothing to chrome.storage.sync (#619).
+   */
+  setStars: async (stars: Star[]): Promise<void> => {
+    await Storage.set<Star[]>(LOCAL_STORAGE_KEY.STARS, stars)
+  },
+
   addCommands: async (commands: Command[]): Promise<boolean> => {
     const current = await Storage.getCommands()
     const newCommands = [...current, ...commands]
@@ -212,9 +237,12 @@ export const Settings = {
    * settings saved, and would read the defaults for new installs. Save their
    * settings so that they keep the behavior they had before: following the
    * browser zoom, and starting Link Preview with Shift+click (#542).
+   * Installs since #619 save nothing on install either, but they record the
+   * version they were installed with, so they keep the defaults.
    */
   saveForExistingInstall: async (): Promise<void> => {
     if (await Storage.has(STORAGE_KEY.USER)) return
+    if (await Storage.has(LOCAL_STORAGE_KEY.INSTALLED_VERSION)) return
     const settings = await Settings.get()
     await Settings.set(
       {
@@ -248,34 +276,26 @@ export const Settings = {
   },
 
   /**
-   * Save the defaults on install, but only for what is not saved yet.
-   * chrome.storage.sync may already hold the settings the same Google
-   * account uses on another device, and the last write wins there: saving
-   * the defaults over them would also reset that other device, including
-   * the user's choice on sending usage data (#619).
-   * Each key is checked on its own, so a partly synced storage keeps what
-   * it has and gets the defaults for the rest.
-   * @returns Whether any settings were found already saved.
+   * Initialize on install without saving anything to chrome.storage.sync.
+   * The settings of the same Google account on another device may already
+   * be there, or arrive later, and the last write wins there: saving the
+   * defaults would reset that other device too, including the user's choice
+   * on sending usage data (#619). Reading a key not saved yet gives its
+   * default, so the defaults need no saving; the settings are saved the
+   * first time the user changes them.
+   * Records the installed version in chrome.storage.local instead, which
+   * tells this install from the installs that have no settings saved
+   * because they predate saving the settings on install (#542).
+   * @returns Whether settings synced from another device were found.
    */
   initForInstall: async (): Promise<boolean> => {
-    const [hasUser, hasCommands, hasShortcuts] = await Promise.all([
+    await Storage.set(LOCAL_STORAGE_KEY.INSTALLED_VERSION, VERSION)
+    const found = await Promise.all([
       Storage.has(STORAGE_KEY.USER),
       Storage.hasSyncCommands(),
       Storage.has(STORAGE_KEY.SHORTCUTS),
     ])
-    if (!hasUser) {
-      await Storage.set(STORAGE_KEY.USER, DefaultSettings)
-    }
-    if (!hasCommands) {
-      await Storage.setCommands(getDefaultCommands(getUILanguage()))
-    }
-    if (!hasShortcuts) {
-      await Storage.set<ShortcutSettings>(
-        STORAGE_KEY.SHORTCUTS,
-        DefaultSettings.shortcuts,
-      )
-    }
-    return hasUser || hasCommands || hasShortcuts
+    return found.some((has) => has)
   },
 
   addChangedListener: (callback: () => void) => {

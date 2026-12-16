@@ -18,7 +18,7 @@ vi.mock("@/services/i18n", () => ({
 vi.mock("@/services/settings/settings", () => ({
   Settings: {
     get: vi.fn(),
-    update: vi.fn(),
+    updateUserStats: vi.fn(),
   },
 }))
 
@@ -133,7 +133,7 @@ describe("PromptHistoryBanner", () => {
       mockSettings.get.mockResolvedValue({
         hasDismissedPromptHistoryBanner: false,
       } as any)
-      mockSettings.update.mockResolvedValue(true)
+      mockSettings.updateUserStats.mockResolvedValue(undefined)
     })
 
     it("PHB-03-a: Banner is hidden when close button is clicked", async () => {
@@ -154,7 +154,7 @@ describe("PromptHistoryBanner", () => {
       })
     })
 
-    it("PHB-03-b: Settings.update is called when close button is clicked", async () => {
+    it("PHB-03-b: Settings.updateUserStats is called when close button is clicked", async () => {
       const user = userEvent.setup()
       render(<PromptHistoryBanner />)
 
@@ -168,15 +168,15 @@ describe("PromptHistoryBanner", () => {
       await user.click(closeButton)
 
       await waitFor(() => {
-        expect(mockSettings.update).toHaveBeenCalledOnce()
-        expect(mockSettings.update).toHaveBeenCalledWith(
+        expect(mockSettings.updateUserStats).toHaveBeenCalledOnce()
+        expect(mockSettings.updateUserStats).toHaveBeenCalledWith(
           "hasDismissedPromptHistoryBanner",
           expect.any(Function),
         )
       })
     })
 
-    it("PHB-03-c: Updater function passed to Settings.update returns true", async () => {
+    it("PHB-03-c: Updater function passed to Settings.updateUserStats returns true", async () => {
       const user = userEvent.setup()
       render(<PromptHistoryBanner />)
 
@@ -190,11 +190,11 @@ describe("PromptHistoryBanner", () => {
       await user.click(closeButton)
 
       await waitFor(() => {
-        expect(mockSettings.update).toHaveBeenCalled()
+        expect(mockSettings.updateUserStats).toHaveBeenCalled()
       })
 
       // Extract the updater function from the call
-      const updateCall = mockSettings.update.mock.calls[0]
+      const updateCall = mockSettings.updateUserStats.mock.calls[0]
       const updaterFunction = updateCall[1] as () => boolean
       const result = updaterFunction()
 
@@ -233,7 +233,7 @@ describe("PromptHistoryBanner", () => {
       mockSettings.get.mockResolvedValue({
         hasDismissedPromptHistoryBanner: false,
       } as any)
-      mockSettings.update.mockResolvedValue(true)
+      mockSettings.updateUserStats.mockResolvedValue(undefined)
 
       const { unmount } = render(<PromptHistoryBanner />)
 
@@ -280,12 +280,12 @@ describe("PromptHistoryBanner", () => {
       expect(screen.queryByRole("link")).not.toBeInTheDocument()
     })
 
-    it("PHB-05-b: UI remains visible when Settings.update throws an error", async () => {
+    it("PHB-05-b: UI remains visible when Settings.updateUserStats throws an error", async () => {
       const user = userEvent.setup()
       mockSettings.get.mockResolvedValue({
         hasDismissedPromptHistoryBanner: false,
       } as any)
-      mockSettings.update.mockRejectedValue(new Error("Update error"))
+      mockSettings.updateUserStats.mockRejectedValue(new Error("Update error"))
 
       render(<PromptHistoryBanner />)
 

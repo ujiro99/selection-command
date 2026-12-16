@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Settings, migrate } from "../settings"
-import { Storage, STORAGE_KEY } from "../../storage"
+import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "../../storage"
 import { OptionSettings } from "../../option/optionSettings"
 import DefaultSettings, {
   DefaultCommands,
@@ -537,6 +537,18 @@ describe("Settings", () => {
       )
     })
 
+    it("ST-36-a: should keep the defaults for an install that recorded its version", async () => {
+      // Installs since #619 save no settings, but record the version.
+      mockStorage.has.mockImplementation(
+        async (key) => key === LOCAL_STORAGE_KEY.INSTALLED_VERSION,
+      )
+
+      await Settings.saveForExistingInstall()
+
+      expect(mockStorage.set).not.toHaveBeenCalled()
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
     it("ST-36: should not change the saved settings", async () => {
       mockStorage.has.mockResolvedValue(true)
 
@@ -583,41 +595,23 @@ describe("Settings", () => {
       setupDefaultMocks()
     })
 
-    it("ST-37: should save the defaults when nothing is saved yet", async () => {
+    it("ST-37: should save nothing to sync and record the installed version", async () => {
       mockStorage.has.mockResolvedValue(false)
       mockStorage.hasSyncCommands.mockResolvedValue(false)
 
       const hasSynced = await Settings.initForInstall()
 
       expect(hasSynced).toBe(false)
+      expect(mockStorage.set).toHaveBeenCalledTimes(1)
       expect(mockStorage.set).toHaveBeenCalledWith(
-        STORAGE_KEY.USER,
-        DefaultSettings,
+        LOCAL_STORAGE_KEY.INSTALLED_VERSION,
+        VERSION,
       )
-      expect(mockStorage.setCommands).toHaveBeenCalledWith(
-        getDefaultCommands("en"),
-      )
-      expect(mockStorage.set).toHaveBeenCalledWith(
-        STORAGE_KEY.SHORTCUTS,
-        DefaultSettings.shortcuts,
-      )
-    })
-
-    it("ST-38: should not overwrite the settings synced from another device", async () => {
-      mockStorage.has.mockResolvedValue(true)
-      mockStorage.hasSyncCommands.mockResolvedValue(true)
-
-      const hasSynced = await Settings.initForInstall()
-
-      expect(hasSynced).toBe(true)
-      expect(mockStorage.set).not.toHaveBeenCalled()
       expect(mockStorage.setCommands).not.toHaveBeenCalled()
     })
 
-    it("ST-39: should save the defaults only for what is not synced", async () => {
-      mockStorage.has.mockImplementation(
-        async (key) => key === STORAGE_KEY.USER,
-      )
+    it("ST-38: should tell that settings synced from another device were found", async () => {
+      mockStorage.has.mockResolvedValue(true)
       mockStorage.hasSyncCommands.mockResolvedValue(true)
 
       const hasSynced = await Settings.initForInstall()
@@ -628,10 +622,65 @@ describe("Settings", () => {
         expect.anything(),
       )
       expect(mockStorage.setCommands).not.toHaveBeenCalled()
-      expect(mockStorage.set).toHaveBeenCalledWith(
-        STORAGE_KEY.SHORTCUTS,
-        DefaultSettings.shortcuts,
+    })
+
+    it("ST-39: should count settings partly synced as found", async () => {
+      mockStorage.has.mockResolvedValue(false)
+      mockStorage.hasSyncCommands.mockResolvedValue(true)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(true)
+    })
+  })
+
+  describe("updateUserStats method", () => {
+    beforeEach(() => {
+      setupDefaultMocks()
+    })
+
+    it("ST-40: should save only the user stats with the updated value", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === STORAGE_KEY.USER_STATS
+          ? { commandExecutionCount: 3, hasShownOnboarding: false }
+          : {},
       )
+
+      await Settings.updateUserStats("hasShownOnboarding", () => true)
+
+      expect(mockStorage.set).toHaveBeenCalledTimes(1)
+      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER_STATS, {
+        commandExecutionCount: 3,
+        hasShownOnboarding: true,
+      })
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
+    it("ST-41: should pass the current value to the updater", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === STORAGE_KEY.USER_STATS ? { commandExecutionCount: 3 } : {},
+      )
+
+      await Settings.updateUserStats("commandExecutionCount", (c) => c + 1)
+
+      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER_STATS, {
+        commandExecutionCount: 4,
+      })
+    })
+  })
+
+  describe("setStars method", () => {
+    beforeEach(() => {
+      setupDefaultMocks()
+    })
+
+    it("ST-42: should save only the stars", async () => {
+      await Settings.setStars([{ id: "a" }])
+
+      expect(mockStorage.set).toHaveBeenCalledTimes(1)
+      expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
+        { id: "a" },
+      ])
     })
   })
 

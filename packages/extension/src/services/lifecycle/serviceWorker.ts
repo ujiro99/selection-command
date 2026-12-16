@@ -151,14 +151,14 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
         console.error("Failed to create client_id:", error)
       }
 
-      // Counted alongside the settings reset so it does not delay the tab.
+      // Counted alongside the initialization so it does not delay the tab.
       const windowCount = getWindowCount()
       // Signals to tell automated installs apart (#550). Never rejects.
       const installEnvironment = getInstallEnvironmentParams()
 
-      // Save the defaults, but keep the settings synced from another device
-      // of the same account (#619). As the synced settings may have turned
-      // usage data off, this runs before the first event is sent.
+      // Saves nothing to sync, so that the settings synced from another
+      // device of the same account are never overwritten, even those that
+      // arrive after the install (#619).
       const hasSyncedSettings = await Settings.initForInstall()
       sendEvent(
         ANALYTICS_EVENTS.INSTALLED,

@@ -259,7 +259,7 @@ describe("Service Worker Migration", () => {
     ])
   })
 
-  it("MG-01-c: should call enhancedSettings.get() in toggleStar function and pass correct values to Settings.set", async () => {
+  it("MG-01-c: should call enhancedSettings.get() in toggleStar function and save the stars only", async () => {
     // Test case 1: Adding a star (ID not in stars array)
     const testId = "new-test-star"
     const initialSettings = createTestSettings()
@@ -285,17 +285,15 @@ describe("Service Worker Migration", () => {
     // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
     expect(mockEnhancedSettings.get).toHaveBeenCalled()
 
-    // Verify that Settings.set was called with the star added
-    expect(mockSettings.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stars: expect.arrayContaining([
-          { id: "existing-star-1" },
-          { id: "existing-star-2" },
-          { id: testId }, // New star should be added
-        ]),
-      }),
-      true,
+    // Verify that only the stars were saved, with the star added
+    expect(mockSettings.setStars).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { id: "existing-star-1" },
+        { id: "existing-star-2" },
+        { id: testId }, // New star should be added
+      ]),
     )
+    expect(mockSettings.set).not.toHaveBeenCalled()
   })
 
   it("MG-01-c-remove: should remove existing star in toggleStar function", async () => {
@@ -330,22 +328,21 @@ describe("Service Worker Migration", () => {
     // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
     expect(mockEnhancedSettings.get).toHaveBeenCalled()
 
-    // Verify that Settings.set was called with the star removed
-    expect(mockSettings.set).toHaveBeenCalledWith(
-      expect.objectContaining({
-        stars: expect.arrayContaining([
-          { id: "existing-star-1" },
-          { id: "existing-star-3" },
-        ]),
-      }),
-      true,
+    // Verify that only the stars were saved, with the star removed
+    expect(mockSettings.setStars).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        { id: "existing-star-1" },
+        { id: "existing-star-3" },
+      ]),
     )
 
     // Verify that the removed star is not in the array
     const setCall =
-      mockSettings.set.mock.calls[mockSettings.set.mock.calls.length - 1]
-    const settingsArg = setCall[0]
-    expect(settingsArg.stars).not.toContain(
+      mockSettings.setStars.mock.calls[
+        mockSettings.setStars.mock.calls.length - 1
+      ]
+    const starsArg = setCall[0]
+    expect(starsArg).not.toContain(
       expect.objectContaining({ id: existingStarId }),
     )
   })

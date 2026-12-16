@@ -16,6 +16,9 @@ import {
 } from "@/services/storage/const"
 import { NEW_HUB_URL } from "./const"
 import { ONBOARDING_PAGE_PATH } from "@/const"
+// Must come before defaultSettings, which reads a build-time constant.
+import "./utils/buildDefines"
+import DefaultSettings from "@/services/option/defaultSettings"
 
 import type { UserSettings, Command } from "@/types"
 import type { CommandMetadata } from "@/types/command"
@@ -185,13 +188,18 @@ export const test = base.extend<Fixtures>({
 
     await use(async () => {
       const result = await serviceWorker.evaluate(
-        async ({ USER_KEY }) => {
+        async ({ USER_KEY, defaults }) => {
           const result = await chrome.storage.sync.get<{
             [USER_KEY]: UserSettings
           }>(USER_KEY)
-          return result[USER_KEY]
+          // Nothing is saved until the settings are changed (#619), and the
+          // extension reads the defaults then.
+          return result[USER_KEY] ?? defaults
         },
-        { USER_KEY: `${STORAGE_KEY.USER}` as const },
+        {
+          USER_KEY: `${STORAGE_KEY.USER}` as const,
+          defaults: DefaultSettings as UserSettings,
+        },
       )
       return result
     })
@@ -208,15 +216,18 @@ export const test = base.extend<Fixtures>({
         async ({
           settings,
           USER_KEY,
+          defaults,
         }: {
           settings: Partial<UserSettings>
           USER_KEY: `${STORAGE_KEY.USER}`
+          defaults: UserSettings
         }) => {
           const stored = await chrome.storage.sync.get<{
             [USER_KEY]: UserSettings
           }>(USER_KEY)
+          // Nothing is saved until the settings are changed (#619).
           const updatedSettings = {
-            ...stored[USER_KEY],
+            ...(stored[USER_KEY] ?? defaults),
             ...settings,
           }
           await chrome.storage.sync.set({
@@ -224,7 +235,11 @@ export const test = base.extend<Fixtures>({
           })
           return updatedSettings
         },
-        { settings: newSettings, USER_KEY: `${STORAGE_KEY.USER}` as const },
+        {
+          settings: newSettings,
+          USER_KEY: `${STORAGE_KEY.USER}` as const,
+          defaults: DefaultSettings as UserSettings,
+        },
       )
       return result
     })

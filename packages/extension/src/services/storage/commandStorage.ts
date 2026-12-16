@@ -367,21 +367,18 @@ export class CommandStorage {
     const [syncMetadata, localMetadata] =
       await this.metadataManager.loadCommandMetadata()
 
-    // If update first time, set locale-specific default commands.
+    // No commands are saved yet: the install saves none, and reads give the
+    // locale-specific defaults (#619). Save the defaults with the updates
+    // applied, together with their metadata, as an update saved without the
+    // metadata would be ignored by loadCommands.
     if (!syncMetadata) {
-      console.debug("Update first time, set DefaultCommands.")
+      console.debug("Update first time, save the default commands.")
       const localeDefaults = getDefaultCommands(getUILanguage())
-      const updated = localeDefaults.reduce(
-        (acc, cmd, i) => {
-          const found = commands.find((c) => c.id === cmd.id)
-          if (found) {
-            acc[cmdSyncKey(i)] = found
-          }
-          return acc
-        },
-        {} as { [key: CMD_KEY]: Command },
+      await this.saveCommands(
+        localeDefaults.map(
+          (cmd) => commands.find((c) => c.id === cmd.id) ?? cmd,
+        ),
       )
-      if (Object.keys(updated).length > 0) await debouncedSyncSet(updated)
       return true
     }
 

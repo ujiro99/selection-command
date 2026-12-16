@@ -408,7 +408,9 @@ const commandFuncs = {
           id: param.id,
         })
       }
-      await Settings.set(settings, true)
+      // Only the stars: saving every setting would save the defaults read
+      // before the settings synced from another device have arrived (#619).
+      await Settings.setStars(settings.stars)
       response(true)
     }
     toggle()

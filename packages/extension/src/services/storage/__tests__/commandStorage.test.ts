@@ -558,6 +558,14 @@ describe("CommandStorage actual implementation tests", () => {
         // Verify command
         const saved = syncStorage.get(cmdSyncKey(0))
         expect(saved).toEqual(updated)
+
+        // Saved with the other defaults and the metadata, so that the
+        // update is read back instead of the defaults.
+        const sm = syncStorage.get(STORAGE_KEY.SYNC_COMMAND_METADATA)
+        expect(sm).toBeDefined()
+        const loaded = await commandStorage.loadCommands()
+        expect(loaded[0]).toEqual(updated)
+        expect(loaded.length).toBe(DefaultCommands.length)
       })
 
       it("CS-14: should update existing commands in sync storage", async () => {

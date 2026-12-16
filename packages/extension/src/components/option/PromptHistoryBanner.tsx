@@ -30,7 +30,10 @@ export function PromptHistoryBanner() {
     e.preventDefault()
     e.stopPropagation()
     try {
-      await Settings.update("hasDismissedPromptHistoryBanner", () => true)
+      await Settings.updateUserStats(
+        "hasDismissedPromptHistoryBanner",
+        () => true,
+      )
       setIsVisible(false)
     } catch (error) {
       // If settings update fails, log the error but keep the banner visible
