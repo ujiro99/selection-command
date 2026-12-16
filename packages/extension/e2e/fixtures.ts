@@ -19,7 +19,7 @@ import {
 import { NEW_HUB_URL } from "./const"
 import { ONBOARDING_PAGE_PATH } from "@/const"
 // Must come before defaultSettings, which reads a build-time constant.
-import "./utils/buildDefines"
+import { APP_VERSION } from "./utils/buildDefines"
 import DefaultSettings from "@/services/option/defaultSettings"
 
 import type { UserSettings, Command } from "@/types"
@@ -27,6 +27,13 @@ import type { CommandMetadata } from "@/types/command"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pathToExtension = path.join(__dirname, "../dist")
+
+// The settings the extension reads while none are saved. Carries the
+// extension's version, so that settings written from it are not migrated.
+const defaultUserSettings = {
+  ...DefaultSettings,
+  settingVersion: APP_VERSION,
+} as UserSettings
 
 /** A context that can use the extension's APIs: its worker or a page of it. */
 export type ExtensionContext = Pick<Worker, "evaluate">
@@ -46,7 +53,7 @@ export const readUserSettings = (
     },
     {
       USER_KEY: `${STORAGE_KEY.USER}` as const,
-      defaults: DefaultSettings as UserSettings,
+      defaults: defaultUserSettings,
     },
   )
 
@@ -232,7 +239,7 @@ export const test = base.extend<Fixtures>({
         {
           settings: newSettings,
           USER_KEY: `${STORAGE_KEY.USER}` as const,
-          defaults: DefaultSettings as UserSettings,
+          defaults: defaultUserSettings,
         },
       )
       return result

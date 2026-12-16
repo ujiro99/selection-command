@@ -14,3 +14,13 @@ g.__AI_SERVICES_JSON__ ??= JSON.parse(
     "utf-8",
   ),
 )
+
+/**
+ * The version of the extension, which __APP_VERSION__ gives in the build.
+ * VERSION in const.ts may have been read as "0.0.0" before this module ran,
+ * so settings written by the tests take their version from here: an older
+ * settingVersion makes the extension migrate them on read.
+ */
+export const APP_VERSION: string = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, "../../package.json"), "utf-8"),
+).version

@@ -326,7 +326,10 @@ export class CommandStorage {
     // locale-specific defaults (#619). Save the defaults with the updates
     // applied, together with their metadata, as an update saved without the
     // metadata would be ignored by loadCommands.
-    if (!syncMetadata) {
+    // The local metadata is checked too: the sync metadata alone may be gone,
+    // e.g. removed by uninstalling on another device (#651), while the
+    // commands in local storage are still read, and must not be replaced.
+    if (!syncMetadata && !localMetadata) {
       console.debug("Update first time, save the default commands.")
       const localeDefaults = getDefaultCommands(getUILanguage())
       await this.saveCommands(
