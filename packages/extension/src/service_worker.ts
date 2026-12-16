@@ -399,18 +399,7 @@ const commandFuncs = {
     response: (res: unknown) => void,
   ): boolean => {
     const toggle = async () => {
-      const settings = await enhancedSettings.get()
-      const idx = settings.stars.findIndex((s) => s.id === param.id)
-      if (idx >= 0) {
-        settings.stars.splice(idx, 1)
-      } else {
-        settings.stars.push({
-          id: param.id,
-        })
-      }
-      // Only the stars: saving every setting would save the defaults read
-      // before the settings synced from another device have arrived (#619).
-      await Settings.setStars(settings.stars)
+      await Settings.toggleStar(param.id)
       response(true)
     }
     toggle()

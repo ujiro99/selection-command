@@ -82,8 +82,8 @@ export const test = base.extend<Fixtures>({
       attachSWConsole(sw)
     }
 
-    // Wait for the install-time initialization to finish. Otherwise its
-    // Settings.reset() may overwrite settings a test has just imported.
+    // Wait for the install-time initialization to finish, so that the
+    // onboarding tab it opens doesn't appear in the middle of a test.
     // The SW's onInstalled handler always opens the onboarding tab right
     // after the reset, so its presence marks the end of initialization.
     // Poll the URLs instead of matching the "page" event, since a new tab

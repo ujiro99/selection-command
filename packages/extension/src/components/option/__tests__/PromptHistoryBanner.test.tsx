@@ -133,7 +133,7 @@ describe("PromptHistoryBanner", () => {
       mockSettings.get.mockResolvedValue({
         hasDismissedPromptHistoryBanner: false,
       } as any)
-      mockSettings.updateUserStats.mockResolvedValue(undefined)
+      mockSettings.updateUserStats.mockResolvedValue(true)
     })
 
     it("PHB-03-a: Banner is hidden when close button is clicked", async () => {
@@ -233,7 +233,7 @@ describe("PromptHistoryBanner", () => {
       mockSettings.get.mockResolvedValue({
         hasDismissedPromptHistoryBanner: false,
       } as any)
-      mockSettings.updateUserStats.mockResolvedValue(undefined)
+      mockSettings.updateUserStats.mockResolvedValue(true)
 
       const { unmount } = render(<PromptHistoryBanner />)
 

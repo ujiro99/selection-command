@@ -25,7 +25,7 @@ describe("Service Layer Migration", () => {
       hasShownReviewRequest: false,
     } as any)
 
-    mockSettings.updateUserStats.mockResolvedValue(undefined)
+    mockSettings.updateUserStats.mockResolvedValue(true)
   })
 
   it("MG-02-a: should call enhancedSettings.get() in commandMetrics and pass correct values to Settings.updateUserStats", async () => {

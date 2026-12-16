@@ -39,6 +39,10 @@ describe("Settings", () => {
     mockStorage.set.mockResolvedValue(true)
     mockStorage.setCommands.mockResolvedValue(true)
     mockStorage.updateCommands.mockResolvedValue(true)
+    // Run the real read-update-write on top of the get / set mocks.
+    mockStorage.update.mockImplementation(async (key, updater) =>
+      mockStorage.set(key, updater(await mockStorage.get(key))),
+    )
 
     mockOptionSettings.commands = []
     mockOptionSettings.folder = {
@@ -362,82 +366,6 @@ describe("Settings", () => {
     })
   })
 
-  describe("update method", () => {
-    beforeEach(() => {
-      setupDefaultMocks()
-    })
-
-    it("ST-15: should update specific key with updater function", async () => {
-      const currentSettings = {
-        folders: [{ id: "1", title: "Old Title", iconUrl: "" }],
-      }
-
-      const originalGet = Settings.get
-      const originalSet = Settings.set
-      Settings.get = vi.fn().mockResolvedValue(currentSettings)
-      Settings.set = vi.fn().mockResolvedValue(true)
-
-      try {
-        const updater = (folders: any[]) => [
-          ...folders,
-          { id: "2", title: "New Folder", iconUrl: "" },
-        ]
-
-        const result = await Settings.update("folders", updater)
-
-        expect(result).toBe(true)
-        expect(Settings.set).toHaveBeenCalledWith(
-          expect.objectContaining({
-            folders: [
-              currentSettings.folders[0],
-              { id: "2", title: "New Folder", iconUrl: "" },
-            ],
-          }),
-          false,
-        )
-      } finally {
-        Settings.get = originalGet
-        Settings.set = originalSet
-      }
-    })
-
-    it("ST-16: should pass serviceWorker parameter correctly", async () => {
-      const originalGet = Settings.get
-      const originalSet = Settings.set
-      Settings.get = vi.fn().mockResolvedValue({ folders: [] })
-      Settings.set = vi.fn().mockResolvedValue(true)
-
-      try {
-        await Settings.update("folders", (folders) => folders, true)
-
-        expect(Settings.set).toHaveBeenCalledWith(expect.anything(), true)
-      } finally {
-        Settings.get = originalGet
-        Settings.set = originalSet
-      }
-    })
-    it("ST-16b: does not cache icons on an update from a content script", async () => {
-      const originalGet = Settings.get
-      const originalGetUrls = Settings.getUrls
-      Settings.get = vi.fn().mockResolvedValue({
-        ...DefaultSettings,
-        stars: [],
-      })
-      Settings.getUrls = vi.fn().mockReturnValue(["http://example.com/a.png"])
-      mockStorage.get.mockResolvedValue({ images: {} })
-
-      try {
-        await Settings.update("hasShownReviewRequest", () => true, true)
-
-        expect(mockStorage.set).toHaveBeenCalled()
-        expect(mockEnsureIcons).not.toHaveBeenCalled()
-      } finally {
-        Settings.get = originalGet
-        Settings.getUrls = originalGetUrls
-      }
-    })
-  })
-
   describe("addCommands method", () => {
     beforeEach(() => {
       setupDefaultMocks()
@@ -669,15 +597,42 @@ describe("Settings", () => {
     })
   })
 
-  describe("setStars method", () => {
+  describe("toggleStar method", () => {
     beforeEach(() => {
       setupDefaultMocks()
     })
 
-    it("ST-42: should save only the stars", async () => {
-      await Settings.setStars([{ id: "a" }])
+    it("ST-42: should add the star, saving only the stars", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === LOCAL_STORAGE_KEY.STARS ? [{ id: "a" }] : {},
+      )
+
+      await Settings.toggleStar("b")
 
       expect(mockStorage.set).toHaveBeenCalledTimes(1)
+      expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
+        { id: "a" },
+        { id: "b" },
+      ])
+    })
+
+    it("ST-43: should remove the star when it already exists", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === LOCAL_STORAGE_KEY.STARS ? [{ id: "a" }, { id: "b" }] : {},
+      )
+
+      await Settings.toggleStar("a")
+
+      expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
+        { id: "b" },
+      ])
+    })
+
+    it("ST-44: should add the star when no star is saved", async () => {
+      mockStorage.get.mockResolvedValue(null)
+
+      await Settings.toggleStar("a")
+
       expect(mockStorage.set).toHaveBeenCalledWith(LOCAL_STORAGE_KEY.STARS, [
         { id: "a" },
       ])

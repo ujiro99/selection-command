@@ -259,92 +259,21 @@ describe("Service Worker Migration", () => {
     ])
   })
 
-  it("MG-01-c: should call enhancedSettings.get() in toggleStar function and save the stars only", async () => {
-    // Test case 1: Adding a star (ID not in stars array)
-    const testId = "new-test-star"
-    const initialSettings = createTestSettings()
-
-    mockEnhancedSettings.get.mockResolvedValue(initialSettings as any)
-
-    // Import the module and get test exports
+  it("MG-01-c: should toggle the star through Settings.toggleStar", async () => {
     const { testExports } = await import("../service_worker")
-
-    // Call the toggleStar function to add a new star
     const mockResponse = vi.fn()
-    const mockSender = {} as chrome.runtime.MessageSender
 
     testExports.commandFuncs[ServiceWorkerCommand.toggleStar](
-      { id: testId },
-      mockSender,
+      { id: "test-star" },
+      {} as chrome.runtime.MessageSender,
       mockResponse,
     )
 
-    // Wait for async operations
     await new Promise((resolve) => setTimeout(resolve, 10))
 
-    // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
-    expect(mockEnhancedSettings.get).toHaveBeenCalled()
-
-    // Verify that only the stars were saved, with the star added
-    expect(mockSettings.setStars).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        { id: "existing-star-1" },
-        { id: "existing-star-2" },
-        { id: testId }, // New star should be added
-      ]),
-    )
+    expect(mockSettings.toggleStar).toHaveBeenCalledWith("test-star")
     expect(mockSettings.set).not.toHaveBeenCalled()
-  })
-
-  it("MG-01-c-remove: should remove existing star in toggleStar function", async () => {
-    // Test case 2: Removing a star (ID exists in stars array)
-    const existingStarId = "existing-star-2"
-    const initialSettings = createTestSettings({
-      stars: [
-        { id: "existing-star-1" },
-        { id: existingStarId },
-        { id: "existing-star-3" },
-      ],
-    })
-
-    mockEnhancedSettings.get.mockResolvedValue(initialSettings as any)
-
-    // Import the module and get test exports
-    const { testExports } = await import("../service_worker")
-
-    // Call the toggleStar function to remove an existing star
-    const mockResponse = vi.fn()
-    const mockSender = {} as chrome.runtime.MessageSender
-
-    testExports.commandFuncs[ServiceWorkerCommand.toggleStar](
-      { id: existingStarId },
-      mockSender,
-      mockResponse,
-    )
-
-    // Wait for async operations
-    await new Promise((resolve) => setTimeout(resolve, 10))
-
-    // This should fail initially because the function still uses Settings.get() instead of enhancedSettings.get()
-    expect(mockEnhancedSettings.get).toHaveBeenCalled()
-
-    // Verify that only the stars were saved, with the star removed
-    expect(mockSettings.setStars).toHaveBeenCalledWith(
-      expect.arrayContaining([
-        { id: "existing-star-1" },
-        { id: "existing-star-3" },
-      ]),
-    )
-
-    // Verify that the removed star is not in the array
-    const setCall =
-      mockSettings.setStars.mock.calls[
-        mockSettings.setStars.mock.calls.length - 1
-      ]
-    const starsArg = setCall[0]
-    expect(starsArg).not.toContain(
-      expect.objectContaining({ id: existingStarId }),
-    )
+    expect(mockResponse).toHaveBeenCalledWith(true)
   })
 
   const setupOnCommand = async ({

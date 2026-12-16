@@ -6,12 +6,9 @@ import { expect, Page, type BrowserContext } from "@playwright/test"
 import { TEST_IDS } from "@/testIds"
 import { fileURLToPath } from "url"
 import type { UserSettings } from "@/types"
-
-// Mirrors COMMAND_SEARCH_ID in src/services/option/defaultSettings.ts.
-// Not imported directly: that module pulls in aiPromptFallback.ts, which
-// relies on a build-time define (__AI_SERVICES_JSON__) that isn't set
-// when this file is loaded by the Playwright test runner.
-const COMMAND_SEARCH_ID = "019f470a-cea5-7d6f-86cf-e7df9fb14ff1"
+// Must come before defaultSettings, which reads a build-time constant.
+import "../utils/buildDefines"
+import { COMMAND_SEARCH_ID } from "@/services/option/defaultSettings"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const TEST_SETTINGS_PATH = path.join(__dirname, "../data/test-settings.json")

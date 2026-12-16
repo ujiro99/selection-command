@@ -168,42 +168,33 @@ export const Settings = {
     return true
   },
 
-  update: async <T extends keyof SettingsType>(
-    key: T,
-    updater: (value: SettingsType[T]) => SettingsType[T],
-    serviceWorker = false,
-  ): Promise<boolean> => {
-    const settings = await Settings.get()
-    const updatedSettings = {
-      ...settings,
-      [key]: updater(settings[key]),
-    }
-    return Settings.set(updatedSettings, serviceWorker)
-  },
-
   /**
    * Update one of the user stats, saving nothing but the user stats.
-   * Unlike update, which saves every setting it read, this never saves the
+   * Unlike set, which saves every setting it read, this never saves the
    * defaults read before the settings synced from another device have
    * arrived, e.g. on finishing the onboarding right after install (#619).
    */
   updateUserStats: async <K extends keyof UserStats>(
     key: K,
     updater: (value: UserStats[K]) => UserStats[K],
-  ): Promise<void> => {
-    const stats = await Storage.get<UserStats>(STORAGE_KEY.USER_STATS)
-    await Storage.set<UserStats>(STORAGE_KEY.USER_STATS, {
+  ): Promise<boolean> => {
+    return Storage.update<UserStats>(STORAGE_KEY.USER_STATS, (stats) => ({
       ...stats,
       [key]: updater(stats?.[key]),
-    })
+    }))
   },
 
   /**
-   * Save the stars, which are kept in chrome.storage.local. Unlike set, this
-   * saves nothing to chrome.storage.sync (#619).
+   * Add or remove the star of a command. Reads and saves nothing but the
+   * stars, which are kept in chrome.storage.local, so nothing is saved to
+   * chrome.storage.sync (#619).
    */
-  setStars: async (stars: Star[]): Promise<void> => {
-    await Storage.set<Star[]>(LOCAL_STORAGE_KEY.STARS, stars)
+  toggleStar: async (id: string): Promise<boolean> => {
+    return Storage.update<Star[]>(LOCAL_STORAGE_KEY.STARS, (stars) =>
+      stars?.some((s) => s.id === id)
+        ? stars.filter((s) => s.id !== id)
+        : [...(stars ?? []), { id }],
+    )
   },
 
   addCommands: async (commands: Command[]): Promise<boolean> => {
