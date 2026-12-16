@@ -9,6 +9,7 @@ import {
   sendEvent,
 } from "@/services/analytics"
 import { Storage } from "@/services/storage"
+import { restoreRemovedSyncData } from "@/services/settings/syncRestore"
 import { registerLifecycleListeners } from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
@@ -17,6 +18,9 @@ vi.mock("@/services/settings/settings", () => ({
     saveForExistingInstall: vi.fn(),
   },
 }))
+vi.mock("@/services/settings/syncRestore", () => ({
+  restoreRemovedSyncData: vi.fn().mockResolvedValue(0),
+}))
 vi.mock("@/services/aiPromptFaviconSync", () => ({
   syncAiPromptFavicons: vi.fn(),
 }))
@@ -24,7 +28,7 @@ vi.mock("@/services/contextMenus", () => ({
   ContextMenu: { init: vi.fn() },
 }))
 vi.mock("@/services/analytics", () => ({
-  ANALYTICS_EVENTS: {},
+  ANALYTICS_EVENTS: { SYNC_DATA_RESTORED: "sync_data_restored" },
   sendEvent: vi.fn(),
   getOrCreateClientId: vi.fn().mockResolvedValue("client-id"),
   isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
@@ -253,5 +257,71 @@ describe("uninstall URL", () => {
     await flush()
 
     expect(chrome.runtime.setUninstallURL).not.toHaveBeenCalled()
+  })
+})
+
+describe("settings removed from sync", () => {
+  type OnStorageChanged = (
+    changes: Record<string, chrome.storage.StorageChange>,
+    areaName: chrome.storage.AreaName,
+  ) => void
+
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
+
+  // Register the listeners and return the storage change listener.
+  const getStorageListener = (): OnStorageChanged => {
+    vi.mocked(chrome.storage.onChanged.addListener).mockClear()
+    registerLifecycleListeners()
+    const calls = vi.mocked(chrome.storage.onChanged.addListener).mock.calls
+    // The last one registered, in case others are registered before it.
+    return calls[calls.length - 1][0] as unknown as OnStorageChanged
+  }
+
+  const removal = { "0": { oldValue: { a: 1 } } }
+
+  beforeEach(() => {
+    vi.mocked(restoreRemovedSyncData).mockReset().mockResolvedValue(0)
+    vi.mocked(sendEvent).mockClear()
+  })
+
+  it("LC-15: syncの変更を書き戻しの処理に渡し、書き戻したら件数を送る", async () => {
+    vi.mocked(restoreRemovedSyncData).mockResolvedValue(3)
+
+    getStorageListener()(removal, "sync")
+    await flush()
+
+    expect(restoreRemovedSyncData).toHaveBeenCalledWith(removal)
+    expect(sendEvent).toHaveBeenCalledWith(
+      "sync_data_restored",
+      { key_count: 3 },
+      expect.anything(),
+    )
+  })
+
+  it("LC-16: 書き戻すものがなければイベントを送らない", async () => {
+    getStorageListener()({ "0": { newValue: { a: 1 } } }, "sync")
+    await flush()
+
+    expect(restoreRemovedSyncData).toHaveBeenCalled()
+    expect(sendEvent).not.toHaveBeenCalled()
+  })
+
+  it("LC-17: sync以外の変更は扱わない", async () => {
+    getStorageListener()(removal, "local")
+    await flush()
+
+    expect(restoreRemovedSyncData).not.toHaveBeenCalled()
+  })
+
+  it("LC-18: 書き戻しに失敗しても例外を投げない", async () => {
+    vi.mocked(restoreRemovedSyncData).mockRejectedValue(new Error("quota"))
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+
+    getStorageListener()(removal, "sync")
+    await flush()
+
+    expect(consoleError).toHaveBeenCalled()
+    expect(sendEvent).not.toHaveBeenCalled()
+    consoleError.mockRestore()
   })
 })

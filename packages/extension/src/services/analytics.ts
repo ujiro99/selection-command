@@ -85,6 +85,9 @@ export const ANALYTICS_EVENTS = {
   INSTALL_INIT_ERROR: "install_init_error",
   // The Hub's What's New page opened after an update (#563).
   WHATS_NEW_TAB_OPENED: "whats_new_tab_opened",
+  // The settings removed from sync by uninstalling the extension on another
+  // device were saved back (#651). `key_count` is the number of keys.
+  SYNC_DATA_RESTORED: "sync_data_restored",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const
