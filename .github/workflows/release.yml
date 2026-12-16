@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+
+permissions:
+  # Publish the GitHub release.
+  contents: write
+  # Find the pull requests of the commits for the release notes.
+  pull-requests: read
+
 jobs:
   main:
     runs-on: ubuntu-latest

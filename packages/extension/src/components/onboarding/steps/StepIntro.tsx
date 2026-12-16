@@ -3,7 +3,7 @@ import { ChevronRight } from "lucide-react"
 import { OnboardingFadeIn } from "../OnboardingFadeIn"
 import { OnboardingStep } from "@/types/onboarding"
 import type { UseOnboardingState } from "../useOnboardingState"
-import { useLogoUrl } from "../onboardingLogo"
+import { Logo } from "@/components/brand/Logo"
 
 type Props = {
   onboarding: UseOnboardingState
@@ -11,16 +11,10 @@ type Props = {
 
 // Step0: the landing screen shown right after install.
 export function StepIntro({ onboarding }: Props) {
-  const logoUrl = useLogoUrl()
   return (
     <div className="flex flex-col items-center justify-center gap-16">
       <OnboardingFadeIn delay={200} className="flex items-center">
-        <img
-          src={logoUrl}
-          className={"block h-[50px]"}
-          alt="Logo of selection command"
-          aria-hidden
-        />
+        <Logo variant="xl" />
       </OnboardingFadeIn>
 
       <div>

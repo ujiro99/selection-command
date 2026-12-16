@@ -4,7 +4,7 @@ import { getProgress, showsSkip } from "./onboardingProgress"
 import { OnboardingGlow } from "./OnboardingGlow"
 import type { OnboardingBackground } from "./onboardingVariantUi"
 import type { OnboardingStep, StepPhase } from "@/types/onboarding"
-import { useLogoUrl } from "./onboardingLogo"
+import { Logo } from "@/components/brand/Logo"
 
 type Props = {
   step: OnboardingStep
@@ -28,7 +28,6 @@ export function OnboardingLayout({
   onSkip,
   children,
 }: Props) {
-  const logoUrl = useLogoUrl()
   const progress = getProgress(step, phase)
 
   return (
@@ -49,14 +48,7 @@ export function OnboardingLayout({
       )}
 
       <div className="relative z-10 flex items-center justify-between px-10 py-5">
-        {progress && (
-          <img
-            src={logoUrl}
-            className="block h-7"
-            alt="Logo of selection command"
-            aria-hidden
-          />
-        )}
+        {progress && <Logo />}
         {progress && (
           <div className="flex items-center gap-3.5 select-none">
             <div className="flex gap-1.5">

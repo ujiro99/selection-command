@@ -21,9 +21,13 @@ const IMAGE_MIME_TYPE = /^image\/[a-z0-9][a-z0-9.+-]*$/
 /** An HTML document, such as an error page served with an image type. */
 const HTML_HEAD = /^\s*<(?:!doctype html|html|head|body)[\s>]/i
 
-/** An SVG root, after anything allowed to come before it. */
+/**
+ * An SVG root, after anything allowed to come before it. A comment may not
+ * contain "-->", so that consecutive comments can be split in one way only;
+ * otherwise a head made of many comments backtracks exponentially.
+ */
 const SVG_HEAD =
-  /^(?:<\?xml[^>]*>|<!--[\s\S]*?-->|<!doctype svg[^>]*>|\s)*<svg[\s>]/i
+  /^(?:<\?xml[^>]*>|<!--(?:[^-]|-(?!->))*-->|<!doctype svg[^>]*>|\s)*<svg[\s>]/i
 
 /**
  * Reads the body, giving up as soon as it exceeds the limit, so that a huge

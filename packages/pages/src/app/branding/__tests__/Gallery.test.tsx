@@ -18,8 +18,8 @@ afterEach(() => {
 describe("branding gallery", () => {
   it("BG-01: should render all export controls and switch the toolbar background", () => {
     render(<Gallery />)
-    expect(screen.getAllByRole("button", { name: "SVG" })).toHaveLength(5)
-    expect(screen.getAllByRole("button", { name: /^PNG/ })).toHaveLength(10)
+    expect(screen.getAllByRole("button", { name: "SVG" })).toHaveLength(6)
+    expect(screen.getAllByRole("button", { name: /^PNG/ })).toHaveLength(12)
     const toggle = screen.getByRole("checkbox", { name: "Dark background" })
     fireEvent.click(toggle)
     expect(toggle).toBeChecked()

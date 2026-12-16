@@ -1,0 +1,114 @@
+{
+  "commands": [
+    {
+      "id": "$$drag-1",
+      "openMode": "previewPopup",
+      "popupOption": {
+        "height": 700,
+        "width": 600
+      },
+      "revision": 0,
+      "title": "Link Preview"
+    },
+    {
+      "id": "hc-translate",
+      "title": "Translate",
+      "openMode": "hoverCard",
+      "iconUrl": "https://www.google.com/favicon.ico",
+      "hoverCardOption": {
+        "provider": "translate",
+        "targetLanguage": "ja"
+      },
+      "parentFolderId": "RootFolder",
+      "revision": 0
+    },
+    {
+      "id": "hc-search",
+      "title": "Search",
+      "iconUrl": "https://www.google.com/favicon.ico",
+      "openMode": "popup",
+      "openModeSecondary": "tab",
+      "parentFolderId": "RootFolder",
+      "popupOption": {
+        "height": 700,
+        "width": 600
+      },
+      "revision": 0,
+      "searchUrl": "https://google.com/search?q=%s",
+      "spaceEncoding": "plus"
+    },
+    {
+      "id": "hc-translate-in-folder",
+      "title": "Translate in folder",
+      "openMode": "hoverCard",
+      "iconUrl": "https://www.google.com/favicon.ico",
+      "hoverCardOption": {
+        "provider": "translate",
+        "targetLanguage": "ja"
+      },
+      "parentFolderId": "hc-folder",
+      "revision": 0
+    }
+  ],
+  "folders": [
+    {
+      "id": "hc-folder",
+      "title": "Translate Folder",
+      "iconUrl": "https://cdn4.iconfinder.com/data/icons/basic-ui-2-line/32/folder-archive-document-archives-fold-1024.png",
+      "onlyIcon": false
+    }
+  ],
+  "style": "vertical",
+  "startupMethod": {
+    "method": "textSelection"
+  },
+  "popupPlacement": {
+    "side": "top",
+    "align": "start",
+    "sideOffset": 0,
+    "alignOffset": 0
+  },
+  "pageRules": [],
+  "userStyles": [
+    {
+      "name": "popup-delay",
+      "value": 250
+    },
+    {
+      "name": "popup-duration",
+      "value": 150
+    },
+    {
+      "name": "padding-scale",
+      "value": "1.5"
+    },
+    {
+      "name": "image-scale",
+      "value": "1.1"
+    },
+    {
+      "name": "font-scale",
+      "value": "1.1"
+    }
+  ],
+  "linkCommand": {
+    "enabled": "Enable",
+    "openMode": "previewPopup",
+    "showIndicator": true,
+    "sidePanelAutoHide": false,
+    "startupMethod": {
+      "keyboardParam": "Shift",
+      "leftClickHoldParam": 200,
+      "method": "keyboard",
+      "threshold": 150
+    }
+  },
+  "shortcuts": {
+    "shortcuts": []
+  },
+  "windowOption": {
+    "popupAutoCloseDelay": 0,
+    "sidePanelAutoHide": false
+  },
+  "settingVersion": "0.16.0"
+}

@@ -69,6 +69,11 @@ describe("fetchIconAsDataUrl", () => {
       ),
       "image/svg+xml",
     ],
+    [
+      "SVG after comments with dashes",
+      text("<!-- a-b --><!-- c --- --><!----><svg>"),
+      "image/svg+xml",
+    ],
   ])(
     "ICN-03: detects %s served with an inaccurate type",
     async (_, bytes, mimeType) => {
@@ -92,6 +97,20 @@ describe("fetchIconAsDataUrl", () => {
     await expect(fetchIconAsDataUrl(URL_A)).rejects.toThrow(
       "Unexpected content type: text/html",
     )
+  })
+
+  it("ICN-20: rejects many comments without an SVG root in linear time", async () => {
+    // A pattern that lets a comment contain "-->" backtracks exponentially here.
+    const bytes = text("<!--" + "--><!--".repeat(200))
+    vi.mocked(fetch).mockResolvedValue(
+      response(bytes, "application/octet-stream"),
+    )
+
+    const start = performance.now()
+    await expect(fetchIconAsDataUrl(URL_A)).rejects.toThrow(
+      "Unexpected content type: application/octet-stream",
+    )
+    expect(performance.now() - start).toBeLessThan(1000)
   })
 
   it("ICN-05: rejects an error status", async () => {

@@ -69,7 +69,6 @@ export const emptySettings: SettingsType = {
     method: STARTUP_METHOD.TEXT_SELECTION,
     keepMenuOpenOnFocusChange: false,
   },
-  stars: [],
   commandExecutionCount: 0,
   hasShownReviewRequest: false,
   hasDismissedPromptHistoryBanner: false,
@@ -186,7 +185,6 @@ export default {
       value: "1.1",
     },
   ],
-  stars: [],
   shortcuts: {
     shortcuts: [
       {

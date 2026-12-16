@@ -8,9 +8,13 @@ import {
   findMatchingPageRule,
   isUrl,
   isUrlParam,
+  isChromeWebStoreUrl,
 } from "../url"
 import { SPACE_ENCODING } from "@/const"
 import type { PageRule, UrlParam } from "@/types"
+
+// Stands in for the clipboard text in a clipboard template.
+const MARKER = "\u0000clipboard-test\u0000"
 
 describe("parseGeminiMarkdownUrl", () => {
   it("PMU-01: extracts URL from markdown link format", () => {
@@ -160,33 +164,61 @@ describe("toUrl", () => {
     expect(toUrl(param)).toBe("https://example.com/search?q=")
   })
 
-  it("TU-08-a: resolves {{Clipboard}} and {{SelectedText}} in a clipboard template", () => {
+  it("TU-08-a: replaces every clipboard marker in a clipboard template", () => {
     const param: UrlParam = {
       searchUrl: "https://example.com/?prompt=%s",
-      selectionText: "Explain: {{SelectedText}} / {{Clipboard}}",
-      clipboardTemplate: {},
+      selectionText: `Explain: ${MARKER} / ${MARKER}`,
+      clipboardTemplate: { marker: MARKER },
     }
     expect(toUrl(param, "clip")).toBe(
       "https://example.com/?prompt=Explain%3A+clip+%2F+clip",
     )
   })
 
-  it("TU-08-b: leaves the other placeholders and text in a clipboard template as-is", () => {
+  it("TU-08-b: leaves placeholders and other text in a clipboard template as-is", () => {
     const param: UrlParam = {
       searchUrl: "https://example.com/?prompt=%s",
-      selectionText: "{{Unknown}} {{Clipboard}}",
-      clipboardTemplate: {},
+      selectionText: `{{Unknown}} ${MARKER}`,
+      clipboardTemplate: { marker: MARKER },
     }
     expect(toUrl(param, "clip")).toBe(
       "https://example.com/?prompt=%7B%7BUnknown%7D%7D+clip",
     )
   })
 
+  it("TU-08-f: does not expand {{Clipboard}} / {{SelectedText}} written in the expanded prompt", () => {
+    // e.g. the selected text itself contains "{{Clipboard}}"
+    const param: UrlParam = {
+      searchUrl: "https://example.com/?prompt=%s",
+      selectionText: `{{Clipboard}} {{SelectedText}} ${MARKER}`,
+      clipboardTemplate: { marker: MARKER },
+    }
+    expect(toUrl(param, "secret")).toBe(
+      "https://example.com/?prompt=" +
+        encodeURIComponent("{{Clipboard}} {{SelectedText}} secret").replaceAll(
+          "%20",
+          "+",
+        ),
+    )
+  })
+
+  it("TU-08-g: inserts replacement patterns such as $& in the clipboard text literally", () => {
+    const param: UrlParam = {
+      searchUrl: "https://example.com/?prompt=%s",
+      selectionText: `a ${MARKER} b`,
+      clipboardTemplate: { marker: MARKER },
+    }
+    expect(toUrl(param, "$& $$ $'")).toBe(
+      "https://example.com/?prompt=" +
+        encodeURIComponent("a $& $$ $' b").replaceAll("%20", "+"),
+    )
+  })
+
   it("TU-08-c: resolves a clipboard template with empty text when clipboard is undefined", () => {
     const param: UrlParam = {
       searchUrl: "https://example.com/?prompt=%s",
-      selectionText: "Explain: {{SelectedText}}",
-      clipboardTemplate: {},
+      selectionText: `Explain: ${MARKER}`,
+      clipboardTemplate: { marker: MARKER },
     }
     expect(toUrl(param)).toBe("https://example.com/?prompt=Explain%3A+")
   })
@@ -194,9 +226,9 @@ describe("toUrl", () => {
   it("TU-08-d: converts URLs in the resolved clipboard template to Markdown when urlToMarkdown is true", () => {
     const param: UrlParam = {
       searchUrl: "https://example.com/?q=%s",
-      selectionText: "[https://a.com](https://a.com) {{Clipboard}}",
+      selectionText: `[https://a.com](https://a.com) ${MARKER}`,
       spaceEncoding: SPACE_ENCODING.PERCENT,
-      clipboardTemplate: { urlToMarkdown: true },
+      clipboardTemplate: { marker: MARKER, urlToMarkdown: true },
     }
     // Already-converted links in the template are not converted twice.
     expect(toUrl(param, "https://b.com")).toBe(
@@ -330,7 +362,9 @@ describe("needsClipboard", () => {
   })
 
   it("NC-05: returns true when clipboardTemplate is set", () => {
-    expect(needsClipboard({ ...base, clipboardTemplate: {} })).toBe(true)
+    expect(
+      needsClipboard({ ...base, clipboardTemplate: { marker: MARKER } }),
+    ).toBe(true)
   })
 })
 
@@ -470,6 +504,34 @@ describe("isUrl", () => {
     " https://a.com",
   ])("IU-02: returns false for %s", (input) => {
     expect(isUrl(input)).toBe(false)
+  })
+})
+
+describe("isChromeWebStoreUrl", () => {
+  it("CWS-01: returns true for a page of the Chrome Web Store", () => {
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com/detail/abc"),
+    ).toBe(true)
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com./detail/abc"),
+    ).toBe(true)
+  })
+
+  it("CWS-02: returns false when the hostname appears outside the host", () => {
+    expect(
+      isChromeWebStoreUrl(
+        "https://www.google.com/search?q=chromewebstore.google.com",
+      ),
+    ).toBe(false)
+    expect(
+      isChromeWebStoreUrl("https://chromewebstore.google.com.example.com/"),
+    ).toBe(false)
+  })
+
+  it("CWS-03: returns false for an empty or invalid URL", () => {
+    expect(isChromeWebStoreUrl(undefined)).toBe(false)
+    expect(isChromeWebStoreUrl("")).toBe(false)
+    expect(isChromeWebStoreUrl("chromewebstore.google.com")).toBe(false)
   })
 })
 

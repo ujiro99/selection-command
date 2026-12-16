@@ -9,6 +9,9 @@ on:
       - ".github/workflows/update-data.yml"
       - "**.md"
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest

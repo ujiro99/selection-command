@@ -54,10 +54,11 @@ function showHubShareToastNow(
             className="pointer-events-none select-none animate-popup"
             style={{ animationDelay: "500ms" }}
           />
-          <div className="">
+          <div>
             <span className="text-lg font-bold">
               {t("hub_share_toast_title")}
             </span>
+            <br />
             <span className="text-sm">{t("hub_share_toast_message")}</span>
           </div>
         </div>

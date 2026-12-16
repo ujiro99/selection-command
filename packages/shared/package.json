@@ -41,6 +41,14 @@
       "types": "./dist/branding/index.d.ts",
       "import": "./dist/branding/index.js",
       "require": "./dist/branding/index.js"
+    },
+    "./branding/react": {
+      "types": "./dist/branding/react/index.d.ts",
+      "import": "./dist/branding/react/index.js",
+      "require": "./dist/branding/react/index.js"
     }
+  },
+  "peerDependencies": {
+    "react": ">=18"
   }
 }

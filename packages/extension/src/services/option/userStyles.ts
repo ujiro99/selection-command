@@ -86,6 +86,8 @@ export function getDefaultValue(
 const HSL_COMPONENT_VARIABLES: STYLE_VARIABLE[] = [
   STYLE_VARIABLE.BACKGROUND_COLOR,
   STYLE_VARIABLE.BORDER_COLOR,
+  // The hover card window derives its text colors from it.
+  STYLE_VARIABLE.FONT_COLOR,
 ]
 
 /** Returns the configured value of a style variable, or undefined when unset. */

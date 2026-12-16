@@ -2,8 +2,8 @@ import { useState, useEffect, useRef } from "react"
 import { Toaster } from "sonner"
 
 import { Settings } from "@/services/settings/settings"
-import { capitalize, scrollToSelector } from "@/lib/utils"
-import { APP_ID, VERSION, SCREEN } from "@/const"
+import { scrollToSelector } from "@/lib/utils"
+import { VERSION, SCREEN } from "@/const"
 import { useTheme, themeContext } from "@/hooks/useTheme"
 import { useUserSettings } from "@/hooks/useSettings"
 import { usePageZoom, zoomCompensationContext } from "@/hooks/usePageZoom"
@@ -17,6 +17,7 @@ import { UserSupport } from "@/components/option/UserSupport"
 import { DeveloperSupport } from "@/components/option/DeveloperSupport"
 import { DevTools } from "@/components/option/DevTools"
 import { HubBanner } from "@/components/option/HubBanner"
+import { Logo } from "@/components/brand/Logo"
 import { HubUserInfo } from "@/components/option/HubUserInfo"
 import { SettingForm } from "@/components/option/SettingForm"
 import StorageUsage from "@/components/option/StorageUsage"
@@ -74,13 +75,7 @@ export function Option() {
         <Toaster theme={theme} />
         <header className={css.titleHeader}>
           <h1 className={css.title}>
-            {APP_ID.split("-").map((n) => {
-              return (
-                <span key={n} className={css.titleSpan}>
-                  {capitalize(n)}
-                </span>
-              )
-            })}
+            <Logo />
           </h1>
           <span className={css.version}>Version: {VERSION}</span>
           <div className="ml-auto">

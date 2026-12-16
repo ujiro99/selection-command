@@ -45,23 +45,23 @@ describe("resolveEditSpec", () => {
     expect(edit.items[0].frames).toBe(54 + 6 + 12)
     expect(edit.items[0].enter.type).toBe("cut")
     // Clip: 0.5s..8s played, then held 0.5s + the fade-through to the
-    // end card (1.2s), so the 0.5s hold isn't hidden by it.
+    // end card (0.8s), so the 0.5s hold isn't hidden by it.
     expect(edit.items[1]).toMatchObject({
       type: "clip",
       pieces: [{ srcStart: 15, rate: 1, outStart: 0, outFrames: 225 }],
       playFrames: 225,
       holdSrcFrame: 239,
-      holdFrames: 15 + 36,
-      frames: 225 + 15 + 36,
+      holdFrames: 15 + 24,
+      frames: 225 + 15 + 24,
       enter: { type: "crossfade", frames: 12 },
     })
-    // End card: still 1.6s + fade-through 0.4s + 0.8s.
+    // End card: still 1.6s + fade-through 0.4s + 0.4s.
     expect(edit.items[2]).toMatchObject({
-      frames: 48 + 36,
-      enter: { type: "fadeThrough", outFrames: 12, inFrames: 24 },
+      frames: 48 + 24,
+      enter: { type: "fadeThrough", outFrames: 12, inFrames: 12 },
     })
     // Transitions overlap the items around them.
-    expect(edit.durationInFrames).toBe(72 + 276 + 84 - 12 - 36)
+    expect(edit.durationInFrames).toBe(72 + 264 + 72 - 12 - 24)
   })
 
   it("starts with a crossfade-length fade-in when the first item is a clip", () => {

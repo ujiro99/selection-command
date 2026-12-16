@@ -37,7 +37,6 @@ export function escapeJson(str: string) {
     .replace(/[\r]/g, "\\r")
     .replace(/[\t]/g, "\\t")
     .replace(/["]/g, '\\"')
-    .replace(/\\'/g, "\\'")
 }
 
 /**

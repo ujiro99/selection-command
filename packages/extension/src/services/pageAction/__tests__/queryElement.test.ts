@@ -1,6 +1,6 @@
-import { describe, it, expect, afterEach } from "vitest"
+import { describe, it, expect, afterEach, vi } from "vitest"
 import { SelectorType } from "@/const"
-import { queryElement } from "../queryElement"
+import { queryElement, queryElements } from "../queryElement"
 
 describe("queryElement", () => {
   afterEach(() => {
@@ -45,6 +45,37 @@ describe("queryElement", () => {
       const el = queryElement("  #missing ,   #a  ", SelectorType.css)
       expect(el?.id).toBe("a")
     })
+
+    it("QE-09: returns null instead of throwing for an invalid CSS selector", () => {
+      document.body.innerHTML = `<button id="a">A</button>`
+      // An id containing unescaped colons (e.g. a React useId value copied
+      // from DevTools) is not a valid CSS selector, and the native
+      // querySelector throws a SyntaxError for it.
+      const selector = "div#drag-handle:rt6: > button"
+      expect(() => queryElement(selector, SelectorType.css)).not.toThrow()
+      expect(queryElement(selector, SelectorType.css)).toBeNull()
+    })
+
+    it("QE-10: skips an invalid selector in the list and matches a later valid one", () => {
+      document.body.innerHTML = `<button id="a">A</button>`
+      const el = queryElement("div#x:y: > button, #a", SelectorType.css)
+      expect(el?.id).toBe("a")
+    })
+
+    it("QE-11: warns only once per distinct invalid selector", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+      try {
+        const selector = "div#other:zz: > span"
+        queryElement(selector, SelectorType.css)
+        queryElement(selector, SelectorType.css)
+        const warnings = warn.mock.calls.filter((args) =>
+          String(args[0]).includes(selector),
+        )
+        expect(warnings).toHaveLength(1)
+      } finally {
+        warn.mockRestore()
+      }
+    })
   })
 
   describe("xpath selector", () => {
@@ -65,5 +96,39 @@ describe("queryElement", () => {
         /Invalid XPath/,
       )
     })
+  })
+})
+
+describe("queryElements", () => {
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  it("QES-01: returns every match without duplicates, in selector-list order then document order", () => {
+    document.body.innerHTML = `<button id="b1" class="b"></button><button id="a1" class="a b"></button><button id="a2" class="a"></button>`
+    const ids = queryElements(".a, .b", SelectorType.css).map((e) => e.id)
+    expect(ids).toEqual(["a1", "a2", "b1"])
+  })
+
+  it("QES-02: returns an empty array when no element matches", () => {
+    expect(queryElements("#missing", SelectorType.css)).toEqual([])
+  })
+
+  it("QES-03: returns only the first match for an XPath", () => {
+    document.body.innerHTML = `<button id="x"></button>`
+    const els = queryElements("//button[@id='x']", SelectorType.xpath)
+    expect(els.map((e) => e.id)).toEqual(["x"])
+  })
+
+  it("QES-04: skips an invalid CSS selector instead of throwing", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
+    try {
+      document.body.innerHTML = `<button id="a"></button>`
+      expect(queryElements("div#q:r: > button", SelectorType.css)).toEqual([])
+      const els = queryElements("div#q:r: > button, #a", SelectorType.css)
+      expect(els.map((e) => e.id)).toEqual(["a"])
+    } finally {
+      warn.mockRestore()
+    }
   })
 })

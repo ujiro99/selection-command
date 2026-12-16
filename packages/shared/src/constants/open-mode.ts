@@ -15,6 +15,9 @@ export enum OPEN_MODE {
   GET_TEXT_STYLES = "getTextStyles",
   OPTION = "option",
   ADD_PAGE_RULE = "addPageRule",
+  // Shows a translation or dictionary card on hover. Not shared on the Hub,
+  // like COPY (see NEW_HUB_SHAREABLE_OPEN_MODES in the extension).
+  HOVER_CARD = "hoverCard",
 }
 
 /**
@@ -26,7 +29,7 @@ export const SEARCH_OPEN_MODE = [
   OPEN_MODE.BACKGROUND_TAB,
   OPEN_MODE.WINDOW,
   OPEN_MODE.SIDE_PANEL,
-] as const;
+] as const
 
 export enum SPACE_ENCODING {
   PLUS = "plus",

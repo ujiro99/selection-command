@@ -9,6 +9,7 @@ export enum STORAGE_KEY {
 export enum LOCAL_STORAGE_KEY {
   CACHES = "caches",
   CLIENT_ID = "clientId",
+  /** No longer used: stars moved to the Hub. Kept to remove the stored data. */
   STARS = "stars",
   MIGRATION_STATUS = "migrationStatus",
   LOCAL_COMMAND_METADATA = "localCommandMetadata",
@@ -35,6 +36,8 @@ export enum SESSION_STORAGE_KEY {
   PA_SIDE_PANEL_PENDING = "pageActionSidePanelPending",
   SIDE_PANEL_HOST_TABS = "sidePanelHostTabs",
   DEV_TOOLS_ENABLED = "devToolsEnabled",
+  HOVER_CARD_WINDOW = "hoverCardWindow",
+  HOVER_CARD_HOVER_WINDOW = "hoverCardHoverWindow",
 }
 
 export type KEY =
