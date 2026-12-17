@@ -600,6 +600,27 @@ describe("Sentry Privacy Protection Tests", () => {
       )
     })
 
+    it("should not leave the parts of a URL after a quote or a parenthesis", () => {
+      // encodeURIComponent keeps ' ( ) as they are.
+      const event = {
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value:
+                "Failed to open https://www.google.com/search?q=what's+(this)+[x]{y}. Retry 'https://example.com/a?q=it's',",
+            },
+          ],
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.exception?.values?.[0].value).toBe(
+        "Failed to open https://www.google.com. Retry 'https://example.com',",
+      )
+    })
+
     it("should reduce the page URLs of stack frames", () => {
       const event = {
         exception: {

@@ -120,13 +120,36 @@ function sanitizeUrl(url: string): string {
   }
 }
 
-// URLs written inside free text, such as error messages. A URL ends at
-// whitespace or at a character that usually encloses it.
-const URL_IN_TEXT_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>()[\]{}]+/gi
+// URLs written inside free text, such as error messages. A URL ends only at
+// whitespace or at a character that URLs never hold unencoded. Quotes,
+// parentheses and brackets are part of it: encodeURIComponent leaves ' ( )
+// as they are, and page URLs may hold [ ] { } too, so ending the URL there
+// would leave the rest of it, and the selected text in it, in the message.
+const URL_IN_TEXT_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"`<>]+/gi
 
-// Replaces the URLs inside a text with their sanitized form.
+// Characters that enclose a URL in text, mapped to the one that closes it.
+const URL_ENCLOSERS: Record<string, string> = {
+  "(": ")",
+  "[": "]",
+  "{": "}",
+  "'": "'",
+}
+
+// Punctuation that may follow a URL in a sentence.
+const SENTENCE_PUNCTUATION = ".,;:!?"
+
+// Replaces the URLs inside a text with their sanitized form. Punctuation that
+// most likely follows the URL rather than belongs to it, such as the ")." of
+// "(https://example.com/a).", is kept after the sanitized URL. Only those
+// characters are kept, so no text of the URL is left behind.
 function sanitizeUrlsInText(text: string): string {
-  return text.replace(URL_IN_TEXT_PATTERN, (url) => sanitizeUrl(url))
+  return text.replace(URL_IN_TEXT_PATTERN, (match: string, offset: number) => {
+    let end = match.length
+    while (end > 0 && SENTENCE_PUNCTUATION.includes(match[end - 1])) end--
+    const closer = URL_ENCLOSERS[text[offset - 1]]
+    if (closer && match[end - 1] === closer) end--
+    return sanitizeUrl(match.slice(0, end)) + match.slice(end)
+  })
 }
 
 // Check if Sentry is initialized
