@@ -109,8 +109,12 @@ describe("importExport", () => {
   })
 
   describe("resetSettings", () => {
-    it("IE-04: should call Settings.reset", async () => {
+    beforeEach(() => {
+      mockSettings.reset.mockReset()
       mockSettings.reset.mockResolvedValue(undefined as any)
+    })
+
+    it("IE-04: should call Settings.reset", async () => {
       await resetSettings()
       expect(mockSettings.reset).toHaveBeenCalledTimes(1)
     })

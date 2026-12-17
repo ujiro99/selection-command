@@ -248,6 +248,22 @@ export type UserSettings = {
 
 export type SettingsType = UserSettings & UserStats
 
+/**
+ * The user's choices on sending data, saved under their own storage key.
+ * A choice missing from storage counts as allowed.
+ */
+export type PrivacySettings = {
+  /**
+   * Send usage data (Google Analytics events other than command executions)
+   * and the install ID on the uninstall URL.
+   */
+  analyticsEnabled?: boolean
+  /** Send command executions, which the Hub counts per command. */
+  commandCountEnabled?: boolean
+  /** Send error reports to Sentry. */
+  errorReportEnabled?: boolean
+}
+
 export type SessionData = {
   session_id: string
   timestamp: number

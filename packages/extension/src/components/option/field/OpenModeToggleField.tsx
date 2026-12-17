@@ -76,7 +76,7 @@ export const OpenModeToggleField = ({
             : getPageActionModes(field.value)
         const sidePanelAvailable = isSidePanelSupported()
         return (
-          <FormItem className="flex items-start gap-1">
+          <FormItem className="flex items-start gap-2">
             <div className="w-2/6">
               <FormLabel>{formLabel}</FormLabel>
               {description && <FormDescription>{description}</FormDescription>}

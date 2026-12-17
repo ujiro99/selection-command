@@ -22,9 +22,12 @@ export const migrateOnUpdate = async (): Promise<void> => {
  * settings saved, and would read the defaults for new installs. Save their
  * settings so that they keep the behavior they had before: following the
  * browser zoom, and starting Link Preview with Shift+click (#542).
+ * Installs since #619 save nothing on install either, but they record the
+ * version they were installed with, so they keep the defaults.
  */
 const saveForExistingInstall = async (): Promise<void> => {
   if (await Storage.has(STORAGE_KEY.USER)) return
+  if (await Storage.has(LOCAL_STORAGE_KEY.INSTALLED_VERSION)) return
   const settings = await Settings.get()
   await Settings.set(
     {

@@ -71,7 +71,7 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
         control={form.control}
         name="hoverCardOption.targetLanguage"
         render={({ field }) => (
-          <FormItem className="flex items-center gap-1">
+          <FormItem className="flex items-center gap-2">
             <div className="w-2/6">
               <FormLabel>
                 <span>{t("hoverCardTargetLanguage")}</span>

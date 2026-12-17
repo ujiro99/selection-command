@@ -797,6 +797,48 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "オンにすると、ページのズーム倍率に合わせてポップアップメニューも拡大・縮小されます。サイトごとにズームを設定している場合は、サイトによってポップアップメニューの大きさが変わります。オフにすると、ズーム倍率に関係なく常に同じ大きさで表示します。"
   },
+  "Option_privacy": {
+    "message": "プライバシー"
+  },
+  "Option_privacy_desc": {
+    "message": "拡張機能の改善のために送信するデータを設定できます。"
+  },
+  "Option_analyticsEnabled": {
+    "message": "利用状況データの送信"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "拡張機能の改善のため、機能ごとの利用状況を集計します。"
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "使った機能や拡張機能のバージョンなどを、Hub のアカウントと紐づかないインストールIDとともに Google Analytics に送信します。選択したテキストや閲覧中のページのURL・タイトル・内容は送信しません。コマンド実行回数の送信は別に設定できます。"
+  },
+  "Option_errorReportEnabled": {
+    "message": "エラー情報の送信"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "不具合の修正のため、エラーの内容や発生したページのURLなどを送信します。"
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "拡張機能でエラーが起きたときに、エラーの内容やブラウザの情報、ページのURLを Sentry に送信します。URLの「?」や「#」以降の部分は除きます。"
+  },
+  "Option_commandCountEnabled": {
+    "message": "コマンド実行回数の送信"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "人気のコマンドがわかるように、コマンドごとの実行回数を集計します。"
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "実行したコマンドのIDや種類などを、Hub のアカウントと紐づかないインストールIDとともに Google Analytics に送信します。この集計では、選択したテキストや閲覧中のページのURL・タイトル・内容は送信しません。"
+  },
+  "Option_privacy_policy_link": {
+    "message": "詳しくはプライバシーポリシーをご覧ください"
+  },
+  "Option_privacy_send_on": {
+    "message": "送信する"
+  },
+  "Option_privacy_send_off": {
+    "message": "送信しない"
+  },
   "Option_userStyles_add": {
     "message": "ユーザースタイル編集"
   },

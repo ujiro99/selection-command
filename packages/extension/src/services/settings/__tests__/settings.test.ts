@@ -2,7 +2,7 @@ import { migrateOnUpdate } from "../migrateOnUpdate"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { migrate } from "@/services/settings/migration"
 import { Settings } from "../settings"
-import { Storage, STORAGE_KEY } from "../../storage"
+import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "../../storage"
 import { OptionSettings } from "../../option/optionSettings"
 import DefaultSettings, {
   DefaultCommands,
@@ -44,6 +44,10 @@ describe("Settings", () => {
     mockStorage.set.mockResolvedValue(true)
     mockStorage.setCommands.mockResolvedValue(true)
     mockStorage.updateCommands.mockResolvedValue(true)
+    // Run the real read-update-write on top of the get / set mocks.
+    mockStorage.update.mockImplementation(async (key, updater) =>
+      mockStorage.set(key, updater(await mockStorage.get(key))),
+    )
 
     mockOptionSettings.commands = []
     mockOptionSettings.folder = {
@@ -224,19 +228,6 @@ describe("Settings", () => {
       )
     })
 
-    it("ST-09: should skip image cache processing when serviceWorker is true", async () => {
-      const originalGetUrls = Settings.getUrls
-      mockStorage.get.mockResolvedValueOnce({ images: {} })
-      Settings.getUrls = vi.fn().mockReturnValue(["http://example.com/a.png"])
-
-      try {
-        await Settings.set(mockSettings, true)
-        expect(mockEnsureIcons).not.toHaveBeenCalled()
-      } finally {
-        Settings.getUrls = originalGetUrls
-      }
-    })
-
     it("ST-10: should remove unused cache entries", async () => {
       const imageUrl1 = "http://example.com/icon1.png"
       const imageUrl2 = "http://example.com/icon2.png"
@@ -355,81 +346,6 @@ describe("Settings", () => {
     })
   })
 
-  describe("update method", () => {
-    beforeEach(() => {
-      setupDefaultMocks()
-    })
-
-    it("ST-15: should update specific key with updater function", async () => {
-      const currentSettings = {
-        folders: [{ id: "1", title: "Old Title", iconUrl: "" }],
-      }
-
-      const originalGet = Settings.get
-      const originalSet = Settings.set
-      Settings.get = vi.fn().mockResolvedValue(currentSettings)
-      Settings.set = vi.fn().mockResolvedValue(true)
-
-      try {
-        const updater = (folders: any[]) => [
-          ...folders,
-          { id: "2", title: "New Folder", iconUrl: "" },
-        ]
-
-        const result = await Settings.update("folders", updater)
-
-        expect(result).toBe(true)
-        expect(Settings.set).toHaveBeenCalledWith(
-          expect.objectContaining({
-            folders: [
-              currentSettings.folders[0],
-              { id: "2", title: "New Folder", iconUrl: "" },
-            ],
-          }),
-          false,
-        )
-      } finally {
-        Settings.get = originalGet
-        Settings.set = originalSet
-      }
-    })
-
-    it("ST-16: should pass serviceWorker parameter correctly", async () => {
-      const originalGet = Settings.get
-      const originalSet = Settings.set
-      Settings.get = vi.fn().mockResolvedValue({ folders: [] })
-      Settings.set = vi.fn().mockResolvedValue(true)
-
-      try {
-        await Settings.update("folders", (folders) => folders, true)
-
-        expect(Settings.set).toHaveBeenCalledWith(expect.anything(), true)
-      } finally {
-        Settings.get = originalGet
-        Settings.set = originalSet
-      }
-    })
-    it("ST-16b: does not cache icons on an update from a content script", async () => {
-      const originalGet = Settings.get
-      const originalGetUrls = Settings.getUrls
-      Settings.get = vi.fn().mockResolvedValue({
-        ...DefaultSettings,
-      })
-      Settings.getUrls = vi.fn().mockReturnValue(["http://example.com/a.png"])
-      mockStorage.get.mockResolvedValue({ images: {} })
-
-      try {
-        await Settings.update("hasShownReviewRequest", () => true, true)
-
-        expect(mockStorage.set).toHaveBeenCalled()
-        expect(mockEnsureIcons).not.toHaveBeenCalled()
-      } finally {
-        Settings.get = originalGet
-        Settings.getUrls = originalGetUrls
-      }
-    })
-  })
-
   describe("addCommands method", () => {
     beforeEach(() => {
       setupDefaultMocks()
@@ -529,6 +445,18 @@ describe("Settings", () => {
       )
     })
 
+    it("ST-36-a: should keep the defaults for an install that recorded its version", async () => {
+      // Installs since #619 save no settings, but record the version.
+      mockStorage.has.mockImplementation(
+        async (key) => key === LOCAL_STORAGE_KEY.INSTALLED_VERSION,
+      )
+
+      await migrateOnUpdate()
+
+      expect(mockStorage.set).not.toHaveBeenCalled()
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
     it("ST-36: should not change the saved settings", async () => {
       mockStorage.has.mockResolvedValue(true)
 
@@ -558,6 +486,94 @@ describe("Settings", () => {
         STORAGE_KEY.SHORTCUTS,
         DefaultSettings.shortcuts,
       )
+    })
+
+    it("ST-23-b: should keep the privacy choices", async () => {
+      await Settings.reset()
+
+      expect(mockStorage.set).not.toHaveBeenCalledWith(
+        STORAGE_KEY.PRIVACY,
+        expect.anything(),
+      )
+    })
+  })
+
+  describe("initForInstall method", () => {
+    beforeEach(() => {
+      setupDefaultMocks()
+    })
+
+    it("ST-37: should save nothing to sync and record the installed version", async () => {
+      mockStorage.has.mockResolvedValue(false)
+      mockStorage.hasSyncCommands.mockResolvedValue(false)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(false)
+      expect(mockStorage.set).toHaveBeenCalledTimes(1)
+      expect(mockStorage.set).toHaveBeenCalledWith(
+        LOCAL_STORAGE_KEY.INSTALLED_VERSION,
+        VERSION,
+      )
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
+    it("ST-38: should tell that settings synced from another device were found", async () => {
+      mockStorage.has.mockResolvedValue(true)
+      mockStorage.hasSyncCommands.mockResolvedValue(true)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(true)
+      expect(mockStorage.set).not.toHaveBeenCalledWith(
+        STORAGE_KEY.USER,
+        expect.anything(),
+      )
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
+    it("ST-39: should count settings partly synced as found", async () => {
+      mockStorage.has.mockResolvedValue(false)
+      mockStorage.hasSyncCommands.mockResolvedValue(true)
+
+      const hasSynced = await Settings.initForInstall()
+
+      expect(hasSynced).toBe(true)
+    })
+  })
+
+  describe("updateUserStats method", () => {
+    beforeEach(() => {
+      setupDefaultMocks()
+    })
+
+    it("ST-40: should save only the user stats with the updated value", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === STORAGE_KEY.USER_STATS
+          ? { commandExecutionCount: 3, hasShownOnboarding: false }
+          : {},
+      )
+
+      await Settings.updateUserStats("hasShownOnboarding", () => true)
+
+      expect(mockStorage.set).toHaveBeenCalledTimes(1)
+      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER_STATS, {
+        commandExecutionCount: 3,
+        hasShownOnboarding: true,
+      })
+      expect(mockStorage.setCommands).not.toHaveBeenCalled()
+    })
+
+    it("ST-41: should pass the current value to the updater", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === STORAGE_KEY.USER_STATS ? { commandExecutionCount: 3 } : {},
+      )
+
+      await Settings.updateUserStats("commandExecutionCount", (c) => c + 1)
+
+      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER_STATS, {
+        commandExecutionCount: 4,
+      })
     })
   })
 

@@ -797,6 +797,48 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Si activé, le menu contextuel s'agrandit et se réduit avec le zoom de la page. Si vous définissez le zoom par site, la taille du menu contextuel varie selon le site. Si désactivé, le menu contextuel conserve toujours la même taille quel que soit le zoom."
   },
+  "Option_privacy": {
+    "message": "Confidentialité"
+  },
+  "Option_privacy_desc": {
+    "message": "Choisissez les données envoyées pour aider à améliorer l'extension."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Envoyer les données d'utilisation"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Nous compilons des statistiques d’utilisation par fonctionnalité pour améliorer l’extension."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "L’extension envoie à Google Analytics des données telles que les fonctionnalités utilisées et la version de l’extension, avec un identifiant d’installation non lié à votre compte Hub. Ni le texte sélectionné ni l’URL, le titre ou le contenu de la page consultée ne sont envoyés pour ces statistiques. Vous pouvez configurer séparément l’envoi des données sur l’exécution des commandes."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Envoyer les rapports d'erreurs"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Pour faciliter la correction des erreurs, l’extension envoie les détails de l’erreur et l’URL de la page où elle s’est produite."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "En cas d’erreur dans l’extension, les détails de l’erreur, les informations sur le navigateur et l’URL de la page sont envoyés à Sentry. L’URL est coupée juste avant le premier « ? » ou « # »."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Envoyer le nombre d'exécutions des commandes"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Nous comptons les exécutions de chaque commande pour afficher les commandes les plus populaires."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "L’extension envoie à Google Analytics des données telles que l’identifiant et le type de la commande exécutée, avec un identifiant d’installation non lié à votre compte Hub. Ni le texte sélectionné ni l’URL, le titre ou le contenu de la page consultée ne sont envoyés pour ces statistiques."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Consultez la politique de confidentialité pour plus de détails"
+  },
+  "Option_privacy_send_on": {
+    "message": "Envoyer"
+  },
+  "Option_privacy_send_off": {
+    "message": "Ne pas envoyer"
+  },
   "Option_userStyles_add": {
     "message": "Modifier le Style Utilisateur"
   },

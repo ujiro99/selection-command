@@ -7,24 +7,76 @@ import {
   ErrorEvent,
 } from "@sentry/browser"
 import { isDebug, POPUP_ENABLED } from "@/const"
-import { UserSettings } from "@/types"
+import type { UserSettings, PrivacySettings } from "@/types"
 import { STORAGE_KEY } from "@/services/storage/const"
+import { isErrorReportAllowedIn } from "@/services/analyticsSetting"
 
 const VITE_SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN
 
 // Global Sentry instance
 let sentryScope: Scope | null = null
 
+// Whether the user allows sending error reports (selection-command-hub#393).
+// The flag follows changes of the setting so that turning it off stops
+// reports from contexts that are already running.
+let reportingAllowed = false
+
+// Storage keys in chrome.storage.sync: the user settings, for the page
+// rules, and the privacy choices.
+const USER_SETTINGS_KEY = `${STORAGE_KEY.USER}`
+const PRIVACY_KEY = `${STORAGE_KEY.PRIVACY}`
+
+async function readSettings(): Promise<{
+  userSettings: UserSettings | undefined
+  privacy: PrivacySettings | undefined
+}> {
+  const result = await chrome.storage.sync.get([USER_SETTINGS_KEY, PRIVACY_KEY])
+  return {
+    userSettings: result[USER_SETTINGS_KEY] as UserSettings | undefined,
+    privacy: result[PRIVACY_KEY] as PrivacySettings | undefined,
+  }
+}
+
+// Whether this context already follows the setting, so that the listener is
+// registered only once.
+let followingSetting = false
+
+// Counts the changes of the setting seen by the listener, so that
+// initSentry can tell whether the settings it read are already stale.
+let settingChanges = 0
+
+function followReportingSetting(): void {
+  if (followingSetting) return
+  followingSetting = true
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    const change = changes[PRIVACY_KEY]
+    if (areaName !== "sync" || !change) return
+    const allowed = isErrorReportAllowedIn(
+      change.newValue as PrivacySettings | undefined,
+    )
+    const wasAllowed = isErrorReportAllowedIn(
+      change.oldValue as PrivacySettings | undefined,
+    )
+    reportingAllowed = allowed
+    settingChanges++
+    // A context that started while reporting was off has no client yet, so
+    // turning reporting back on initializes it.
+    if (allowed && !wasAllowed && !isInitialized()) {
+      initSentry().catch((error) => {
+        console.error("Failed to initialize Sentry:", error)
+      })
+    }
+  })
+}
+
 // Check if the current page should skip Sentry initialization based on pageRule settings
-async function shouldSkipSentryForCurrentPage(): Promise<boolean> {
+function shouldSkipSentryForCurrentPage(
+  userSettings: UserSettings | undefined,
+): boolean {
   try {
     // Get current URL
     const currentUrl = typeof window !== "undefined" ? window.location.href : ""
     if (!currentUrl) return false
-
-    // Get user settings from chrome.storage.sync
-    const result = await chrome.storage.sync.get(`${STORAGE_KEY.USER}`)
-    const userSettings = result[STORAGE_KEY.USER] as UserSettings | undefined
 
     if (!userSettings?.pageRules) return false
 
@@ -40,7 +92,8 @@ async function shouldSkipSentryForCurrentPage(): Promise<boolean> {
 
     return false
   } catch (error) {
-    // If there's an error getting settings, don't skip initialization
+    // If a pageRule cannot be checked (e.g. an invalid pattern), don't skip
+    // initialization
     console.warn("Failed to check pageRule settings:", error)
     return false
   }
@@ -150,6 +203,17 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
     event.request.url = sanitizeUrl(event.request.url)
   }
 
+  // The page's referrer may carry query parameters as well.
+  const referer = event.request?.headers?.Referer
+  if (event.request?.headers && referer) {
+    const sanitized = sanitizeUrl(referer)
+    if (sanitized) {
+      event.request.headers.Referer = sanitized
+    } else {
+      delete event.request.headers.Referer
+    }
+  }
+
   if (event.extra?.url) {
     event.extra.url = sanitizeUrl(event.extra.url as string)
   }
@@ -169,7 +233,34 @@ export async function initSentry(): Promise<void> {
     return
   }
 
-  const shouldSkip = await shouldSkipSentryForCurrentPage()
+  // Follow the setting even while reporting is off, so that turning it back
+  // on takes effect without reloading this context. Registered before the
+  // read, so that a change made during the read is not missed.
+  followReportingSetting()
+  const changesBeforeRead = settingChanges
+
+  let userSettings: UserSettings | undefined
+  let privacy: PrivacySettings | undefined
+  try {
+    ;({ userSettings, privacy } = await readSettings())
+  } catch (error) {
+    // Fail closed: without the settings, the user's choice is unknown.
+    console.warn("Failed to read user settings for Sentry:", error)
+    return
+  }
+
+  // A change seen during the read is newer than the settings read.
+  const allowed =
+    settingChanges === changesBeforeRead
+      ? isErrorReportAllowedIn(privacy)
+      : reportingAllowed
+  if (!allowed) {
+    // console.log("Sentry initialization skipped (reporting turned off)")
+    sentryScope = null
+    return
+  }
+
+  const shouldSkip = shouldSkipSentryForCurrentPage(userSettings)
   if (shouldSkip) {
     // console.log("Sentry initialization skipped (pageRule disabled)")
     sentryScope = null
@@ -204,6 +295,7 @@ export async function initSentry(): Promise<void> {
 
     client.init()
     sentryScope = scope
+    reportingAllowed = true
 
     self.addEventListener("error", (event) => {
       // console.debug("Service Worker error:", event.error)
@@ -228,7 +320,7 @@ export async function initSentry(): Promise<void> {
 // Export Sentry instance for use throughout the application
 export const Sentry = {
   captureException: (error: unknown) => {
-    if (sentryScope && error != null) {
+    if (sentryScope && reportingAllowed && error != null) {
       sentryScope.captureException(error)
     }
   },
@@ -238,6 +330,9 @@ export const TestUtils = {
   // Test utility function to reset Sentry state
   reset: () => {
     sentryScope = null
+    reportingAllowed = false
+    followingSetting = false
+    settingChanges = 0
   },
   // Test utility function to check if Sentry is initialized
   isInitialized,

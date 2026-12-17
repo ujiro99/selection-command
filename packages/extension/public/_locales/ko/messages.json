@@ -797,6 +797,48 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "켜면 페이지의 확대/축소 배율에 맞춰 팝업 메뉴도 확대·축소됩니다. 사이트별로 확대/축소를 설정한 경우 사이트마다 팝업 메뉴 크기가 달라집니다. 끄면 확대/축소 배율과 관계없이 팝업 메뉴가 항상 같은 크기로 표시됩니다."
   },
+  "Option_privacy": {
+    "message": "개인정보 보호"
+  },
+  "Option_privacy_desc": {
+    "message": "확장 프로그램 개선을 위해 전송할 데이터를 설정합니다."
+  },
+  "Option_analyticsEnabled": {
+    "message": "사용 데이터 전송"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "확장 프로그램을 개선하기 위해 기능별 사용 현황을 집계합니다."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "사용한 기능과 확장 프로그램 버전 등의 정보를 Hub 계정과 연결되지 않은 설치 ID와 함께 Google Analytics로 전송합니다. 이 통계를 위해 선택한 텍스트나 현재 페이지의 URL, 제목, 내용은 전송하지 않습니다. 명령 실행 횟수 전송은 별도로 설정할 수 있습니다."
+  },
+  "Option_errorReportEnabled": {
+    "message": "오류 보고 전송"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "오류를 수정하기 위해 오류 내용과 오류가 발생한 페이지의 URL 등을 전송합니다."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "확장 프로그램에서 오류가 발생하면 오류 내용, 브라우저 정보, 페이지 URL을 Sentry로 전송합니다. URL에서 처음 나오는 ‘?’ 또는 ‘#’부터 끝까지는 제외합니다."
+  },
+  "Option_commandCountEnabled": {
+    "message": "명령 실행 횟수 전송"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "인기 있는 명령을 보여 주기 위해 명령별 실행 횟수를 집계합니다."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "실행한 명령의 ID와 유형 등의 정보를 Hub 계정과 연결되지 않은 설치 ID와 함께 Google Analytics로 전송합니다. 이 통계를 위해 선택한 텍스트나 현재 페이지의 URL, 제목, 내용은 전송하지 않습니다."
+  },
+  "Option_privacy_policy_link": {
+    "message": "자세한 내용은 개인정보처리방침을 참조하세요"
+  },
+  "Option_privacy_send_on": {
+    "message": "전송함"
+  },
+  "Option_privacy_send_off": {
+    "message": "전송 안 함"
+  },
   "Option_userStyles_add": {
     "message": "사용자 스타일 편집"
   },

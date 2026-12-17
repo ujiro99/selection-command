@@ -1,4 +1,9 @@
-import { Storage, LOCAL_STORAGE_KEY, SESSION_STORAGE_KEY } from "./storage"
+import {
+  Storage,
+  STORAGE_KEY,
+  LOCAL_STORAGE_KEY,
+  SESSION_STORAGE_KEY,
+} from "./storage"
 import {
   isDebug,
   isE2E,
@@ -9,7 +14,8 @@ import {
   OPEN_MODE_TYPE_MAP,
   COMMAND_TYPE,
 } from "@/const"
-import { SessionData, HubUser } from "@/types"
+import { SessionData, HubUser, PrivacySettings } from "@/types"
+import { isAllowedIn, type PrivacySettingKey } from "./analyticsSetting"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -79,6 +85,9 @@ export const ANALYTICS_EVENTS = {
   INSTALL_INIT_ERROR: "install_init_error",
   // The Hub's What's New page opened after an update (#563).
   WHATS_NEW_TAB_OPENED: "whats_new_tab_opened",
+  // The settings removed from sync by uninstalling the extension on another
+  // device were saved back (#651). `key_count` is the number of keys.
+  SYNC_DATA_RESTORED: "sync_data_restored",
   // Hover card (#558): the outcome of each load (which backend was used, or
   // where it failed), and the actions on the card. Never the selected text.
   HOVER_CARD_RESULT: "hover_card_result",
@@ -145,6 +154,32 @@ export const getCommandCreateEvent = createCategoryEventGetter(
 
 export const getHubAddEvent = createCategoryEventGetter(HUB_ADD_EVENTS)
 
+// The setting that each event follows, where it is not the usage data
+// setting. Command executions, which the Hub counts per command, have their
+// own.
+const EVENT_SETTING: Partial<Record<AnalyticsEventName, PrivacySettingKey>> = {
+  [ANALYTICS_EVENTS.SELECTION_COMMAND]: "commandCountEnabled",
+}
+
+/**
+ * Whether the user allows sending the given event, or usage data in general
+ * when no event is given. Read on every call, so a change applies to the
+ * next event in any context.
+ */
+export async function isAnalyticsEnabled(
+  name?: AnalyticsEventName,
+): Promise<boolean> {
+  try {
+    const settings = await Storage.get<PrivacySettings>(STORAGE_KEY.PRIVACY)
+    const key = (name && EVENT_SETTING[name]) ?? "analyticsEnabled"
+    return isAllowedIn(settings, key)
+  } catch (e) {
+    // Fail closed: send nothing unless the setting can be read.
+    console.warn("[analytics] Failed to read the analytics setting:", e)
+    return false
+  }
+}
+
 // https://developer.chrome.com/docs/extensions/how-to/integrate/google-analytics-4
 
 export async function sendEvent(
@@ -156,6 +191,11 @@ export async function sendEvent(
 
   // Do not send analytics data if running in CI or e2e build.
   if (DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET) {
+    return
+  }
+
+  // Respect the user's choice to stop sending this kind of data.
+  if (!(await isAnalyticsEnabled(name))) {
     return
   }
 

@@ -797,6 +797,48 @@
   "Option_followBrowserZoom_tooltip": {
     "message": "Quando ativado, o menu pop-up aumenta e diminui com o zoom da página. Se definir o zoom por site, o tamanho do menu pop-up varia de site para site. Quando desativado, o menu pop-up mantém sempre o mesmo tamanho, independentemente do zoom."
   },
+  "Option_privacy": {
+    "message": "Privacidade"
+  },
+  "Option_privacy_desc": {
+    "message": "Escolha que dados enviar para ajudar a melhorar a extensão."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Enviar dados de utilização"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Para melhorar a extensão, reunimos estatísticas de utilização de cada funcionalidade."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "A extensão envia para o Google Analytics dados como as funcionalidades utilizadas e a versão da extensão, juntamente com um ID de instalação que não está associado à sua conta do Hub. Para estas estatísticas, a extensão não envia o texto selecionado nem o URL, o título ou o conteúdo da página atual. Pode configurar separadamente o envio de dados sobre a execução de comandos."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Enviar relatórios de erros"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Para ajudar a corrigir erros, a extensão envia os detalhes do erro e o URL da página onde ocorreu."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Quando ocorre um erro na extensão, são enviados para o Sentry os detalhes do erro, informações sobre o navegador e o URL da página. A extensão remove o primeiro «?» ou «#» do URL e tudo o que se segue."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Enviar o número de execuções de comandos"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Contamos quantas vezes cada comando é executado para mostrar quais são os mais populares."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "A extensão envia para o Google Analytics dados como o ID e o tipo do comando executado, juntamente com um ID de instalação que não está associado à sua conta do Hub. Para estas estatísticas, a extensão não envia o texto selecionado nem o URL, o título ou o conteúdo da página atual."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Consulte a política de privacidade para mais detalhes"
+  },
+  "Option_privacy_send_on": {
+    "message": "Enviar"
+  },
+  "Option_privacy_send_off": {
+    "message": "Não enviar"
+  },
   "Option_userStyles_add": {
     "message": "Editar Estilo do Utilizador"
   },

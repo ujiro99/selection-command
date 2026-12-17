@@ -62,7 +62,7 @@ export const PopupPlacementField = ({
         control={form.control}
         name="side"
         render={({ field }) => (
-          <FormItem className="flex items-start gap-1">
+          <FormItem className="flex items-start gap-2">
             <div className="w-2/6">
               <FormLabel>{t("popupPlacement_side")}</FormLabel>
               <FormDescription className="mt-2 text-balance break-keep wrap-anywhere">
@@ -121,7 +121,7 @@ export const PopupPlacementField = ({
         control={form.control}
         name="align"
         render={({ field }) => (
-          <FormItem className="flex items-start gap-1">
+          <FormItem className="flex items-start gap-2">
             <div className="w-2/6">
               <FormLabel>{t("popupPlacement_align")}</FormLabel>
               <FormDescription className="text-balance break-keep wrap-anywhere">

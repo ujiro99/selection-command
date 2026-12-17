@@ -606,7 +606,7 @@ const CommandEditDialogInner = ({
           <Form {...form}>
             <ScrollArea className="max-h-[70dvh]" viewportClassName="pr-4">
               <div id="CommandEditForm" className="space-y-3">
-                <FormItem className="flex items-start gap-1">
+                <FormItem className="flex items-start gap-2">
                   <div className="w-2/6">
                     <FormLabel>{t("commandType")}</FormLabel>
                   </div>
@@ -642,7 +642,7 @@ const CommandEditDialogInner = ({
                     control={form.control}
                     name="searchUrl"
                     render={({ field }) => (
-                      <FormItem className="flex items-center gap-1">
+                      <FormItem className="flex items-center gap-2">
                         <div className="w-2/6">
                           <div className="flex items-center gap-1 mr-1">
                             <FormLabel>
