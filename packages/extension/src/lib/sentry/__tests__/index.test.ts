@@ -621,6 +621,39 @@ describe("Sentry Privacy Protection Tests", () => {
       )
     })
 
+    it("should reduce URLs inside the extra data and the exception type", () => {
+      const event = {
+        exception: {
+          values: [
+            {
+              type: "Failed https://example.com/search?q=secret",
+              value: "Object captured as exception with keys: message",
+            },
+          ],
+        },
+        extra: {
+          __serialized__: {
+            message: "Cannot open https://example.com/search?q=secret",
+            urls: ["https://example.com/a/secret"],
+            count: 1,
+          },
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.exception?.values?.[0].type).toBe(
+        "Failed https://example.com",
+      )
+      expect(result?.extra).toEqual({
+        __serialized__: {
+          message: "Cannot open https://example.com",
+          urls: ["https://example.com"],
+          count: 1,
+        },
+      })
+    })
+
     it("should reduce the page URLs of stack frames", () => {
       const event = {
         exception: {

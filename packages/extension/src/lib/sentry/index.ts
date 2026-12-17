@@ -152,6 +152,28 @@ function sanitizeUrlsInText(text: string): string {
   })
 }
 
+// Deeper than the SDK ever normalizes extra data (normalizeDepth is 3).
+const MAX_SANITIZE_DEPTH = 10
+
+// Replaces the URLs inside every string of a value, such as the
+// "__serialized__" copy the SDK adds to extra when a non-Error object is
+// captured as an exception.
+function sanitizeUrlsInValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return sanitizeUrlsInText(value)
+  if (value == null || typeof value !== "object") return value
+  // Never send what was not checked.
+  if (depth >= MAX_SANITIZE_DEPTH) return "[Object]"
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeUrlsInValue(item, depth + 1))
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      sanitizeUrlsInValue(item, depth + 1),
+    ]),
+  )
+}
+
 // Check if Sentry is initialized
 function isInitialized(): boolean {
   return sentryScope !== null
@@ -296,6 +318,10 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   if (event.extra?.url) {
     event.extra.url = sanitizeUrl(event.extra.url as string)
   }
+  // Other extra data, e.g. a captured object, may quote a URL as well.
+  if (event.extra) {
+    event.extra = sanitizeUrlsInValue(event.extra) as typeof event.extra
+  }
 
   // Remove potentially sensitive tags
   if (event.tags) {
@@ -309,6 +335,10 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   for (const value of event.exception?.values ?? []) {
     if (value.value) {
       value.value = sanitizeUrlsInText(value.value)
+    }
+    // Some environments report a message-like string as the type.
+    if (value.type) {
+      value.type = sanitizeUrlsInText(value.type)
     }
     // Frames of the page's inline scripts are located at the page's URL.
     for (const frame of value.stacktrace?.frames ?? []) {
