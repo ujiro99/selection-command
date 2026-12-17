@@ -128,6 +128,11 @@ describe("toSubmitCommandInput", () => {
     expect(toSubmitCommandInput(cmd)).toBeNull()
   })
 
+  it("SC-07: returns null when the icon is an SVG", () => {
+    const cmd = makeSearchCmd({ iconUrl: "", iconSvg: "<svg></svg>" })
+    expect(toSubmitCommandInput(cmd)).toBeNull()
+  })
+
   it("SC-04: includes openModeSecondary in command", () => {
     const cmd = makeSearchCmd({ openModeSecondary: OPEN_MODE.TAB })
     const result = toSubmitCommandInput(cmd)
@@ -357,6 +362,15 @@ describe("isHubShareable", () => {
       sourceType: COMMAND_SOURCE_TYPE.SELF_CREATED,
     })
     expect(isHubShareable(cmd)).toBe(true)
+  })
+
+  it("HS-11: returns false for a command with an SVG icon", () => {
+    const cmd = makeSearchCmd({
+      sourceType: COMMAND_SOURCE_TYPE.SELF_CREATED,
+      iconUrl: "",
+      iconSvg: "<svg></svg>",
+    })
+    expect(isHubShareable(cmd)).toBe(false)
   })
 })
 

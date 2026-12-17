@@ -179,6 +179,8 @@ export function applyHubContent(
   // Drop the old type-specific data so a type change does not leave stale fields.
   for (const key of TYPE_SPECIFIC_FIELDS) delete next[key]
   Object.assign(next, pickHubContent(incoming))
+  // The Hub's icon replaces a local SVG icon.
+  delete next.iconSvg
   if (next.openMode !== OPEN_MODE.WINDOW) delete next.windowState
   if (incoming.sourceType) {
     next.sourceType = incoming.sourceType

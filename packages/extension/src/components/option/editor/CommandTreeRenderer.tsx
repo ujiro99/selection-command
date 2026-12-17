@@ -7,7 +7,6 @@ import { ShareButton } from "@/components/option/ShareButton"
 import { OptionMenuImage } from "@/components/option/OptionMenuImage"
 import type { FlattenNode } from "@/services/option/commandTree"
 import type { CommandFolder } from "@/types"
-import { isFolder } from "@/services/option/commandUtils"
 import { isSelectionCommand, isPageActionCommand } from "@/lib/commandGuards"
 import { calcLevel } from "@/services/option/commandTree"
 import { hasUnpushedEdits } from "@/services/hub/commandContent"
@@ -51,9 +50,7 @@ export const CommandTreeRenderer: React.FC<Props> = ({
             <div className="flex-1 flex items-center overflow-hidden pr-2">
               <OptionMenuImage
                 src={field.content.iconUrl}
-                svg={
-                  isFolder(field.content) ? field.content.iconSvg : undefined
-                }
+                svg={field.content.iconSvg}
                 alt={field.content.title}
                 className="inline-block w-7 h-7 mr-3"
                 command={
@@ -100,9 +97,7 @@ export const CommandTreeRenderer: React.FC<Props> = ({
               <RemoveButton
                 title={field.content.title}
                 iconUrl={field.content.iconUrl}
-                iconSvg={
-                  isFolder(field.content) ? field.content.iconSvg : undefined
-                }
+                iconSvg={field.content.iconSvg}
                 onRemove={() => onRemove(index)}
               />
             </div>

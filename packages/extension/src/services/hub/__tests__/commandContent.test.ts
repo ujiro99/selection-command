@@ -276,4 +276,16 @@ describe("applyHubContent", () => {
     expect(next.sourceType).toBe("selfUpdated")
     expect(next.sourceId).toBe("self-updated-id")
   })
+
+  it("CC-20: replaces a local SVG icon with the Hub's icon", () => {
+    const next = applyHubContent(
+      { ...local, iconUrl: "", iconSvg: "<svg></svg>" },
+      {
+        title: "New",
+        iconUrl: "https://new.png",
+      } as unknown as SelectionCommand,
+    )
+    expect(next.iconUrl).toBe("https://new.png")
+    expect(next).not.toHaveProperty("iconSvg")
+  })
 })

@@ -18,6 +18,7 @@ import {
   toInsertTemplate,
 } from "@/services/pageAction"
 import { getAiServicesFallback } from "@/services/aiPrompt"
+import { isEmpty } from "@/lib/utils"
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
@@ -38,9 +39,10 @@ export const AiPromptSection = ({ form }: AiPromptSectionProps) => {
     (prompt.includes(toInsertTemplate(INSERT.PAGE_HTML)) ||
       prompt.includes(toInsertTemplate(INSERT.SELECTION_HTML)))
 
-  // Auto-set iconUrl to the selected service's favicon when iconUrl is not set
+  // Auto-set iconUrl to the selected service's favicon when no icon is set
   useEffect(() => {
     if (!serviceId) return
+    if (!isEmpty(form.getValues("iconSvg"))) return
     const currentIconUrl = form.getValues("iconUrl")
     const isDefaultIcon = AI_SERVICES.some(
       (s) => s.faviconUrl === currentIconUrl,
