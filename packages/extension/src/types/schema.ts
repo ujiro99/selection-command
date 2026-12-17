@@ -167,8 +167,9 @@ const textStyleSchema = z.object({
     ),
 })
 
+// Lucide "languages" glyph inside a "message-square" bubble.
 export const HOVER_CARD_DEFAULT_ICON_URL =
-  "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-4/256/translate-light-1024.png"
+  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLXdpZHRoPSIyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0yMiAxN2EyIDIgMCAwIDEtMiAySDYuODI4YTIgMiAwIDAgMC0xLjQxNC41ODZsLTIuMjAyIDIuMjAyQS43MS43MSAwIDAgMSAyIDIxLjI4NlY1YTIgMiAwIDAgMSAyLTJoMTZhMiAyIDAgMCAxIDIgMnoiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMiAxMSkgc2NhbGUoMC41KSB0cmFuc2xhdGUoLTEyIC0xMikiIHN0cm9rZS13aWR0aD0iMyI+PHBhdGggZD0ibTUgOCA2IDYiLz48cGF0aCBkPSJtNCAxNCA2LTYgMi0zIi8+PHBhdGggZD0iTTIgNWgxMiIvPjxwYXRoIGQ9Ik03IDJoMSIvPjxwYXRoIGQ9Im0yMiAyMi01LTEwLTUgMTAiLz48cGF0aCBkPSJNMTQgMThoNiIvPjwvZz48L3N2Zz4="
 
 // HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
 // so the Hub never imports them.
