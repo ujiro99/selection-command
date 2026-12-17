@@ -60,4 +60,29 @@ describe("SwitchField state labels", () => {
     expect(screen.queryByText("Send")).toBeNull()
     expect(screen.queryByText("Don't send")).toBeNull()
   })
+
+  it("SF-05: toggles when the state label is clicked", () => {
+    render(<TestForm enabled={false} stateLabels={LABELS} />)
+
+    fireEvent.click(screen.getByText("Don't send"))
+
+    expect(screen.getByRole("switch")).toBeChecked()
+    expect(isShown("Send")).toBe(true)
+  })
+})
+
+describe("SwitchField label", () => {
+  it("SF-06: does not toggle when the field label is clicked", () => {
+    render(<TestForm enabled={false} stateLabels={LABELS} />)
+
+    fireEvent.click(screen.getByText("Enabled"))
+
+    expect(screen.getByRole("switch")).not.toBeChecked()
+  })
+
+  it("SF-07: the field label still names the switch", () => {
+    render(<TestForm enabled={false} stateLabels={LABELS} />)
+
+    expect(screen.getByRole("switch", { name: "Enabled" })).toBeTruthy()
+  })
 })

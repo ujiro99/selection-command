@@ -34,7 +34,7 @@ const SwitchStateLabel = ({
   // The switch itself exposes its state, so the text is for sighted users only.
   <span
     aria-hidden="true"
-    className="grid text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap"
+    className="grid text-xs text-gray-600 dark:text-gray-400 whitespace-nowrap"
   >
     <span className={cn("[grid-area:1/1]", !checked && "invisible")}>
       {labels.on}
@@ -85,7 +85,9 @@ export const SwitchField = ({
               that a state label fits in any language. */}
             <div className={cn("w-2/6", isListVariant && "w-auto flex-1")}>
               <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
-                <FormLabel>
+                {/* The label still names the switch, but clicking it does not
+                    toggle the switch. */}
+                <FormLabel onClick={(e) => e.preventDefault()}>
                   <span>{formLabel}</span>
                 </FormLabel>
                 {tooltip && <InfoTooltip text={tooltip} />}
@@ -100,16 +102,22 @@ export const SwitchField = ({
             >
               <div
                 className={cn(
-                  "flex items-center gap-3",
+                  "flex items-center gap-2",
                   isListVariant && "justify-end",
                 )}
               >
-                <FormControl>
-                  <Switch checked={checked} onCheckedChange={field.onChange} />
-                </FormControl>
-                {stateLabels && (
-                  <SwitchStateLabel checked={checked} labels={stateLabels} />
-                )}
+                {/* Clicking the state label toggles the switch as well. */}
+                <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                  <FormControl>
+                    <Switch
+                      checked={checked}
+                      onCheckedChange={field.onChange}
+                    />
+                  </FormControl>
+                  {stateLabels && (
+                    <SwitchStateLabel checked={checked} labels={stateLabels} />
+                  )}
+                </label>
                 {addon?.(checked)}
               </div>
               <FormMessage />
