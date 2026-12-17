@@ -4,6 +4,7 @@ import { X } from "lucide-react"
 import {
   useFloating,
   autoUpdate,
+  shift,
   type Middleware,
 } from "@floating-ui/react-dom"
 import { cn } from "@/lib/utils"
@@ -107,7 +108,12 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
   const { refs, floatingStyles } = useFloating({
     placement: banner.placement,
     strategy: "absolute",
-    middleware: [shiftBy(banner.offset.x, banner.offset.y)],
+    // Keep the banner inside the window: on a narrow window the anchor may
+    // sit too close to the edge for the banner's width.
+    middleware: [
+      shiftBy(banner.offset.x, banner.offset.y),
+      shift({ padding: 8 }),
+    ],
     elements: { reference: anchor },
     whileElementsMounted: autoUpdate,
   })

@@ -23,7 +23,8 @@ export function HubBanner() {
   )
 
   return (
-    <div className={css.menu}>
+    // The id is a stable anchor for banners delivered from pages (#656).
+    <div id="hubBanner" className={css.menu}>
       <p className={css2.menuLabel}>
         <span>Sharing Commands</span>
       </p>

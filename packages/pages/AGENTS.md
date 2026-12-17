@@ -87,8 +87,10 @@ This file provides guidance to AI Agent when working with code in this repositor
      外部 URL・`..`・クエリなどを含むものは Extension 側で拒否され、その言語（`en` なら
      バナー全体）が表示されない。`url` は https のみ。クリック時に UTM（`utm_campaign` = `id`）が付く
    - `src/data/__tests__/banners.test.ts` が、全バナーが検証を通り画像ファイルが存在することをチェックする
-   - `anchor` は Extension の設定画面の DOM に依存する。`section#startupMethod`, `#commands`,
-     `#linkCommand`, `#windowSettings`, `#pageRules` などの id が使える。DOM が変わる版を
+   - `anchor` は Extension の設定画面の DOM に依存する。右カラムの Hub バナー（`#hubBanner`）や、
+     `section#startupMethod`, `#commands`, `#linkCommand`, `#windowSettings`, `#pageRules` などの id が使える。
+     アンカーに重ねて表示したいときは、`placement: "top-start"` にして `offset.y` にバナー画像の
+     高さ（表示幅 300px のときの px）を指定する（floating-ui に「要素の上に重ねる」配置がないため）。DOM が変わる版を
      またぐ場合は `minVersion` / `maxVersion` で対象を絞ること
 
 4. **e2e テスト用ページの配信**

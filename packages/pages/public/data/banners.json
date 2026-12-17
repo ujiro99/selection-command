@@ -5,9 +5,9 @@
       "enabled": false,
       "startAt": "2027-01-01T08:01:00Z",
       "endAt": "2027-01-02T08:00:00Z",
-      "anchor": "#commands",
-      "placement": "top-end",
-      "offset": { "x": 0, "y": -8 },
+      "anchor": "#hubBanner",
+      "placement": "top-start",
+      "offset": { "x": 0, "y": 192 },
       "width": 300,
       "dismissible": true,
       "content": {
