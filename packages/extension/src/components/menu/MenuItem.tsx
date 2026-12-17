@@ -28,7 +28,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
   const { itemState, result, executeCommand, clearResult } =
     useCommandExecutor()
   const onlyIcon = props.onlyIcon
-  const { iconUrl, iconSvg, title, preserveOriginalColor } = props.command
+  const { iconUrl, title, preserveOriginalColor } = props.command
   const { isPreview, inOnboarding } = usePopupContext()
   const { selectionText, target } = useSelectContext()
   // Searching URLs in a large selection is costly, so the result is kept
@@ -112,7 +112,6 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
         <ImageWithState
           state={itemState.state}
           iconUrl={iconUrl}
-          iconSvg={iconSvg}
           excludeFromGlobalIconColor={props.command.excludeFromGlobalIconColor}
           preserveOriginalColor={preserveOriginalColor}
         />
@@ -141,7 +140,6 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
 type ImageProps = {
   state: ExecState
   iconUrl: string
-  iconSvg?: string
   excludeFromGlobalIconColor?: boolean
   preserveOriginalColor?: boolean
 }
@@ -149,7 +147,6 @@ type ImageProps = {
 function ImageWithState(props: ImageProps): JSX.Element {
   const {
     iconUrl,
-    iconSvg,
     state: status,
     excludeFromGlobalIconColor,
     preserveOriginalColor,
@@ -160,7 +157,6 @@ function ImageWithState(props: ImageProps): JSX.Element {
         <MenuImage
           className={css.itemImg}
           src={iconUrl}
-          svg={iconSvg}
           alt=""
           excludeFromGlobalIconColor={excludeFromGlobalIconColor}
           preserveOriginalColor={preserveOriginalColor}

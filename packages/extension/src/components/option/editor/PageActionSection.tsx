@@ -134,7 +134,6 @@ export const PageActionSection = ({
             : t("startUrl_desc")
         }
         previewUrl={getValues("iconUrl")}
-        previewSvg={getValues("iconSvg")}
       />
 
       <Collapsible

@@ -22,7 +22,6 @@ type InputFieldType = {
   /** Test id for the tooltip's info icon. */
   tooltipTestId?: string
   previewUrl?: string
-  previewSvg?: string
 }
 
 import { isEmpty, cn } from "@/lib/utils"
@@ -38,9 +37,8 @@ export const InputField = ({
   tooltip,
   tooltipTestId,
   previewUrl,
-  previewSvg,
 }: InputFieldType) => {
-  const hasPreview = !isEmpty(previewUrl) || !isEmpty(previewSvg)
+  const hasPreview = !isEmpty(previewUrl)
 
   return (
     <FormField
@@ -62,7 +60,6 @@ export const InputField = ({
               <OptionMenuImage
                 className="absolute top-[0.7em] left-[0.8em] w-6 h-6 rounded-sm"
                 src={previewUrl}
-                svg={previewSvg}
                 alt="Preview of image"
               />
             )}

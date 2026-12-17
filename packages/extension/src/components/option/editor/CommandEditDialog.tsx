@@ -226,7 +226,6 @@ const getDefault = (
       ...sourceDefaults,
       title: "Open Links",
       iconUrl: LINK_POPUP_ICON_URL,
-      iconSvg: "",
       openMode: OPEN_MODE.LINK_POPUP as const,
       parentFolderId: ROOT_FOLDER,
       popupOption: {
@@ -243,7 +242,6 @@ const getDefault = (
       title: "Copy text",
       iconUrl:
         "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-2/256/copy-light-1024.png",
-      iconSvg: "",
       openMode: OPEN_MODE.COPY as const,
       copyOption: COPY_OPTION.DEFAULT,
       parentFolderId: ROOT_FOLDER,
@@ -256,7 +254,6 @@ const getDefault = (
       title: "Get Text Styles",
       iconUrl:
         "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
-      iconSvg: "",
       openMode: OPEN_MODE.GET_TEXT_STYLES as const,
       parentFolderId: ROOT_FOLDER,
     }
@@ -267,7 +264,6 @@ const getDefault = (
       ...sourceDefaults,
       title: "Translate",
       iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
-      iconSvg: "",
       openMode: OPEN_MODE.HOVER_CARD as const,
       hoverCardOption: {
         provider: "translate" as const,
@@ -432,12 +428,6 @@ const CommandEditDialogInner = ({
     defaultValue: "",
   })
 
-  const iconSvg = useWatch({
-    control: form.control,
-    name: "iconSvg",
-    defaultValue: "",
-  })
-
   const pageActionOption = useWatch({
     control: form.control,
     name: "pageActionOption",
@@ -460,17 +450,6 @@ const CommandEditDialogInner = ({
   })
 
   const iconUrlSrc = searchUrl || startUrl
-  const hasIcon = !isEmpty(iconUrl) || !isEmpty(iconSvg)
-
-  /**
-   * The Hub accepts only http(s) icon URLs, so a command with an SVG icon
-   * cannot be sent there. Returns true and shows an error in that case.
-   */
-  const rejectSvgIconForHub = (data: CommandSchemaType): boolean => {
-    if (isEmpty(data.iconSvg)) return false
-    form.setError("iconUrl", { message: t("zod_url") })
-    return true
-  }
 
   const openPageActionRecorder = async () => {
     await Storage.set<PageActionRecordingData>(
@@ -534,9 +513,9 @@ const CommandEditDialogInner = ({
 
   useEffect(() => {
     if (!initialized) return
-    if (!isEmpty(iconUrl) || !isEmpty(iconSvg)) return // already set
+    if (!isEmpty(iconUrl)) return // already set
     setIconUrlSrc(iconUrlSrc)
-  }, [initialized, iconUrl, iconSvg, iconUrlSrc, setIconUrlSrc])
+  }, [initialized, iconUrl, iconUrlSrc, setIconUrlSrc])
 
   useEffect(() => {
     if (!open) setIconUrlSrc("")
@@ -558,8 +537,6 @@ const CommandEditDialogInner = ({
 
   useEffect(() => {
     const sub = (e: any) => {
-      // A favicon fetched before the user entered an SVG must not replace it.
-      if (!isEmpty(getValues("iconSvg"))) return
       if (e.type === FaviconEvent.FAIL) {
         setValue("iconUrl", ICON_NOT_FOUND)
       } else {
@@ -684,17 +661,18 @@ const CommandEditDialogInner = ({
                         </div>
                         <div className="w-4/6 relative">
                           <div className="flex-1 relative">
-                            {hasIcon && (
+                            {!isEmpty(getValues("iconUrl")) && (
                               <OptionMenuImage
                                 className="absolute top-[0.7em] left-[0.8em] w-6 h-6 rounded-sm"
-                                src={iconUrl}
-                                svg={iconSvg}
+                                src={getValues("iconUrl")}
                                 alt="Preview of image"
                               />
                             )}
                             <FormControl>
                               <Input
-                                className={cn(hasIcon && "pl-10")}
+                                className={cn(
+                                  !isEmpty(getValues("iconUrl")) && "pl-10",
+                                )}
                                 inputClassName={cn(
                                   !isEmpty(searchUrl) && "pr-11",
                                 )}
@@ -1034,7 +1012,6 @@ const CommandEditDialogInner = ({
                 className="px-5"
                 onClick={form.handleSubmit(
                   (data) => {
-                    if (rejectSvgIconForHub(data)) return
                     const processed = processFormData(data)
                     onSubmitAndShare(processed)
                     onOpenChange(false)
@@ -1053,7 +1030,6 @@ const CommandEditDialogInner = ({
               className="px-5"
               onClick={form.handleSubmit(
                 (data) => {
-                  if (isHubEdit && rejectSvgIconForHub(data)) return
                   const processed = processFormData(data)
                   onSubmit(processed)
                   onOpenChange(false)

@@ -50,10 +50,7 @@ export type SelectionCommand =
 export type SearchCommand = {
   id: string
   title: string
-  /** Empty when the icon is given as an SVG string in iconSvg. */
   iconUrl: string
-  /** The icon as an SVG string, used when iconUrl is empty. Not shared on the Hub. */
-  iconSvg?: string
   /** When true, excludes this command's icon from being recolored by the global icon color setting. */
   excludeFromGlobalIconColor?: boolean
   sourceType?: COMMAND_SOURCE_TYPE

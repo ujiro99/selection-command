@@ -21,7 +21,7 @@ import {
 } from "@/const"
 
 import { t } from "@/services/i18n"
-import { isEmpty, isReservedVariableName, isValidSVG } from "@/lib/utils"
+import { isEmpty, isReservedVariableName } from "@/lib/utils"
 import { parseGeminiUrl } from "@/lib/url"
 import { SEARCH_OPEN_MODE } from "@shared/constants/open-mode"
 import { countHtmlAttachments } from "@/services/pageAction"
@@ -68,22 +68,6 @@ const commandSourceSchema = {
   contentHash: z.string().optional(),
 }
 
-/**
- * A command's icon URL. It may be empty when the icon is given as an SVG
- * string in iconSvg; commandSchema checks that one of the two is set.
- */
-const commandIconUrlSchema = z
-  .string()
-  .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
-  .refine((v) => v === "" || z.string().url().safeParse(v).success, {
-    message: t("Option_zod_url"),
-  })
-
-const commandIconSvgSchema = z
-  .string()
-  .refine((v) => v === "" || isValidSVG(v), { message: t("Option_icon_error") })
-  .optional()
-
 /** The size of a window opened by a command. */
 const windowSizeSchema = z.object({
   width: z.number().min(1),
@@ -94,13 +78,15 @@ const searchSchema = z.object({
   openMode: z.enum(SEARCH_OPEN_MODE),
   id: z.string(),
   title: commandTitleSchema,
-  iconUrl: commandIconUrlSchema,
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
   searchUrl: searchUrlSchema,
   parentFolderId: z.string().optional(),
   openModeSecondary: z.enum(SEARCH_OPEN_MODE),
   spaceEncoding: z.nativeEnum(SPACE_ENCODING),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   popupOption: windowSizeSchema.optional(),
   windowState: z.nativeEnum(WINDOW_STATE).optional(),
 })
@@ -109,12 +95,14 @@ const apiSchema = z.object({
   openMode: z.literal(OPEN_MODE.API),
   id: z.string(),
   title: commandTitleSchema,
-  iconUrl: commandIconUrlSchema,
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
   searchUrl: searchUrlSchema,
   parentFolderId: z.string().optional(),
   fetchOptions: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   variables: z
     .array(
       z.object({
@@ -132,9 +120,12 @@ const linkPopupSchema = z.object({
   id: z.string(),
   parentFolderId: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   title: commandTitleSchema.default("Open Links"),
-  iconUrl: commandIconUrlSchema.default(LINK_POPUP_ICON_URL),
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
+    .default(LINK_POPUP_ICON_URL),
   popupOption: windowSizeSchema,
   windowState: z.nativeEnum(WINDOW_STATE).optional(),
   linkPopupOption: z
@@ -150,11 +141,14 @@ const copySchema = z.object({
   id: z.string(),
   parentFolderId: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   title: commandTitleSchema.default("Copy text"),
-  iconUrl: commandIconUrlSchema.default(
-    "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-2/256/copy-light-1024.png",
-  ),
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
+    .default(
+      "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-2/256/copy-light-1024.png",
+    ),
   copyOption: z.nativeEnum(COPY_OPTION).default(COPY_OPTION.DEFAULT),
 })
 
@@ -163,11 +157,14 @@ const textStyleSchema = z.object({
   id: z.string(),
   parentFolderId: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   title: commandTitleSchema.default("Get Text Styles"),
-  iconUrl: commandIconUrlSchema.default(
-    "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
-  ),
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
+    .default(
+      "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
+    ),
 })
 
 // Lucide "languages" glyph inside a "message-square" bubble.
@@ -181,9 +178,12 @@ const hoverCardSchema = z.object({
   id: z.string(),
   parentFolderId: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   title: commandTitleSchema.default("Translate"),
-  iconUrl: commandIconUrlSchema.default(HOVER_CARD_DEFAULT_ICON_URL),
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
+    .default(HOVER_CARD_DEFAULT_ICON_URL),
   hoverCardOption: z
     .object({
       provider: z.enum(["translate"]),
@@ -360,9 +360,11 @@ const pageActionSchema = z.object({
   id: z.string(),
   parentFolderId: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   title: commandTitleSchema,
-  iconUrl: commandIconUrlSchema,
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
   popupOption: windowSizeSchema.optional(),
   pageActionOption: PageActionOption,
 })
@@ -388,33 +390,25 @@ const aiPromptSchema = z.object({
   id: z.string(),
   parentFolderId: z.string().optional(),
   ...commandSourceSchema,
-  iconSvg: commandIconSvgSchema,
   title: commandTitleSchema,
-  iconUrl: commandIconUrlSchema,
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) }),
   popupOption: windowSizeSchema.optional(),
   aiPromptOption: AiPromptOptionSchema,
 })
 
-export const commandSchema = z
-  .discriminatedUnion("openMode", [
-    searchSchema,
-    apiSchema,
-    pageActionSchema,
-    aiPromptSchema,
-    linkPopupSchema,
-    copySchema,
-    textStyleSchema,
-    hoverCardSchema,
-  ])
-  .superRefine((data, ctx) => {
-    if (isEmpty(data.iconUrl) && isEmpty(data.iconSvg)) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["iconUrl"],
-        message: t("Option_icon_required"),
-      })
-    }
-  })
+export const commandSchema = z.discriminatedUnion("openMode", [
+  searchSchema,
+  apiSchema,
+  pageActionSchema,
+  aiPromptSchema,
+  linkPopupSchema,
+  copySchema,
+  textStyleSchema,
+  hoverCardSchema,
+])
 
 export type CommandSchemaType = z.infer<typeof commandSchema>
 export type CommandsSchemaType = { commands: CommandSchemaType[] }

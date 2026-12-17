@@ -133,7 +133,6 @@ const flattenCommandsAndFolders = (
         name: command.title,
         value: command.id,
         iconUrl: command.iconUrl,
-        iconSvg: command.iconSvg,
         nameRender: createNameRender(command),
         level: level,
       })

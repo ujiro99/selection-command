@@ -11,7 +11,6 @@ import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import type { SelectionCommand, SearchCommand } from "@/types"
 import { isAiPromptCommand, isPageActionCommand } from "@/lib/commandGuards"
-import { isEmpty } from "@/lib/utils"
 
 const HUB_SHAREABLE_SOURCE_TYPES = new Set([
   COMMAND_SOURCE_TYPE.SELF_CREATED,
@@ -49,9 +48,6 @@ export function getHubLocale(): NewHubLocale {
 export function toSubmitCommandInput(
   cmd: SelectionCommand,
 ): SubmitCommandInput | null {
-  // The Hub accepts only http(s) icon URLs, not SVG icons.
-  if (!isEmpty(cmd.iconSvg)) return null
-
   // Search-based commands require a searchUrl
   if (
     !isAiPromptCommand(cmd) &&
@@ -86,8 +82,6 @@ export function toSubmitCommandInput(
  * Support builds bypass this check to make testing the share flow easier.
  */
 export function isHubShareable(command: SelectionCommand): boolean {
-  // The Hub accepts only http(s) icon URLs, not SVG icons.
-  if (!isEmpty(command.iconSvg)) return false
   if (IS_SUPPORT_BUILD) return true
 
   return (
