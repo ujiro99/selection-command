@@ -20,11 +20,12 @@ const ONBOARDING_AI_PROMPT_ICON_URL =
 export const ONBOARDING_AI_PROMPT_COMMAND_ID =
   "8b6f2e10-9a44-5c7d-8b3f-2e6a7c1d4f90"
 
-// Creates the AiPrompt command used in Step2 of the onboarding. It is added
-// as a normal, permanent default command (not removed after onboarding
-// finishes) so returning users can keep using it. The prompt simply forwards
-// the selected text, so users can see their selection reflected back
-// immediately without needing to understand prompt engineering.
+// Creates the AiPrompt command used in Step2 of the onboarding. It is not a
+// default command: the onboarding page shows it in the menu only while Step2
+// is active (see OnboardingPage.tsx), so it never ends up in the user's
+// settings. The prompt simply forwards the selected text, so users can see
+// their selection reflected back immediately without needing to understand
+// prompt engineering.
 export function createOnboardingAiPromptCommand(
   title: string,
   prompt: string,
@@ -48,8 +49,8 @@ export function createOnboardingAiPromptCommand(
 
 // Per-locale title/prompt text for the onboarding AiPrompt command, keyed the
 // same way as defaultSettings.ts's LOCALE_COMMANDS (exact BCP 47 keys such as
-// "pt-br" take priority there over prefix keys such "pt" - both are listed
-// here since their text happens to be identical today but may diverge).
+// "pt-br" take priority over prefix keys such "pt" - both are listed here
+// since their text happens to be identical today but may diverge).
 type OnboardingAiPromptLocaleText = {
   title: string
   prompt: string
@@ -117,20 +118,17 @@ const ONBOARDING_AI_PROMPT_LOCALES: Record<
   },
 }
 
-// Builds the onboarding AiPrompt command for every supported locale, keyed
-// the same way as ONBOARDING_AI_PROMPT_LOCALES / defaultSettings.ts's
-// LOCALE_COMMANDS. The icon is resolved from ai-services.json based on
-// ONBOARDING_AI_PROMPT_SERVICE_ID, so callers no longer need to supply it.
-export function createOnboardingAiPromptCommands(): Record<
-  string,
-  AiPromptCommand
-> {
-  return Object.fromEntries(
-    Object.entries(ONBOARDING_AI_PROMPT_LOCALES).map(
-      ([locale, { title, prompt }]) => [
-        locale,
-        createOnboardingAiPromptCommand(title, prompt),
-      ],
-    ),
-  )
+// Returns the onboarding AiPrompt command for the given BCP 47 locale (e.g.
+// "ja", "pt-BR"), resolved the same way as getDefaultCommands(): an exact key
+// first, then a prefix key, falling back to English.
+export function getOnboardingAiPromptCommand(locale?: string): AiPromptCommand {
+  const lang = (locale ?? "").toLowerCase().replace("_", "-")
+  const key =
+    lang in ONBOARDING_AI_PROMPT_LOCALES
+      ? lang
+      : (Object.keys(ONBOARDING_AI_PROMPT_LOCALES).find((k) =>
+          lang.startsWith(k),
+        ) ?? "en")
+  const { title, prompt } = ONBOARDING_AI_PROMPT_LOCALES[key]
+  return createOnboardingAiPromptCommand(title, prompt)
 }

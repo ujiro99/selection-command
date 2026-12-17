@@ -20,7 +20,6 @@ import {
   COMMAND_SOURCE_ID,
 } from "@/const"
 import { getAiServicesFallback } from "@/services/aiPromptFallback"
-import { createOnboardingAiPromptCommands } from "@/components/onboarding/onboardingCommand"
 
 // Derive icon URLs from ai-services.json (single source of truth)
 const _aiServices = getAiServicesFallback()
@@ -88,7 +87,6 @@ const FOLDER_SEARCH = "222d6489-4eca-48fd-8590-fceb30545bab"
 const FOLDER_ACTION = "0f2167ab-2e1b-4972-954c-71eec058ab14"
 const FOLDER_AI = "e4994c63-cfa7-4e49-9dfe-a79e6120a1ae"
 const FOLDER_MEDIA = "a3495269-0a4d-4866-a519-bca75ed1c246"
-const FOLDER_WORK = "01710cf1-ec8b-497f-8d1f-9cb716567bc4"
 
 // Fixed ID for the "Search Commands on Hub" default command, used by the
 // settings migration to detect whether a user already has it.
@@ -121,14 +119,6 @@ export default {
       onlyIcon: true,
     },
     {
-      title: "Action",
-      iconUrl: "",
-      iconSvg:
-        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-zap-icon lucide-zap"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
-      id: FOLDER_ACTION,
-      onlyIcon: true,
-    },
-    {
       title: "AI",
       iconUrl: "",
       iconSvg:
@@ -146,11 +136,12 @@ export default {
       onlyIcon: true,
     },
     {
-      title: "Work",
+      title: "Action",
       iconUrl: "",
       iconSvg:
-        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-icon lucide-folder"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>',
-      id: FOLDER_WORK,
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-zap-icon lucide-zap"><path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/></svg>',
+      id: FOLDER_ACTION,
+      onlyIcon: true,
     },
   ],
   pageRules: [],
@@ -226,27 +217,63 @@ export const resolvePopupSize = (popupOption?: {
   height: popupOption?.height ?? PopupOption.height,
 })
 
-// Onboarding's Step2 AiPrompt command (see src/components/onboarding/).
-// Kept as a normal, permanent default command per locale rather than being
-// injected/removed around the onboarding flow. Per-locale title/prompt text
-// lives in onboardingCommand.ts; only the AI-service icon is resolved here.
-// Declared here (before DefaultCommands/LOCALE_COMMANDS use them below)
-// since `const` bindings are not hoisted.
-const ONBOARDING_AI_COMMANDS = createOnboardingAiPromptCommands()
-const CMD_ONBOARDING_AI_EN = ONBOARDING_AI_COMMANDS.en
-const CMD_ONBOARDING_AI_JA = ONBOARDING_AI_COMMANDS.ja
-const CMD_ONBOARDING_AI_ZH = ONBOARDING_AI_COMMANDS.zh
-const CMD_ONBOARDING_AI_KO = ONBOARDING_AI_COMMANDS.ko
-const CMD_ONBOARDING_AI_RU = ONBOARDING_AI_COMMANDS.ru
-const CMD_ONBOARDING_AI_DE = ONBOARDING_AI_COMMANDS.de
-const CMD_ONBOARDING_AI_FR = ONBOARDING_AI_COMMANDS.fr
-const CMD_ONBOARDING_AI_ES = ONBOARDING_AI_COMMANDS.es
-const CMD_ONBOARDING_AI_PT_BR = ONBOARDING_AI_COMMANDS["pt-br"]
-const CMD_ONBOARDING_AI_PT = ONBOARDING_AI_COMMANDS.pt
-const CMD_ONBOARDING_AI_HI = ONBOARDING_AI_COMMANDS.hi
-const CMD_ONBOARDING_AI_ID = ONBOARDING_AI_COMMANDS.id
-const CMD_ONBOARDING_AI_MS = ONBOARDING_AI_COMMANDS.ms
-const CMD_ONBOARDING_AI_IT = ONBOARDING_AI_COMMANDS.it
+const CMD_CHARACTER_COUNTER = {
+  id: "03646140-c83f-5ee6-87ba-8feb12030af0",
+  title: "Character Counter",
+  iconUrl: "https://web-toolbox.dev/favicon.svg",
+  parentFolderId: FOLDER_ACTION,
+  openMode: OPEN_MODE.PAGE_ACTION,
+  pageActionOption: {
+    startUrl: "https://web-toolbox.dev/tools/character-counter",
+    openMode: "popup",
+    steps: [
+      {
+        id: "b28aqptaq",
+        param: {
+          type: "start",
+          label: "Start",
+          url: "https://web-toolbox.dev/tools/character-counter",
+        },
+      },
+      {
+        id: "xswttnk5r",
+        param: {
+          type: "click",
+          label: "textarea",
+          selector: "//textarea",
+          selectorType: "xpath",
+        },
+        delayMs: 100,
+      },
+      {
+        id: "pycqdt0ap",
+        param: {
+          type: "input",
+          label: "文字入力",
+          selector: "//textarea",
+          selectorType: "xpath",
+          value: "{{SelectedText}}",
+        },
+      },
+      {
+        id: "8tsr1lz9m",
+        param: {
+          type: "scroll",
+          label: "表示位置までスクロール",
+          x: 0,
+          y: 812,
+        },
+      },
+      {
+        id: "erkxkfph0",
+        param: {
+          type: "end",
+          label: "End",
+        },
+      },
+    ],
+  },
+}
 
 export const DefaultCommands = [
   {
@@ -272,7 +299,6 @@ export const DefaultCommands = [
     },
     spaceEncoding: SPACE_ENCODING.PLUS,
   },
-  CMD_ONBOARDING_AI_EN,
   {
     id: "26c47b36-c3c8-528c-9ad2-c972dfc6f4df",
     iconUrl: "https://www.google.com/favicon.ico",
@@ -295,64 +321,6 @@ export const DefaultCommands = [
     searchUrl: "https://www.amazon.com/s?k=%s",
     title: "Amazon",
     parentFolderId: FOLDER_SEARCH,
-    popupOption: {
-      width: PopupOption.width,
-      height: PopupOption.height,
-    },
-    spaceEncoding: SPACE_ENCODING.PLUS,
-  },
-  {
-    id: "2b6fee1e-6500-5421-af79-6fa53ddc25c1",
-    iconUrl: "https://www.youtube.com/s/desktop/f574e7a2/img/favicon_32x32.png",
-    openMode: OPEN_MODE.TAB,
-    openModeSecondary: OPEN_MODE.TAB,
-    searchUrl: "https://www.youtube.com/results?search_query=%s",
-    title: "Youtube",
-    parentFolderId: FOLDER_MEDIA,
-    popupOption: {
-      width: PopupOption.width,
-      height: PopupOption.height,
-    },
-    spaceEncoding: SPACE_ENCODING.PLUS,
-  },
-  {
-    id: "fb9cb6ad-76e3-5aa8-82a7-ade233edcec0",
-    iconUrl:
-      "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.ico",
-    openMode: OPEN_MODE.TAB,
-    openModeSecondary: OPEN_MODE.TAB,
-    searchUrl: "https://www.netflix.com/search?q=%s",
-    title: "Netflix",
-    parentFolderId: FOLDER_MEDIA,
-    popupOption: {
-      width: PopupOption.width,
-      height: PopupOption.height,
-    },
-    spaceEncoding: SPACE_ENCODING.PLUS,
-  },
-  {
-    id: "30797fb1-5bc7-585a-ba53-fa5420e417d9",
-    iconUrl: "https://s.pinimg.com/webapp/favicon-22eb868c.png",
-    openMode: OPEN_MODE.TAB,
-    openModeSecondary: OPEN_MODE.TAB,
-    searchUrl: "https://www.pinterest.com/search/pins/?q=%s",
-    title: "Pinterest",
-    parentFolderId: FOLDER_MEDIA,
-    popupOption: {
-      width: PopupOption.width,
-      height: PopupOption.height,
-    },
-    spaceEncoding: SPACE_ENCODING.PLUS,
-  },
-  {
-    id: "dd05d527-92db-5102-9a88-4a5b31fa7512",
-    iconUrl:
-      "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png",
-    openMode: OPEN_MODE.TAB,
-    openModeSecondary: OPEN_MODE.TAB,
-    searchUrl: "https://drive.google.com/drive/search?q=%s",
-    title: "Drive",
-    parentFolderId: FOLDER_WORK,
     popupOption: {
       width: PopupOption.width,
       height: PopupOption.height,
@@ -425,6 +393,50 @@ export const DefaultCommands = [
       height: PopupOption.height,
     },
   },
+  {
+    id: "2b6fee1e-6500-5421-af79-6fa53ddc25c1",
+    iconUrl: "https://www.youtube.com/s/desktop/f574e7a2/img/favicon_32x32.png",
+    openMode: OPEN_MODE.TAB,
+    openModeSecondary: OPEN_MODE.TAB,
+    searchUrl: "https://www.youtube.com/results?search_query=%s",
+    title: "Youtube",
+    parentFolderId: FOLDER_MEDIA,
+    popupOption: {
+      width: PopupOption.width,
+      height: PopupOption.height,
+    },
+    spaceEncoding: SPACE_ENCODING.PLUS,
+  },
+  {
+    id: "fb9cb6ad-76e3-5aa8-82a7-ade233edcec0",
+    iconUrl:
+      "https://assets.nflxext.com/ffe/siteui/common/icons/nficon2016.ico",
+    openMode: OPEN_MODE.TAB,
+    openModeSecondary: OPEN_MODE.TAB,
+    searchUrl: "https://www.netflix.com/search?q=%s",
+    title: "Netflix",
+    parentFolderId: FOLDER_MEDIA,
+    popupOption: {
+      width: PopupOption.width,
+      height: PopupOption.height,
+    },
+    spaceEncoding: SPACE_ENCODING.PLUS,
+  },
+  {
+    id: "30797fb1-5bc7-585a-ba53-fa5420e417d9",
+    iconUrl: "https://s.pinimg.com/webapp/favicon-22eb868c.png",
+    openMode: OPEN_MODE.TAB,
+    openModeSecondary: OPEN_MODE.TAB,
+    searchUrl: "https://www.pinterest.com/search/pins/?q=%s",
+    title: "Pinterest",
+    parentFolderId: FOLDER_MEDIA,
+    popupOption: {
+      width: PopupOption.width,
+      height: PopupOption.height,
+    },
+    spaceEncoding: SPACE_ENCODING.PLUS,
+  },
+  CMD_CHARACTER_COUNTER,
   createCommandSearchCommand("Search Commands on Hub", "en"),
 ] as Command[]
 
@@ -573,89 +585,6 @@ const CMD_NETFLIX = {
   spaceEncoding: SPACE_ENCODING.PLUS,
 }
 
-const CMD_DRIVE = {
-  id: "dd05d527-92db-5102-9a88-4a5b31fa7512",
-  iconUrl: "https://ssl.gstatic.com/docs/doclist/images/drive_2022q3_32dp.png",
-  openMode: OPEN_MODE.TAB,
-  openModeSecondary: OPEN_MODE.TAB,
-  searchUrl: "https://drive.google.com/drive/search?q=%s",
-  title: "Drive",
-  parentFolderId: FOLDER_WORK,
-  popupOption: { width: PopupOption.width, height: PopupOption.height },
-  spaceEncoding: SPACE_ENCODING.PLUS,
-}
-
-const CMD_EN_TO_JA = {
-  id: "9a3fca67-e618-5dd3-9ecd-9eb2d088041a",
-  iconUrl: "https://ssl.gstatic.com/translate/favicon.ico",
-  openMode: OPEN_MODE.TAB,
-  openModeSecondary: OPEN_MODE.TAB,
-  searchUrl:
-    "https://translate.google.co.jp/?hl=ja&sl=auto&text=%s&op=translate",
-  title: "en to ja",
-  parentFolderId: FOLDER_WORK,
-  popupOption: { width: PopupOption.width, height: PopupOption.height },
-  spaceEncoding: SPACE_ENCODING.PLUS,
-}
-
-const CMD_CHARACTER_COUNTER = {
-  id: "03646140-c83f-5ee6-87ba-8feb12030af0",
-  title: "Character Counter",
-  iconUrl: "https://web-toolbox.dev/favicon.svg",
-  parentFolderId: FOLDER_ACTION,
-  openMode: OPEN_MODE.PAGE_ACTION,
-  pageActionOption: {
-    startUrl: "https://web-toolbox.dev/tools/character-counter",
-    openMode: "popup",
-    steps: [
-      {
-        id: "b28aqptaq",
-        param: {
-          type: "start",
-          label: "Start",
-          url: "https://web-toolbox.dev/tools/character-counter",
-        },
-      },
-      {
-        id: "xswttnk5r",
-        param: {
-          type: "click",
-          label: "textarea",
-          selector: "//textarea",
-          selectorType: "xpath",
-        },
-        delayMs: 100,
-      },
-      {
-        id: "pycqdt0ap",
-        param: {
-          type: "input",
-          label: "文字入力",
-          selector: "//textarea",
-          selectorType: "xpath",
-          value: "{{SelectedText}}",
-        },
-      },
-      {
-        id: "8tsr1lz9m",
-        param: {
-          type: "scroll",
-          label: "表示位置までスクロール",
-          x: 0,
-          y: 812,
-        },
-      },
-      {
-        id: "erkxkfph0",
-        param: {
-          type: "end",
-          label: "End",
-        },
-      },
-    ],
-  },
-}
-
 // ---- Locale-specific command definitions ----
 
 // ja: Japan
@@ -726,7 +655,7 @@ const CMD_ZHIHU = {
   openModeSecondary: OPEN_MODE.TAB,
   searchUrl: "https://www.zhihu.com/search?q=%s",
   title: "知乎",
-  parentFolderId: FOLDER_WORK,
+  parentFolderId: FOLDER_SEARCH,
   popupOption: { width: PopupOption.width, height: PopupOption.height },
   spaceEncoding: SPACE_ENCODING.PLUS,
 }
@@ -1763,35 +1692,30 @@ export const LOCALE_COMMANDS = {
   ja: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_JA,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_JP,
     CMD_YAHOO_JAPAN,
-    CMD_YOUTUBE,
-    CMD_NETFLIX,
     CMD_GEMINI_JA,
-    CMD_CHARACTER_COUNTER,
     CMD_PAGE_SUMMARY_JA,
     CMD_YOUTUBE_SUMMARY_JA,
     CMD_TRANSLATE_JA,
-    CMD_DRIVE,
-    CMD_EN_TO_JA,
+    CMD_YOUTUBE,
+    CMD_NETFLIX,
+    CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_JA,
   ],
   zh: [
     CMD_LINK_PREVIEW,
     CMD_BAIDU,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_ZH,
     CMD_GOOGLE_IMAGE,
     CMD_JD,
+    CMD_ZHIHU,
     CMD_GEMINI_ZH,
     CMD_PAGE_SUMMARY_ZH,
     CMD_YOUTUBE_SUMMARY_ZH,
     CMD_TRANSLATE_ZH,
     CMD_BILIBILI,
-    CMD_DRIVE,
-    CMD_ZHIHU,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_ZH,
   ],
@@ -1799,7 +1723,6 @@ export const LOCALE_COMMANDS = {
     CMD_LINK_PREVIEW,
     CMD_NAVER,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_KO,
     CMD_GOOGLE_IMAGE,
     CMD_COUPANG,
     CMD_GEMINI_KO,
@@ -1808,7 +1731,6 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_KO,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_KO,
   ],
@@ -1816,7 +1738,6 @@ export const LOCALE_COMMANDS = {
     CMD_LINK_PREVIEW,
     CMD_YANDEX,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_RU,
     CMD_GOOGLE_IMAGE,
     CMD_OZON,
     CMD_WILDBERRIES,
@@ -1826,14 +1747,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_RU,
     CMD_YOUTUBE,
     CMD_VK,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_RU,
   ],
   de: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_DE,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_DE,
     CMD_EBAY_DE,
@@ -1843,14 +1762,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_DE,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_DE,
   ],
   fr: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_FR,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_FR,
     CMD_LEBONCOIN,
@@ -1860,14 +1777,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_FR,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_FR,
   ],
   es: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_ES,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_ES,
     CMD_EBAY_ES,
@@ -1879,14 +1794,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_ES,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_ES,
   ],
   "pt-br": [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_PT_BR,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_BR,
     CMD_MERCADO_LIVRE_BR,
@@ -1896,14 +1809,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_PT,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_PT_BR,
   ],
   pt: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_PT,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_ES,
     CMD_OLX_PT,
@@ -1913,14 +1824,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_PT,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_PT,
   ],
   hi: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_HI,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_IN,
     CMD_FLIPKART,
@@ -1930,14 +1839,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_HI,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_HI,
   ],
   id: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_ID,
     CMD_GOOGLE_IMAGE,
     CMD_TOKOPEDIA,
     CMD_SHOPEE_ID,
@@ -1947,14 +1854,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_ID,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_ID_LANG,
   ],
   ms: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_MS,
     CMD_GOOGLE_IMAGE,
     CMD_SHOPEE_MY,
     CMD_LAZADA_MY,
@@ -1964,14 +1869,12 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_MS,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_MS,
   ],
   it: [
     CMD_LINK_PREVIEW,
     CMD_GOOGLE,
-    CMD_ONBOARDING_AI_IT,
     CMD_GOOGLE_IMAGE,
     CMD_AMAZON_IT,
     CMD_EBAY_IT,
@@ -1982,7 +1885,6 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_IT,
     CMD_YOUTUBE,
     CMD_NETFLIX,
-    CMD_DRIVE,
     CMD_CHARACTER_COUNTER,
     CMD_COMMAND_SEARCH_IT,
   ],

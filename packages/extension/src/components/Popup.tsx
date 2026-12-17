@@ -27,6 +27,7 @@ import {
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
 import { APP_ID, EXIT_DURATION, SIDE, ALIGN } from "@/const"
+import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import css from "./Popup.module.css"
 import zc from "./zoomCompensation.module.css"
@@ -35,6 +36,13 @@ export type PopupProps = {
   positionElm: Element | null
   isPreview?: boolean
   inOnboarding?: boolean
+  /**
+   * Commands shown in the menu on top of the user's own, without being
+   * saved, e.g. the onboarding's AiPrompt command during its step. They do
+   * not go through the icon color resolution, so each one states whether its
+   * icon keeps its own colors.
+   */
+  extraCommands?: ResolvedCommand[]
 }
 
 export const Popup = forwardRef<HTMLDivElement, PopupProps>(
@@ -148,11 +156,13 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // Stable while these are, so that the folders' contexts built on it
     // are too.
     const inOnboarding = props.inOnboarding
+    const extraCommands = props.extraCommands
     const context = useMemo(
       () => ({
         isPreview,
         inTransition,
         inOnboarding,
+        extraCommands,
         side,
         align,
         hasIconColor,
@@ -162,6 +172,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         isPreview,
         inTransition,
         inOnboarding,
+        extraCommands,
         side,
         align,
         hasIconColor,

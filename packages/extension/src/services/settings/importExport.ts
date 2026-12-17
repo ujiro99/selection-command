@@ -15,7 +15,7 @@ import { migrate } from "@/services/settings/migration"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { isBase64 } from "@/lib/utils"
+import { isDataUrl } from "@/lib/dataUrl"
 import { isUrl } from "@/lib/url"
 import { APP_ID } from "@/const"
 
@@ -96,7 +96,7 @@ export async function buildExportData(): Promise<UserSettings> {
   )) as Caches
   for (const c of data.commands) {
     if (!c.iconUrl) continue
-    if (isBase64(c.iconUrl) || isUrl(c.iconUrl)) continue
+    if (isDataUrl(c.iconUrl) || isUrl(c.iconUrl)) continue
     if (caches?.images?.[c.iconUrl]) {
       c.iconUrl = caches.images[c.iconUrl]
     }
