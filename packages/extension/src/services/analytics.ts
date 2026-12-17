@@ -15,10 +15,7 @@ import {
   COMMAND_TYPE,
 } from "@/const"
 import { SessionData, HubUser, UserSettings } from "@/types"
-import {
-  isAnalyticsAllowedIn,
-  isCommandCountAllowedIn,
-} from "./analyticsSetting"
+import { isAllowedIn, type PrivacySettingKey } from "./analyticsSetting"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -157,14 +154,17 @@ export const getCommandCreateEvent = createCategoryEventGetter(
 
 export const getHubAddEvent = createCategoryEventGetter(HUB_ADD_EVENTS)
 
-export { isAnalyticsAllowedIn }
+// The setting that each event follows, where it is not the usage data
+// setting. Command executions, which the Hub counts per command, have their
+// own.
+const EVENT_SETTING: Partial<Record<AnalyticsEventName, PrivacySettingKey>> = {
+  [ANALYTICS_EVENTS.SELECTION_COMMAND]: "commandCountEnabled",
+}
 
 /**
- * Whether the user allows sending the given event. Command executions,
- * which the Hub counts per command, follow their own setting; every other
- * event follows the usage data setting. Without a name, the usage data
- * setting is checked. Read on every call, so a change applies to the next
- * event in any context.
+ * Whether the user allows sending the given event, or usage data in general
+ * when no event is given. Read on every call, so a change applies to the
+ * next event in any context.
  */
 export async function isAnalyticsEnabled(
   name?: AnalyticsEventName,
@@ -173,9 +173,8 @@ export async function isAnalyticsEnabled(
     const settings = await Storage.get<UserSettings | undefined>(
       STORAGE_KEY.USER,
     )
-    return name === ANALYTICS_EVENTS.SELECTION_COMMAND
-      ? isCommandCountAllowedIn(settings)
-      : isAnalyticsAllowedIn(settings)
+    const key = (name && EVENT_SETTING[name]) ?? "analyticsEnabled"
+    return isAllowedIn(settings, key)
   } catch (e) {
     // Fail closed: send nothing unless the setting can be read.
     console.warn("[analytics] Failed to read the analytics setting:", e)

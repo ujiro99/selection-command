@@ -1,32 +1,25 @@
-import type { Control, FieldValues } from "react-hook-form"
+import type { Control } from "react-hook-form"
 import { ShieldCheck, ExternalLink } from "lucide-react"
 
 import { SwitchField } from "@/components/option/field/SwitchField"
 import { t as _t } from "@/services/i18n"
 import { getHubLocale } from "@/services/hubShare"
-import type { PrivacySettings } from "@/services/analyticsSetting"
+import { PRIVACY_SETTING_KEYS } from "@/services/analyticsSetting"
 import { NEW_HUB_URL } from "@/const"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
-type PrivacySectionProps<T extends FieldValues & PrivacySettings> = {
-  control: Control<T>
+type PrivacySectionProps = {
+  // Any form that holds the privacy choices, like SwitchField takes.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  control: Control<any>
 }
-
-// Switches for the user's choices on sending data, in display order.
-const PRIVACY_FIELDS = [
-  "analyticsEnabled",
-  "commandCountEnabled",
-  "errorReportEnabled",
-] as const satisfies ReadonlyArray<keyof PrivacySettings>
 
 /**
  * Settings section for the user's choices on sending data
  * (selection-command-hub#393), with a link to the privacy policy.
  */
-export function PrivacySection<T extends FieldValues & PrivacySettings>({
-  control,
-}: PrivacySectionProps<T>) {
+export function PrivacySection({ control }: PrivacySectionProps) {
   const privacyPolicyUrl = `${NEW_HUB_URL}/${getHubLocale()}/privacy`
   const sendStateLabels = {
     on: t("privacy_send_on"),
@@ -54,7 +47,7 @@ export function PrivacySection<T extends FieldValues & PrivacySettings>({
           <ExternalLink size={14} />
         </a>
       </p>
-      {PRIVACY_FIELDS.map((name) => (
+      {PRIVACY_SETTING_KEYS.map((name) => (
         <SwitchField
           key={name}
           control={control}

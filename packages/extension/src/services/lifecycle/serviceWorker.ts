@@ -9,10 +9,10 @@ import {
   sendEvent,
   getOrCreateClientId,
   isAnalyticsEnabled,
-  isAnalyticsAllowedIn,
   getBrowserEnvironmentParams,
   toErrorMessageParam,
 } from "@/services/analytics"
+import { isAnalyticsAllowedIn } from "@/services/analyticsSetting"
 import { Storage, STORAGE_KEY } from "@/services/storage"
 import { getInstallEnvironmentParams } from "@/services/installEnvironment"
 import { ensureOnboardingAssignment } from "@/services/experiments"

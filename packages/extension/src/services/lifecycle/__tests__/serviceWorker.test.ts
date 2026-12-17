@@ -31,8 +31,6 @@ vi.mock("@/services/analytics", () => ({
   sendEvent: vi.fn(),
   getOrCreateClientId: vi.fn().mockResolvedValue("client-id"),
   isAnalyticsEnabled: vi.fn().mockResolvedValue(true),
-  isAnalyticsAllowedIn: (s?: { analyticsEnabled?: boolean }) =>
-    s?.analyticsEnabled !== false,
   getBrowserEnvironmentParams: vi.fn(() => ({})),
   toErrorMessageParam: vi.fn(() => "error"),
 }))

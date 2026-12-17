@@ -228,19 +228,6 @@ describe("Settings", () => {
       )
     })
 
-    it("ST-09: should skip image cache processing when serviceWorker is true", async () => {
-      const originalGetUrls = Settings.getUrls
-      mockStorage.get.mockResolvedValueOnce({ images: {} })
-      Settings.getUrls = vi.fn().mockReturnValue(["http://example.com/a.png"])
-
-      try {
-        await Settings.set(mockSettings, true)
-        expect(mockEnsureIcons).not.toHaveBeenCalled()
-      } finally {
-        Settings.getUrls = originalGetUrls
-      }
-    })
-
     it("ST-10: should remove unused cache entries", async () => {
       const imageUrl1 = "http://example.com/icon1.png"
       const imageUrl2 = "http://example.com/icon2.png"

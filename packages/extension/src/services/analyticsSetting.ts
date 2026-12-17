@@ -2,14 +2,14 @@ import type { UserSettings } from "@/types"
 
 /**
  * Settings keys of the user's choices on sending data
- * (selection-command-hub#393). They are the user's own consent, not part of
- * a shareable configuration, so import, export and reset keep them as they
- * are.
+ * (selection-command-hub#393), in display order. They are the user's own
+ * consent, not part of a shareable configuration, so import, export and
+ * reset keep them as they are.
  */
 export const PRIVACY_SETTING_KEYS = [
   "analyticsEnabled",
-  "errorReportEnabled",
   "commandCountEnabled",
+  "errorReportEnabled",
 ] as const
 
 export type PrivacySettingKey = (typeof PRIVACY_SETTING_KEYS)[number]
@@ -43,8 +43,14 @@ export const omitPrivacySettings = (settings: Partial<PrivacySettings>) => {
   }
 }
 
-// Each choice missing from settings saved before it existed counts as
-// allowed.
+/**
+ * Whether the given settings allow the given choice. A choice missing from
+ * settings saved before it existed counts as allowed.
+ */
+export const isAllowedIn = (
+  settings: MaybeSettings,
+  key: PrivacySettingKey,
+): boolean => settings?.[key] !== false
 
 /**
  * Whether the given settings allow sending usage data (Google Analytics
@@ -56,15 +62,15 @@ export const omitPrivacySettings = (settings: Partial<PrivacySettings>) => {
  * module.
  */
 export const isAnalyticsAllowedIn = (settings: MaybeSettings): boolean =>
-  settings?.analyticsEnabled !== false
+  isAllowedIn(settings, "analyticsEnabled")
 
 /** Whether the given settings allow sending error reports to Sentry. */
 export const isErrorReportAllowedIn = (settings: MaybeSettings): boolean =>
-  settings?.errorReportEnabled !== false
+  isAllowedIn(settings, "errorReportEnabled")
 
 /**
  * Whether the given settings allow sending command executions, which the
  * Selection Command Hub counts per command.
  */
 export const isCommandCountAllowedIn = (settings: MaybeSettings): boolean =>
-  settings?.commandCountEnabled !== false
+  isAllowedIn(settings, "commandCountEnabled")

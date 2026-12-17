@@ -58,7 +58,7 @@ export const Settings = {
     return data
   },
 
-  set: async (data: SettingsType, serviceWorker = false): Promise<boolean> => {
+  set: async (data: SettingsType): Promise<boolean> => {
     // Promises
     const ps = [] as Promise<any>[]
 
@@ -119,18 +119,16 @@ export const Settings = {
     // Cache the icons after the settings are stored, so a slow icon host does
     // not delay storing them. ensureIconsCached reads the caches again before
     // writing, so cache updates made during the downloads are kept.
-    if (!serviceWorker) {
-      const noCacheUrls = urls.filter(
-        (url) => !isEmpty(url) && !isBase64(url) && caches.images[url] == null,
-      )
-      if (noCacheUrls.length > 0) {
-        // The settings are already stored, so a failure here (e.g. the storage
-        // quota) must not be reported as a failure to save them.
-        try {
-          await ensureIconsCached(noCacheUrls, SAVE_ICON_TIMEOUT_MS)
-        } catch (e) {
-          console.warn("Failed to cache the icons", e)
-        }
+    const noCacheUrls = urls.filter(
+      (url) => !isEmpty(url) && !isBase64(url) && caches.images[url] == null,
+    )
+    if (noCacheUrls.length > 0) {
+      // The settings are already stored, so a failure here (e.g. the storage
+      // quota) must not be reported as a failure to save them.
+      try {
+        await ensureIconsCached(noCacheUrls, SAVE_ICON_TIMEOUT_MS)
+      } catch (e) {
+        console.warn("Failed to cache the icons", e)
       }
     }
     return true
@@ -206,8 +204,8 @@ export const Settings = {
    * @returns Whether settings synced from another device were found.
    */
   initForInstall: async (): Promise<boolean> => {
-    await Storage.set(LOCAL_STORAGE_KEY.INSTALLED_VERSION, VERSION)
-    const found = await Promise.all([
+    const [, ...found] = await Promise.all([
+      Storage.set(LOCAL_STORAGE_KEY.INSTALLED_VERSION, VERSION),
       Storage.has(STORAGE_KEY.USER),
       Storage.hasSyncCommands(),
       Storage.has(STORAGE_KEY.SHORTCUTS),

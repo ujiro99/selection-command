@@ -115,14 +115,14 @@ describe("importExport", () => {
     })
 
     it("IE-04: should call Settings.reset", async () => {
-      mockEnhancedSettings.get.mockResolvedValue({} as any)
+      mockStorage.get.mockResolvedValue({} as any)
       await resetSettings()
       expect(mockSettings.reset).toHaveBeenCalledTimes(1)
       expect(mockSettings.reset).toHaveBeenCalledWith({})
     })
 
     it("IE-04-b: should keep the choices to stop sending data", async () => {
-      mockEnhancedSettings.get.mockResolvedValue({
+      mockStorage.get.mockResolvedValue({
         analyticsEnabled: false,
         errorReportEnabled: false,
         commandCountEnabled: true,

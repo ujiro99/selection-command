@@ -32,6 +32,7 @@ import {
 import { UserStyleList } from "@/components/option/editor/UserStyleList"
 import { ShortcutList } from "@/components/option/editor/ShortcutList"
 import { PrivacySection } from "@/components/option/PrivacySection"
+import { PRIVACY_SETTING_KEYS } from "@/services/analyticsSetting"
 
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
@@ -242,9 +243,9 @@ export function SettingForm({ className }: { className?: string }) {
     // Settings saved before the zoom option existed lack it.
     settings.followBrowserZoom = settings.followBrowserZoom ?? true
     // Settings saved before the data sending options existed lack them.
-    settings.analyticsEnabled = settings.analyticsEnabled ?? true
-    settings.errorReportEnabled = settings.errorReportEnabled ?? true
-    settings.commandCountEnabled = settings.commandCountEnabled ?? true
+    for (const key of PRIVACY_SETTING_KEYS) {
+      settings[key] = settings[key] ?? true
+    }
     return settings as FormValues
   }
 

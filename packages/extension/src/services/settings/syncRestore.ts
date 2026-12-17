@@ -15,6 +15,12 @@ const NEVER_REMOVED_KEYS = [
   STORAGE_KEY.SYNC_COMMAND_METADATA,
 ].map(String)
 
+// Whether the change removes the key.
+const isRemoval = (change?: chrome.storage.StorageChange): boolean =>
+  change != null &&
+  change.oldValue !== undefined &&
+  change.newValue === undefined
+
 /**
  * Whether the changes remove the settings from chrome.storage.sync from
  * outside the extension.
@@ -24,14 +30,7 @@ const NEVER_REMOVED_KEYS = [
  * a removal apart from the extension's own changes.
  */
 export const isRemovedFromOutside = (changes: StorageChanges): boolean =>
-  NEVER_REMOVED_KEYS.some((key) => {
-    const change = changes[key]
-    return (
-      change != null &&
-      change.oldValue !== undefined &&
-      change.newValue === undefined
-    )
-  })
+  NEVER_REMOVED_KEYS.some((key) => isRemoval(changes[key]))
 
 /**
  * Save back the values removed from chrome.storage.sync from outside the
@@ -48,10 +47,7 @@ export const restoreRemovedSyncData = async (
   if (!isRemovedFromOutside(changes)) return 0
   const removed = Object.fromEntries(
     Object.entries(changes)
-      .filter(
-        ([, { oldValue, newValue }]) =>
-          oldValue !== undefined && newValue === undefined,
-      )
+      .filter(([, change]) => isRemoval(change))
       .map(([key, { oldValue }]) => [key, oldValue]),
   )
   await chrome.storage.sync.set(removed)

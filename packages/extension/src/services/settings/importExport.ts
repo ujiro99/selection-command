@@ -1,6 +1,6 @@
 import { readUserSettings } from "@/services/storage/readUserSettings"
 import type { UserSettings, Caches, UserStats } from "@/types"
-import { Storage } from "@/services/storage"
+import { Storage, STORAGE_KEY } from "@/services/storage"
 import {
   DailyBackupManager,
   WeeklyBackupManager,
@@ -86,7 +86,9 @@ export function getTimestamp(date = new Date()): string {
 export async function resetSettings(): Promise<void> {
   // Keep the user's choices on sending data, so a reset never turns them
   // back on silently (selection-command-hub#393).
-  await Settings.reset(pickPrivacySettings(await enhancedSettings.get()))
+  await Settings.reset(
+    pickPrivacySettings(await Storage.get<UserSettings>(STORAGE_KEY.USER)),
+  )
 }
 
 /**

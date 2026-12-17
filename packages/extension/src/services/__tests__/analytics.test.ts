@@ -9,11 +9,11 @@ import {
   getClientIdAndHubLoggedIn,
   getBrowserEnvironmentParams,
   toErrorMessageParam,
-  isAnalyticsAllowedIn,
   isAnalyticsEnabled,
   sendHubLinkClick,
   HUB_LINK_ROUTE,
 } from "@/services/analytics"
+import { isAnalyticsAllowedIn } from "@/services/analyticsSetting"
 
 vi.mock("@/services/storage", () => ({
   Storage: { get: vi.fn(), set: vi.fn() },
