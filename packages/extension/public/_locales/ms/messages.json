@@ -807,28 +807,28 @@
     "message": "Hantar data penggunaan"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Menghantar ciri yang anda gunakan untuk membantu menambah baik sambungan."
+    "message": "Kami mengumpulkan statistik penggunaan setiap ciri untuk menambah baik sambungan ini."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Menghantar peristiwa seperti ciri yang anda gunakan dan versi sambungan ke Google Analytics, bersama ID pemasangan yang tidak dipautkan dengan akaun anda. Teks yang dipilih dan kandungan arahan tidak dihantar. Apabila dimatikan, peristiwa ini tidak dihantar dan tinjauan nyahpasang tidak menerima ID pemasangan."
+    "message": "Sambungan menghantar data seperti ciri yang digunakan dan versi sambungan kepada Google Analytics bersama ID pemasangan yang tidak dipautkan kepada akaun Hub anda. Untuk statistik ini, sambungan tidak menghantar teks yang dipilih mahupun URL, tajuk atau kandungan halaman semasa. Anda boleh menetapkan penghantaran bilangan pelaksanaan arahan secara berasingan."
   },
   "Option_errorReportEnabled": {
     "message": "Hantar laporan ralat"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Menghantar maklumat tentang ralat yang berlaku dalam sambungan untuk membantu membaikinya."
+    "message": "Untuk membantu membetulkan ralat, sambungan menghantar butiran ralat dan URL halaman tempat ralat berlaku."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Apabila ralat berlaku dalam sambungan, butirannya dan maklumat pelayar dihantar ke Sentry. URL halaman dihantar tanpa parameter pertanyaan. Apabila dimatikan, tiada laporan ralat dihantar."
+    "message": "Apabila ralat berlaku dalam sambungan, butiran ralat, maklumat pelayar dan URL halaman dihantar kepada Sentry. Tanda “?” atau “#” yang pertama dalam URL dan semua aksara selepasnya dibuang."
   },
   "Option_commandCountEnabled": {
     "message": "Hantar bilangan pelaksanaan arahan"
   },
   "Option_commandCountEnabled_desc": {
-    "message": "Menghantar arahan yang anda jalankan untuk mengira kekerapan setiap arahan digunakan."
+    "message": "Kami mengira berapa kali setiap arahan dilaksanakan untuk menunjukkan arahan yang popular."
   },
   "Option_commandCountEnabled_tooltip": {
-    "message": "Menghantar ID dan jenis setiap arahan yang anda jalankan ke Google Analytics, bersama ID pemasangan yang tidak dipautkan dengan akaun anda. Selection Command Hub menggunakannya untuk mengira berapa kali setiap arahan dijalankan. Teks yang dipilih tidak dihantar. Apabila dimatikan, pelaksanaan arahan tidak dihantar."
+    "message": "Sambungan menghantar data seperti ID dan jenis arahan yang dilaksanakan kepada Google Analytics bersama ID pemasangan yang tidak dipautkan kepada akaun Hub anda. Untuk statistik ini, sambungan tidak menghantar teks yang dipilih mahupun URL, tajuk atau kandungan halaman semasa."
   },
   "Option_privacy_policy_link": {
     "message": "Lihat dasar privasi untuk butiran"

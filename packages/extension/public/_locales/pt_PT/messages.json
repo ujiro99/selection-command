@@ -807,28 +807,28 @@
     "message": "Enviar dados de utilização"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Envia as funcionalidades que utiliza, para ajudar a melhorar a extensão."
+    "message": "Para melhorar a extensão, reunimos estatísticas de utilização de cada funcionalidade."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Envia eventos como as funcionalidades que utiliza e a versão da extensão para o Google Analytics, com um ID de instalação não associado à sua conta. O texto selecionado e o conteúdo dos comandos não são enviados. Quando desativado, estes eventos não são enviados e o inquérito de desinstalação não recebe o ID de instalação."
+    "message": "A extensão envia para o Google Analytics dados como as funcionalidades utilizadas e a versão da extensão, juntamente com um ID de instalação que não está associado à sua conta do Hub. Para estas estatísticas, a extensão não envia o texto selecionado nem o URL, o título ou o conteúdo da página atual. Pode configurar separadamente o envio de dados sobre a execução de comandos."
   },
   "Option_errorReportEnabled": {
     "message": "Enviar relatórios de erros"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Envia informações sobre erros que ocorrem na extensão, para ajudar a corrigi-los."
+    "message": "Para ajudar a corrigir erros, a extensão envia os detalhes do erro e o URL da página onde ocorreu."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Quando ocorre um erro na extensão, os detalhes e as informações do navegador são enviados para o Sentry. Os URLs das páginas são enviados sem os parâmetros de consulta. Quando desativado, não são enviados relatórios de erros."
+    "message": "Quando ocorre um erro na extensão, são enviados para o Sentry os detalhes do erro, informações sobre o navegador e o URL da página. A extensão remove o primeiro «?» ou «#» do URL e tudo o que se segue."
   },
   "Option_commandCountEnabled": {
     "message": "Enviar o número de execuções de comandos"
   },
   "Option_commandCountEnabled_desc": {
-    "message": "Envia os comandos que executa, para contar quantas vezes cada comando é utilizado."
+    "message": "Contamos quantas vezes cada comando é executado para mostrar quais são os mais populares."
   },
   "Option_commandCountEnabled_tooltip": {
-    "message": "Envia o ID e o tipo de cada comando executado para o Google Analytics, com um ID de instalação não associado à sua conta. O Selection Command Hub utiliza-o para contar quantas vezes cada comando é executado. O texto selecionado não é enviado. Quando desativado, as execuções de comandos não são enviadas."
+    "message": "A extensão envia para o Google Analytics dados como o ID e o tipo do comando executado, juntamente com um ID de instalação que não está associado à sua conta do Hub. Para estas estatísticas, a extensão não envia o texto selecionado nem o URL, o título ou o conteúdo da página atual."
   },
   "Option_privacy_policy_link": {
     "message": "Consulte a política de privacidade para mais detalhes"

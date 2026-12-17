@@ -11,6 +11,8 @@ import {
 import { InfoTooltip } from "./InfoTooltip"
 import { cn } from "@/lib/utils"
 
+type VariantType = "default" | "list"
+
 type SwitchFieldType = {
   control: any
   name: string
@@ -21,6 +23,7 @@ type SwitchFieldType = {
   fallbackValue?: boolean
   /** Shown on the right of the switch, e.g. a recommendation while it is off. */
   addon?: (checked: boolean) => React.ReactNode
+  variant?: VariantType
 }
 
 export const SwitchField = ({
@@ -31,14 +34,17 @@ export const SwitchField = ({
   tooltip,
   fallbackValue,
   addon,
+  variant = "default",
 }: SwitchFieldType) => {
+  const isListVariant = variant === "list"
+
   return (
     <FormField
       control={control}
       name={name}
       render={({ field }) => (
         <FormItem className="flex items-center gap-1">
-          <div className="w-2/6">
+          <div className={cn("w-2/6", isListVariant && "w-5/6")}>
             <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
               <FormLabel>
                 <span>{formLabel}</span>
@@ -47,8 +53,13 @@ export const SwitchField = ({
             </div>
             {description && <FormDescription>{description}</FormDescription>}
           </div>
-          <div className="w-4/6 px-1">
-            <div className="flex items-center gap-3">
+          <div className={cn("w-4/6 px-1", isListVariant && "w-1/6 px-0")}>
+            <div
+              className={cn(
+                "flex items-center gap-3",
+                isListVariant && "justify-end",
+              )}
+            >
               <FormControl>
                 <Switch
                   checked={field.value ?? fallbackValue}

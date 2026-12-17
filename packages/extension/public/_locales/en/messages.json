@@ -813,28 +813,28 @@
     "message": "Send usage data"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Sends which features you use, to help improve the extension."
+    "message": "We compile usage statistics for each feature to improve the extension."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Sends events such as the features you use and the extension version to Google Analytics, with an install ID that is not linked to your account. The selected text and command contents are not sent. When off, these events are not sent, and the uninstall survey is not given the install ID."
+    "message": "The extension sends details such as the features used and the extension version to Google Analytics with an installation ID that isn’t linked to your Hub account. For these statistics, the extension doesn’t send selected text or the current page’s URL, title or content. You can control command execution reporting separately."
   },
   "Option_errorReportEnabled": {
     "message": "Send error reports"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Sends information on errors that occur in the extension, to help fix them."
+    "message": "To help fix bugs, the extension sends error details and the URL of the page where the error occurred."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "When an error occurs in the extension, its details and browser information are sent to Sentry. Page URLs are sent without their query parameters. When off, no error reports are sent."
+    "message": "When an extension error occurs, the extension sends error details, browser information and the page URL to Sentry. It removes everything from the first “?” or “#” onward, including that character."
   },
   "Option_commandCountEnabled": {
     "message": "Send command execution counts"
   },
   "Option_commandCountEnabled_desc": {
-    "message": "Sends which commands you run, to count how often each command is used."
+    "message": "We count how often each command runs to show which commands are popular."
   },
   "Option_commandCountEnabled_tooltip": {
-    "message": "Sends the ID and type of each command you run to Google Analytics, with an install ID that is not linked to your account. Selection Command Hub uses it to count how many times each command is run. The selected text is not sent. When off, command executions are not sent."
+    "message": "The extension sends details such as the ID and type of the command you ran to Google Analytics with an installation ID that isn’t linked to your Hub account. For these statistics, the extension doesn’t send selected text or the current page’s URL, title or content."
   },
   "Option_privacy_policy_link": {
     "message": "See the privacy policy for details"

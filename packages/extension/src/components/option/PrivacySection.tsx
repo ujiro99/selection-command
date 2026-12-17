@@ -16,8 +16,8 @@ type PrivacySectionProps<T extends FieldValues & PrivacySettings> = {
 // Switches for the user's choices on sending data, in display order.
 const PRIVACY_FIELDS = [
   "analyticsEnabled",
-  "errorReportEnabled",
   "commandCountEnabled",
+  "errorReportEnabled",
 ] as const satisfies ReadonlyArray<keyof PrivacySettings>
 
 /**
@@ -38,7 +38,18 @@ export function PrivacySection<T extends FieldValues & PrivacySettings>({
         />
         {t("privacy")}
       </h3>
-      <p className="text-base">{t("privacy_desc")}</p>
+      <p className="mb-5 space-y-1">
+        <span className="text-base inline-block">{t("privacy_desc")}</span>
+        <a
+          href={privacyPolicyUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 hover:underline"
+        >
+          {t("privacy_policy_link")}
+          <ExternalLink size={14} />
+        </a>
+      </p>
       {PRIVACY_FIELDS.map((name) => (
         <SwitchField
           key={name}
@@ -47,19 +58,9 @@ export function PrivacySection<T extends FieldValues & PrivacySettings>({
           formLabel={t(name)}
           description={t(`${name}_desc`)}
           tooltip={t(`${name}_tooltip`)}
+          variant="list"
         />
       ))}
-      <p className="text-sm">
-        <a
-          href={privacyPolicyUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 hover:underline"
-        >
-          {t("privacy_policy_link")}
-          <ExternalLink size={14} />
-        </a>
-      </p>
     </section>
   )
 }
