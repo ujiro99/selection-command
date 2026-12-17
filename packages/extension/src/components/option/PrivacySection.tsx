@@ -28,6 +28,10 @@ export function PrivacySection<T extends FieldValues & PrivacySettings>({
   control,
 }: PrivacySectionProps<T>) {
   const privacyPolicyUrl = `${NEW_HUB_URL}/${getHubLocale()}/privacy`
+  const sendStateLabels = {
+    on: t("privacy_send_on"),
+    off: t("privacy_send_off"),
+  }
 
   return (
     <section id="privacy" className="space-y-3">
@@ -58,6 +62,7 @@ export function PrivacySection<T extends FieldValues & PrivacySettings>({
           formLabel={t(name)}
           description={t(`${name}_desc`)}
           tooltip={t(`${name}_tooltip`)}
+          stateLabels={sendStateLabels}
           variant="list"
         />
       ))}

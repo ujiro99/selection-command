@@ -839,6 +839,12 @@
   "Option_privacy_policy_link": {
     "message": "See the privacy policy for details"
   },
+  "Option_privacy_send_on": {
+    "message": "Send"
+  },
+  "Option_privacy_send_off": {
+    "message": "Don't send"
+  },
   "Option_userStyles_add": {
     "message": "Edit User Style"
   },

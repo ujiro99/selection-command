@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "详情请参阅隐私政策"
   },
+  "Option_privacy_send_on": {
+    "message": "发送"
+  },
+  "Option_privacy_send_off": {
+    "message": "不发送"
+  },
   "Option_userStyles_add": {
     "message": "编辑用户样式"
   },

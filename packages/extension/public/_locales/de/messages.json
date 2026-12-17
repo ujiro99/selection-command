@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "Details finden Sie in der Datenschutzerklärung"
   },
+  "Option_privacy_send_on": {
+    "message": "Senden"
+  },
+  "Option_privacy_send_off": {
+    "message": "Nicht senden"
+  },
   "Option_userStyles_add": {
     "message": "Benutzerstil bearbeiten"
   },

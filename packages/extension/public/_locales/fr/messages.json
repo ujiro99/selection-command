@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "Consultez la politique de confidentialité pour plus de détails"
   },
+  "Option_privacy_send_on": {
+    "message": "Envoyer"
+  },
+  "Option_privacy_send_off": {
+    "message": "Ne pas envoyer"
+  },
   "Option_userStyles_add": {
     "message": "Modifier le Style Utilisateur"
   },

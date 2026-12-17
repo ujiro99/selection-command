@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "자세한 내용은 개인정보처리방침을 참조하세요"
   },
+  "Option_privacy_send_on": {
+    "message": "전송함"
+  },
+  "Option_privacy_send_off": {
+    "message": "전송 안 함"
+  },
   "Option_userStyles_add": {
     "message": "사용자 스타일 편집"
   },

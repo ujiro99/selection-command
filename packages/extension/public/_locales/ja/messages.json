@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "詳しくはプライバシーポリシーをご覧ください"
   },
+  "Option_privacy_send_on": {
+    "message": "送信する"
+  },
+  "Option_privacy_send_off": {
+    "message": "送信しない"
+  },
   "Option_userStyles_add": {
     "message": "ユーザースタイル編集"
   },

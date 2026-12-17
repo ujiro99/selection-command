@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "विवरण के लिए गोपनीयता नीति देखें"
   },
+  "Option_privacy_send_on": {
+    "message": "भेजें"
+  },
+  "Option_privacy_send_off": {
+    "message": "न भेजें"
+  },
   "Option_userStyles_add": {
     "message": "उपयोगकर्ता स्टाइल संपादित करें"
   },

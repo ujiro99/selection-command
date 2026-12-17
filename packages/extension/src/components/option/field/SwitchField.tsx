@@ -13,6 +13,38 @@ import { cn } from "@/lib/utils"
 
 type VariantType = "default" | "list"
 
+/** Texts that tell the current state of a switch, e.g. "Send" / "Don't send". */
+export type SwitchStateLabels = {
+  on: string
+  off: string
+}
+
+/**
+ * Shows the label of the current state. Both labels share one grid cell and
+ * the inactive one is only hidden, so the width stays the same when the
+ * state changes and the switch next to it does not move.
+ */
+const SwitchStateLabel = ({
+  checked,
+  labels,
+}: {
+  checked: boolean
+  labels: SwitchStateLabels
+}) => (
+  // The switch itself exposes its state, so the text is for sighted users only.
+  <span
+    aria-hidden="true"
+    className="grid text-sm text-gray-600 dark:text-gray-400 whitespace-nowrap"
+  >
+    <span className={cn("[grid-area:1/1]", !checked && "invisible")}>
+      {labels.on}
+    </span>
+    <span className={cn("[grid-area:1/1]", checked && "invisible")}>
+      {labels.off}
+    </span>
+  </span>
+)
+
 type SwitchFieldType = {
   control: any
   name: string
@@ -23,6 +55,8 @@ type SwitchFieldType = {
   fallbackValue?: boolean
   /** Shown on the right of the switch, e.g. a recommendation while it is off. */
   addon?: (checked: boolean) => React.ReactNode
+  /** Shown on the right of the switch to tell its current state. */
+  stateLabels?: SwitchStateLabels
   variant?: VariantType
 }
 
@@ -34,6 +68,7 @@ export const SwitchField = ({
   tooltip,
   fallbackValue,
   addon,
+  stateLabels,
   variant = "default",
 }: SwitchFieldType) => {
   const isListVariant = variant === "list"
@@ -42,36 +77,46 @@ export const SwitchField = ({
     <FormField
       control={control}
       name={name}
-      render={({ field }) => (
-        <FormItem className="flex items-center gap-1">
-          <div className={cn("w-2/6", isListVariant && "w-5/6")}>
-            <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
-              <FormLabel>
-                <span>{formLabel}</span>
-              </FormLabel>
-              {tooltip && <InfoTooltip text={tooltip} />}
+      render={({ field }) => {
+        const checked = Boolean(field.value ?? fallbackValue)
+        return (
+          <FormItem className="flex items-center gap-1">
+            {/* The list variant gives the control only the width it needs, so
+              that a state label fits in any language. */}
+            <div className={cn("w-2/6", isListVariant && "w-auto flex-1")}>
+              <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
+                <FormLabel>
+                  <span>{formLabel}</span>
+                </FormLabel>
+                {tooltip && <InfoTooltip text={tooltip} />}
+              </div>
+              {description && <FormDescription>{description}</FormDescription>}
             </div>
-            {description && <FormDescription>{description}</FormDescription>}
-          </div>
-          <div className={cn("w-4/6 px-1", isListVariant && "w-1/6 px-0")}>
             <div
               className={cn(
-                "flex items-center gap-3",
-                isListVariant && "justify-end",
+                "w-4/6 px-1",
+                isListVariant && "w-auto shrink-0 px-0",
               )}
             >
-              <FormControl>
-                <Switch
-                  checked={field.value ?? fallbackValue}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-              {addon?.(Boolean(field.value ?? fallbackValue))}
+              <div
+                className={cn(
+                  "flex items-center gap-3",
+                  isListVariant && "justify-end",
+                )}
+              >
+                <FormControl>
+                  <Switch checked={checked} onCheckedChange={field.onChange} />
+                </FormControl>
+                {stateLabels && (
+                  <SwitchStateLabel checked={checked} labels={stateLabels} />
+                )}
+                {addon?.(checked)}
+              </div>
+              <FormMessage />
             </div>
-            <FormMessage />
-          </div>
-        </FormItem>
-      )}
+          </FormItem>
+        )
+      }}
     />
   )
 }

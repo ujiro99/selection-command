@@ -833,6 +833,12 @@
   "Option_privacy_policy_link": {
     "message": "Lihat dasar privasi untuk butiran"
   },
+  "Option_privacy_send_on": {
+    "message": "Hantar"
+  },
+  "Option_privacy_send_off": {
+    "message": "Jangan hantar"
+  },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"
   },
