@@ -20,7 +20,7 @@ const COFFEE_URL = withUtmParams(
   UTM_PARAMS,
 )
 
-// Align the icon artwork with the visible center of the menu text.
+// Shared spacing for the menu item icons.
 const ICON_CLASS = "mr-2 shrink-0"
 
 export function DeveloperSupport() {
