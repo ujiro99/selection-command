@@ -21,13 +21,18 @@ const withDefaults = (
   value: PrivacySettings | undefined,
 ): Required<PrivacySettings> => ({ ...DEFAULT_PRIVACY_SETTINGS, ...value })
 
+type PrivacySectionProps = {
+  /** Called with each save, e.g. to show the saving indicator. */
+  onSave?: (saving: Promise<unknown>) => void
+}
+
 /**
  * Settings section for the user's choices on sending data
  * (selection-command-hub#393), with a link to the privacy policy.
  * The choices are saved under their own storage key, apart from the other
  * settings, so this section loads and saves them by itself.
  */
-export function PrivacySection() {
+export function PrivacySection({ onSave }: PrivacySectionProps) {
   const form = useForm<Required<PrivacySettings>>({
     defaultValues: DEFAULT_PRIVACY_SETTINGS,
   })
@@ -55,10 +60,16 @@ export function PrivacySection() {
   useEffect(() => {
     const subscription = watch((values, { type }) => {
       if (type !== "change") return
-      Storage.set<PrivacySettings>(STORAGE_KEY.PRIVACY, values)
+      const saving = Storage.set<PrivacySettings>(
+        STORAGE_KEY.PRIVACY,
+        values,
+      ).catch((e) => {
+        console.error("Failed to save the privacy settings", e)
+      })
+      onSave?.(saving)
     })
     return () => subscription.unsubscribe()
-  }, [watch])
+  }, [watch, onSave])
 
   const privacyPolicyUrl = `${NEW_HUB_URL}/${getHubLocale()}/privacy`
   const sendStateLabels = {

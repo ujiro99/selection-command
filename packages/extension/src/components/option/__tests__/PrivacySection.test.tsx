@@ -87,6 +87,33 @@ describe("PrivacySection", () => {
     expect(removeListener).toHaveBeenCalled()
   })
 
+  it("PS-06: reports each save, not the loading", async () => {
+    mockStorage.get.mockResolvedValue({ analyticsEnabled: false })
+    const onSave = vi.fn()
+    render(<PrivacySection onSave={onSave} />)
+    await waitFor(() => expect(getSwitch("analyticsEnabled")).not.toBeChecked())
+    expect(onSave).not.toHaveBeenCalled()
+
+    fireEvent.click(getSwitch("analyticsEnabled"))
+
+    expect(onSave).toHaveBeenCalledTimes(1)
+    expect(onSave.mock.calls[0][0]).toBeInstanceOf(Promise)
+  })
+
+  it("PS-07: a failed save is reported without rejecting", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    mockStorage.get.mockResolvedValue({})
+    mockStorage.set.mockRejectedValue(new Error("quota"))
+    const onSave = vi.fn()
+    render(<PrivacySection onSave={onSave} />)
+    await waitFor(() => expect(mockStorage.get).toHaveBeenCalled())
+
+    fireEvent.click(getSwitch("analyticsEnabled"))
+
+    await expect(onSave.mock.calls[0][0]).resolves.toBeUndefined()
+    expect(console.error).toHaveBeenCalled()
+  })
+
   it("PS-05: links to the privacy policy in the Hub locale", () => {
     mockStorage.get.mockResolvedValue({})
     render(<PrivacySection />)
