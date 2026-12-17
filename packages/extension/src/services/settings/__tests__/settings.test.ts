@@ -274,7 +274,7 @@ describe("Settings", () => {
         .mockReturnValue([imageUrl, cachedUrl, "", "data:image/png;base64,x"])
 
       try {
-        await Settings.set(settingsWithImage, false)
+        await Settings.set(settingsWithImage)
 
         expect(mockEnsureIcons).toHaveBeenCalledWith([imageUrl], 3000)
         // The settings are stored before the icons are downloaded.
@@ -335,7 +335,7 @@ describe("Settings", () => {
 
       try {
         // The settings are stored, so a failure to cache icons is not an error.
-        const result = await Settings.set(settingsWithImage, false)
+        const result = await Settings.set(settingsWithImage)
         expect(result).toBe(true)
         expect(mockEnsureIcons).toHaveBeenCalledWith([imageUrl], 3000)
         expect(mockStorage.setCommands).toHaveBeenCalled()
