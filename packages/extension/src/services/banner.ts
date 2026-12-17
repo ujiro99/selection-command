@@ -62,7 +62,13 @@ export const fetchBannerConfig = async (): Promise<BannerConfig> => {
       )
     }
     const config = normalizeBannerConfig(await res.json())
-    await Storage.set<BannerConfig>(LOCAL_STORAGE_KEY.BANNERS, config)
+    // A failed cache write (e.g. a full storage quota) must not discard the
+    // fresh config in favor of the stale cache.
+    try {
+      await Storage.set<BannerConfig>(LOCAL_STORAGE_KEY.BANNERS, config)
+    } catch (error) {
+      console.warn("Failed to cache banner config:", error)
+    }
     return config
   } catch (error) {
     console.warn("Failed to fetch banner config:", error)

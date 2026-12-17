@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import {
   useFloating,
   autoUpdate,
   shift,
+  limitShift,
   type Middleware,
 } from "@floating-ui/react-dom"
 import { cn } from "@/lib/utils"
@@ -117,6 +118,18 @@ const shiftBy = (x: number, y: number): Middleware => ({
   fn: (state) => ({ x: state.x + x, y: state.y + y }),
 })
 
+/**
+ * Whether the element or one of its ancestors is sticky or fixed, i.e. stays
+ * in place while the page scrolls.
+ */
+const isInFixedContext = (elm: Element | null): boolean => {
+  for (let e = elm; e; e = e.parentElement) {
+    const { position } = window.getComputedStyle(e)
+    if (position === "sticky" || position === "fixed") return true
+  }
+  return false
+}
+
 type AnchoredBannerProps = {
   banner: ResolvedBanner
   onDismiss: (id: string) => void
@@ -126,17 +139,27 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
   const isDark = useThemeContext() === "dark"
   const anchor = useAnchorElement(banner.anchor)
   const hasSentImpressionRef = useRef(false)
+  // An anchor that stays in place while the page scrolls (e.g. #hubBanner in
+  // the sticky right column) needs a fixed banner: an absolute one scrolls
+  // with the page and only snaps back once autoUpdate recomputes, so it
+  // jitters while scrolling.
+  const strategy = useMemo(
+    () => (isInFixedContext(anchor) ? "fixed" : "absolute"),
+    [anchor],
+  )
   const { refs, floatingStyles } = useFloating({
     // "cover" is not a floating-ui placement: any side works as the base,
     // since the cover middleware overrides the position.
     placement: banner.placement === "cover" ? "bottom-start" : banner.placement,
-    strategy: "absolute",
+    strategy,
     // Keep the banner inside the window: on a narrow window the anchor may
-    // sit too close to the edge for the banner's width.
+    // sit too close to the edge for the banner's width. limitShift() keeps
+    // it next to the anchor, so that a "left"/"right" banner scrolls away
+    // with its anchor instead of sticking to the window edge.
     middleware: [
       ...(banner.placement === "cover" ? [cover] : []),
       shiftBy(banner.offset.x, banner.offset.y),
-      shift({ padding: 8 }),
+      shift({ padding: 8, limiter: limitShift() }),
     ],
     elements: { reference: anchor },
     whileElementsMounted: autoUpdate,
