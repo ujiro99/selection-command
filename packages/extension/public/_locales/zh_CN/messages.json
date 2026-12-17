@@ -816,10 +816,10 @@
     "message": "发送错误报告"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "为帮助修复错误，扩展程序会发送错误详情、发生错误的页面网址等信息。"
+    "message": "为帮助修复错误，扩展程序会发送错误详情、发生错误的页面域名等信息。"
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "扩展程序出错时，会将错误详情、浏览器信息和页面网址发送至 Sentry。网址中从第一个“?”或“#”开始的部分（包括该符号）会被移除。"
+    "message": "扩展程序出错时，会将错误详情、浏览器信息和页面域名（例如 example.com）发送至 Sentry。网址的其余部分不会发送。"
   },
   "Option_commandCountEnabled": {
     "message": "发送命令执行次数"

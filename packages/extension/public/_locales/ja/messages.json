@@ -816,10 +816,10 @@
     "message": "エラー情報の送信"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "不具合の修正のため、エラーの内容や発生したページのURLなどを送信します。"
+    "message": "不具合の修正のため、エラーの内容や発生したページのドメイン名などを送信します。"
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "拡張機能でエラーが起きたときに、エラーの内容やブラウザの情報、ページのURLを Sentry に送信します。URLの「?」や「#」以降の部分は除きます。"
+    "message": "拡張機能でエラーが起きたときに、エラーの内容やブラウザの情報、ページのドメイン名（例: example.com）を Sentry に送信します。URLのそれ以外の部分は送信しません。"
   },
   "Option_commandCountEnabled": {
     "message": "コマンド実行回数の送信"

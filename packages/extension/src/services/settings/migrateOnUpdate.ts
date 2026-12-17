@@ -29,21 +29,18 @@ const saveForExistingInstall = async (): Promise<void> => {
   if (await Storage.has(STORAGE_KEY.USER)) return
   if (await Storage.has(LOCAL_STORAGE_KEY.INSTALLED_VERSION)) return
   const settings = await Settings.get()
-  await Settings.set(
-    {
-      ...settings,
-      followBrowserZoom: true,
-      linkCommand: {
-        ...settings.linkCommand,
-        startupMethod: {
-          ...settings.linkCommand.startupMethod,
-          method: LINK_COMMAND_STARTUP_METHOD.KEYBOARD,
-          keyboardParam: KEYBOARD.SHIFT,
-        },
+  await Settings.set({
+    ...settings,
+    followBrowserZoom: true,
+    linkCommand: {
+      ...settings.linkCommand,
+      startupMethod: {
+        ...settings.linkCommand.startupMethod,
+        method: LINK_COMMAND_STARTUP_METHOD.KEYBOARD,
+        keyboardParam: KEYBOARD.SHIFT,
       },
     },
-    true,
-  )
+  })
 }
 
 // Stars moved to the Hub, so the list older versions stored is unused.

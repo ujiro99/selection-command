@@ -36,8 +36,12 @@ vi.stubGlobal("chrome", {
 })
 
 // Import module after mocking
-import { debouncedSyncSet, BaseStorage } from "../index"
-import { LOCAL_STORAGE_KEY, STORAGE_KEY } from "../const"
+import {
+  debouncedSyncSet,
+  BaseStorage,
+  SESSION_ACCESS_RETRY_DELAYS_MS,
+} from "../index"
+import { LOCAL_STORAGE_KEY, SESSION_STORAGE_KEY, STORAGE_KEY } from "../const"
 
 describe("debouncedSyncSet", () => {
   beforeEach(() => {
@@ -311,6 +315,12 @@ describe("BaseStorage.get", () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    // Restore even when a test fails half way.
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
   it("BS-GET-01: returns default value when Extension context invalidated error occurs", async () => {
     const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
     mockChromeStorageLocal.get.mockRejectedValue(
@@ -333,6 +343,52 @@ describe("BaseStorage.get", () => {
     await expect(BaseStorage.get(LOCAL_STORAGE_KEY.CLIENT_ID)).rejects.toThrow(
       "Quota exceeded",
     )
+  })
+  it("BS-GET-03: retries until the session storage becomes accessible", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    mockChromeStorageSession.get
+      .mockRejectedValueOnce(
+        new Error("Access to storage is not allowed from this context."),
+      )
+      .mockResolvedValueOnce({
+        [SESSION_STORAGE_KEY.PA_RECORDING]: ["saved"],
+      })
+
+    const promise = BaseStorage.get(SESSION_STORAGE_KEY.PA_RECORDING)
+    await vi.runAllTimersAsync()
+
+    // The saved value, not the default one, so a following write back
+    // does not overwrite it.
+    expect(await promise).toEqual(["saved"])
+    expect(mockChromeStorageSession.get).toHaveBeenCalledTimes(2)
+  })
+
+  it("BS-GET-04: throws when the session storage stays inaccessible", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    mockChromeStorageSession.get.mockRejectedValue(
+      new Error("Access to storage is not allowed from this context."),
+    )
+
+    const promise = BaseStorage.get(SESSION_STORAGE_KEY.PA_RECORDING)
+    const assertion = expect(promise).rejects.toThrow("Access to storage")
+    await vi.runAllTimersAsync()
+    await assertion
+    expect(mockChromeStorageSession.get).toHaveBeenCalledTimes(
+      SESSION_ACCESS_RETRY_DELAYS_MS.length + 1,
+    )
+  })
+
+  it("BS-GET-05: does not retry other areas", async () => {
+    mockChromeStorageLocal.get.mockRejectedValue(
+      new Error("Access to storage is not allowed from this context."),
+    )
+
+    await expect(BaseStorage.get(LOCAL_STORAGE_KEY.CLIENT_ID)).rejects.toThrow(
+      "Access to storage",
+    )
+    expect(mockChromeStorageLocal.get).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -364,6 +420,11 @@ describe("BaseStorage.set", () => {
     vi.clearAllMocks()
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
   it("BS-SET-01: returns false when Extension context invalidated error occurs", async () => {
     const consoleSpy = vi.spyOn(console, "debug").mockImplementation(() => {})
     mockChromeStorageLocal.set.mockRejectedValue(
@@ -386,5 +447,20 @@ describe("BaseStorage.set", () => {
     await expect(
       BaseStorage.set(LOCAL_STORAGE_KEY.CLIENT_ID, "value"),
     ).rejects.toThrow("Quota exceeded")
+  })
+  it("BS-SET-03: retries until the session storage becomes accessible", async () => {
+    vi.useFakeTimers()
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    mockChromeStorageSession.set
+      .mockRejectedValueOnce(
+        new Error("Access to storage is not allowed from this context."),
+      )
+      .mockResolvedValueOnce(undefined)
+
+    const promise = BaseStorage.set(SESSION_STORAGE_KEY.PA_RECORDING, [])
+    await vi.runAllTimersAsync()
+
+    expect(await promise).toBe(true)
+    expect(mockChromeStorageSession.set).toHaveBeenCalledTimes(2)
   })
 })

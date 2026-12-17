@@ -816,10 +816,10 @@
     "message": "Kirim laporan kesalahan"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Untuk membantu memperbaiki kesalahan, ekstensi mengirim detail kesalahan dan URL halaman tempat kesalahan terjadi."
+    "message": "Untuk membantu memperbaiki kesalahan, ekstensi mengirim detail kesalahan dan domain halaman tempat kesalahan terjadi."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Jika terjadi kesalahan pada ekstensi, detail kesalahan, informasi browser, dan URL halaman dikirim ke Sentry. Tanda “?” atau “#” pertama pada URL dan semua karakter setelahnya dihapus."
+    "message": "Jika terjadi kesalahan pada ekstensi, detail kesalahan, informasi browser, dan domain halaman (misalnya example.com) dikirim ke Sentry. Bagian lain dari URL tidak dikirim."
   },
   "Option_commandCountEnabled": {
     "message": "Kirim jumlah eksekusi perintah"

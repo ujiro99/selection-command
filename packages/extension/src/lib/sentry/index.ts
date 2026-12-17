@@ -99,17 +99,79 @@ function shouldSkipSentryForCurrentPage(
   }
 }
 
-// URL sanitizer function to remove sensitive information
+// Reduces a URL to what is needed to tell where an error happened. Page URLs
+// keep only their origin (scheme and host): the extension opens URLs built
+// from the selected text (search URLs and the like), so their path, query and
+// hash may contain it, and the privacy policy promises that the selected text
+// is never sent. URLs of the extension itself keep their path, which carries
+// no user data and tells which page or script failed.
 function sanitizeUrl(url: string): string {
   try {
     const urlObj = new URL(url)
-    // Return only protocol, host, and pathname (no search params or hash)
-    return `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`
+    if (isExtensionUrl(url)) {
+      return `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`
+    }
+    // Opaque origins (file:, data:, ...) serialize as "null".
+    return urlObj.origin !== "null" ? urlObj.origin : urlObj.protocol
   } catch (error) {
     // If URL parsing fails, return empty string
     console.warn("Failed to sanitize URL:", error)
     return ""
   }
+}
+
+// URLs written inside free text, such as error messages. A URL ends only at
+// whitespace or at a character that URLs never hold unencoded. Quotes,
+// parentheses and brackets are part of it: encodeURIComponent leaves ' ( )
+// as they are, and page URLs may hold [ ] { } too, so ending the URL there
+// would leave the rest of it, and the selected text in it, in the message.
+const URL_IN_TEXT_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"`<>]+/gi
+
+// Characters that enclose a URL in text, mapped to the one that closes it.
+const URL_ENCLOSERS: Record<string, string> = {
+  "(": ")",
+  "[": "]",
+  "{": "}",
+  "'": "'",
+}
+
+// Punctuation that may follow a URL in a sentence.
+const SENTENCE_PUNCTUATION = ".,;:!?"
+
+// Replaces the URLs inside a text with their sanitized form. Punctuation that
+// most likely follows the URL rather than belongs to it, such as the ")." of
+// "(https://example.com/a).", is kept after the sanitized URL. Only those
+// characters are kept, so no text of the URL is left behind.
+function sanitizeUrlsInText(text: string): string {
+  return text.replace(URL_IN_TEXT_PATTERN, (match: string, offset: number) => {
+    let end = match.length
+    while (end > 0 && SENTENCE_PUNCTUATION.includes(match[end - 1])) end--
+    const closer = URL_ENCLOSERS[text[offset - 1]]
+    if (closer && match[end - 1] === closer) end--
+    return sanitizeUrl(match.slice(0, end)) + match.slice(end)
+  })
+}
+
+// Deeper than the SDK ever normalizes extra data (normalizeDepth is 3).
+const MAX_SANITIZE_DEPTH = 10
+
+// Replaces the URLs inside every string of a value, such as the
+// "__serialized__" copy the SDK adds to extra when a non-Error object is
+// captured as an exception.
+function sanitizeUrlsInValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return sanitizeUrlsInText(value)
+  if (value == null || typeof value !== "object") return value
+  // Never send what was not checked.
+  if (depth >= MAX_SANITIZE_DEPTH) return "[Object]"
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeUrlsInValue(item, depth + 1))
+  }
+  return Object.fromEntries(
+    Object.entries(value).map(([key, item]) => [
+      key,
+      sanitizeUrlsInValue(item, depth + 1),
+    ]),
+  )
 }
 
 // Check if Sentry is initialized
@@ -139,9 +201,12 @@ function getFrameUrl(frame: StackFrameLike): string {
   return frame.filename || frame.abs_path || ""
 }
 
-function isExtensionFrame(frame: StackFrameLike): boolean {
-  const url = getFrameUrl(frame)
+function isExtensionUrl(url: string): boolean {
   return EXTENSION_URL_PREFIXES.some((prefix) => url.startsWith(prefix))
+}
+
+function isExtensionFrame(frame: StackFrameLike): boolean {
+  return isExtensionUrl(getFrameUrl(frame))
 }
 
 // Returns true when any stack frame belongs to the extension, false when
@@ -168,6 +233,34 @@ function hasExtensionFrame(event: ErrorEvent): boolean | null {
   return urlFrames.some(isExtensionFrame)
 }
 
+// Error messages caused by the browser environment or by user data rather
+// than by a bug in the extension. They are not actionable and, at their observed volume,
+// exhaust the Sentry quota on their own (the top issues in the 2026-12-05
+// to 2026-12-12 weekly report were almost entirely these).
+// Matched against every exception of the chain, so they are dropped even
+// when wrapped by another error.
+const IGNORED_ERROR_SUBSTRINGS = [
+  // The extension was updated while content scripts are still running.
+  // Users need to reload the page.
+  "Extension context invalidated",
+  // A message was sent to a tab or frame with no listener (no content
+  // script there, chrome:// page, tab already closed, ...).
+  "Could not establish connection. Receiving end does not exist",
+  // An API call raced with the browser shutting down.
+  "The browser is shutting down",
+  // A page action step holds an XPath the user recorded or wrote, which the
+  // extension cannot fix. The message also quotes the selector, which may
+  // contain text of the page.
+  "Invalid XPath",
+]
+
+// Exact-match counterpart of the list above, matched against the thrown
+// (outermost) exception only. A bare "Failed to fetch" is a network failure
+// nobody can act on, while call sites that matter wrap it with context
+// (e.g. "Failed to load CSS file: ..." with the fetch error as its cause),
+// and those must stay visible.
+const IGNORED_ERROR_MESSAGES = ["Failed to fetch"]
+
 // Custom beforeSend hook to sanitize data
 const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   const values = event.exception?.values
@@ -180,11 +273,19 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
       return null
     }
 
-    // Ignore "Extension context invalidated" errors - these occur when the extension
-    // is updated while content scripts are still running. Users need to reload the page.
+    // The type is matched as well, as it was before these lists existed:
+    // some environments report a message-like string as the type.
+    const isIgnoredValue = (value: (typeof values)[number]) =>
+      IGNORED_ERROR_SUBSTRINGS.some(
+        (ignored) =>
+          value.value?.includes(ignored) || value.type?.includes(ignored),
+      )
+    // Linked errors put each cause before the error that wraps it, so the
+    // thrown exception is the last one, not values[0].
+    const thrown = values[values.length - 1]
     if (
-      values[0].value?.includes("Extension context invalidated") ||
-      values[0].type?.includes("Extension context invalidated")
+      values.some(isIgnoredValue) ||
+      IGNORED_ERROR_MESSAGES.includes(thrown.value ?? "")
     ) {
       return null
     }
@@ -203,7 +304,7 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
     event.request.url = sanitizeUrl(event.request.url)
   }
 
-  // The page's referrer may carry query parameters as well.
+  // The page's referrer may carry the selected text as well.
   const referer = event.request?.headers?.Referer
   if (event.request?.headers && referer) {
     const sanitized = sanitizeUrl(referer)
@@ -217,10 +318,37 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   if (event.extra?.url) {
     event.extra.url = sanitizeUrl(event.extra.url as string)
   }
+  // Other extra data, e.g. a captured object, may quote a URL as well.
+  if (event.extra) {
+    event.extra = sanitizeUrlsInValue(event.extra) as typeof event.extra
+  }
 
   // Remove potentially sensitive tags
   if (event.tags) {
     delete event.tags.url
+  }
+
+  // Error messages may quote a URL, e.g. of a failed request.
+  if (event.message) {
+    event.message = sanitizeUrlsInText(event.message)
+  }
+  for (const value of event.exception?.values ?? []) {
+    if (value.value) {
+      value.value = sanitizeUrlsInText(value.value)
+    }
+    // Some environments report a message-like string as the type.
+    if (value.type) {
+      value.type = sanitizeUrlsInText(value.type)
+    }
+    // Frames of the page's inline scripts are located at the page's URL.
+    for (const frame of value.stacktrace?.frames ?? []) {
+      if (frame.filename && URL_LIKE_PATTERN.test(frame.filename)) {
+        frame.filename = sanitizeUrl(frame.filename)
+      }
+      if (frame.abs_path && URL_LIKE_PATTERN.test(frame.abs_path)) {
+        frame.abs_path = sanitizeUrl(frame.abs_path)
+      }
+    }
   }
 
   return event

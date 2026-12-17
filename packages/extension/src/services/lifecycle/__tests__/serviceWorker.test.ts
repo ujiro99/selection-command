@@ -10,7 +10,10 @@ import {
   sendEvent,
 } from "@/services/analytics"
 import { restoreRemovedSyncData } from "@/services/settings/syncRestore"
-import { registerLifecycleListeners } from "../serviceWorker"
+import {
+  allowSessionStorageInContentScripts,
+  registerLifecycleListeners,
+} from "../serviceWorker"
 
 vi.mock("@/services/settings/settings", () => ({
   Settings: {
@@ -331,5 +334,28 @@ describe("settings removed from sync", () => {
     expect(consoleError).toHaveBeenCalled()
     expect(sendEvent).not.toHaveBeenCalled()
     consoleError.mockRestore()
+  })
+})
+
+describe("allowSessionStorageInContentScripts", () => {
+  it("LC-07: content scriptへsession storageを開放する", async () => {
+    vi.mocked(chrome.storage.session.setAccessLevel).mockClear()
+
+    await allowSessionStorageInContentScripts()
+
+    expect(chrome.storage.session.setAccessLevel).toHaveBeenCalledWith({
+      accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS",
+    })
+  })
+
+  it("LC-07b: 開放に失敗しても例外を投げない", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.mocked(chrome.storage.session.setAccessLevel).mockRejectedValueOnce(
+      new Error("failed"),
+    )
+
+    await expect(allowSessionStorageInContentScripts()).resolves.toBeUndefined()
+    expect(errorSpy).toHaveBeenCalled()
+    errorSpy.mockRestore()
   })
 })

@@ -35,7 +35,11 @@ try {
       elm.insertBefore(style, elm.firstChild)
     } catch (error) {
       console.error(`Failed to load CSS file: ${filePath}`, error)
-      Sentry.captureException(error)
+      // Name the file, so a bare "Failed to fetch" (dropped as a network
+      // error by Sentry's beforeSend) does not hide an unstyled UI.
+      Sentry.captureException(
+        new Error(`Failed to load CSS file: ${filePath}`, { cause: error }),
+      )
     }
   }
 

@@ -358,7 +358,7 @@ async function getOrCreateSessionId() {
       sessionData = null
     } else {
       sessionData.timestamp = currentTimeInMs
-      await chrome.storage.session.set({ sessionData })
+      await Storage.set(SESSION_STORAGE_KEY.SESSION_DATA, sessionData)
     }
   }
   if (!sessionData) {
