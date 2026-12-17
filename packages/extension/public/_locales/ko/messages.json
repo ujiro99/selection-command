@@ -816,10 +816,10 @@
     "message": "오류 보고 전송"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "오류를 수정하기 위해 오류 내용과 오류가 발생한 페이지의 URL 등을 전송합니다."
+    "message": "오류를 수정하기 위해 오류 내용과 오류가 발생한 페이지의 도메인 등을 전송합니다."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "확장 프로그램에서 오류가 발생하면 오류 내용, 브라우저 정보, 페이지 URL을 Sentry로 전송합니다. URL에서 처음 나오는 ‘?’ 또는 ‘#’부터 끝까지는 제외합니다."
+    "message": "확장 프로그램에서 오류가 발생하면 오류 내용, 브라우저 정보, 페이지의 도메인(예: example.com)을 Sentry로 전송합니다. URL의 나머지 부분은 전송하지 않습니다."
   },
   "Option_commandCountEnabled": {
     "message": "명령 실행 횟수 전송"

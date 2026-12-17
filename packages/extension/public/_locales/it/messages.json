@@ -816,10 +816,10 @@
     "message": "Invia segnalazioni di errori"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Per facilitare la correzione degli errori, l’estensione invia i dettagli dell’errore e l’URL della pagina in cui si è verificato."
+    "message": "Per facilitare la correzione degli errori, l’estensione invia i dettagli dell’errore e il dominio della pagina in cui si è verificato."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Se si verifica un errore nell’estensione, i dettagli dell’errore, le informazioni sul browser e l’URL della pagina vengono inviati a Sentry. L’URL viene troncato prima del primo «?» o «#»."
+    "message": "Se si verifica un errore nell’estensione, i dettagli dell’errore, le informazioni sul browser e il dominio della pagina (ad es. example.com) vengono inviati a Sentry. Il resto dell’URL non viene inviato."
   },
   "Option_commandCountEnabled": {
     "message": "Invia il numero di esecuzioni dei comandi"

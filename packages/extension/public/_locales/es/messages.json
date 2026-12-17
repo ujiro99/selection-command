@@ -816,10 +816,10 @@
     "message": "Enviar informes de errores"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Para corregir errores, la extensión envía detalles del error y la URL de la página donde se produjo."
+    "message": "Para corregir errores, la extensión envía detalles del error y el dominio de la página donde se produjo."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Cuando se produce un error en la extensión, se envían a Sentry los detalles del error, información del navegador y la URL de la página. Se elimina todo lo que aparece a partir del primer «?» o «#» de la URL, incluido ese carácter."
+    "message": "Cuando se produce un error en la extensión, se envían a Sentry los detalles del error, información del navegador y el dominio de la página (p. ej., example.com). El resto de la URL no se envía."
   },
   "Option_commandCountEnabled": {
     "message": "Enviar el número de ejecuciones de comandos"

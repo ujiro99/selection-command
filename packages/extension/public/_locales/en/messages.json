@@ -822,10 +822,11 @@
     "message": "Send error reports"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "To help fix bugs, the extension sends error details and the URL of the page where the error occurred."
+    "message": "To help fix bugs, the extension sends error details and the domain of the page where the error occurred."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "When an extension error occurs, the extension sends error details, browser information and the page URL to Sentry. It removes everything from the first “?” or “#” onward, including that character."
+    "message": "When an extension error occurs, the extension sends error details, browser information and the page's domain (e.g. example.com) to Sentry. The rest of the URL is not sent.",
+    "description": "Only the domain of the page URL is sent (scheme and host). Its path, query and hash are not, because they may contain the selected text."
   },
   "Option_commandCountEnabled": {
     "message": "Send command execution counts"

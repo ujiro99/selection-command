@@ -816,10 +816,10 @@
     "message": "Fehlerberichte senden"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Zur Fehlerbehebung sendet die Erweiterung Fehlerdetails und die URL der Seite, auf der der Fehler aufgetreten ist."
+    "message": "Zur Fehlerbehebung sendet die Erweiterung Fehlerdetails und die Domain der Seite, auf der der Fehler aufgetreten ist."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Bei einem Fehler in der Erweiterung werden Fehlerdetails, Browserinformationen und die Seiten-URL an Sentry gesendet. Die URL wird vor dem ersten „?“ oder „#“ abgeschnitten."
+    "message": "Bei einem Fehler in der Erweiterung werden Fehlerdetails, Browserinformationen und die Domain der Seite (z. B. example.com) an Sentry gesendet. Der Rest der URL wird nicht gesendet."
   },
   "Option_commandCountEnabled": {
     "message": "Anzahl der Befehlsausführungen senden"

@@ -816,10 +816,10 @@
     "message": "Hantar laporan ralat"
   },
   "Option_errorReportEnabled_desc": {
-    "message": "Untuk membantu membetulkan ralat, sambungan menghantar butiran ralat dan URL halaman tempat ralat berlaku."
+    "message": "Untuk membantu membetulkan ralat, sambungan menghantar butiran ralat dan domain halaman tempat ralat berlaku."
   },
   "Option_errorReportEnabled_tooltip": {
-    "message": "Apabila ralat berlaku dalam sambungan, butiran ralat, maklumat pelayar dan URL halaman dihantar kepada Sentry. Tanda “?” atau “#” yang pertama dalam URL dan semua aksara selepasnya dibuang."
+    "message": "Apabila ralat berlaku dalam sambungan, butiran ralat, maklumat pelayar dan domain halaman (contohnya example.com) dihantar kepada Sentry. Bahagian lain URL tidak dihantar."
   },
   "Option_commandCountEnabled": {
     "message": "Hantar bilangan pelaksanaan arahan"
