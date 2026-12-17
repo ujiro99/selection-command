@@ -28,6 +28,12 @@ const SESSION_EXPIRATION_IN_MIN = 30
 const IS_CI =
   typeof process !== "undefined" && process.env && process.env.CI === "true"
 const DISABLE_ANALYTICS = IS_CI || isE2E
+// Events are only logged, not sent, when analytics is disabled or the build
+// has no GA credentials.
+const SENDING_DISABLED = DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET
+
+const logEvent = (name: AnalyticsEventName, params: unknown, screen: SCREEN) =>
+  console.debug(`[analytics] sendEvent: ${name}`, params, screen)
 
 export const ANALYTICS_EVENTS = {
   INSTALLED: "installed",
@@ -70,6 +76,11 @@ export const ANALYTICS_EVENTS = {
   // sample text from those who try and fail to select it (#573).
   ONBOARDING_WELCOME_DONE: "onboarding_welcome_done",
   ONBOARDING_TARGET_INTERACT: "onboarding_target_interact",
+  // Sent when the onboarding page is left before the flow is completed or
+  // skipped, with how long the current step was on screen, so users who
+  // looked at a step without acting can be told apart from those who left
+  // right away (#635).
+  ONBOARDING_LEAVE: "onboarding_leave",
   // Diagnostics for the menu's icon color lookup in the service worker, which
   // the menu waits for before it renders (#482). Sent only when the lookup
   // fails or is slow, at most once per page, to keep the volume low.
@@ -187,57 +198,105 @@ export async function sendEvent(
   params: any,
   screen = SCREEN.CONTENT_SCRIPT,
 ) {
-  console.debug(`[analytics] sendEvent: ${name}`, params, screen)
-
-  // Do not send analytics data if running in CI or e2e build.
-  if (DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET) {
-    return
-  }
+  logEvent(name, params, screen)
+  if (SENDING_DISABLED) return
 
   // Respect the user's choice to stop sending this kind of data.
   if (!(await isAnalyticsEnabled(name))) {
     return
   }
 
-  const endpoint = isDebug ? GA_DEBUG_ENDPOINT : GA_ENDPOINT
   try {
-    const [{ clientId, hubLoggedIn }, sessionId] = await Promise.all([
-      getClientIdAndHubLoggedIn(),
-      getOrCreateSessionId(),
-    ])
-    const res = await fetch(
-      `${endpoint}?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          // No `user_id`: usage data isn't linked to Hub accounts. Only
-          // whether the user is logged in is sent, as `hub_logged_in`.
-          client_id: clientId,
-          events: [
-            {
-              name: name,
-              params: {
-                // Spread first so that callers can't override the fixed
-                // fields below (e.g. `hub_logged_in`).
-                ...params,
-                page_title: APP_ID,
-                app_version: VERSION,
-                screen: screen,
-                session_id: sessionId,
-                engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
-                hub_logged_in: String(hubLoggedIn),
-              },
-            },
-          ],
-        }),
-        keepalive: true,
-      },
-    )
-    if (isDebug) {
-      console.log(await res.text())
-    }
+    const sender = await resolveSender()
+    await postEvent(sender, name, params, screen)
   } catch (e) {
     console.warn(e)
+  }
+}
+
+// Ids every event is sent with, resolved from storage.
+type SenderIds = {
+  clientId: string
+  hubLoggedIn: boolean
+  sessionId: string
+}
+
+async function resolveSender(): Promise<SenderIds> {
+  const [{ clientId, hubLoggedIn }, sessionId] = await Promise.all([
+    getClientIdAndHubLoggedIn(),
+    getOrCreateSessionId(),
+  ])
+  return { clientId, hubLoggedIn, sessionId }
+}
+
+// Posts one event. The request is started synchronously, before the first
+// await, and `keepalive` lets it outlive the page that sent it.
+async function postEvent(
+  { clientId, hubLoggedIn, sessionId }: SenderIds,
+  name: AnalyticsEventName,
+  params: Record<string, unknown>,
+  screen: SCREEN,
+) {
+  const endpoint = isDebug ? GA_DEBUG_ENDPOINT : GA_ENDPOINT
+  const res = await fetch(
+    `${endpoint}?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        // No `user_id`: usage data isn't linked to Hub accounts. Only
+        // whether the user is logged in is sent, as `hub_logged_in`.
+        client_id: clientId,
+        events: [
+          {
+            name: name,
+            params: {
+              // Spread first so that callers can't override the fixed
+              // fields below (e.g. `hub_logged_in`).
+              ...params,
+              page_title: APP_ID,
+              app_version: VERSION,
+              screen: screen,
+              session_id: sessionId,
+              engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
+              hub_logged_in: String(hubLoggedIn),
+            },
+          },
+        ],
+      }),
+      keepalive: true,
+    },
+  )
+  if (isDebug) {
+    console.log(await res.text())
+  }
+}
+
+export type UnloadEventSender = (
+  name: AnalyticsEventName,
+  params: Record<string, unknown>,
+) => void
+
+/**
+ * Resolve the client and session ids now, and return a sender that starts
+ * the request synchronously. For events sent while the page is being
+ * unloaded (`pagehide`): sendEvent() first reads chrome.storage, which may
+ * never finish once the page is going away, while a request already started
+ * with `keepalive` is completed by the browser.
+ */
+export async function prepareUnloadEventSender(
+  screen: SCREEN,
+): Promise<UnloadEventSender> {
+  const logOnly: UnloadEventSender = (name, params) =>
+    logEvent(name, params, screen)
+  // The setting is read here, as it cannot be read once the page is going
+  // away. Usage data events follow the general setting.
+  if (SENDING_DISABLED || !(await isAnalyticsEnabled())) {
+    return logOnly
+  }
+  const sender = await resolveSender()
+  return (name, params) => {
+    logEvent(name, params, screen)
+    postEvent(sender, name, params, screen).catch((e) => console.warn(e))
   }
 }
 

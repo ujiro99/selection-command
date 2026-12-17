@@ -8,15 +8,20 @@ import {
 } from "@/services/experiments"
 
 const sendEvent = vi.fn()
+const unloadSend = vi.fn()
+const prepareUnloadEventSender = vi.fn(async () => unloadSend)
 vi.mock("@/services/analytics", async () => {
   const actual = await vi.importActual("@/services/analytics")
   return {
     ...actual,
     sendEvent: (...args: unknown[]) => sendEvent(...args),
+    prepareUnloadEventSender: (...args: unknown[]) =>
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (prepareUnloadEventSender as any)(...args),
   }
 })
 
-const { sendOnboardingEvent, UNKNOWN_VARIANT } =
+const { sendOnboardingEvent, prepareOnboardingUnloadSender, UNKNOWN_VARIANT } =
   await import("../onboardingAnalytics")
 const { ANALYTICS_EVENTS } = await import("@/services/analytics")
 
@@ -59,7 +64,7 @@ describe("sendOnboardingEvent", () => {
   })
 
   it("tags the event with the experiment id and the assigned A/B variant", () => {
-    overrideOnboardingAssignment("F")
+    overrideOnboardingAssignment("G")
 
     sendOnboardingEvent(ANALYTICS_EVENTS.ONBOARDING_SKIP, {
       step: OnboardingStep.SEARCH,
@@ -67,7 +72,7 @@ describe("sendOnboardingEvent", () => {
 
     expect(sendEvent).toHaveBeenCalledWith(
       ANALYTICS_EVENTS.ONBOARDING_SKIP,
-      { step: "search", experiment_id: "onboarding_v6", variant: "F" },
+      { step: "search", experiment_id: "onboarding_v7", variant: "G" },
       SCREEN.ONBOARDING,
     )
   })
@@ -86,5 +91,26 @@ describe("sendOnboardingEvent", () => {
       },
       SCREEN.ONBOARDING,
     )
+  })
+})
+
+describe("prepareOnboardingUnloadSender", () => {
+  beforeEach(() => {
+    unloadSend.mockClear()
+    resetOnboardingAssignmentCache()
+  })
+
+  it("sends on the onboarding screen with the same params as sendOnboardingEvent", async () => {
+    overrideOnboardingAssignment("G")
+    const send = await prepareOnboardingUnloadSender()
+
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, { step: OnboardingStep.SEARCH })
+
+    expect(prepareUnloadEventSender).toHaveBeenCalledWith(SCREEN.ONBOARDING)
+    expect(unloadSend).toHaveBeenCalledWith(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {
+      step: "search",
+      experiment_id: ONBOARDING_EXPERIMENT_ID,
+      variant: "G",
+    })
   })
 })

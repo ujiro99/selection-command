@@ -424,3 +424,65 @@ describe("sendEvent payload", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("prepareUnloadEventSender", () => {
+  const loadPrepare = async () => {
+    vi.stubEnv("VITE_MEASUREMENT_ID", "G-TEST")
+    vi.stubEnv("VITE_API_SECRET", "secret")
+    vi.stubEnv("CI", "false")
+    vi.resetModules()
+    return (await import("@/services/analytics")).prepareUnloadEventSender
+  }
+
+  let fetchMock: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    fetchMock = vi.fn().mockResolvedValue({ text: async () => "" })
+    vi.stubGlobal("fetch", fetchMock)
+    vi.spyOn(console, "debug").mockImplementation(() => {})
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    vi.mocked(chrome.storage.local.get).mockReset()
+  })
+
+  it("starts the request synchronously, without reading storage again", async () => {
+    const prepare = await loadPrepare()
+    const send = await prepare(SCREEN.ONBOARDING)
+    vi.mocked(chrome.storage.local.get).mockClear()
+
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, { step: "search" })
+
+    // No await between the call and the assertion: the page may be gone by
+    // the next tick.
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(chrome.storage.local.get).not.toHaveBeenCalled()
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.keepalive).toBe(true)
+    const body = JSON.parse(init.body as string)
+    expect(body.client_id).toBe("client-1")
+    expect(body.events[0]).toMatchObject({
+      name: ANALYTICS_EVENTS.ONBOARDING_LEAVE,
+      params: { step: "search", screen: SCREEN.ONBOARDING },
+    })
+  })
+
+  it("sends nothing when the user turned usage data off", async () => {
+    const prepare = await loadPrepare()
+    // The module graph was reset, so the storage mock is a fresh one.
+    const { Storage: FreshStorage } = await import("@/services/storage")
+    vi.mocked(FreshStorage.get).mockResolvedValue({ analyticsEnabled: false })
+
+    const send = await prepare(SCREEN.ONBOARDING)
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, { step: "search" })
+
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
