@@ -165,7 +165,7 @@ export function useOnboardingState(variant: ExperimentVariant) {
     // Never show the onboarding tab again after this run, whether the user
     // completed it or skipped partway through. Awaited by callers so the
     // setting is persisted before the tab closes.
-    await Settings.update("hasShownOnboarding", () => true)
+    await Settings.updateUserStats("hasShownOnboarding", () => true)
   }, [])
 
   // Unlike Complete's "Close" button (a deliberate final step the user

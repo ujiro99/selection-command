@@ -5,7 +5,7 @@ import DefaultSettings, {
   DefaultCommands,
   getDefaultCommands,
 } from "../option/defaultSettings"
-import { OPTION_FOLDER } from "@/const"
+import { OPTION_FOLDER, VERSION } from "@/const"
 import { migrate } from "./migration"
 import type {
   SettingsType,
@@ -136,17 +136,20 @@ export const Settings = {
     return true
   },
 
-  update: async <T extends keyof SettingsType>(
-    key: T,
-    updater: (value: SettingsType[T]) => SettingsType[T],
-    serviceWorker = false,
+  /**
+   * Update one of the user stats, saving nothing but the user stats.
+   * Unlike set, which saves every setting it read, this never saves the
+   * defaults read before the settings synced from another device have
+   * arrived, e.g. on finishing the onboarding right after install (#619).
+   */
+  updateUserStats: async <K extends keyof UserStats>(
+    key: K,
+    updater: (value: UserStats[K]) => UserStats[K],
   ): Promise<boolean> => {
-    const settings = await Settings.get()
-    const updatedSettings = {
-      ...settings,
-      [key]: updater(settings[key]),
-    }
-    return Settings.set(updatedSettings, serviceWorker)
+    return Storage.update<UserStats>(STORAGE_KEY.USER_STATS, (stats) => ({
+      ...stats,
+      [key]: updater(stats?.[key]),
+    }))
   },
 
   addCommands: async (commands: Command[]): Promise<boolean> => {
@@ -187,6 +190,29 @@ export const Settings = {
       STORAGE_KEY.SHORTCUTS,
       DefaultSettings.shortcuts,
     )
+  },
+
+  /**
+   * Initialize on install without saving anything to chrome.storage.sync.
+   * The settings of the same Google account on another device may already
+   * be there, or arrive later, and the last write wins there: saving the
+   * defaults would reset that other device too, including the user's choice
+   * on sending usage data (#619). Reading a key not saved yet gives its
+   * default, so the defaults need no saving; the settings are saved the
+   * first time the user changes them.
+   * Records the installed version in chrome.storage.local instead, which
+   * tells this install from the installs that have no settings saved
+   * because they predate saving the settings on install (#542).
+   * @returns Whether settings synced from another device were found.
+   */
+  initForInstall: async (): Promise<boolean> => {
+    await Storage.set(LOCAL_STORAGE_KEY.INSTALLED_VERSION, VERSION)
+    const found = await Promise.all([
+      Storage.has(STORAGE_KEY.USER),
+      Storage.hasSyncCommands(),
+      Storage.has(STORAGE_KEY.SHORTCUTS),
+    ])
+    return found.some((has) => has)
   },
 
   addChangedListener: (callback: () => void) => {

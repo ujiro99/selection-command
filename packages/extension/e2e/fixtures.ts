@@ -18,12 +18,22 @@ import {
 } from "@/services/storage/const"
 import { NEW_HUB_URL } from "./const"
 import { ONBOARDING_PAGE_PATH } from "@/const"
+// Must come before defaultSettings, which reads a build-time constant.
+import { APP_VERSION } from "./utils/buildDefines"
+import DefaultSettings from "@/services/option/defaultSettings"
 
 import type { UserSettings, Command } from "@/types"
 import type { CommandMetadata } from "@/types/command"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const pathToExtension = path.join(__dirname, "../dist")
+
+// The settings the extension reads while none are saved. Carries the
+// extension's version, so that settings written from it are not migrated.
+const defaultUserSettings = {
+  ...DefaultSettings,
+  settingVersion: APP_VERSION,
+} as UserSettings
 
 /** A context that can use the extension's APIs: its worker or a page of it. */
 export type ExtensionContext = Pick<Worker, "evaluate">
@@ -33,13 +43,18 @@ export const readUserSettings = (
   target: ExtensionContext,
 ): Promise<UserSettings> =>
   target.evaluate(
-    async ({ USER_KEY }) => {
+    async ({ USER_KEY, defaults }) => {
       const result = await chrome.storage.sync.get<{
         [USER_KEY]: UserSettings
       }>(USER_KEY)
-      return result[USER_KEY]
+      // Nothing is saved until the settings are changed (#619), and the
+      // extension reads the defaults then.
+      return result[USER_KEY] ?? defaults
     },
-    { USER_KEY: `${STORAGE_KEY.USER}` as const },
+    {
+      USER_KEY: `${STORAGE_KEY.USER}` as const,
+      defaults: defaultUserSettings,
+    },
   )
 
 /**
@@ -141,8 +156,8 @@ export const test = base.extend<Fixtures>({
       attachSWConsole(sw)
     }
 
-    // Wait for the install-time initialization to finish. Otherwise its
-    // Settings.reset() may overwrite settings a test has just imported.
+    // Wait for the install-time initialization to finish, so that the
+    // onboarding tab it opens doesn't appear in the middle of a test.
     // The SW's onInstalled handler always opens the onboarding tab right
     // after the reset, so its presence marks the end of initialization.
     // Poll the URLs instead of matching the "page" event, since a new tab
@@ -202,15 +217,18 @@ export const test = base.extend<Fixtures>({
         async ({
           settings,
           USER_KEY,
+          defaults,
         }: {
           settings: Partial<UserSettings>
           USER_KEY: `${STORAGE_KEY.USER}`
+          defaults: UserSettings
         }) => {
           const stored = await chrome.storage.sync.get<{
             [USER_KEY]: UserSettings
           }>(USER_KEY)
+          // Nothing is saved until the settings are changed (#619).
           const updatedSettings = {
-            ...stored[USER_KEY],
+            ...(stored[USER_KEY] ?? defaults),
             ...settings,
           }
           await chrome.storage.sync.set({
@@ -218,7 +236,11 @@ export const test = base.extend<Fixtures>({
           })
           return updatedSettings
         },
-        { settings: newSettings, USER_KEY: `${STORAGE_KEY.USER}` as const },
+        {
+          settings: newSettings,
+          USER_KEY: `${STORAGE_KEY.USER}` as const,
+          defaults: defaultUserSettings,
+        },
       )
       return result
     })

@@ -1,6 +1,7 @@
 import { ONBOARDING_PAGE_PATH, NEW_HUB_URL, SCREEN, VERSION } from "@/const"
 import type { UserSettings } from "@/types"
 import { Settings } from "@/services/settings/settings"
+import { restoreRemovedSyncData } from "@/services/settings/syncRestore"
 import { syncAiPromptFavicons } from "@/services/aiPromptFaviconSync"
 import { ContextMenu } from "@/services/contextMenus"
 import {
@@ -150,13 +151,15 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
         console.error("Failed to create client_id:", error)
       }
 
-      // Counted alongside the settings reset so it does not delay the tab.
+      // Counted alongside the initialization so it does not delay the tab.
       const windowCount = getWindowCount()
       // Signals to tell automated installs apart (#550). Never rejects.
       const installEnvironment = getInstallEnvironmentParams()
 
-      // Initialize default settings on install
-      await Settings.reset()
+      // Saves nothing to sync, so that the settings synced from another
+      // device of the same account are never overwritten, even those that
+      // arrive after the install (#619).
+      const hasSyncedSettings = await Settings.initForInstall()
       sendEvent(
         ANALYTICS_EVENTS.INSTALLED,
         {
@@ -166,6 +169,9 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
           window_count: await windowCount,
           // "false" means the onboarding page may report under another id.
           client_id_ready: String(clientIdReady),
+          // "true" for an install that took over the settings of another
+          // device, i.e. not the user's first install.
+          has_synced_settings: String(hasSyncedSettings),
         },
         SCREEN.SERVICE_WORKER,
       )
@@ -247,9 +253,40 @@ const onStartup = () => {
  * Register the install and startup listeners.
  * Must be called synchronously while the service worker starts.
  */
+// Save back the settings removed by uninstalling the extension on another
+// device of the same account (#651). Never rejects.
+const onSyncChanged = async (
+  changes: Record<string, chrome.storage.StorageChange>,
+) => {
+  try {
+    const restored = await restoreRemovedSyncData(changes)
+    if (restored === 0) return
+    // Sent after the settings are back, so it follows the restored choice
+    // on sending usage data.
+    sendEvent(
+      ANALYTICS_EVENTS.SYNC_DATA_RESTORED,
+      { key_count: restored },
+      SCREEN.SERVICE_WORKER,
+    )
+  } catch (error) {
+    console.error("Failed to restore the settings removed from sync:", error)
+  }
+}
+
+const onStorageChanged = (
+  changes: Record<string, chrome.storage.StorageChange>,
+  areaName: chrome.storage.AreaName,
+) => {
+  if (areaName !== "sync") return
+  void onSyncChanged(changes)
+}
+
 export const registerLifecycleListeners = (): void => {
   chrome.runtime.onInstalled.addListener(onInstalled)
   chrome.runtime.onStartup.addListener(onStartup)
+  // Registered here, so that a removal synced while the worker is stopped
+  // wakes it up.
+  chrome.storage.onChanged.addListener(onStorageChanged)
   Storage.addListener<UserSettings | undefined>(
     STORAGE_KEY.USER,
     onUserSettingsChanged,

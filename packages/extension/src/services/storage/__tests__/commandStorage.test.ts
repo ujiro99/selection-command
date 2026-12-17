@@ -563,6 +563,32 @@ describe("CommandStorage actual implementation tests", () => {
         // Verify command
         const saved = syncStorage.get(cmdSyncKey(0))
         expect(saved).toEqual(updated)
+
+        // Saved with the other defaults and the metadata, so that the
+        // update is read back instead of the defaults.
+        const sm = syncStorage.get(STORAGE_KEY.SYNC_COMMAND_METADATA)
+        expect(sm).toBeDefined()
+        const loaded = await commandStorage.loadCommands()
+        expect(loaded[0]).toEqual(updated)
+        expect(loaded.length).toBe(DefaultCommands.length)
+      })
+
+      it("CS-13-b: should keep the saved commands when only the sync metadata is missing", async () => {
+        const commandStorage = new CommandStorage(mockStorageInterface)
+        const existingCommands = [createCommand("1"), createCommand("2")]
+        await commandStorage.saveCommands(existingCommands)
+        // e.g. removed by uninstalling on another device (#651).
+        syncStorage.delete(STORAGE_KEY.SYNC_COMMAND_METADATA)
+
+        await commandStorage.updateCommands([
+          { ...existingCommands[0], title: "Updated Command 1" },
+        ])
+
+        // The defaults are not saved over the commands.
+        expect(syncStorage.get(STORAGE_KEY.SYNC_COMMAND_METADATA)).toBe(
+          undefined,
+        )
+        expect(syncStorage.get(cmdSyncKey(0))).toEqual(existingCommands[0])
       })
 
       it("CS-14: should update existing commands in sync storage", async () => {

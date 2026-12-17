@@ -88,7 +88,7 @@ vi.mock("@/services/settings/enhancedSettings", () => ({
 
 vi.mock("@/services/settings/settings", () => ({
   Settings: {
-    update: vi.fn(),
+    updateUserStats: vi.fn(),
     updateCommandId: vi.fn(),
   },
 }))
@@ -110,7 +110,7 @@ vi.mock("@/services/analytics", () => ({
 const mockIsHubShareable = vi.mocked(isHubShareable)
 const mockShowHubShareToast = vi.mocked(showHubShareToast)
 const mockGetSection = vi.mocked(enhancedSettings.getSection)
-const mockSettingsUpdate = vi.mocked(Settings.update)
+const mockSettingsUpdate = vi.mocked(Settings.updateUserStats)
 
 function Wrapper() {
   const { control } = useForm({
