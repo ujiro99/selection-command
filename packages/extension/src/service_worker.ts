@@ -34,7 +34,10 @@ import * as HubServiceWorker from "@/services/hub/serviceWorker"
 import * as IconColorServiceWorker from "@/services/iconColor/serviceWorker"
 import { getSidePanelEvent } from "@/services/sidePanelSupport"
 import { initSidePanelUrlMode } from "@/services/sidePanelUrl"
-import { registerLifecycleListeners } from "@/services/lifecycle/serviceWorker"
+import {
+  allowSessionStorageInContentScripts,
+  registerLifecycleListeners,
+} from "@/services/lifecycle/serviceWorker"
 import { registerShortcutListeners } from "@/services/shortcut/serviceWorker"
 import {
   openHoverCardWindow,
@@ -77,6 +80,9 @@ initSidePanelUrlMode()
 // its listener is registered after an await.
 registerLifecycleListeners()
 registerShortcutListeners()
+// Content scripts may be waiting for the session storage, so grant it on
+// every start without waiting for an event.
+void allowSessionStorageInContentScripts()
 
 type Sender = chrome.runtime.MessageSender
 

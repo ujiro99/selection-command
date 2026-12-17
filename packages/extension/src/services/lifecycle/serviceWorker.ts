@@ -41,7 +41,7 @@ const getWindowCount = async (): Promise<number> => {
 // nor onStartup fires when the extension is re-enabled, so it is applied
 // every time the service worker starts.
 // Never throws, so callers may run it without awaiting.
-const allowSessionStorageInContentScripts = async () => {
+export const allowSessionStorageInContentScripts = async (): Promise<void> => {
   try {
     await chrome.storage.session.setAccessLevel({
       accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS",
@@ -281,7 +281,6 @@ const onStorageChanged = (
 }
 
 export const registerLifecycleListeners = (): void => {
-  void allowSessionStorageInContentScripts()
   chrome.runtime.onInstalled.addListener(onInstalled)
   chrome.runtime.onStartup.addListener(onStartup)
   // Registered here, so that a removal synced while the worker is stopped

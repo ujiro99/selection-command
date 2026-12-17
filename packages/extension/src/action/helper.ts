@@ -424,8 +424,9 @@ export const execApi = (
     }
     void exec()
   } catch (e) {
+    // e.g. fetchOptions that are not valid JSON after binding the variables.
     console.error(e)
-    response({ ok: false, res: e })
+    response({ ok: false, res: e instanceof Error ? e.message : String(e) })
   }
   // return async
   return true

@@ -1046,5 +1046,39 @@ describe("helper", () => {
       )
       fetchSpy.mockRestore()
     })
+
+    it("HE-API-04: HTTPエラーのステータスでは失敗を応答する", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: false,
+        json: () => Promise.resolve({ error: "bad request" }),
+      } as Response)
+      const response = vi.fn()
+
+      execApi(param, {} as any, response)
+
+      await vi.waitFor(() =>
+        expect(response).toHaveBeenCalledWith({
+          ok: false,
+          res: { error: "bad request" },
+        }),
+      )
+      fetchSpy.mockRestore()
+    })
+
+    it("HE-API-05: fetchOptionsが不正なJSONならエラーメッセージで失敗を応答する", () => {
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const response = vi.fn()
+
+      execApi({ ...param, fetchOptions: "{" }, {} as any, response)
+
+      expect(fetchSpy).not.toHaveBeenCalled()
+      expect(response).toHaveBeenCalledWith({
+        ok: false,
+        res: expect.any(String),
+      })
+      fetchSpy.mockRestore()
+      errorSpy.mockRestore()
+    })
   })
 })

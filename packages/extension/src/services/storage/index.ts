@@ -126,14 +126,19 @@ const isSessionAccessDenied = (error: unknown): boolean =>
   error.message.includes("Access to storage is not allowed from this context")
 
 // Delays between the attempts while waiting for the access to be granted.
-const SESSION_ACCESS_RETRY_DELAYS_MS = [100, 300, 1000]
+export const SESSION_ACCESS_RETRY_DELAYS_MS = [100, 300, 1000]
 
-// Retry a storage operation until the session storage becomes accessible.
+// Retry an operation on the session storage until it becomes accessible.
+// Other areas are never restricted this way, so they run once.
 // A denied read must not fall back to the default value: callers that read,
 // modify and write back would then overwrite the saved value once the
 // access is granted. If it is still denied after the retries, the error is
 // thrown, so a grant that never comes is still reported.
-const withSessionAccessRetry = async <T>(op: () => Promise<T>): Promise<T> => {
+const withSessionAccessRetry = async <T>(
+  area: chrome.storage.StorageArea,
+  op: () => Promise<T>,
+): Promise<T> => {
+  if (area !== chrome.storage.session) return op()
   for (const delay of SESSION_ACCESS_RETRY_DELAYS_MS) {
     try {
       return await op()
@@ -191,7 +196,9 @@ export const BaseStorage = {
         ? structuredClone(DEFAULTS[key as keyof typeof DEFAULTS])
         : undefined) as T
     try {
-      const result = await withSessionAccessRetry(() => area.get(`${key}`))
+      const result = await withSessionAccessRetry(area, () =>
+        area.get(`${key}`),
+      )
       const value = result[key]
       // For dynamic keys (like command keys), return the raw value or undefined
       // For static keys, use the default value from DEFAULTS
@@ -224,7 +231,7 @@ export const BaseStorage = {
       if (area === chrome.storage.sync) {
         await debouncedSyncSet({ [key.toString()]: value })
       } else {
-        await withSessionAccessRetry(() => area.set({ [key]: value }))
+        await withSessionAccessRetry(area, () => area.set({ [key]: value }))
       }
       return true
     } catch (error) {

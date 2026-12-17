@@ -228,6 +228,8 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
       return null
     }
 
+    // The type is matched as well, as it was before these lists existed:
+    // some environments report a message-like string as the type.
     const isIgnoredValue = (value: (typeof values)[number]) =>
       IGNORED_ERROR_SUBSTRINGS.some(
         (ignored) =>
