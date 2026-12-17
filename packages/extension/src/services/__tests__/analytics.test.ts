@@ -17,7 +17,7 @@ import { isAnalyticsAllowedIn } from "@/services/analyticsSetting"
 
 vi.mock("@/services/storage", () => ({
   Storage: { get: vi.fn(), set: vi.fn() },
-  STORAGE_KEY: { USER: 0 },
+  STORAGE_KEY: { USER: 0, PRIVACY: 6 },
   LOCAL_STORAGE_KEY: { CLIENT_ID: "clientId", HUB_USER: "hubUser" },
   SESSION_STORAGE_KEY: { SESSION_DATA: "sessionData" },
 }))
@@ -138,11 +138,11 @@ describe("isAnalyticsEnabled", () => {
     vi.restoreAllMocks()
   })
 
-  it("reads the setting from the user settings", async () => {
+  it("reads the setting from the privacy settings", async () => {
     vi.mocked(Storage.get).mockResolvedValue({ analyticsEnabled: false })
 
     await expect(isAnalyticsEnabled()).resolves.toBe(false)
-    expect(Storage.get).toHaveBeenCalledWith(0)
+    expect(Storage.get).toHaveBeenCalledWith(6)
   })
 
   it.each([
@@ -295,7 +295,7 @@ describe("sendEvent payload", () => {
 
   // The storage mock is re-created by resetModules, so it is read from the
   // module that the re-imported analytics module sees.
-  const mockUserSettings = async (settings: unknown) => {
+  const mockPrivacySettings = async (settings: unknown) => {
     const { Storage: FreshStorage } = await import("@/services/storage")
     vi.mocked(FreshStorage.get).mockResolvedValue(settings)
   }
@@ -370,7 +370,7 @@ describe("sendEvent payload", () => {
       hubUser: null,
     } as never)
     const sendEvent = await loadSendEvent()
-    await mockUserSettings({ analyticsEnabled: false })
+    await mockPrivacySettings({ analyticsEnabled: false })
 
     await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, {})
 
@@ -385,7 +385,7 @@ describe("sendEvent payload", () => {
       hubUser: null,
     } as never)
     const sendEvent = await loadSendEvent()
-    await mockUserSettings({ analyticsEnabled: false })
+    await mockPrivacySettings({ analyticsEnabled: false })
 
     await sendEvent(ANALYTICS_EVENTS.SELECTION_COMMAND, {})
 
@@ -401,7 +401,7 @@ describe("sendEvent payload", () => {
       hubUser: null,
     } as never)
     const sendEvent = await loadSendEvent()
-    await mockUserSettings({ commandCountEnabled: false })
+    await mockPrivacySettings({ commandCountEnabled: false })
 
     await sendEvent(ANALYTICS_EVENTS.SELECTION_COMMAND, {})
     expect(fetchMock).not.toHaveBeenCalled()
@@ -417,7 +417,7 @@ describe("sendEvent payload", () => {
       hubUser: null,
     } as never)
     const sendEvent = await loadSendEvent()
-    await mockUserSettings({ style: "horizontal" })
+    await mockPrivacySettings({ style: "horizontal" })
 
     await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, {})
 

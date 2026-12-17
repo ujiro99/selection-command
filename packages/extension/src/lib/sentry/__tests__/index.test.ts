@@ -176,9 +176,10 @@ describe("Sentry Initialization Control Tests", () => {
 
       // Assert
       expect(TestUtils.isInitialized()).toBe(false)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
     })
 
     it("should initialize Sentry on pages that do not match pageRules", async () => {
@@ -207,9 +208,10 @@ describe("Sentry Initialization Control Tests", () => {
       // Assert
       expect(mockSentryClient.init).toHaveBeenCalled()
       expect(TestUtils.isInitialized()).toBe(true)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
     })
   })
 
@@ -229,9 +231,10 @@ describe("Sentry Initialization Control Tests", () => {
       // Assert
       expect(mockSentryClient.init).toHaveBeenCalled()
       expect(TestUtils.isInitialized()).toBe(true)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
     })
 
     it("should not initialize Sentry when configuration retrieval fails", async () => {
@@ -260,7 +263,7 @@ describe("Sentry Initialization Control Tests", () => {
 
     const changeSetting = (errorReportEnabled: boolean) =>
       lastOnChanged()(
-        { [STORAGE_KEY.USER]: { newValue: { errorReportEnabled } } },
+        { [STORAGE_KEY.PRIVACY]: { newValue: { errorReportEnabled } } },
         "sync",
       )
 
@@ -270,7 +273,8 @@ describe("Sentry Initialization Control Tests", () => {
 
     it("should not initialize Sentry when the user turned error reports off", async () => {
       mockChromeStorageSync.get.mockResolvedValue({
-        [STORAGE_KEY.USER]: { pageRules: [], errorReportEnabled: false },
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: { errorReportEnabled: false },
       })
 
       await initSentry()
@@ -281,8 +285,8 @@ describe("Sentry Initialization Control Tests", () => {
 
     it("should initialize Sentry while only usage data is turned off", async () => {
       mockChromeStorageSync.get.mockResolvedValue({
-        [STORAGE_KEY.USER]: {
-          pageRules: [],
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: {
           analyticsEnabled: false,
           commandCountEnabled: false,
         },
@@ -294,7 +298,7 @@ describe("Sentry Initialization Control Tests", () => {
       expect(TestUtils.isInitialized()).toBe(true)
     })
 
-    it("should initialize Sentry when settings predate the option", async () => {
+    it("should initialize Sentry before any choice is saved", async () => {
       mockChromeStorageSync.get.mockResolvedValue({
         [STORAGE_KEY.USER]: { pageRules: [] },
       })
@@ -319,17 +323,19 @@ describe("Sentry Initialization Control Tests", () => {
 
     it("should initialize Sentry once the setting is turned back on", async () => {
       mockChromeStorageSync.get.mockResolvedValue({
-        [STORAGE_KEY.USER]: { pageRules: [], errorReportEnabled: false },
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: { errorReportEnabled: false },
       })
       await initSentry()
       expect(mockSentryClient.init).not.toHaveBeenCalled()
 
       mockChromeStorageSync.get.mockResolvedValue({
-        [STORAGE_KEY.USER]: { pageRules: [], errorReportEnabled: true },
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: { errorReportEnabled: true },
       })
       lastOnChanged()(
         {
-          [STORAGE_KEY.USER]: {
+          [STORAGE_KEY.PRIVACY]: {
             oldValue: { errorReportEnabled: false },
             newValue: { errorReportEnabled: true },
           },
@@ -346,8 +352,13 @@ describe("Sentry Initialization Control Tests", () => {
       await initSentry()
 
       lastOnChanged()(
-        { [STORAGE_KEY.USER]: { newValue: { errorReportEnabled: false } } },
+        { [STORAGE_KEY.PRIVACY]: { newValue: { errorReportEnabled: false } } },
         "local",
+      )
+      // The user settings no longer hold the choice.
+      lastOnChanged()(
+        { [STORAGE_KEY.USER]: { newValue: { errorReportEnabled: false } } },
+        "sync",
       )
       lastOnChanged()({ other: { newValue: 1 } }, "sync")
       Sentry.captureException(new Error("still on"))
@@ -1180,9 +1191,10 @@ describe("Sentry Configuration Management Tests", () => {
 
       // Assert
       expect(mockChromeStorageSync.get).toHaveBeenCalledTimes(2)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
       // Verify that second call respects the new pageRule
     })
 

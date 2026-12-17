@@ -32,7 +32,6 @@ import {
 import { UserStyleList } from "@/components/option/editor/UserStyleList"
 import { ShortcutList } from "@/components/option/editor/ShortcutList"
 import { PrivacySection } from "@/components/option/PrivacySection"
-import { PRIVACY_SETTING_KEYS } from "@/services/analyticsSetting"
 
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
@@ -103,9 +102,6 @@ const formSchema = z
     style: z.nativeEnum(STYLE),
     theme: z.nativeEnum(THEME),
     followBrowserZoom: z.boolean(),
-    analyticsEnabled: z.boolean(),
-    errorReportEnabled: z.boolean(),
-    commandCountEnabled: z.boolean(),
     commands: z.array(commandSchema).min(1),
     folders: z.array(folderSchema),
     linkCommand: z
@@ -190,9 +186,6 @@ export function SettingForm({ className }: { className?: string }) {
       style: emptySettings.style,
       theme: emptySettings.theme,
       followBrowserZoom: emptySettings.followBrowserZoom,
-      analyticsEnabled: emptySettings.analyticsEnabled,
-      errorReportEnabled: emptySettings.errorReportEnabled,
-      commandCountEnabled: emptySettings.commandCountEnabled,
       commands: [], // Empty array to avoid type conflicts
       folders: emptySettings.folders,
       linkCommand: emptySettings.linkCommand,
@@ -242,10 +235,6 @@ export function SettingForm({ className }: { className?: string }) {
     settings.theme = settings.theme ?? THEME.SYSTEM
     // Settings saved before the zoom option existed lack it.
     settings.followBrowserZoom = settings.followBrowserZoom ?? true
-    // Settings saved before the data sending options existed lack them.
-    for (const key of PRIVACY_SETTING_KEYS) {
-      settings[key] = settings[key] ?? true
-    }
     return settings as FormValues
   }
 
@@ -751,7 +740,7 @@ export function SettingForm({ className }: { className?: string }) {
           <UserStyleList control={form.control} />
         </section>
         <hr />
-        <PrivacySection control={form.control} />
+        <PrivacySection />
       </form>
     </Form>
   )

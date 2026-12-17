@@ -241,25 +241,28 @@ export type UserSettings = {
   theme?: THEME
   /** Popup menu follows the browser zoom. Missing in older settings (= true). */
   followBrowserZoom?: boolean
-  /**
-   * Send usage data (Google Analytics events other than command executions)
-   * and the install ID on the uninstall URL. Missing in older settings
-   * (= true).
-   */
-  analyticsEnabled?: boolean
-  /** Send error reports to Sentry. Missing in older settings (= true). */
-  errorReportEnabled?: boolean
-  /**
-   * Send command executions, which the Hub counts per command. Missing in
-   * older settings (= true).
-   */
-  commandCountEnabled?: boolean
   userStyles: Array<StyleVariable>
   shortcuts: ShortcutSettings
   windowOption: WindowOption
 }
 
 export type SettingsType = UserSettings & UserStats
+
+/**
+ * The user's choices on sending data, saved under their own storage key.
+ * A choice missing from storage counts as allowed.
+ */
+export type PrivacySettings = {
+  /**
+   * Send usage data (Google Analytics events other than command executions)
+   * and the install ID on the uninstall URL.
+   */
+  analyticsEnabled?: boolean
+  /** Send command executions, which the Hub counts per command. */
+  commandCountEnabled?: boolean
+  /** Send error reports to Sentry. */
+  errorReportEnabled?: boolean
+}
 
 export type SessionData = {
   session_id: string

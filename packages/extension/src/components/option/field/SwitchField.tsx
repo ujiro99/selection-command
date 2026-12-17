@@ -1,3 +1,4 @@
+import { useId } from "react"
 import { Switch } from "@/components/ui/switch"
 
 import {
@@ -5,7 +6,6 @@ import {
   FormDescription,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@/components/ui/form"
 import { InfoTooltip } from "./InfoTooltip"
@@ -72,6 +72,7 @@ export const SwitchField = ({
   variant = "default",
 }: SwitchFieldType) => {
   const isListVariant = variant === "list"
+  const labelId = useId()
 
   return (
     <FormField
@@ -85,11 +86,15 @@ export const SwitchField = ({
               that a state label fits in any language. */}
             <div className={cn("w-2/6", isListVariant && "w-auto flex-1")}>
               <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
-                {/* The label still names the switch, but clicking it does not
-                    toggle the switch. */}
-                <FormLabel onClick={(e) => e.preventDefault()}>
-                  <span>{formLabel}</span>
-                </FormLabel>
+                {/* Plain text, not a <label>, so that clicking the name does
+                    not toggle the switch. It still names the switch through
+                    aria-labelledby. */}
+                <span
+                  id={labelId}
+                  className="text-sm font-semibold leading-none"
+                >
+                  {formLabel}
+                </span>
                 {tooltip && <InfoTooltip text={tooltip} />}
               </div>
               {description && <FormDescription>{description}</FormDescription>}
@@ -112,6 +117,7 @@ export const SwitchField = ({
                     <Switch
                       checked={checked}
                       onCheckedChange={field.onChange}
+                      aria-labelledby={labelId}
                     />
                   </FormControl>
                   {stateLabels && (

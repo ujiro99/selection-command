@@ -14,7 +14,7 @@ import {
   OPEN_MODE_TYPE_MAP,
   COMMAND_TYPE,
 } from "@/const"
-import { SessionData, HubUser, UserSettings } from "@/types"
+import { SessionData, HubUser, PrivacySettings } from "@/types"
 import { isAllowedIn, type PrivacySettingKey } from "./analyticsSetting"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
@@ -170,9 +170,7 @@ export async function isAnalyticsEnabled(
   name?: AnalyticsEventName,
 ): Promise<boolean> {
   try {
-    const settings = await Storage.get<UserSettings | undefined>(
-      STORAGE_KEY.USER,
-    )
+    const settings = await Storage.get<PrivacySettings>(STORAGE_KEY.PRIVACY)
     const key = (name && EVENT_SETTING[name]) ?? "analyticsEnabled"
     return isAllowedIn(settings, key)
   } catch (e) {

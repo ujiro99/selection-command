@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { Settings } from "@/services/settings/settings"
-import { Storage } from "@/services/storage"
+import { Storage, STORAGE_KEY } from "@/services/storage"
 import { ContextMenu } from "@/services/contextMenus"
 import { openWhatsNewTab } from "@/services/whatsNew"
 import { removeLegacyAuthSession } from "@/services/hub/serviceWorker"
@@ -48,7 +48,7 @@ vi.mock("@/services/hub/serviceWorker", () => ({
 }))
 vi.mock("@/services/storage", () => ({
   Storage: { addListener: vi.fn(), has: vi.fn() },
-  STORAGE_KEY: { USER: 0 },
+  STORAGE_KEY: { USER: 0, PRIVACY: 6 },
 }))
 vi.mock("@/services/storage/backupCheck", () => ({
   checkAndPerformDailyBackup: vi.fn(),
@@ -178,11 +178,13 @@ describe("uninstall URL", () => {
     oldVal: { analyticsEnabled?: boolean } | undefined,
   ) => void
 
-  // Register the listeners and return the user settings change handler.
+  // Register the listeners and return the privacy settings change handler.
   const getSettingsListener = (): SettingsListener => {
     vi.mocked(Storage.addListener).mockClear()
     registerLifecycleListeners()
-    return vi.mocked(Storage.addListener).mock.calls[0][1] as SettingsListener
+    const [key, listener] = vi.mocked(Storage.addListener).mock.calls[0]
+    expect(key).toBe(STORAGE_KEY.PRIVACY)
+    return listener as SettingsListener
   }
 
   const lastUninstallUrl = () =>

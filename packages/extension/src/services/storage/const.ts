@@ -4,6 +4,12 @@ export enum STORAGE_KEY {
   USER_STATS = 3,
   SHORTCUTS = 4,
   SYNC_COMMAND_METADATA = 5,
+  /**
+   * The user's choices on sending data (selection-command-hub#393). Kept
+   * apart from the user settings, so import, export, reset and backups,
+   * which handle the user settings, never change them.
+   */
+  PRIVACY = 6,
 }
 
 export enum LOCAL_STORAGE_KEY {

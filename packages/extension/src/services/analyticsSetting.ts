@@ -1,51 +1,35 @@
-import type { UserSettings } from "@/types"
+import type { PrivacySettings } from "@/types"
 
-/**
- * Settings keys of the user's choices on sending data
- * (selection-command-hub#393), in display order. They are the user's own
- * consent, not part of a shareable configuration, so import, export and
- * reset keep them as they are.
+/*
+ * The user's choices on sending data (selection-command-hub#393), saved
+ * under STORAGE_KEY.PRIVACY.
+ *
+ * Kept free of other imports so that light contexts (e.g. the Sentry setup
+ * in content scripts) can use these checks without pulling in the analytics
+ * module.
  */
+
+export type PrivacySettingKey = keyof PrivacySettings
+
+/** The keys of the choices, in display order. */
 export const PRIVACY_SETTING_KEYS = [
   "analyticsEnabled",
   "commandCountEnabled",
   "errorReportEnabled",
-] as const
+] as const satisfies readonly PrivacySettingKey[]
 
-export type PrivacySettingKey = (typeof PRIVACY_SETTING_KEYS)[number]
-
-export type PrivacySettings = Pick<UserSettings, PrivacySettingKey>
-
-type MaybeSettings = Partial<PrivacySettings> | null | undefined
-
-/**
- * Pick the privacy choices that are set in the given settings. Missing keys
- * are left out, so spreading the result never overwrites a value with
- * undefined.
- */
-export const pickPrivacySettings = (
-  settings: MaybeSettings,
-): Partial<PrivacySettings> => {
-  const picked: Partial<PrivacySettings> = {}
-  for (const key of PRIVACY_SETTING_KEYS) {
-    const value = settings?.[key]
-    if (value !== undefined) picked[key] = value
-  }
-  return picked
+/** Every choice is allowed until the user turns it off. */
+export const DEFAULT_PRIVACY_SETTINGS: Required<PrivacySettings> = {
+  analyticsEnabled: true,
+  commandCountEnabled: true,
+  errorReportEnabled: true,
 }
 
-/**
- * Remove the privacy choices from the given settings object in place.
- */
-export const omitPrivacySettings = (settings: Partial<PrivacySettings>) => {
-  for (const key of PRIVACY_SETTING_KEYS) {
-    delete settings[key]
-  }
-}
+type MaybeSettings = PrivacySettings | null | undefined
 
 /**
- * Whether the given settings allow the given choice. A choice missing from
- * settings saved before it existed counts as allowed.
+ * Whether the given settings allow the given choice. A choice not saved yet
+ * counts as allowed.
  */
 export const isAllowedIn = (
   settings: MaybeSettings,
@@ -56,10 +40,6 @@ export const isAllowedIn = (
  * Whether the given settings allow sending usage data (Google Analytics
  * events other than command executions) and the install ID on the uninstall
  * URL.
- *
- * Kept free of other imports so that light contexts (e.g. the Sentry setup
- * in content scripts) can use these checks without pulling in the analytics
- * module.
  */
 export const isAnalyticsAllowedIn = (settings: MaybeSettings): boolean =>
   isAllowedIn(settings, "analyticsEnabled")

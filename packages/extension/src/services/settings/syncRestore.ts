@@ -13,6 +13,7 @@ const NEVER_REMOVED_KEYS = [
   STORAGE_KEY.USER_STATS,
   STORAGE_KEY.SHORTCUTS,
   STORAGE_KEY.SYNC_COMMAND_METADATA,
+  STORAGE_KEY.PRIVACY,
 ].map(String)
 
 // Whether the change removes the key.

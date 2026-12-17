@@ -488,13 +488,13 @@ describe("Settings", () => {
       )
     })
 
-    it("ST-23-b: should keep the given values over the defaults", async () => {
-      await Settings.reset({ analyticsEnabled: false })
+    it("ST-23-b: should keep the privacy choices", async () => {
+      await Settings.reset()
 
-      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER, {
-        ...DefaultSettings,
-        analyticsEnabled: false,
-      })
+      expect(mockStorage.set).not.toHaveBeenCalledWith(
+        STORAGE_KEY.PRIVACY,
+        expect.anything(),
+      )
     })
   })
 

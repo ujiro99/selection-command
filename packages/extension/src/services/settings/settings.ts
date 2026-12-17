@@ -177,12 +177,11 @@ export const Settings = {
   },
 
   /**
-   * Reset the settings to the defaults.
-   * @param keep Values that survive the reset (e.g. the user's choice on
-   *   sending usage data).
+   * Reset the settings to the defaults. The privacy choices are saved apart
+   * from the settings, so they are kept.
    */
-  reset: async (keep: Partial<UserSettings> = {}) => {
-    await Storage.set(STORAGE_KEY.USER, { ...DefaultSettings, ...keep })
+  reset: async () => {
+    await Storage.set(STORAGE_KEY.USER, DefaultSettings)
     await Storage.setCommands(getDefaultCommands(getUILanguage()))
     await Storage.set<ShortcutSettings>(
       STORAGE_KEY.SHORTCUTS,
@@ -194,10 +193,9 @@ export const Settings = {
    * Initialize on install without saving anything to chrome.storage.sync.
    * The settings of the same Google account on another device may already
    * be there, or arrive later, and the last write wins there: saving the
-   * defaults would reset that other device too, including the user's choice
-   * on sending usage data (#619). Reading a key not saved yet gives its
-   * default, so the defaults need no saving; the settings are saved the
-   * first time the user changes them.
+   * defaults would reset that other device too (#619). Reading a key not
+   * saved yet gives its default, so the defaults need no saving; the
+   * settings are saved the first time the user changes them.
    * Records the installed version in chrome.storage.local instead, which
    * tells this install from the installs that have no settings saved
    * because they predate saving the settings on install (#542).

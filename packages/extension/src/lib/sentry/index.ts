@@ -7,7 +7,7 @@ import {
   ErrorEvent,
 } from "@sentry/browser"
 import { isDebug, POPUP_ENABLED } from "@/const"
-import { UserSettings } from "@/types"
+import type { UserSettings, PrivacySettings } from "@/types"
 import { STORAGE_KEY } from "@/services/storage/const"
 import { isErrorReportAllowedIn } from "@/services/analyticsSetting"
 
@@ -21,12 +21,20 @@ let sentryScope: Scope | null = null
 // reports from contexts that are already running.
 let reportingAllowed = false
 
-// Storage key of the user settings in chrome.storage.sync.
+// Storage keys in chrome.storage.sync: the user settings, for the page
+// rules, and the privacy choices.
 const USER_SETTINGS_KEY = `${STORAGE_KEY.USER}`
+const PRIVACY_KEY = `${STORAGE_KEY.PRIVACY}`
 
-async function readUserSettings(): Promise<UserSettings | undefined> {
-  const result = await chrome.storage.sync.get(USER_SETTINGS_KEY)
-  return result[USER_SETTINGS_KEY] as UserSettings | undefined
+async function readSettings(): Promise<{
+  userSettings: UserSettings | undefined
+  privacy: PrivacySettings | undefined
+}> {
+  const result = await chrome.storage.sync.get([USER_SETTINGS_KEY, PRIVACY_KEY])
+  return {
+    userSettings: result[USER_SETTINGS_KEY] as UserSettings | undefined,
+    privacy: result[PRIVACY_KEY] as PrivacySettings | undefined,
+  }
 }
 
 // Whether this context already follows the setting, so that the listener is
@@ -37,13 +45,13 @@ function followReportingSetting(): void {
   if (followingSetting) return
   followingSetting = true
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    const change = changes[USER_SETTINGS_KEY]
+    const change = changes[PRIVACY_KEY]
     if (areaName !== "sync" || !change) return
     const allowed = isErrorReportAllowedIn(
-      change.newValue as UserSettings | undefined,
+      change.newValue as PrivacySettings | undefined,
     )
     const wasAllowed = isErrorReportAllowedIn(
-      change.oldValue as UserSettings | undefined,
+      change.oldValue as PrivacySettings | undefined,
     )
     reportingAllowed = allowed
     // A context that started while reporting was off has no client yet, so
@@ -221,8 +229,9 @@ export async function initSentry(): Promise<void> {
   }
 
   let userSettings: UserSettings | undefined
+  let privacy: PrivacySettings | undefined
   try {
-    userSettings = await readUserSettings()
+    ;({ userSettings, privacy } = await readSettings())
   } catch (error) {
     // Fail closed: without the settings, the user's choice is unknown.
     console.warn("Failed to read user settings for Sentry:", error)
@@ -233,7 +242,7 @@ export async function initSentry(): Promise<void> {
   // on takes effect without reloading this context.
   followReportingSetting()
 
-  if (!isErrorReportAllowedIn(userSettings)) {
+  if (!isErrorReportAllowedIn(privacy)) {
     // console.log("Sentry initialization skipped (reporting turned off)")
     sentryScope = null
     return

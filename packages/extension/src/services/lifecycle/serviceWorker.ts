@@ -1,5 +1,5 @@
 import { ONBOARDING_PAGE_PATH, NEW_HUB_URL, SCREEN, VERSION } from "@/const"
-import type { UserSettings } from "@/types"
+import type { PrivacySettings } from "@/types"
 import { Settings } from "@/services/settings/settings"
 import { restoreRemovedSyncData } from "@/services/settings/syncRestore"
 import { syncAiPromptFavicons } from "@/services/aiPromptFaviconSync"
@@ -123,9 +123,9 @@ const updateUninstallUrl = (): Promise<void> => {
 
 // Follow the usage data setting, including changes synced from another
 // device, so the uninstall URL never carries the install ID once turned off.
-const onUserSettingsChanged = (
-  newVal: UserSettings | undefined,
-  oldVal: UserSettings | undefined,
+const onPrivacySettingsChanged = (
+  newVal: PrivacySettings | undefined,
+  oldVal: PrivacySettings | undefined,
 ) => {
   if (isAnalyticsAllowedIn(newVal) === isAnalyticsAllowedIn(oldVal)) return
   void updateUninstallUrl()
@@ -287,8 +287,8 @@ export const registerLifecycleListeners = (): void => {
   // Registered here, so that a removal synced while the worker is stopped
   // wakes it up.
   chrome.storage.onChanged.addListener(onStorageChanged)
-  Storage.addListener<UserSettings | undefined>(
-    STORAGE_KEY.USER,
-    onUserSettingsChanged,
+  Storage.addListener<PrivacySettings | undefined>(
+    STORAGE_KEY.PRIVACY,
+    onPrivacySettingsChanged,
   )
 }

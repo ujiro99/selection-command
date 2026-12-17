@@ -1,6 +1,6 @@
 import { readUserSettings } from "@/services/storage/readUserSettings"
 import type { UserSettings, Caches, UserStats } from "@/types"
-import { Storage, STORAGE_KEY } from "@/services/storage"
+import { Storage } from "@/services/storage"
 import {
   DailyBackupManager,
   WeeklyBackupManager,
@@ -18,11 +18,6 @@ import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isBase64 } from "@/lib/utils"
 import { isUrl } from "@/lib/url"
 import { APP_ID } from "@/const"
-import {
-  pickPrivacySettings,
-  omitPrivacySettings,
-  type PrivacySettings,
-} from "@/services/analyticsSetting"
 
 // Backup type constants
 export const BACKUP_TYPES = {
@@ -84,11 +79,7 @@ export function getTimestamp(date = new Date()): string {
  * Reset all settings to default.
  */
 export async function resetSettings(): Promise<void> {
-  // Keep the user's choices on sending data, so a reset never turns them
-  // back on silently (selection-command-hub#393).
-  await Settings.reset(
-    pickPrivacySettings(await Storage.get<UserSettings>(STORAGE_KEY.USER)),
-  )
+  await Settings.reset()
 }
 
 /**
@@ -96,9 +87,6 @@ export async function resetSettings(): Promise<void> {
  */
 export async function buildExportData(): Promise<UserSettings> {
   const { settings: data } = await readUserSettings(Storage)
-  // The choices on sending data are the user's own consent, not part of a
-  // shareable configuration, so they are left out (#618).
-  omitPrivacySettings(data)
 
   // for back compatibility
   // cache key to image data url
@@ -161,10 +149,7 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
   )
 }
 
-async function prepareImport(
-  importJson: UserSettings,
-  current: UserStats & PrivacySettings,
-) {
+async function prepareImport(importJson: UserSettings, current: UserStats) {
   const {
     commandExecutionCount = 0,
     hasShownReviewRequest = false,
@@ -172,14 +157,8 @@ async function prepareImport(
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
   } = current
-  // The choices on sending data are the user's own consent, so they are never
-  // taken from a file, which may come from someone else (#618). The current
-  // choices are kept instead.
-  const importData = { ...importJson }
-  omitPrivacySettings(importData)
   return migrate({
-    ...importData,
-    ...pickPrivacySettings(current),
+    ...importJson,
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,

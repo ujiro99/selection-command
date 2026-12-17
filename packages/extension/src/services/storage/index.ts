@@ -8,6 +8,7 @@ import {
   SESSION_STORAGE_KEY,
   CMD_PREFIX,
 } from "./const"
+import { DEFAULT_PRIVACY_SETTINGS } from "@/services/analyticsSetting"
 
 const SYNC_DEBOUNCE_DELAY = 10
 
@@ -83,6 +84,7 @@ const DEFAULTS = {
     shortcuts: [],
   },
   [STORAGE_KEY.SYNC_COMMAND_METADATA]: null,
+  [STORAGE_KEY.PRIVACY]: DEFAULT_PRIVACY_SETTINGS,
   [LOCAL_STORAGE_KEY.CACHES]: {
     images: {},
   },
