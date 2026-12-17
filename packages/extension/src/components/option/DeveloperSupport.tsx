@@ -21,7 +21,7 @@ const COFFEE_URL = withUtmParams(
 )
 
 // Align the icon artwork with the visible center of the menu text.
-const ICON_CLASS = "mr-2 shrink-0 -translate-y-0.5"
+const ICON_CLASS = "mr-2 shrink-0"
 
 export function DeveloperSupport() {
   return (
