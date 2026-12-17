@@ -348,6 +348,19 @@ describe("Sentry Initialization Control Tests", () => {
       expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
     })
 
+    it("should follow a change made while the settings are being read", async () => {
+      // The read returns the settings from before the user turned it off.
+      mockChromeStorageSync.get.mockImplementation(async () => {
+        changeSetting(false)
+        return { [STORAGE_KEY.USER]: { pageRules: [] } }
+      })
+
+      await initSentry()
+
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(false)
+    })
+
     it("should ignore changes of other keys and storage areas", async () => {
       await initSentry()
 

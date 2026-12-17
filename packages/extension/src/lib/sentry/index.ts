@@ -41,6 +41,10 @@ async function readSettings(): Promise<{
 // registered only once.
 let followingSetting = false
 
+// Counts the changes of the setting seen by the listener, so that
+// initSentry can tell whether the settings it read are already stale.
+let settingChanges = 0
+
 function followReportingSetting(): void {
   if (followingSetting) return
   followingSetting = true
@@ -54,6 +58,7 @@ function followReportingSetting(): void {
       change.oldValue as PrivacySettings | undefined,
     )
     reportingAllowed = allowed
+    settingChanges++
     // A context that started while reporting was off has no client yet, so
     // turning reporting back on initializes it.
     if (allowed && !wasAllowed && !isInitialized()) {
@@ -228,6 +233,12 @@ export async function initSentry(): Promise<void> {
     return
   }
 
+  // Follow the setting even while reporting is off, so that turning it back
+  // on takes effect without reloading this context. Registered before the
+  // read, so that a change made during the read is not missed.
+  followReportingSetting()
+  const changesBeforeRead = settingChanges
+
   let userSettings: UserSettings | undefined
   let privacy: PrivacySettings | undefined
   try {
@@ -238,11 +249,12 @@ export async function initSentry(): Promise<void> {
     return
   }
 
-  // Follow the setting even while reporting is off, so that turning it back
-  // on takes effect without reloading this context.
-  followReportingSetting()
-
-  if (!isErrorReportAllowedIn(privacy)) {
+  // A change seen during the read is newer than the settings read.
+  const allowed =
+    settingChanges === changesBeforeRead
+      ? isErrorReportAllowedIn(privacy)
+      : reportingAllowed
+  if (!allowed) {
     // console.log("Sentry initialization skipped (reporting turned off)")
     sentryScope = null
     return
@@ -320,6 +332,7 @@ export const TestUtils = {
     sentryScope = null
     reportingAllowed = false
     followingSetting = false
+    settingChanges = 0
   },
   // Test utility function to check if Sentry is initialized
   isInitialized,
