@@ -1501,7 +1501,10 @@
     "message": "Support Developer"
   },
   "developersupport_review": {
-    "message": "Review on Chrome Web Store"
+    "message": "Review on Store"
+  },
+  "developersupport_github": {
+    "message": "Star on GitHub"
   },
   "developersupport_coffee": {
     "message": "Send your support"

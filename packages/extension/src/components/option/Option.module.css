@@ -49,7 +49,7 @@
 .menuLabel {
   @apply font-mono text-gray-800 dark:text-gray-200;
   font-size: 1.2rem;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .menuLabel2 {

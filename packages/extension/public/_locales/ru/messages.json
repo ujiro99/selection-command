@@ -1480,7 +1480,10 @@
     "message": "Поддержать разработчика"
   },
   "developersupport_review": {
-    "message": "Оставить отзыв в Chrome Web Store"
+    "message": "Оставить отзыв в магазине"
+  },
+  "developersupport_github": {
+    "message": "Поставить звезду на GitHub"
   },
   "developersupport_coffee": {
     "message": "Отправить вашу поддержку"

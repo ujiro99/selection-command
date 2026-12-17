@@ -1480,7 +1480,10 @@
     "message": "개발자 후원"
   },
   "developersupport_review": {
-    "message": "Chrome 웹 스토어에서 리뷰하기"
+    "message": "스토어에서 리뷰하기"
+  },
+  "developersupport_github": {
+    "message": "GitHub에서 스타 누르기"
   },
   "developersupport_coffee": {
     "message": "후원하기"

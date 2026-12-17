@@ -1479,6 +1479,9 @@
   "developersupport_review": {
     "message": "ストアでレビュー"
   },
+  "developersupport_github": {
+    "message": "GitHubでスターを付ける"
+  },
   "developersupport_coffee": {
     "message": "気持ちを届ける"
   },
