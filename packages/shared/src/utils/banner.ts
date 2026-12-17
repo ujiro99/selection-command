@@ -2,8 +2,12 @@
 // The data lives in packages/pages/public/data/banners.json and is fetched
 // by the extension at runtime.
 
-/** Placement of the banner relative to its anchor (floating-ui notation). */
+/**
+ * Placement of the banner relative to its anchor: floating-ui notation, plus
+ * "cover", which lays the banner over the anchor from its top-left corner.
+ */
 export const BANNER_PLACEMENTS = [
+  "cover",
   "top",
   "top-start",
   "top-end",
@@ -83,6 +87,9 @@ const isValidDate = (v: unknown): v is string =>
 // Same shape as the extension version ("1.6.0").
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/
 
+const isVersion = (v: unknown): v is string =>
+  typeof v === "string" && VERSION_PATTERN.test(v)
+
 /**
  * Whether `path` is a safe path on the pages site.
  * Only a plain absolute path made of a restricted character set is allowed:
@@ -133,10 +140,8 @@ export const normalizeBanner = (raw: unknown): Banner | null => {
   if (!isNonEmptyString(id) || !isNonEmptyString(anchor)) return null
   if (startAt !== undefined && !isValidDate(startAt)) return null
   if (endAt !== undefined && !isValidDate(endAt)) return null
-  if (minVersion !== undefined && !VERSION_PATTERN.test(String(minVersion)))
-    return null
-  if (maxVersion !== undefined && !VERSION_PATTERN.test(String(maxVersion)))
-    return null
+  if (minVersion !== undefined && !isVersion(minVersion)) return null
+  if (maxVersion !== undefined && !isVersion(maxVersion)) return null
   if (!isObject(content)) return null
 
   const contents: Record<string, BannerContent> = {}
@@ -162,8 +167,8 @@ export const normalizeBanner = (raw: unknown): Banner | null => {
     },
     width: isFiniteNumber(width) && width > 0 ? width : DEFAULT_WIDTH,
     dismissible: dismissible !== false,
-    ...(minVersion !== undefined ? { minVersion: String(minVersion) } : {}),
-    ...(maxVersion !== undefined ? { maxVersion: String(maxVersion) } : {}),
+    ...(minVersion !== undefined ? { minVersion } : {}),
+    ...(maxVersion !== undefined ? { maxVersion } : {}),
     content: contents,
   }
 }

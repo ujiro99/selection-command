@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
-import { RemoteBanner } from "../RemoteBanner"
+import { RemoteBanner, cover } from "../RemoteBanner"
 import { sendEvent } from "@/services/analytics"
 import { loadBanners, dismissBanner } from "@/services/banner"
 import type { ResolvedBanner } from "@/services/banner"
@@ -135,5 +135,20 @@ describe("RemoteBanner", () => {
     await renderBanner()
 
     expect(screen.queryByRole("button", { name: "Close banner" })).toBeNull()
+  })
+})
+
+describe("cover middleware", () => {
+  it("RB-08: puts the banner at the anchor's top-left, whatever its size", () => {
+    const state = {
+      x: 0,
+      y: 0,
+      rects: {
+        reference: { x: 40, y: 120, width: 300, height: 200 },
+        // Height 0: the image has not loaded yet.
+        floating: { x: 0, y: 0, width: 300, height: 0 },
+      },
+    } as unknown as Parameters<typeof cover.fn>[0]
+    expect(cover.fn(state)).toEqual({ x: 40, y: 120 })
   })
 })

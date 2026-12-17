@@ -7,7 +7,7 @@ import {
   pickBannerContent,
   type Banner,
   type BannerConfig,
-  type BannerPlacement,
+  type BannerContent,
 } from "@shared"
 
 /** External endpoint serving the banner config (#656). */
@@ -20,18 +20,11 @@ export const BANNERS_URL = `${HUB_URL}/data/banners.json`
 const FETCH_TIMEOUT_MS = 3000
 
 /** A banner ready to render: the content for the UI language is resolved. */
-export type ResolvedBanner = {
-  id: string
-  anchor: string
-  placement: BannerPlacement
-  offset: { x: number; y: number }
-  width: number
-  dismissible: boolean
-  image: string
-  imageDark?: string
-  url: string
-  alt: string
-}
+export type ResolvedBanner = Omit<
+  Banner,
+  "enabled" | "startAt" | "endAt" | "minVersion" | "maxVersion" | "content"
+> &
+  BannerContent
 
 /**
  * Resolve an image path of the config to a URL on the pages site.
@@ -58,11 +51,9 @@ export const resolveImageUrl = (path: string): string | null => {
  * down right away; on failure the last cached config is returned.
  */
 export const fetchBannerConfig = async (): Promise<BannerConfig> => {
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS)
   try {
     const res = await fetch(BANNERS_URL, {
-      signal: controller.signal,
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       cache: "no-cache",
     })
     if (!res.ok) {
@@ -78,8 +69,6 @@ export const fetchBannerConfig = async (): Promise<BannerConfig> => {
     const cached = await Storage.get<BannerConfig>(LOCAL_STORAGE_KEY.BANNERS)
     // Validate again: the cache may come from an older version.
     return normalizeBannerConfig(cached)
-  } finally {
-    clearTimeout(timer)
   }
 }
 
@@ -100,18 +89,13 @@ export const isBannerActive = (
   const time = now.getTime()
   if (banner.startAt && time < Date.parse(banner.startAt)) return false
   if (banner.endAt && time >= Date.parse(banner.endAt)) return false
-  if (
-    banner.minVersion &&
-    versionDiff(version as Version, banner.minVersion as Version) ===
-      VersionDiff.Old
-  ) {
+  // Both are x.y.z here: normalizeBanner() drops any other version string.
+  const compare = (bound: string) =>
+    versionDiff(version as Version, bound as Version)
+  if (banner.minVersion && compare(banner.minVersion) === VersionDiff.Old) {
     return false
   }
-  if (
-    banner.maxVersion &&
-    versionDiff(version as Version, banner.maxVersion as Version) ===
-      VersionDiff.New
-  ) {
+  if (banner.maxVersion && compare(banner.maxVersion) === VersionDiff.New) {
     return false
   }
   return true
@@ -121,31 +105,33 @@ export const isBannerActive = (
 export const selectBanners = (
   config: BannerConfig,
   options: SelectOptions,
-): ResolvedBanner[] => {
-  const result: ResolvedBanner[] = []
-  for (const banner of config.banners) {
-    if (!isBannerActive(banner, options)) continue
+): ResolvedBanner[] =>
+  config.banners.flatMap((banner) => {
+    if (!isBannerActive(banner, options)) return []
     const content = pickBannerContent(banner, options.uiLanguage)
     const image = resolveImageUrl(content.image)
-    if (!image) continue
+    if (!image) return []
     const imageDark = content.imageDark
       ? resolveImageUrl(content.imageDark)
       : null
-    result.push({
-      id: banner.id,
-      anchor: banner.anchor,
-      placement: banner.placement,
-      offset: banner.offset,
-      width: banner.width,
-      dismissible: banner.dismissible,
-      image,
-      ...(imageDark ? { imageDark } : {}),
-      url: content.url,
-      alt: content.alt,
-    })
-  }
-  return result
-}
+    // Listing the fields keeps the type check: a new required field of
+    // ResolvedBanner fails to compile until it is copied here.
+    const { id, anchor, placement, offset, width, dismissible } = banner
+    return [
+      {
+        id,
+        anchor,
+        placement,
+        offset,
+        width,
+        dismissible,
+        url: content.url,
+        alt: content.alt,
+        image,
+        ...(imageDark ? { imageDark } : {}),
+      },
+    ]
+  })
 
 export const getDismissedBannerIds = async (): Promise<string[]> => {
   const ids = await Storage.get<string[]>(LOCAL_STORAGE_KEY.DISMISSED_BANNERS)
@@ -154,9 +140,10 @@ export const getDismissedBannerIds = async (): Promise<string[]> => {
 
 /** Remember that the user closed the banner, so it is never shown again. */
 export const dismissBanner = async (id: string): Promise<void> => {
-  const ids = await getDismissedBannerIds()
-  if (ids.includes(id)) return
-  await Storage.set<string[]>(LOCAL_STORAGE_KEY.DISMISSED_BANNERS, [...ids, id])
+  await Storage.update<string[]>(LOCAL_STORAGE_KEY.DISMISSED_BANNERS, (ids) => {
+    const list = Array.isArray(ids) ? ids : []
+    return list.includes(id) ? list : [...list, id]
+  })
 }
 
 /** Load the banners to show on the options page now. */

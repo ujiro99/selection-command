@@ -6,8 +6,7 @@
       "startAt": "2027-01-01T08:01:00Z",
       "endAt": "2027-01-02T08:00:00Z",
       "anchor": "#hubBanner",
-      "placement": "top-start",
-      "offset": { "x": 0, "y": 192 },
+      "placement": "cover",
       "width": 300,
       "dismissible": true,
       "content": {

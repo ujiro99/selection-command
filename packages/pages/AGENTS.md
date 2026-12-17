@@ -67,18 +67,27 @@ This file provides guidance to AI Agent when working with code in this repositor
            "startAt": "2026-12-20T08:01:00Z", // 任意。この時刻から表示
            "endAt": "2026-12-21T08:00:00Z", // 任意。この時刻で非表示
            "anchor": "#commands", // 表示位置の基準要素の CSS セレクタ
-           "placement": "top-end", // 任意。floating-ui の placement（既定 bottom）
+           "placement": "top-end", // 任意。floating-ui の placement か "cover"（既定 bottom）
            "offset": { "x": 0, "y": -8 }, // 任意。placement 後のずらし量（px）
            "width": 300, // 任意。バナーの幅（px、既定 300）
            "dismissible": true, // 任意。閉じるボタン（既定 true）。閉じた id は二度と表示しない
            "minVersion": "1.6.0", // 任意。対象とする Extension のバージョン範囲（x.y.z）
            "maxVersion": "1.6.9",
            "content": {
-             "en": { "image": "/banners/ph-en.png", "imageDark": "/banners/ph-en-dark.png", "url": "https://...", "alt": "..." },
-             "ja": { "image": "/banners/ph-ja.png", "url": "https://...", "alt": "..." }
-           }
-         }
-       ]
+             "en": {
+               "image": "/banners/ph-en.png",
+               "imageDark": "/banners/ph-en-dark.png",
+               "url": "https://...",
+               "alt": "...",
+             },
+             "ja": {
+               "image": "/banners/ph-ja.png",
+               "url": "https://...",
+               "alt": "...",
+             },
+           },
+         },
+       ],
      }
      ```
    - `content` は言語ごと。`en` は必須で、UI 言語に合うものがなければ `en` を表示する
@@ -89,8 +98,8 @@ This file provides guidance to AI Agent when working with code in this repositor
    - `src/data/__tests__/banners.test.ts` が、全バナーが検証を通り画像ファイルが存在することをチェックする
    - `anchor` は Extension の設定画面の DOM に依存する。右カラムの Hub バナー（`#hubBanner`）や、
      `section#startupMethod`, `#commands`, `#linkCommand`, `#windowSettings`, `#pageRules` などの id が使える。
-     アンカーに重ねて表示したいときは、`placement: "top-start"` にして `offset.y` にバナー画像の
-     高さ（表示幅 300px のときの px）を指定する（floating-ui に「要素の上に重ねる」配置がないため）。DOM が変わる版を
+     アンカーに重ねて表示したいときは `placement: "cover"` にする（アンカーの左上に合わせて重なり、
+     画像の高さに依存しないので読み込み前後で位置がずれない）。DOM が変わる版を
      またぐ場合は `minVersion` / `maxVersion` で対象を絞ること
 
 4. **e2e テスト用ページの配信**

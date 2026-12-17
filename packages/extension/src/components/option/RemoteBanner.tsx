@@ -11,7 +11,11 @@ import { cn } from "@/lib/utils"
 import { SCREEN } from "@/const"
 import { getUILanguage } from "@/services/i18n"
 import { useThemeContext } from "@/hooks/useTheme"
-import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
+import {
+  ANALYTICS_EVENTS,
+  sendEvent,
+  type AnalyticsEventName,
+} from "@/services/analytics"
 import {
   loadBanners,
   dismissBanner,
@@ -44,11 +48,7 @@ export function RemoteBanner() {
     dismissBanner(id).catch((error) =>
       console.error("Failed to save banner dismissal:", error),
     )
-    sendEvent(
-      ANALYTICS_EVENTS.BANNER_DISMISS,
-      { event_label: id },
-      SCREEN.OPTION,
-    )
+    trackBanner(ANALYTICS_EVENTS.BANNER_DISMISS, id)
   }
 
   return (
@@ -63,6 +63,10 @@ export function RemoteBanner() {
     </>
   )
 }
+
+/** Send a banner event; the banner id is the event label. */
+const trackBanner = (event: AnalyticsEventName, id: string) =>
+  sendEvent(event, { event_label: id }, SCREEN.OPTION)
 
 /**
  * Find the element matching `selector`, waiting for it to appear: the
@@ -80,14 +84,31 @@ function useAnchorElement(selector: string): Element | null {
         return null
       }
     }
-    setElm(find())
+    let current = find()
+    setElm(current)
     // Keep watching, so the banner follows the anchor if it is re-rendered.
-    const observer = new MutationObserver(() => setElm(find()))
+    // Query again only while there is no anchor in the document: autoUpdate
+    // already follows a connected anchor's layout.
+    const observer = new MutationObserver(() => {
+      if (current?.isConnected) return
+      current = find()
+      setElm(current)
+    })
     observer.observe(document.body, { childList: true, subtree: true })
     return () => observer.disconnect()
   }, [selector])
 
   return elm
+}
+
+/**
+ * Lay the floating element over the reference, top-left corners aligned.
+ * Unlike a side placement plus an offset of the banner's height, this does
+ * not depend on the image size, so the banner does not move once it loads.
+ */
+export const cover: Middleware = {
+  name: "cover",
+  fn: ({ rects }) => ({ x: rects.reference.x, y: rects.reference.y }),
 }
 
 /** Shift the floating element by a fixed x/y amount after placement. */
@@ -106,11 +127,14 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
   const anchor = useAnchorElement(banner.anchor)
   const hasSentImpressionRef = useRef(false)
   const { refs, floatingStyles } = useFloating({
-    placement: banner.placement,
+    // "cover" is not a floating-ui placement: any side works as the base,
+    // since the cover middleware overrides the position.
+    placement: banner.placement === "cover" ? "bottom-start" : banner.placement,
     strategy: "absolute",
     // Keep the banner inside the window: on a narrow window the anchor may
     // sit too close to the edge for the banner's width.
     middleware: [
+      ...(banner.placement === "cover" ? [cover] : []),
       shiftBy(banner.offset.x, banner.offset.y),
       shift({ padding: 8 }),
     ],
@@ -131,19 +155,11 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
   const handleLoad = () => {
     if (hasSentImpressionRef.current) return
     hasSentImpressionRef.current = true
-    sendEvent(
-      ANALYTICS_EVENTS.BANNER_IMPRESSION,
-      { event_label: banner.id },
-      SCREEN.OPTION,
-    )
+    trackBanner(ANALYTICS_EVENTS.BANNER_IMPRESSION, banner.id)
   }
 
   const handleClick = () => {
-    sendEvent(
-      ANALYTICS_EVENTS.BANNER_CLICK,
-      { event_label: banner.id },
-      SCREEN.OPTION,
-    )
+    trackBanner(ANALYTICS_EVENTS.BANNER_CLICK, banner.id)
   }
 
   return createPortal(

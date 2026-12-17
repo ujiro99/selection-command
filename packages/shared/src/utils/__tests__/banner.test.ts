@@ -147,6 +147,14 @@ describe("normalizeBanner", () => {
   })
 })
 
+describe("normalizeBanner placement", () => {
+  it("BAN-16: accepts the cover placement", () => {
+    expect(
+      normalizeBanner({ ...validBanner, placement: "cover" }),
+    ).toMatchObject({ placement: "cover" })
+  })
+})
+
 describe("normalizeBannerConfig", () => {
   it("BAN-20: drops broken banners and keeps the rest", () => {
     const config = normalizeBannerConfig({

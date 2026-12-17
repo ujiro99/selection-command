@@ -1,8 +1,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
-const { mockStorage } = vi.hoisted(() => ({
-  mockStorage: { get: vi.fn(), set: vi.fn() },
-}))
+const { mockStorage } = vi.hoisted(() => {
+  const mockStorage = {
+    get: vi.fn(),
+    set: vi.fn(),
+    // Same read-modify-write as the real Storage.update.
+    update: vi.fn(async (key: string, updater: (v: unknown) => unknown) =>
+      mockStorage.set(key, updater(await mockStorage.get(key))),
+    ),
+  }
+  return { mockStorage }
+})
 
 vi.mock("@/services/storage", () => ({
   Storage: mockStorage,
@@ -197,6 +205,8 @@ describe("dismissBanner", () => {
     mockStorage.set.mockClear()
     mockStorage.get.mockResolvedValue(["ph-launch"])
     await dismissBanner("ph-launch")
-    expect(mockStorage.set).not.toHaveBeenCalled()
+    expect(mockStorage.set).toHaveBeenCalledWith("dismissedBanners", [
+      "ph-launch",
+    ])
   })
 })
