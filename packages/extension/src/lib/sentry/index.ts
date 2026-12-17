@@ -188,8 +188,8 @@ function hasExtensionFrame(event: ErrorEvent): boolean | null {
   return urlFrames.some(isExtensionFrame)
 }
 
-// Error messages caused by the browser environment rather than by a bug in
-// the extension. They are not actionable and, at their observed volume,
+// Error messages caused by the browser environment or by user data rather
+// than by a bug in the extension. They are not actionable and, at their observed volume,
 // exhaust the Sentry quota on their own (the top issues in the 2026-12-05
 // to 2026-12-12 weekly report were almost entirely these).
 // Matched against every exception of the chain, so they are dropped even
@@ -203,6 +203,10 @@ const IGNORED_ERROR_SUBSTRINGS = [
   "Could not establish connection. Receiving end does not exist",
   // An API call raced with the browser shutting down.
   "The browser is shutting down",
+  // A page action step holds an XPath the user recorded or wrote, which the
+  // extension cannot fix. The message also quotes the selector, which may
+  // contain text of the page.
+  "Invalid XPath",
 ]
 
 // Exact-match counterpart of the list above, matched against the thrown

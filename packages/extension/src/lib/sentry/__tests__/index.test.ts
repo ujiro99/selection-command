@@ -1122,8 +1122,17 @@ describe("Sentry Page Error Filtering Tests", () => {
       "Could not establish connection. Receiving end does not exist.",
       "The browser is shutting down.",
       "Failed to fetch",
+      "Invalid XPath: //div[text()='selected text'",
     ])("should return null for %s", (message) => {
       expect(TestUtils.customBeforeSend(eventWithMessage(message))).toBeNull()
+    })
+
+    it("should return null for an invalid XPath wrapped by another error", () => {
+      const event = chainedEvent(
+        "Invalid XPath: //div[",
+        "Step execution failed",
+      )
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
     })
 
     it("should pass through wrapped fetch errors with context", () => {
