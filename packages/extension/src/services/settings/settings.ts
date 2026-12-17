@@ -15,7 +15,7 @@ import type {
   ShortcutSettings,
   Caches,
 } from "@/types"
-import { isBase64, isEmpty } from "@/lib/utils"
+import { isBase64, isDataUrl, isEmpty } from "@/lib/utils"
 import { isLinkCommand } from "@/lib/commandGuards"
 import { ensureIconsCached } from "@/services/iconCache"
 import { OptionSettings } from "@/services/option/optionSettings"
@@ -120,7 +120,11 @@ export const Settings = {
     // not delay storing them. ensureIconsCached reads the caches again before
     // writing, so cache updates made during the downloads are kept.
     const noCacheUrls = urls.filter(
-      (url) => !isEmpty(url) && !isBase64(url) && caches.images[url] == null,
+      (url) =>
+        !isEmpty(url) &&
+        !isBase64(url) &&
+        !isDataUrl(url) &&
+        caches.images[url] == null,
     )
     if (noCacheUrls.length > 0) {
       // The settings are already stored, so a failure here (e.g. the storage

@@ -184,6 +184,17 @@ describe("importExport", () => {
       ])
     })
 
+    it("IE-36: should keep a URL-encoded data url iconUrl as is", async () => {
+      const svgUrl = "data:image/svg+xml,%3Csvg%3E%3C/svg%3E"
+      setup([{ id: "1", iconUrl: svgUrl }], {
+        images: { [svgUrl]: "data:image/svg+xml;base64,replaced" },
+      })
+
+      const data = await buildExportData()
+
+      expect(data.commands[0].iconUrl).toBe(svgUrl)
+    })
+
     it("IE-08: should not throw when caches is undefined", async () => {
       setup([{ id: "1", iconUrl: "cache-key" }], undefined)
 

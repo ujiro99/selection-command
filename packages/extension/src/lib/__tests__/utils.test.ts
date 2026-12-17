@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { getCommandTargetUrl, truncateMiddle } from "../utils"
+import { getCommandTargetUrl, isDataUrl, truncateMiddle } from "../utils"
 import { OPEN_MODE, PAGE_ACTION_OPEN_MODE } from "@/const"
 
 describe("getCommandTargetUrl", () => {
@@ -56,5 +56,17 @@ describe("truncateMiddle", () => {
     expect(truncateMiddle("abcdefghijklmnopqrstuvwxyz", 10, "…")).toBe(
       "abcde…wxyz",
     )
+  })
+})
+
+describe("isDataUrl", () => {
+  it("accepts base64 and URL-encoded data URLs", () => {
+    expect(isDataUrl("data:image/png;base64,aaa")).toBe(true)
+    expect(isDataUrl("data:image/svg+xml,%3Csvg%3E%3C/svg%3E")).toBe(true)
+  })
+
+  it("rejects other URLs", () => {
+    expect(isDataUrl("https://example.com/icon.png")).toBe(false)
+    expect(isDataUrl("")).toBe(false)
   })
 })

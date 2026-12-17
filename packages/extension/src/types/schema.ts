@@ -167,9 +167,10 @@ const textStyleSchema = z.object({
     ),
 })
 
-// Lucide "languages" glyph inside a "message-square" bubble.
+// A "文" glyph in a speech bubble. URL-encoded rather than base64 to stay
+// within the 1000-character limit of iconUrl.
 export const HOVER_CARD_DEFAULT_ICON_URL =
-  "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9ImN1cnJlbnRDb2xvciIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMiAxMi40KSBzY2FsZSgxLjEpIHRyYW5zbGF0ZSgtMTIgLTEyLjQpIj48cGF0aCBzdHJva2Utd2lkdGg9IjEuMzYiIGQ9Ik0yMiAxN2EyIDIgMCAwIDEtMiAySDYuODI4YTIgMiAwIDAgMC0xLjQxNC41ODZsLTIuMjAyIDIuMjAyQS43MS43MSAwIDAgMSAyIDIxLjI4NlY1YTIgMiAwIDAgMSAyLTJoMTZhMiAyIDAgMCAxIDIgMnoiLz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgxMiAxMSkgc2NhbGUoMC41KSB0cmFuc2xhdGUoLTEyIC0xMikiIHN0cm9rZS13aWR0aD0iMi43MyI+PHBhdGggZD0ibTUgOCA2IDYiLz48cGF0aCBkPSJtNCAxNCA2LTYgMi0zIi8+PHBhdGggZD0iTTIgNWgxMiIvPjxwYXRoIGQ9Ik03IDJoMSIvPjxwYXRoIGQ9Im0yMiAyMi01LTEwLTUgMTAiLz48cGF0aCBkPSJNMTQgMThoNiIvPjwvZz48L2c+PC9zdmc+"
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10.5C2 9.73 2.01 8.98 2.04 8.25C2.12 5.88 2.16 4.69 3.13 3.72C4.1 2.74 5.32 2.69 7.76 2.59C9.1 2.53 10.52 2.5 12 2.5C13.48 2.5 14.9 2.53 16.24 2.59C18.68 2.69 19.9 2.74 20.87 3.72C21.84 4.69 21.88 5.88 21.96 8.25C21.99 8.98 22 9.73 22 10.5C22 11.27 21.99 12.02 21.96 12.75C21.88 15.12 21.84 16.31 20.87 17.28C19.9 18.26 18.68 18.31 16.24 18.41C15.51 18.44 14.75 18.47 13.97 18.48C13.23 18.5 12.86 18.5 12.53 18.63C12.21 18.75 11.93 18.99 11.38 19.46L9.21 21.32C9.07 21.44 8.9 21.5 8.73 21.5C8.33 21.5 8 21.17 8 20.77V18.42C7.92 18.42 7.84 18.42 7.76 18.41C5.32 18.31 4.1 18.26 3.13 17.28C2.16 16.31 2.12 15.12 2.04 12.75C2.01 12.02 2 11.27 2 10.5Z'/%3E%3Cpath d='M12 7.5V6M8 7.5H16M9 15C11.71 13.19 13.85 10.77 14.5 7.5M13.5 13.5C11.89 12.21 11.03 10.83 10.68 10'/%3E%3C/svg%3E"
 
 // HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
 // so the Hub never imports them.

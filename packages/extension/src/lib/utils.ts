@@ -50,6 +50,14 @@ export function isBase64(str: string): boolean {
 }
 
 /**
+ * Check if the string is a data URL, which embeds the image itself and so
+ * needs no caching, whether its data is base64 or URL-encoded.
+ */
+export function isDataUrl(str: string): boolean {
+  return str.startsWith("data:")
+}
+
+/**
  * Check if the string is a valid SVG.
  */
 export const isValidSVG = (text: string): boolean => {
