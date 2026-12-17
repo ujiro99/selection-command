@@ -60,7 +60,7 @@ export const IconField = ({
   )
 
   return (
-    <div className="flex items-start gap-1">
+    <div className="flex items-start gap-2">
       <div className="w-2/6 pt-2">
         <FormLabel>{formLabel}</FormLabel>
         {description && <FormDescription>{description}</FormDescription>}

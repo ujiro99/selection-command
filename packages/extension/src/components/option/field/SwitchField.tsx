@@ -81,11 +81,11 @@ export const SwitchField = ({
       render={({ field }) => {
         const checked = Boolean(field.value ?? fallbackValue)
         return (
-          <FormItem className="flex items-center gap-1">
+          <FormItem className="flex items-center gap-2">
             {/* The list variant gives the control only the width it needs, so
               that a state label fits in any language. */}
             <div className={cn("w-2/6", isListVariant && "w-auto flex-1")}>
-              <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
+              <div className={cn(tooltip && "flex items-center gap-1")}>
                 {/* Plain text, not a <label>, so that clicking the name does
                     not toggle the switch. It still names the switch through
                     aria-labelledby. */}

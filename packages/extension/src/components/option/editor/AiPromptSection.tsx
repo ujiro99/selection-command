@@ -80,7 +80,7 @@ export const AiPromptSection = ({ form }: AiPromptSectionProps) => {
         control={form.control}
         name="aiPromptOption.prompt"
         render={({ field }) => (
-          <FormItem className="flex items-start gap-1 pt-10">
+          <FormItem className="flex items-start gap-2 pt-10">
             <div className="w-2/6">
               <FormLabel>{t("aiPrompt_prompt")}</FormLabel>
               <FormDescription>{t("aiPrompt_prompt_desc")}</FormDescription>
