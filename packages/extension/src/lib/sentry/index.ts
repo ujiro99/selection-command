@@ -99,17 +99,34 @@ function shouldSkipSentryForCurrentPage(
   }
 }
 
-// URL sanitizer function to remove sensitive information
+// Reduces a URL to what is needed to tell where an error happened. Page URLs
+// keep only their origin (scheme and host): the extension opens URLs built
+// from the selected text (search URLs and the like), so their path, query and
+// hash may contain it, and the privacy policy promises that the selected text
+// is never sent. URLs of the extension itself keep their path, which carries
+// no user data and tells which page or script failed.
 function sanitizeUrl(url: string): string {
   try {
     const urlObj = new URL(url)
-    // Return only protocol, host, and pathname (no search params or hash)
-    return `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`
+    if (isExtensionUrl(url)) {
+      return `${urlObj.protocol}//${urlObj.host}${urlObj.pathname}`
+    }
+    // Opaque origins (file:, data:, ...) serialize as "null".
+    return urlObj.origin !== "null" ? urlObj.origin : urlObj.protocol
   } catch (error) {
     // If URL parsing fails, return empty string
     console.warn("Failed to sanitize URL:", error)
     return ""
   }
+}
+
+// URLs written inside free text, such as error messages. A URL ends at
+// whitespace or at a character that usually encloses it.
+const URL_IN_TEXT_PATTERN = /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'`<>()[\]{}]+/gi
+
+// Replaces the URLs inside a text with their sanitized form.
+function sanitizeUrlsInText(text: string): string {
+  return text.replace(URL_IN_TEXT_PATTERN, (url) => sanitizeUrl(url))
 }
 
 // Check if Sentry is initialized
@@ -139,9 +156,12 @@ function getFrameUrl(frame: StackFrameLike): string {
   return frame.filename || frame.abs_path || ""
 }
 
-function isExtensionFrame(frame: StackFrameLike): boolean {
-  const url = getFrameUrl(frame)
+function isExtensionUrl(url: string): boolean {
   return EXTENSION_URL_PREFIXES.some((prefix) => url.startsWith(prefix))
+}
+
+function isExtensionFrame(frame: StackFrameLike): boolean {
+  return isExtensionUrl(getFrameUrl(frame))
 }
 
 // Returns true when any stack frame belongs to the extension, false when
@@ -233,7 +253,7 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
     event.request.url = sanitizeUrl(event.request.url)
   }
 
-  // The page's referrer may carry query parameters as well.
+  // The page's referrer may carry the selected text as well.
   const referer = event.request?.headers?.Referer
   if (event.request?.headers && referer) {
     const sanitized = sanitizeUrl(referer)
@@ -251,6 +271,25 @@ const customBeforeSend = (event: ErrorEvent): ErrorEvent | null => {
   // Remove potentially sensitive tags
   if (event.tags) {
     delete event.tags.url
+  }
+
+  // Error messages may quote a URL, e.g. of a failed request.
+  if (event.message) {
+    event.message = sanitizeUrlsInText(event.message)
+  }
+  for (const value of event.exception?.values ?? []) {
+    if (value.value) {
+      value.value = sanitizeUrlsInText(value.value)
+    }
+    // Frames of the page's inline scripts are located at the page's URL.
+    for (const frame of value.stacktrace?.frames ?? []) {
+      if (frame.filename && URL_LIKE_PATTERN.test(frame.filename)) {
+        frame.filename = sanitizeUrl(frame.filename)
+      }
+      if (frame.abs_path && URL_LIKE_PATTERN.test(frame.abs_path)) {
+        frame.abs_path = sanitizeUrl(frame.abs_path)
+      }
+    }
   }
 
   return event

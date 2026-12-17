@@ -525,32 +525,30 @@ describe("Sentry Privacy Protection Tests", () => {
     vi.restoreAllMocks()
   })
 
-  describe("ST-03: Parameters should be removed from URL information", () => {
-    it("should remove query parameters from URLs", () => {
-      // Arrange
-      const originalUrl = "https://example.com/path?param1=value1&param2=value2"
-      const expectedUrl = "https://example.com/path"
-
-      // Act
-      const sanitizedUrl = TestUtils.sanitizeUrl(originalUrl)
-
-      // Assert
-      expect(sanitizedUrl).toBe(expectedUrl)
+  describe("ST-03: Page URLs should be reduced to their origin", () => {
+    it.each([
+      [
+        "https://example.com/path?param1=value1&param2=value2",
+        "https://example.com",
+      ],
+      ["https://example.com/path#section1", "https://example.com"],
+      ["https://example.com/search/selected%20text", "https://example.com"],
+      ["http://localhost:3000/a?b=c", "http://localhost:3000"],
+      ["file:///Users/name/selected.html", "file:"],
+      ["data:text/plain,selected", "data:"],
+    ])("should reduce %s to %s", (originalUrl, expectedUrl) => {
+      expect(TestUtils.sanitizeUrl(originalUrl)).toBe(expectedUrl)
     })
 
-    it("should remove hash values from URLs", () => {
-      // Arrange
-      const originalUrl = "https://example.com/path#section1"
-      const expectedUrl = "https://example.com/path"
-
-      // Act
-      const sanitizedUrl = TestUtils.sanitizeUrl(originalUrl)
-
-      // Assert
-      expect(sanitizedUrl).toBe(expectedUrl)
+    it("should keep the path of extension URLs but not their parameters", () => {
+      expect(
+        TestUtils.sanitizeUrl(
+          "chrome-extension://abc/src/options_page.html?q=1#x",
+        ),
+      ).toBe("chrome-extension://abc/src/options_page.html")
     })
 
-    it("should remove parameters from the Referer header", () => {
+    it("should reduce the Referer header to its origin", () => {
       const event = {
         request: {
           url: "https://example.com/page",
@@ -564,7 +562,7 @@ describe("Sentry Privacy Protection Tests", () => {
       const result = TestUtils.customBeforeSend(event)
 
       expect(result?.request?.headers).toEqual({
-        Referer: "https://example.com/search",
+        Referer: "https://example.com",
         "User-Agent": "UA",
       })
     })
@@ -580,16 +578,57 @@ describe("Sentry Privacy Protection Tests", () => {
       expect(result?.request?.headers).toEqual({})
     })
 
-    it("should remove both parameters and hash from URLs simultaneously", () => {
-      // Arrange
-      const originalUrl = "https://example.com/path?param=value#section"
-      const expectedUrl = "https://example.com/path"
+    it("should reduce URLs inside error messages", () => {
+      const event = {
+        message: "Request to https://example.com/search?q=secret failed",
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value:
+                "Failed to load (https://example.com/a/secret) and chrome-extension://abc/x.css?v=1",
+            },
+          ],
+        },
+      } as any
 
-      // Act
-      const sanitizedUrl = TestUtils.sanitizeUrl(originalUrl)
+      const result = TestUtils.customBeforeSend(event)
 
-      // Assert
-      expect(sanitizedUrl).toBe(expectedUrl)
+      expect(result?.message).toBe("Request to https://example.com failed")
+      expect(result?.exception?.values?.[0].value).toBe(
+        "Failed to load (https://example.com) and chrome-extension://abc/x.css",
+      )
+    })
+
+    it("should reduce the page URLs of stack frames", () => {
+      const event = {
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value: "boom",
+              stacktrace: {
+                frames: [
+                  {
+                    filename: "https://example.com/search?q=secret",
+                    abs_path: "https://example.com/search?q=secret",
+                  },
+                  { filename: "chrome-extension://abc/assets/index.js" },
+                  { filename: "<anonymous>" },
+                ],
+              },
+            },
+          ],
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.exception?.values?.[0].stacktrace?.frames).toEqual([
+        { filename: "https://example.com", abs_path: "https://example.com" },
+        { filename: "chrome-extension://abc/assets/index.js" },
+        { filename: "<anonymous>" },
+      ])
     })
   })
 })
@@ -1059,8 +1098,8 @@ describe("Sentry Page Error Filtering Tests", () => {
       } as any
       const result = TestUtils.customBeforeSend(event)
       expect(result).not.toBeNull()
-      expect(result?.request?.url).toBe("https://example.com/path")
-      expect(result?.extra?.url).toBe("https://example.com/other")
+      expect(result?.request?.url).toBe("https://example.com")
+      expect(result?.extra?.url).toBe("https://example.com")
       expect(result?.tags).toEqual({ other: "x" })
     })
   })
