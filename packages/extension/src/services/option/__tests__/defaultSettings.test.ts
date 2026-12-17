@@ -362,7 +362,15 @@ describe("default menu layout", () => {
     for (const locale of ALL_LOCALES) {
       const commands = getDefaultCommands(locale)
       expect(
-        commands.some((c) => c.searchUrl?.includes("drive.google.com")),
+        commands.some((c) => {
+          if (!c.searchUrl) return false
+          try {
+            const host = new URL(c.searchUrl).hostname
+            return host === "drive.google.com" || host.endsWith(".drive.google.com")
+          } catch {
+            return false
+          }
+        }),
         locale,
       ).toBe(false)
     }
