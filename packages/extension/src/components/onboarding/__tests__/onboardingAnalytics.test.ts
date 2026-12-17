@@ -102,11 +102,15 @@ describe("prepareOnboardingUnloadSender", () => {
 
   it("sends on the onboarding screen with the same params as sendOnboardingEvent", async () => {
     overrideOnboardingAssignment("G")
-    const send = await prepareOnboardingUnloadSender()
+    const { signal } = new AbortController()
+    const send = await prepareOnboardingUnloadSender(signal)
 
     send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, { step: OnboardingStep.SEARCH })
 
-    expect(prepareUnloadEventSender).toHaveBeenCalledWith(SCREEN.ONBOARDING)
+    expect(prepareUnloadEventSender).toHaveBeenCalledWith(
+      SCREEN.ONBOARDING,
+      signal,
+    )
     expect(unloadSend).toHaveBeenCalledWith(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {
       step: "search",
       experiment_id: ONBOARDING_EXPERIMENT_ID,

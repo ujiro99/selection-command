@@ -4,9 +4,11 @@ import { OnboardingStep, StepPhase } from "@/types/onboarding"
 
 const sendOnboardingEvent = vi.fn()
 const unloadSend = vi.fn()
+const prepareUnloadSender = vi.fn(async (_signal: AbortSignal) => unloadSend)
 vi.mock("../onboardingAnalytics", () => ({
   sendOnboardingEvent: (...args: unknown[]) => sendOnboardingEvent(...args),
-  prepareOnboardingUnloadSender: async () => unloadSend,
+  prepareOnboardingUnloadSender: (signal: AbortSignal) =>
+    prepareUnloadSender(signal),
 }))
 vi.mock("@/services/settings/settings", () => ({
   Settings: { updateUserStats: vi.fn(async () => {}) },
@@ -21,6 +23,7 @@ describe("useOnboardingState", () => {
   beforeEach(() => {
     sendOnboardingEvent.mockClear()
     unloadSend.mockClear()
+    prepareUnloadSender.mockClear()
   })
 
   afterEach(() => {
@@ -194,5 +197,15 @@ describe("useOnboardingState", () => {
       "onboarding_leave",
       expect.objectContaining({ phase: StepPhase.WELCOME }),
     )
+  })
+
+  it("UOS-18: disposes the unload sender when onboarding is unmounted", () => {
+    const { unmount } = renderHook(() => useOnboardingState("C"))
+    const [signal] = prepareUnloadSender.mock.calls[0]
+    expect(signal.aborted).toBe(false)
+
+    unmount()
+
+    expect(signal.aborted).toBe(true)
   })
 })

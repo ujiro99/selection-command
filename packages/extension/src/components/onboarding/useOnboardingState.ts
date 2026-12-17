@@ -114,8 +114,9 @@ export function useOnboardingState(variant: ExperimentVariant) {
   // left right away (#635). The time includes any time the tab spent in the
   // background.
   useEffect(() => {
+    const unloadSenderLifetime = new AbortController()
     let unloadSender: OnboardingUnloadSender | null = null
-    prepareOnboardingUnloadSender()
+    prepareOnboardingUnloadSender(unloadSenderLifetime.signal)
       .then((sender) => {
         unloadSender = sender
       })
@@ -147,7 +148,10 @@ export function useOnboardingState(variant: ExperimentVariant) {
     }
 
     window.addEventListener("pagehide", onPageHide)
-    return () => window.removeEventListener("pagehide", onPageHide)
+    return () => {
+      window.removeEventListener("pagehide", onPageHide)
+      unloadSenderLifetime.abort()
+    }
   }, [])
 
   const setPhase = useCallback((next: StepPhase, delay?: number) => {
