@@ -167,10 +167,11 @@ const textStyleSchema = z.object({
     ),
 })
 
-// A "文" glyph in a speech bubble. URL-encoded rather than base64 to stay
-// within the 1000-character limit of iconUrl.
+// A "文" glyph in a speech bubble, filled with a translucent gray so that
+// it still reads when recolored through a mask. URL-encoded rather than
+// base64 to stay within the 1000-character limit of iconUrl.
 export const HOVER_CARD_DEFAULT_ICON_URL =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 10.5C2 9.73 2.01 8.98 2.04 8.25C2.12 5.88 2.16 4.69 3.13 3.72C4.1 2.74 5.32 2.69 7.76 2.59C9.1 2.53 10.52 2.5 12 2.5C13.48 2.5 14.9 2.53 16.24 2.59C18.68 2.69 19.9 2.74 20.87 3.72C21.84 4.69 21.88 5.88 21.96 8.25C21.99 8.98 22 9.73 22 10.5C22 11.27 21.99 12.02 21.96 12.75C21.88 15.12 21.84 16.31 20.87 17.28C19.9 18.26 18.68 18.31 16.24 18.41C15.51 18.44 14.75 18.47 13.97 18.48C13.23 18.5 12.86 18.5 12.53 18.63C12.21 18.75 11.93 18.99 11.38 19.46L9.21 21.32C9.07 21.44 8.9 21.5 8.73 21.5C8.33 21.5 8 21.17 8 20.77V18.42C7.92 18.42 7.84 18.42 7.76 18.41C5.32 18.31 4.1 18.26 3.13 17.28C2.16 16.31 2.12 15.12 2.04 12.75C2.01 12.02 2 11.27 2 10.5Z'/%3E%3Cpath d='M12 7.5V6M8 7.5H16M9 15C11.71 13.19 13.85 10.77 14.5 7.5M13.5 13.5C11.89 12.21 11.03 10.83 10.68 10'/%3E%3C/svg%3E"
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%236b7280' fill-opacity='.08' d='M2 10.5C2 9.7 2 9 2 8.2C2.1 5.9 2.2 4.7 3.1 3.7C4.1 2.7 5.3 2.7 7.8 2.6C9.1 2.5 10.5 2.5 12 2.5C13.5 2.5 14.9 2.5 16.2 2.6C18.7 2.7 19.9 2.7 20.9 3.7C21.8 4.7 21.9 5.9 22 8.2C22 9 22 9.7 22 10.5C22 11.3 22 12 22 12.8C21.9 15.1 21.8 16.3 20.9 17.3C19.9 18.3 18.7 18.3 16.2 18.4C15.5 18.4 14.8 18.5 14 18.5C13.2 18.5 12.9 18.5 12.5 18.6C12.2 18.8 11.9 19 11.4 19.5L9.2 21.3C9.1 21.4 8.9 21.5 8.7 21.5C8.3 21.5 8 21.2 8 20.8V18.4C7.9 18.4 7.8 18.4 7.8 18.4C5.3 18.3 4.1 18.3 3.1 17.3C2.2 16.3 2.1 15.1 2 12.8C2 12 2 11.3 2 10.5Z'/%3E%3Cpath d='M12 7.5V6M8 7.5H16M9 15C11.7 13.2 13.8 10.8 14.5 7.5M13.5 13.5C11.9 12.2 11 10.8 10.7 10'/%3E%3C/svg%3E"
 
 // HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
 // so the Hub never imports them.
