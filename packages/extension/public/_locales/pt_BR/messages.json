@@ -801,16 +801,37 @@
     "message": "Privacidade"
   },
   "Option_privacy_desc": {
-    "message": "Escolha se os dados de uso serão enviados."
+    "message": "Escolha quais dados enviar para ajudar a melhorar a extensão."
   },
   "Option_analyticsEnabled": {
-    "message": "Enviar dados de uso e relatórios de erros"
+    "message": "Enviar dados de uso"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Envia quais recursos você usa e os erros que ocorrem, para ajudar a melhorar a extensão."
+    "message": "Envia quais recursos você usa, para ajudar a melhorar a extensão."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Envia ao Google Analytics eventos como o tipo de comando executado e a versão da extensão, com um ID de instalação que não está vinculado à sua conta. O texto selecionado e o conteúdo dos comandos não são enviados. Quando ocorre um erro na extensão, os detalhes e as informações do navegador são enviados ao Sentry. Quando desativado, nada é enviado a nenhum dos dois e a pesquisa de desinstalação não recebe o ID de instalação."
+    "message": "Envia eventos como os recursos que você usa e a versão da extensão ao Google Analytics, com um ID de instalação não vinculado à sua conta. O texto selecionado e o conteúdo dos comandos não são enviados. Quando desativado, esses eventos não são enviados e a pesquisa de desinstalação não recebe o ID de instalação."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Enviar relatórios de erros"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Envia informações sobre erros que ocorrem na extensão, para ajudar a corrigi-los."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Quando ocorre um erro na extensão, os detalhes e as informações do navegador são enviados ao Sentry. As URLs das páginas são enviadas sem os parâmetros de consulta. Quando desativado, nenhum relatório de erro é enviado."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Enviar o número de execuções de comandos"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Envia quais comandos você executa, para contar quantas vezes cada comando é usado."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Envia o ID e o tipo de cada comando executado ao Google Analytics, com um ID de instalação não vinculado à sua conta. O Selection Command Hub o usa para contar quantas vezes cada comando é executado. O texto selecionado não é enviado. Quando desativado, as execuções de comandos não são enviadas."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Consulte a política de privacidade para mais detalhes"
   },
   "Option_userStyles_add": {
     "message": "Editar Estilo do Usuário"

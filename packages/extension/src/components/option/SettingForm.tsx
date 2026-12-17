@@ -9,7 +9,6 @@ import {
   Eye,
   BookOpen,
   Paintbrush,
-  ShieldCheck,
   AppWindow,
 } from "lucide-react"
 
@@ -32,6 +31,7 @@ import {
 } from "@/components/option/editor/PageRuleList"
 import { UserStyleList } from "@/components/option/editor/UserStyleList"
 import { ShortcutList } from "@/components/option/editor/ShortcutList"
+import { PrivacySection } from "@/components/option/PrivacySection"
 
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
@@ -103,6 +103,8 @@ const formSchema = z
     theme: z.nativeEnum(THEME),
     followBrowserZoom: z.boolean(),
     analyticsEnabled: z.boolean(),
+    errorReportEnabled: z.boolean(),
+    commandCountEnabled: z.boolean(),
     commands: z.array(commandSchema).min(1),
     folders: z.array(folderSchema),
     linkCommand: z
@@ -188,6 +190,8 @@ export function SettingForm({ className }: { className?: string }) {
       theme: emptySettings.theme,
       followBrowserZoom: emptySettings.followBrowserZoom,
       analyticsEnabled: emptySettings.analyticsEnabled,
+      errorReportEnabled: emptySettings.errorReportEnabled,
+      commandCountEnabled: emptySettings.commandCountEnabled,
       commands: [], // Empty array to avoid type conflicts
       folders: emptySettings.folders,
       linkCommand: emptySettings.linkCommand,
@@ -237,8 +241,10 @@ export function SettingForm({ className }: { className?: string }) {
     settings.theme = settings.theme ?? THEME.SYSTEM
     // Settings saved before the zoom option existed lack it.
     settings.followBrowserZoom = settings.followBrowserZoom ?? true
-    // Settings saved before the usage data option existed lack it.
+    // Settings saved before the data sending options existed lack them.
     settings.analyticsEnabled = settings.analyticsEnabled ?? true
+    settings.errorReportEnabled = settings.errorReportEnabled ?? true
+    settings.commandCountEnabled = settings.commandCountEnabled ?? true
     return settings as FormValues
   }
 
@@ -744,23 +750,7 @@ export function SettingForm({ className }: { className?: string }) {
           <UserStyleList control={form.control} />
         </section>
         <hr />
-        <section id="privacy" className="space-y-3">
-          <h3 className="text-xl font-semibold flex items-center">
-            <ShieldCheck
-              size={22}
-              className="mr-2 stroke-gray-600 dark:stroke-gray-400"
-            />
-            {t("privacy")}
-          </h3>
-          <p className="text-base">{t("privacy_desc")}</p>
-          <SwitchField
-            control={form.control}
-            name="analyticsEnabled"
-            formLabel={t("analyticsEnabled")}
-            description={t("analyticsEnabled_desc")}
-            tooltip={t("analyticsEnabled_tooltip")}
-          />
-        </section>
+        <PrivacySection control={form.control} />
       </form>
     </Form>
   )

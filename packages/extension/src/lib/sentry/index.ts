@@ -9,16 +9,16 @@ import {
 import { isDebug, POPUP_ENABLED } from "@/const"
 import { UserSettings } from "@/types"
 import { STORAGE_KEY } from "@/services/storage/const"
-import { isAnalyticsAllowedIn } from "@/services/analyticsSetting"
+import { isErrorReportAllowedIn } from "@/services/analyticsSetting"
 
 const VITE_SENTRY_DSN = import.meta.env.VITE_SENTRY_DSN
 
 // Global Sentry instance
 let sentryScope: Scope | null = null
 
-// Whether the user allows sending error reports. They follow the usage data
-// setting (selection-command-hub#393), and the flag follows its changes so
-// that turning it off stops reports from contexts that are already running.
+// Whether the user allows sending error reports (selection-command-hub#393).
+// The flag follows changes of the setting so that turning it off stops
+// reports from contexts that are already running.
 let reportingAllowed = false
 
 // Storage key of the user settings in chrome.storage.sync.
@@ -39,10 +39,10 @@ function followReportingSetting(): void {
   chrome.storage.onChanged.addListener((changes, areaName) => {
     const change = changes[USER_SETTINGS_KEY]
     if (areaName !== "sync" || !change) return
-    const allowed = isAnalyticsAllowedIn(
+    const allowed = isErrorReportAllowedIn(
       change.newValue as UserSettings | undefined,
     )
-    const wasAllowed = isAnalyticsAllowedIn(
+    const wasAllowed = isErrorReportAllowedIn(
       change.oldValue as UserSettings | undefined,
     )
     reportingAllowed = allowed
@@ -233,7 +233,7 @@ export async function initSentry(): Promise<void> {
   // on takes effect without reloading this context.
   followReportingSetting()
 
-  if (!isAnalyticsAllowedIn(userSettings)) {
+  if (!isErrorReportAllowedIn(userSettings)) {
     // console.log("Sentry initialization skipped (reporting turned off)")
     sentryScope = null
     return

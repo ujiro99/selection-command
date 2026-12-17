@@ -44,6 +44,8 @@ export const emptySettings: SettingsType = {
   theme: THEME.SYSTEM,
   followBrowserZoom: false,
   analyticsEnabled: true,
+  errorReportEnabled: true,
+  commandCountEnabled: true,
   popupPlacement: {
     side: SIDE.top,
     align: ALIGN.start,
@@ -159,6 +161,8 @@ export default {
   theme: THEME.SYSTEM,
   followBrowserZoom: false,
   analyticsEnabled: true,
+  errorReportEnabled: true,
+  commandCountEnabled: true,
   startupMethod: {
     method: STARTUP_METHOD.TEXT_SELECTION,
     keepMenuOpenOnFocusChange: false,

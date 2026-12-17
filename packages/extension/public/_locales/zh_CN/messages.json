@@ -801,16 +801,37 @@
     "message": "隐私"
   },
   "Option_privacy_desc": {
-    "message": "选择是否发送使用数据。"
+    "message": "选择要发送哪些数据以帮助改进扩展程序。"
   },
   "Option_analyticsEnabled": {
-    "message": "发送使用数据和错误报告"
+    "message": "发送使用数据"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "发送您使用了哪些功能以及发生的错误，以帮助改进扩展程序。"
+    "message": "发送您使用了哪些功能，以帮助改进扩展程序。"
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "将所执行命令的类型、扩展程序版本等事件发送到 Google Analytics，并附带一个与您的账号无关的安装 ID。不发送所选文本和命令内容。扩展程序发生错误时，会将错误详情和浏览器信息发送到 Sentry。关闭后，不会向两者发送任何数据，卸载时的问卷也不会获得安装 ID。"
+    "message": "将您使用的功能和扩展程序版本等事件，连同与您的账户无关的安装 ID 一起发送到 Google Analytics。不会发送所选文本和命令内容。关闭后，不会发送这些事件，卸载调查也不会获得安装 ID。"
+  },
+  "Option_errorReportEnabled": {
+    "message": "发送错误报告"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "发送扩展程序中发生的错误信息，以帮助修复问题。"
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "扩展程序发生错误时，会将错误详情和浏览器信息发送到 Sentry。页面 URL 发送时不含查询参数。关闭后，不会发送错误报告。"
+  },
+  "Option_commandCountEnabled": {
+    "message": "发送命令执行次数"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "发送您执行的命令，用于统计每个命令的使用次数。"
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "将您执行的每个命令的 ID 和类型，连同与您的账户无关的安装 ID 一起发送到 Google Analytics。Selection Command Hub 用它统计每个命令的执行次数。不会发送所选文本。关闭后，不会发送命令执行信息。"
+  },
+  "Option_privacy_policy_link": {
+    "message": "详情请参阅隐私政策"
   },
   "Option_userStyles_add": {
     "message": "编辑用户样式"

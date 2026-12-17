@@ -121,13 +121,18 @@ describe("importExport", () => {
       expect(mockSettings.reset).toHaveBeenCalledWith({})
     })
 
-    it("IE-04-b: should keep the choice to stop sending usage data", async () => {
+    it("IE-04-b: should keep the choices to stop sending data", async () => {
       mockEnhancedSettings.get.mockResolvedValue({
         analyticsEnabled: false,
+        errorReportEnabled: false,
+        commandCountEnabled: true,
+        folders: [],
       } as any)
       await resetSettings()
       expect(mockSettings.reset).toHaveBeenCalledWith({
         analyticsEnabled: false,
+        errorReportEnabled: false,
+        commandCountEnabled: true,
       })
     })
   })
@@ -143,11 +148,16 @@ describe("importExport", () => {
       mockEnhancedSettings.getSection.mockResolvedValue(caches)
     }
 
-    it("IE-05-b: should leave out the usage data choice (#618)", async () => {
+    it("IE-05-b: should leave out the data sending choices (#618)", async () => {
       setup([], { images: {} })
       mockStorage.get.mockImplementation(async (key: any) => {
         if (key === STORAGE_KEY.USER)
-          return { folders: [], analyticsEnabled: false }
+          return {
+            folders: [],
+            analyticsEnabled: false,
+            errorReportEnabled: false,
+            commandCountEnabled: false,
+          }
         if (key === STORAGE_KEY.SHORTCUTS) return { shortcuts: [] }
         return undefined
       })
@@ -155,6 +165,8 @@ describe("importExport", () => {
       const data = await buildExportData()
 
       expect(data).not.toHaveProperty("analyticsEnabled")
+      expect(data).not.toHaveProperty("errorReportEnabled")
+      expect(data).not.toHaveProperty("commandCountEnabled")
     })
 
     it("IE-05: should merge user settings, commands and shortcuts", async () => {
@@ -394,6 +406,27 @@ describe("importExport", () => {
         )
       },
     )
+
+    it("IE-15-d: should keep each data sending choice apart from the file", async () => {
+      mockEnhancedSettings.get.mockResolvedValue({
+        analyticsEnabled: true,
+        errorReportEnabled: false,
+      } as any)
+
+      await importSettings({
+        folders: [],
+        analyticsEnabled: false,
+        errorReportEnabled: true,
+        commandCountEnabled: false,
+      } as any)
+
+      const imported = mockMigrate.mock.calls[0][0]
+      expect(imported).toMatchObject({
+        analyticsEnabled: true,
+        errorReportEnabled: false,
+      })
+      expect(imported).not.toHaveProperty("commandCountEnabled")
+    })
 
     it("IE-15-c: should not take the usage data choice from the file before one is made", async () => {
       mockEnhancedSettings.get.mockResolvedValue({} as any)
@@ -770,9 +803,11 @@ describe("importExport", () => {
       const result = await restoreFromBackup(BACKUP_TYPES.DAILY)
 
       expect(result).toBe(true)
-      // The backup's choice on sending usage data is not restored (#618).
+      // The backup's choices on sending data are not restored (#618).
       const restored: Partial<typeof settings> = { ...settings }
       delete restored.analyticsEnabled
+      delete restored.errorReportEnabled
+      delete restored.commandCountEnabled
       const expected = { ...restored, commands, folders, ...localStates }
       expect(mockMigrate).toHaveBeenCalledWith(expected)
       expect(mockSettings.set).toHaveBeenCalledWith({

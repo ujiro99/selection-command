@@ -242,10 +242,18 @@ export type UserSettings = {
   /** Popup menu follows the browser zoom. Missing in older settings (= true). */
   followBrowserZoom?: boolean
   /**
-   * Send usage data (Google Analytics events) and the install ID on the
-   * uninstall URL. Missing in older settings (= true).
+   * Send usage data (Google Analytics events other than command executions)
+   * and the install ID on the uninstall URL. Missing in older settings
+   * (= true).
    */
   analyticsEnabled?: boolean
+  /** Send error reports to Sentry. Missing in older settings (= true). */
+  errorReportEnabled?: boolean
+  /**
+   * Send command executions, which the Hub counts per command. Missing in
+   * older settings (= true).
+   */
+  commandCountEnabled?: boolean
   userStyles: Array<StyleVariable>
   shortcuts: ShortcutSettings
   windowOption: WindowOption

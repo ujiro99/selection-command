@@ -15,7 +15,10 @@ import {
   COMMAND_TYPE,
 } from "@/const"
 import { SessionData, HubUser, UserSettings } from "@/types"
-import { isAnalyticsAllowedIn } from "./analyticsSetting"
+import {
+  isAnalyticsAllowedIn,
+  isCommandCountAllowedIn,
+} from "./analyticsSetting"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -157,15 +160,22 @@ export const getHubAddEvent = createCategoryEventGetter(HUB_ADD_EVENTS)
 export { isAnalyticsAllowedIn }
 
 /**
- * Whether the user allows sending usage data. Read on every call, so a
- * change applies to the next event in any context.
+ * Whether the user allows sending the given event. Command executions,
+ * which the Hub counts per command, follow their own setting; every other
+ * event follows the usage data setting. Without a name, the usage data
+ * setting is checked. Read on every call, so a change applies to the next
+ * event in any context.
  */
-export async function isAnalyticsEnabled(): Promise<boolean> {
+export async function isAnalyticsEnabled(
+  name?: AnalyticsEventName,
+): Promise<boolean> {
   try {
     const settings = await Storage.get<UserSettings | undefined>(
       STORAGE_KEY.USER,
     )
-    return isAnalyticsAllowedIn(settings)
+    return name === ANALYTICS_EVENTS.SELECTION_COMMAND
+      ? isCommandCountAllowedIn(settings)
+      : isAnalyticsAllowedIn(settings)
   } catch (e) {
     // Fail closed: send nothing unless the setting can be read.
     console.warn("[analytics] Failed to read the analytics setting:", e)
@@ -187,8 +197,8 @@ export async function sendEvent(
     return
   }
 
-  // Respect the user's choice to stop sending usage data.
-  if (!(await isAnalyticsEnabled())) {
+  // Respect the user's choice to stop sending this kind of data.
+  if (!(await isAnalyticsEnabled(name))) {
     return
   }
 

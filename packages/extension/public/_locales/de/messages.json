@@ -801,16 +801,37 @@
     "message": "Datenschutz"
   },
   "Option_privacy_desc": {
-    "message": "Legen Sie fest, ob Nutzungsdaten gesendet werden."
+    "message": "Legen Sie fest, welche Daten zur Verbesserung der Erweiterung gesendet werden."
   },
   "Option_analyticsEnabled": {
-    "message": "Nutzungsdaten und Fehlerberichte senden"
+    "message": "Nutzungsdaten senden"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Sendet, welche Funktionen Sie verwenden und welche Fehler auftreten, um die Erweiterung zu verbessern."
+    "message": "Sendet, welche Funktionen Sie verwenden, um die Erweiterung zu verbessern."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Sendet Ereignisse wie die Art des ausgeführten Befehls und die Version der Erweiterung an Google Analytics, zusammen mit einer Installations-ID, die nicht mit Ihrem Konto verknüpft ist. Der markierte Text und Befehlsinhalte werden nicht gesendet. Tritt in der Erweiterung ein Fehler auf, werden dessen Details und Browserinformationen an Sentry gesendet. Wenn deaktiviert, wird an keinen der beiden Dienste etwas gesendet und die Deinstallationsumfrage erhält die Installations-ID nicht."
+    "message": "Sendet Ereignisse wie die verwendeten Funktionen und die Version der Erweiterung an Google Analytics, zusammen mit einer Installations-ID, die nicht mit Ihrem Konto verknüpft ist. Der ausgewählte Text und der Inhalt von Befehlen werden nicht gesendet. Wenn deaktiviert, werden diese Ereignisse nicht gesendet und die Deinstallationsumfrage erhält die Installations-ID nicht."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Fehlerberichte senden"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Sendet Informationen zu Fehlern in der Erweiterung, um sie zu beheben."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Wenn in der Erweiterung ein Fehler auftritt, werden dessen Details und Browserinformationen an Sentry gesendet. Seiten-URLs werden ohne Abfrageparameter gesendet. Wenn deaktiviert, werden keine Fehlerberichte gesendet."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Anzahl der Befehlsausführungen senden"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Sendet, welche Befehle Sie ausführen, um zu zählen, wie oft jeder Befehl verwendet wird."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Sendet die ID und den Typ jedes ausgeführten Befehls an Google Analytics, zusammen mit einer Installations-ID, die nicht mit Ihrem Konto verknüpft ist. Selection Command Hub zählt damit, wie oft jeder Befehl ausgeführt wird. Der ausgewählte Text wird nicht gesendet. Wenn deaktiviert, werden Befehlsausführungen nicht gesendet."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Details finden Sie in der Datenschutzerklärung"
   },
   "Option_userStyles_add": {
     "message": "Benutzerstil bearbeiten"

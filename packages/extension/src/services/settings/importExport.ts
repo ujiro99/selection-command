@@ -18,6 +18,11 @@ import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isBase64 } from "@/lib/utils"
 import { isUrl } from "@/lib/url"
 import { APP_ID } from "@/const"
+import {
+  pickPrivacySettings,
+  omitPrivacySettings,
+  type PrivacySettings,
+} from "@/services/analyticsSetting"
 
 // Backup type constants
 export const BACKUP_TYPES = {
@@ -79,12 +84,9 @@ export function getTimestamp(date = new Date()): string {
  * Reset all settings to default.
  */
 export async function resetSettings(): Promise<void> {
-  // Keep the user's choice on sending usage data, so a reset never turns it
+  // Keep the user's choices on sending data, so a reset never turns them
   // back on silently (selection-command-hub#393).
-  const { analyticsEnabled } = await enhancedSettings.get()
-  await Settings.reset(
-    analyticsEnabled === undefined ? {} : { analyticsEnabled },
-  )
+  await Settings.reset(pickPrivacySettings(await enhancedSettings.get()))
 }
 
 /**
@@ -92,9 +94,9 @@ export async function resetSettings(): Promise<void> {
  */
 export async function buildExportData(): Promise<UserSettings> {
   const { settings: data } = await readUserSettings(Storage)
-  // The choice on sending usage data is the user's own consent, not part of
-  // a shareable configuration, so it is left out (#618).
-  delete data.analyticsEnabled
+  // The choices on sending data are the user's own consent, not part of a
+  // shareable configuration, so they are left out (#618).
+  omitPrivacySettings(data)
 
   // for back compatibility
   // cache key to image data url
@@ -159,7 +161,7 @@ export async function importSettings(importJson: UserSettings): Promise<void> {
 
 async function prepareImport(
   importJson: UserSettings,
-  current: UserStats & Pick<UserSettings, "analyticsEnabled">,
+  current: UserStats & PrivacySettings,
 ) {
   const {
     commandExecutionCount = 0,
@@ -167,16 +169,15 @@ async function prepareImport(
     hasDismissedPromptHistoryBanner = false,
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
-    analyticsEnabled,
   } = current
-  // The choice on sending usage data is the user's own consent, so it is never
+  // The choices on sending data are the user's own consent, so they are never
   // taken from a file, which may come from someone else (#618). The current
-  // choice is kept instead.
+  // choices are kept instead.
   const importData = { ...importJson }
-  delete importData.analyticsEnabled
+  omitPrivacySettings(importData)
   return migrate({
     ...importData,
-    ...(analyticsEnabled === undefined ? {} : { analyticsEnabled }),
+    ...pickPrivacySettings(current),
     commandExecutionCount,
     hasShownReviewRequest,
     hasDismissedPromptHistoryBanner,

@@ -145,6 +145,29 @@ describe("isAnalyticsEnabled", () => {
     expect(Storage.get).toHaveBeenCalledWith(0)
   })
 
+  it.each([
+    [{ analyticsEnabled: false }, true],
+    [{ commandCountEnabled: false }, false],
+    [{}, true],
+  ])(
+    "reads the command count setting for command executions (%o)",
+    async (settings, expected) => {
+      vi.mocked(Storage.get).mockResolvedValue(settings)
+
+      await expect(
+        isAnalyticsEnabled(ANALYTICS_EVENTS.SELECTION_COMMAND),
+      ).resolves.toBe(expected)
+    },
+  )
+
+  it("reads the usage data setting for other events", async () => {
+    vi.mocked(Storage.get).mockResolvedValue({ commandCountEnabled: false })
+
+    await expect(
+      isAnalyticsEnabled(ANALYTICS_EVENTS.LINK_COMMAND),
+    ).resolves.toBe(true)
+  })
+
   it("sends nothing when the setting cannot be read", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {})
     vi.mocked(Storage.get).mockRejectedValue(new Error("storage error"))
@@ -354,6 +377,38 @@ describe("sendEvent payload", () => {
     expect(fetchMock).not.toHaveBeenCalled()
     // The install ID is neither read nor created.
     expect(chrome.storage.local.get).not.toHaveBeenCalled()
+  })
+
+  it("sends command executions while only usage data is turned off", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+    const sendEvent = await loadSendEvent()
+    await mockUserSettings({ analyticsEnabled: false })
+
+    await sendEvent(ANALYTICS_EVENTS.SELECTION_COMMAND, {})
+
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(sentBody(fetchMock).events[0].name).toBe(
+      ANALYTICS_EVENTS.SELECTION_COMMAND,
+    )
+  })
+
+  it("sends no command executions when the user turned them off", async () => {
+    vi.mocked(chrome.storage.local.get).mockResolvedValue({
+      clientId: "client-1",
+      hubUser: null,
+    } as never)
+    const sendEvent = await loadSendEvent()
+    await mockUserSettings({ commandCountEnabled: false })
+
+    await sendEvent(ANALYTICS_EVENTS.SELECTION_COMMAND, {})
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    // Other events still follow the usage data setting.
+    await sendEvent(ANALYTICS_EVENTS.HUB_LINK_CLICK, {})
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it("sends events when settings predate the usage data option", async () => {

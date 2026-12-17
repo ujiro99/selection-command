@@ -801,16 +801,37 @@
     "message": "Privasi"
   },
   "Option_privacy_desc": {
-    "message": "Pilih apakah data penggunaan dikirim."
+    "message": "Pilih data yang dikirim untuk membantu meningkatkan ekstensi."
   },
   "Option_analyticsEnabled": {
-    "message": "Kirim data penggunaan dan laporan kesalahan"
+    "message": "Kirim data penggunaan"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Mengirim fitur yang Anda gunakan dan kesalahan yang terjadi untuk membantu meningkatkan ekstensi."
+    "message": "Mengirim fitur yang Anda gunakan untuk membantu meningkatkan ekstensi."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Mengirim peristiwa seperti jenis perintah yang Anda jalankan dan versi ekstensi ke Google Analytics, bersama ID instalasi yang tidak terhubung dengan akun Anda. Teks yang dipilih dan isi perintah tidak dikirim. Saat terjadi kesalahan pada ekstensi, detailnya dan informasi browser dikirim ke Sentry. Jika dimatikan, tidak ada yang dikirim ke keduanya, dan survei pencopotan tidak menerima ID instalasi."
+    "message": "Mengirim peristiwa seperti fitur yang Anda gunakan dan versi ekstensi ke Google Analytics, dengan ID instalasi yang tidak terkait dengan akun Anda. Teks yang dipilih dan isi perintah tidak dikirim. Jika dinonaktifkan, peristiwa ini tidak dikirim, dan survei pencopotan tidak menerima ID instalasi."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Kirim laporan kesalahan"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Mengirim informasi tentang kesalahan yang terjadi di ekstensi untuk membantu memperbaikinya."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Saat terjadi kesalahan di ekstensi, detailnya dan informasi browser dikirim ke Sentry. URL halaman dikirim tanpa parameter kueri. Jika dinonaktifkan, laporan kesalahan tidak dikirim."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Kirim jumlah eksekusi perintah"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Mengirim perintah yang Anda jalankan untuk menghitung seberapa sering setiap perintah digunakan."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Mengirim ID dan jenis setiap perintah yang Anda jalankan ke Google Analytics, dengan ID instalasi yang tidak terkait dengan akun Anda. Selection Command Hub menggunakannya untuk menghitung berapa kali setiap perintah dijalankan. Teks yang dipilih tidak dikirim. Jika dinonaktifkan, eksekusi perintah tidak dikirim."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Lihat kebijakan privasi untuk detailnya"
   },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"

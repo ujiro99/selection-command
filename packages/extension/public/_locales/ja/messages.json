@@ -801,16 +801,37 @@
     "message": "プライバシー"
   },
   "Option_privacy_desc": {
-    "message": "利用状況データの送信を設定できます。"
+    "message": "拡張機能の改善のために送信するデータを設定できます。"
   },
   "Option_analyticsEnabled": {
-    "message": "利用状況とエラー情報を送信"
+    "message": "利用状況データを送信"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "拡張機能の改善のため、使った機能などの利用状況と、起きたエラーの情報を送信します。"
+    "message": "拡張機能の改善のため、使った機能などの利用状況を送信します。"
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "実行したコマンドの種類や拡張機能のバージョンなどを、アカウントと紐づかないインストールIDとともに Google Analytics に送信します。選択したテキストやコマンドの内容は送信しません。拡張機能でエラーが起きたときは、エラーの内容とブラウザの情報を Sentry に送信します。オフにすると、どちらへの送信も止め、アンインストール時のアンケートにもインストールIDを渡しません。"
+    "message": "使った機能や拡張機能のバージョンなどを、アカウントと紐づかないインストールIDとともに Google Analytics に送信します。選択したテキストやコマンドの内容は送信しません。オフにすると、これらを送信せず、アンインストール時のアンケートにもインストールIDを渡しません。"
+  },
+  "Option_errorReportEnabled": {
+    "message": "エラー情報を送信"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "不具合の修正のため、拡張機能で起きたエラーの情報を送信します。"
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "拡張機能でエラーが起きたときは、エラーの内容とブラウザの情報を Sentry に送信します。ページのURLはクエリパラメータを除いて送信します。オフにすると、エラー情報を送信しません。"
+  },
+  "Option_commandCountEnabled": {
+    "message": "コマンド実行回数を送信"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "コマンドごとの利用回数の集計のため、実行したコマンドを送信します。"
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "実行したコマンドのIDと種類を、アカウントと紐づかないインストールIDとともに Google Analytics に送信します。Selection Command Hub で、コマンドごとの実行回数の集計に使います。選択したテキストは送信しません。オフにすると、コマンドの実行を送信しません。"
+  },
+  "Option_privacy_policy_link": {
+    "message": "詳しくはプライバシーポリシーをご覧ください"
   },
   "Option_userStyles_add": {
     "message": "ユーザースタイル編集"

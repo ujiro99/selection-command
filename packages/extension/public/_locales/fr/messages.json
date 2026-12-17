@@ -801,16 +801,37 @@
     "message": "Confidentialité"
   },
   "Option_privacy_desc": {
-    "message": "Choisissez d'envoyer ou non les données d'utilisation."
+    "message": "Choisissez les données envoyées pour aider à améliorer l'extension."
   },
   "Option_analyticsEnabled": {
-    "message": "Envoyer les données d'utilisation et les rapports d'erreurs"
+    "message": "Envoyer les données d'utilisation"
   },
   "Option_analyticsEnabled_desc": {
-    "message": "Envoie les fonctionnalités que vous utilisez et les erreurs qui surviennent, pour aider à améliorer l'extension."
+    "message": "Envoie les fonctionnalités que vous utilisez, pour aider à améliorer l'extension."
   },
   "Option_analyticsEnabled_tooltip": {
-    "message": "Envoie à Google Analytics des événements tels que le type de commande exécutée et la version de l'extension, avec un identifiant d'installation qui n'est pas lié à votre compte. Le texte sélectionné et le contenu des commandes ne sont pas envoyés. Lorsqu'une erreur survient dans l'extension, ses détails et les informations du navigateur sont envoyés à Sentry. Si désactivé, rien n'est envoyé à l'un ou l'autre, et l'enquête de désinstallation ne reçoit pas l'identifiant d'installation."
+    "message": "Envoie à Google Analytics des événements tels que les fonctionnalités utilisées et la version de l'extension, avec un identifiant d'installation non lié à votre compte. Le texte sélectionné et le contenu des commandes ne sont pas envoyés. Si désactivé, ces événements ne sont pas envoyés et l'enquête de désinstallation ne reçoit pas l'identifiant d'installation."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Envoyer les rapports d'erreurs"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Envoie des informations sur les erreurs survenues dans l'extension, pour aider à les corriger."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Lorsqu'une erreur survient dans l'extension, ses détails et les informations du navigateur sont envoyés à Sentry. Les URL des pages sont envoyées sans leurs paramètres de requête. Si désactivé, aucun rapport d'erreur n'est envoyé."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Envoyer le nombre d'exécutions des commandes"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Envoie les commandes que vous exécutez, pour compter combien de fois chaque commande est utilisée."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Envoie à Google Analytics l'identifiant et le type de chaque commande exécutée, avec un identifiant d'installation non lié à votre compte. Selection Command Hub l'utilise pour compter le nombre d'exécutions de chaque commande. Le texte sélectionné n'est pas envoyé. Si désactivé, les exécutions de commandes ne sont pas envoyées."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Consultez la politique de confidentialité pour plus de détails"
   },
   "Option_userStyles_add": {
     "message": "Modifier le Style Utilisateur"
