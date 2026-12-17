@@ -172,6 +172,25 @@ const EVENT_SETTING: Partial<Record<AnalyticsEventName, PrivacySettingKey>> = {
   [ANALYTICS_EVENTS.SELECTION_COMMAND]: "commandCountEnabled",
 }
 
+type AnalyticsFilter = (name?: AnalyticsEventName) => boolean
+
+/**
+ * Read the privacy settings once and return a check of whether the user
+ * allows sending the given event, or usage data in general when no event is
+ * given.
+ */
+async function loadAnalyticsFilter(): Promise<AnalyticsFilter> {
+  try {
+    const settings = await Storage.get<PrivacySettings>(STORAGE_KEY.PRIVACY)
+    return (name) =>
+      isAllowedIn(settings, (name && EVENT_SETTING[name]) ?? "analyticsEnabled")
+  } catch (e) {
+    // Fail closed: send nothing unless the setting can be read.
+    console.warn("[analytics] Failed to read the analytics setting:", e)
+    return () => false
+  }
+}
+
 /**
  * Whether the user allows sending the given event, or usage data in general
  * when no event is given. Read on every call, so a change applies to the
@@ -180,15 +199,7 @@ const EVENT_SETTING: Partial<Record<AnalyticsEventName, PrivacySettingKey>> = {
 export async function isAnalyticsEnabled(
   name?: AnalyticsEventName,
 ): Promise<boolean> {
-  try {
-    const settings = await Storage.get<PrivacySettings>(STORAGE_KEY.PRIVACY)
-    const key = (name && EVENT_SETTING[name]) ?? "analyticsEnabled"
-    return isAllowedIn(settings, key)
-  } catch (e) {
-    // Fail closed: send nothing unless the setting can be read.
-    console.warn("[analytics] Failed to read the analytics setting:", e)
-    return false
-  }
+  return (await loadAnalyticsFilter())(name)
 }
 
 // https://developer.chrome.com/docs/extensions/how-to/integrate/google-analytics-4
@@ -271,7 +282,7 @@ async function postEvent(
   }
 }
 
-export type UnloadEventSender = (
+type UnloadEventSender = (
   name: AnalyticsEventName,
   params: Record<string, unknown>,
 ) => void
@@ -286,16 +297,18 @@ export type UnloadEventSender = (
 export async function prepareUnloadEventSender(
   screen: SCREEN,
 ): Promise<UnloadEventSender> {
-  const logOnly: UnloadEventSender = (name, params) =>
-    logEvent(name, params, screen)
-  // The setting is read here, as it cannot be read once the page is going
-  // away. Usage data events follow the general setting.
-  if (SENDING_DISABLED || !(await isAnalyticsEnabled())) {
-    return logOnly
+  if (SENDING_DISABLED) {
+    return (name, params) => logEvent(name, params, screen)
   }
-  const sender = await resolveSender()
+  // The settings are read here too, as they cannot be read once the page is
+  // going away.
+  const [isAllowed, sender] = await Promise.all([
+    loadAnalyticsFilter(),
+    resolveSender(),
+  ])
   return (name, params) => {
     logEvent(name, params, screen)
+    if (!isAllowed(name)) return
     postEvent(sender, name, params, screen).catch((e) => console.warn(e))
   }
 }
