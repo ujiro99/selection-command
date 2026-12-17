@@ -17,6 +17,7 @@ import { UserSupport } from "@/components/option/UserSupport"
 import { DeveloperSupport } from "@/components/option/DeveloperSupport"
 import { DevTools } from "@/components/option/DevTools"
 import { HubBanner } from "@/components/option/HubBanner"
+import { RemoteBanner } from "@/components/option/RemoteBanner"
 import { Logo } from "@/components/brand/Logo"
 import { HubUserInfo } from "@/components/option/HubUserInfo"
 import { SettingForm } from "@/components/option/SettingForm"
@@ -120,6 +121,7 @@ export function Option() {
             </div>
           </aside>
         </div>
+        <RemoteBanner />
       </div>
     </themeContext.Provider>
   )

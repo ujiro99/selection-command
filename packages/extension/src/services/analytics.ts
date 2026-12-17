@@ -103,6 +103,11 @@ export const ANALYTICS_EVENTS = {
   // where it failed), and the actions on the card. Never the selected text.
   HOVER_CARD_RESULT: "hover_card_result",
   HOVER_CARD_ACTION: "hover_card_action",
+  // Banners delivered to the options page (#656). `event_label` is the
+  // banner id.
+  BANNER_IMPRESSION: "banner_impression",
+  BANNER_CLICK: "banner_click",
+  BANNER_DISMISS: "banner_dismiss",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const

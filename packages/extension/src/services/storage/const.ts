@@ -32,6 +32,10 @@ export enum LOCAL_STORAGE_KEY {
   // install of the version that stopped saving the defaults on install from
   // the installs before settings were saved on install at all (#542, #619).
   INSTALLED_VERSION = "installedVersion",
+  // Banners delivered to the options page (#656): the last fetched config
+  // and the ids the user has closed.
+  BANNERS = "banners",
+  DISMISSED_BANNERS = "dismissedBanners",
 }
 
 export enum SESSION_STORAGE_KEY {
