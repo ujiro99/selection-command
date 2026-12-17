@@ -1,13 +1,13 @@
 import { createContext, useContext } from "react"
 import { SIDE, ALIGN } from "@/const"
-import type { Command } from "@/types"
+import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 export type ContextType = {
   isPreview?: boolean
   inTransition?: boolean
   inOnboarding?: boolean
   /** Unsaved commands to show in the menu besides the user's own. */
-  extraCommands?: Command[]
+  extraCommands?: ResolvedCommand[]
   side: SIDE
   align: ALIGN
   hasIconColor?: boolean

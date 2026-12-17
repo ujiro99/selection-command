@@ -16,13 +16,18 @@ export function Menu(): JSX.Element {
   const menuRef = useRef(null)
   const [hoverTrigger, setHoverTrigger] = useState("")
   const [hoverContent, setHoverContent] = useState("")
-  const { commands, folders, userSettings } = useSettingsWithImageCache()
+  const { commands, folders, userSettings, loading } =
+    useSettingsWithImageCache()
   const { extraCommands } = usePopupContext()
   const isHorizontal = userSettings.style === STYLE.HORIZONTAL
   const side = userSettings.popupPlacement?.side ?? SIDE.top
 
+  // Wait for the user's commands before adding the extras, so the menu does
+  // not open with the extras alone and then shift as the rest arrive.
   const commandTree = toCommandTree(
-    mergeExtraCommands(commands, extraCommands).filter(isSelectionCommand),
+    (loading ? commands : mergeExtraCommands(commands, extraCommands)).filter(
+      isSelectionCommand,
+    ),
     folders,
   )
   const activeFolder = hoverTrigger || hoverContent
@@ -61,10 +66,10 @@ export function Menu(): JSX.Element {
  * command (e.g. "Google"), so they appear near the start of the menu without
  * displacing it. Extras the user already has are skipped.
  */
-export function mergeExtraCommands(
-  commands: Command[],
-  extraCommands?: Command[],
-): Command[] {
+export function mergeExtraCommands<T extends Command>(
+  commands: T[],
+  extraCommands?: T[],
+): T[] {
   if (!extraCommands?.length) return commands
   const ids = new Set(commands.map((c) => c.id))
   const extras = extraCommands.filter((c) => !ids.has(c.id))

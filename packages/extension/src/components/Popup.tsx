@@ -27,7 +27,7 @@ import {
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
 import { APP_ID, EXIT_DURATION, SIDE, ALIGN } from "@/const"
-import type { Command } from "@/types"
+import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import css from "./Popup.module.css"
 import zc from "./zoomCompensation.module.css"
@@ -38,9 +38,11 @@ export type PopupProps = {
   inOnboarding?: boolean
   /**
    * Commands shown in the menu on top of the user's own, without being
-   * saved, e.g. the onboarding's AiPrompt command during its step.
+   * saved, e.g. the onboarding's AiPrompt command during its step. They do
+   * not go through the icon color resolution, so each one states whether its
+   * icon keeps its own colors.
    */
-  extraCommands?: Command[]
+  extraCommands?: ResolvedCommand[]
 }
 
 export const Popup = forwardRef<HTMLDivElement, PopupProps>(

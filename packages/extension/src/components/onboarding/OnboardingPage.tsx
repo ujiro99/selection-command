@@ -19,6 +19,7 @@ import { OnboardingStep, StepPhase } from "@/types/onboarding"
 import { getOnboardingAiPromptCommand } from "./onboardingCommand"
 import { getUILanguage } from "@/services/i18n"
 import type { ExperimentVariant } from "@/services/experiments"
+import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import "@/components/App.css"
 
@@ -53,11 +54,19 @@ function OnboardingFlow({ variant }: { variant: ExperimentVariant }) {
 
   // The AiPrompt command Step2 asks users to run is not a default command:
   // it joins the menu only while that step is shown, so it does not stay in
-  // the menu after onboarding.
+  // the menu after onboarding. Its icon is the AI service's favicon, which
+  // keeps its own colors as it would in a saved command.
   const isAiPromptStep = onboarding.step === OnboardingStep.AI_PROMPT
-  const extraCommands = useMemo(
+  const extraCommands = useMemo<ResolvedCommand[]>(
     () =>
-      isAiPromptStep ? [getOnboardingAiPromptCommand(getUILanguage())] : [],
+      isAiPromptStep
+        ? [
+            {
+              ...getOnboardingAiPromptCommand(getUILanguage()),
+              preserveOriginalColor: true,
+            },
+          ]
+        : [],
     [isAiPromptStep],
   )
   const goToExplain = useCallback(
