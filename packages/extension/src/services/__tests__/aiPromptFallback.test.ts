@@ -151,16 +151,14 @@ describe("normalizeServices uploadingSelectors", () => {
 })
 
 describe("AI_SERVICES_FALLBACK", () => {
-  it("AF-01: should include chatgpt with queryUrl", () => {
+  // ChatGPT ignores the prompt in the URL while it holds an unsent draft, so
+  // the prompt must be typed in (after clearing the input) instead.
+  it("AF-01: should include chatgpt with input selectors and without queryUrl", () => {
     const chatgpt = AI_SERVICES_FALLBACK.find((s) => s.id === "chatgpt")
     expect(chatgpt).toBeDefined()
-    expect(chatgpt?.queryUrl).toBe("https://chatgpt.com/#?q=%s")
-    expect(chatgpt?.autoSubmit).toBe(true)
-  })
-
-  it("AF-01b: should include chatgpt with autoSubmitWhen for the login button", () => {
-    const chatgpt = AI_SERVICES_FALLBACK.find((s) => s.id === "chatgpt")
-    expect(chatgpt?.autoSubmitWhen).toEqual(["button[data-login-button]"])
+    expect(chatgpt?.queryUrl).toBeUndefined()
+    expect(chatgpt?.inputSelectors.length).toBeGreaterThan(0)
+    expect(chatgpt?.submitSelectors.length).toBeGreaterThan(0)
   })
 
   it("AF-02: should include claude with queryUrl", () => {
