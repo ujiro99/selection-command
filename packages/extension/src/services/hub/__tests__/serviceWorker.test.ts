@@ -1473,6 +1473,27 @@ describe("getSharedCommandIds", () => {
 // shareCommandToHub
 // ---------------------------------------------------------------------------
 
+const createHubPort = (name: string) => {
+  const messageListeners = new Set<(msg: unknown) => void>()
+  const disconnectListeners = new Set<() => void>()
+  return {
+    name,
+    sender: { tab: { id: 42 }, origin: HUB_ORIGIN },
+    postMessage: vi.fn(),
+    onMessage: {
+      addListener: vi.fn((fn) => messageListeners.add(fn)),
+      removeListener: vi.fn((fn) => messageListeners.delete(fn)),
+    },
+    onDisconnect: {
+      addListener: vi.fn((fn) => disconnectListeners.add(fn)),
+      removeListener: vi.fn((fn) => disconnectListeners.delete(fn)),
+    },
+    emitMessage: (msg: unknown) =>
+      Array.from(messageListeners).forEach((fn) => fn(msg)),
+    emitDisconnect: () => Array.from(disconnectListeners).forEach((fn) => fn()),
+  }
+}
+
 describe("shareCommandToHub", () => {
   const param = { locale: "en", id: "cmd-1" } as any
   const sender = {} as any
@@ -1595,6 +1616,59 @@ describe("shareCommandToHub", () => {
     expect(mockPort.postMessage).not.toHaveBeenCalled()
   })
 
+  const startShare = async () => {
+    vi.useFakeTimers()
+    vi.mocked(chrome.tabs.create).mockImplementation((_opts, cb) => {
+      cb?.({ id: 42 } as chrome.tabs.Tab)
+      return Promise.resolve({ id: 42 } as chrome.tabs.Tab)
+    })
+    shareCommandToHub(param, sender, vi.fn())
+    await vi.advanceTimersByTimeAsync(0)
+    return vi.mocked(chrome.runtime.onConnectExternal.addListener).mock
+      .calls[0][0]
+  }
+
+  it("SH-06b: resumes on a new port after disconnect before ack", async () => {
+    const connect = await startShare()
+    const first = createHubPort("hub-share")
+    const next = createHubPort("hub-share")
+    connect(first as unknown as chrome.runtime.Port)
+    first.emitDisconnect()
+    vi.advanceTimersByTime(500)
+    expect(first.postMessage).not.toHaveBeenCalled()
+    expect(
+      chrome.runtime.onConnectExternal.removeListener,
+    ).not.toHaveBeenCalled()
+    connect(next as unknown as chrome.runtime.Port)
+    vi.advanceTimersByTime(200)
+    next.emitMessage({ type: "share-command-ack" })
+    vi.advanceTimersByTime(11000)
+    expect(next.postMessage).toHaveBeenCalledTimes(1)
+    expect(next.onMessage.removeListener).not.toHaveBeenCalled()
+    expect(
+      chrome.runtime.onConnectExternal.removeListener,
+    ).toHaveBeenCalledWith(connect)
+    vi.useRealTimers()
+  })
+
+  it("SH-06c: replaces an overlapping port without extending the deadline", async () => {
+    const connect = await startShare()
+    const first = createHubPort("hub-share")
+    const next = createHubPort("hub-share")
+    vi.advanceTimersByTime(9700)
+    connect(first as unknown as chrome.runtime.Port)
+    connect(next as unknown as chrome.runtime.Port)
+    first.emitDisconnect()
+    vi.advanceTimersByTime(1000)
+    expect(first.postMessage).not.toHaveBeenCalled()
+    expect(next.postMessage).toHaveBeenCalledTimes(1)
+    expect(next.onDisconnect.removeListener).toHaveBeenCalled()
+    expect(
+      chrome.runtime.onConnectExternal.removeListener,
+    ).toHaveBeenCalledWith(connect)
+    vi.useRealTimers()
+  })
+
   it("SH-07: valid port sends share-command; ack stops timer but keeps listener", async () => {
     vi.useFakeTimers()
     vi.mocked(chrome.tabs.create).mockImplementation((_opts, cb) => {
@@ -1620,6 +1694,7 @@ describe("shareCommandToHub", () => {
     const mockPort = {
       name: "hub-share",
       sender: { tab: { id: 42 } },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
       postMessage: vi.fn(),
       onMessage: {
         addListener: vi.fn((fn) => {
@@ -1636,10 +1711,13 @@ describe("shareCommandToHub", () => {
       type: "share-command",
       command: { ...param, contentUpdatedAt: expect.any(String) },
     })
-    expect(chrome.runtime.onConnectExternal.removeListener).toHaveBeenCalled()
+    expect(
+      chrome.runtime.onConnectExternal.removeListener,
+    ).not.toHaveBeenCalled()
 
     // ack stops the retry timer but keeps the message listener alive
     capturedOnMessage?.({ type: "share-command-ack" })
+    expect(chrome.runtime.onConnectExternal.removeListener).toHaveBeenCalled()
     expect(mockPort.onMessage.removeListener).not.toHaveBeenCalled()
 
     vi.useRealTimers()
@@ -1670,6 +1748,7 @@ describe("shareCommandToHub", () => {
     const mockPort = {
       name: "hub-share",
       sender: { tab: { id: 42 } },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
       postMessage: vi.fn(),
       onMessage: {
         addListener: vi.fn((fn) => {
@@ -1722,6 +1801,7 @@ describe("shareCommandToHub", () => {
     const mockPort = {
       name: "hub-share",
       sender: { tab: { id: 42 } },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
       postMessage: vi.fn(),
       onMessage: {
         addListener: vi.fn((fn) => {
@@ -1777,6 +1857,7 @@ describe("shareCommandToHub", () => {
     const mockPort = {
       name: "hub-share",
       sender: { tab: { id: 42 } },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
       postMessage: vi.fn(),
       onMessage: {
         addListener: vi.fn((fn) => {
@@ -1835,6 +1916,7 @@ describe("shareCommandToHub", () => {
     const mockPort = {
       name: "hub-share",
       sender: { tab: { id: 42 } },
+      onDisconnect: { addListener: vi.fn(), removeListener: vi.fn() },
       postMessage: vi.fn(),
       onMessage: {
         addListener: vi.fn((fn) => {
@@ -2063,29 +2145,6 @@ describe("pushEditToHub", () => {
     vi.useRealTimers()
   })
 
-  // Builds a hub-edit port mock whose listeners can be fired from the test.
-  const createHubEditPort = () => {
-    const messageListeners = new Set<(msg: unknown) => void>()
-    const disconnectListeners = new Set<() => void>()
-    return {
-      name: "hub-edit",
-      sender: { tab: { id: 42 }, origin: HUB_ORIGIN },
-      postMessage: vi.fn(),
-      onMessage: {
-        addListener: vi.fn((fn) => messageListeners.add(fn)),
-        removeListener: vi.fn((fn) => messageListeners.delete(fn)),
-      },
-      onDisconnect: {
-        addListener: vi.fn((fn) => disconnectListeners.add(fn)),
-        removeListener: vi.fn((fn) => disconnectListeners.delete(fn)),
-      },
-      emitMessage: (msg: unknown) =>
-        Array.from(messageListeners).forEach((fn) => fn(msg)),
-      emitDisconnect: () =>
-        Array.from(disconnectListeners).forEach((fn) => fn()),
-    }
-  }
-
   const startPush = async () => {
     vi.mocked(chrome.tabs.create).mockImplementation((_opts, cb) => {
       cb?.({ id: 42 } as chrome.tabs.Tab)
@@ -2104,8 +2163,8 @@ describe("pushEditToHub", () => {
 
     // The Hub connects twice and drops the first port right away
     // (its connecting effect runs twice under React StrictMode).
-    const firstPort = createHubEditPort()
-    const secondPort = createHubEditPort()
+    const firstPort = createHubPort("hub-edit")
+    const secondPort = createHubPort("hub-edit")
     portConnectListener(firstPort as any)
     portConnectListener(secondPort as any)
     firstPort.emitDisconnect()
@@ -2138,7 +2197,7 @@ describe("pushEditToHub", () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
     const portConnectListener = await startPush()
 
-    const port = createHubEditPort()
+    const port = createHubPort("hub-edit")
     portConnectListener(port as any)
 
     vi.advanceTimersByTime(200 * 21)

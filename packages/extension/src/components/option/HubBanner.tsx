@@ -23,7 +23,8 @@ export function HubBanner() {
   )
 
   return (
-    <div className={css.menu}>
+    // The id is a stable anchor for banners delivered from pages (#656).
+    <div id="hubBanner" className={css.menu}>
       <p className={css2.menuLabel}>
         <span>Sharing Commands</span>
       </p>
@@ -43,7 +44,10 @@ export function HubBanner() {
               : "/SelectionCommandHub.png"
           }
           alt="Selection Command"
-          width="230"
+          // The size of the image file, to reserve the space while it loads.
+          width="756"
+          height="363"
+          style={{ width: 230 }}
         />
       </a>
       <p className={cn(css2.description, "mt-6")}>

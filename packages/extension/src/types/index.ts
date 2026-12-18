@@ -210,14 +210,6 @@ export type StartupMethod = {
   keepMenuOpenOnFocusChange?: boolean
 }
 
-export type Star = {
-  id: string
-}
-
-type UserStars = {
-  stars: Array<Star>
-}
-
 export type UserStats = {
   commandExecutionCount: number
   hasShownReviewRequest: boolean
@@ -254,7 +246,23 @@ export type UserSettings = {
   windowOption: WindowOption
 }
 
-export type SettingsType = UserSettings & UserStats & UserStars
+export type SettingsType = UserSettings & UserStats
+
+/**
+ * The user's choices on sending data, saved under their own storage key.
+ * A choice missing from storage counts as allowed.
+ */
+export type PrivacySettings = {
+  /**
+   * Send usage data (Google Analytics events other than command executions)
+   * and the install ID on the uninstall URL.
+   */
+  analyticsEnabled?: boolean
+  /** Send command executions, which the Hub counts per command. */
+  commandCountEnabled?: boolean
+  /** Send error reports to Sentry. */
+  errorReportEnabled?: boolean
+}
 
 export type SessionData = {
   session_id: string
@@ -322,6 +330,11 @@ export type PageActionOption = {
   openMode: PAGE_ACTION_OPEN_MODE
   steps: Array<PageActionStep>
   userVariables?: Array<UserVariable>
+  /**
+   * Clear text left in the first input before typing (e.g. an unsent prompt
+   * restored by ChatGPT). Enabled unless explicitly set to false.
+   */
+  clearFirstInput?: boolean
 }
 
 export type PageActionRecorderOption = {

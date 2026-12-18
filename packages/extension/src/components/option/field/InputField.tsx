@@ -45,7 +45,7 @@ export const InputField = ({
       control={control}
       name={name}
       render={({ field }) => (
-        <FormItem className="flex items-center gap-1">
+        <FormItem className="flex items-center gap-2">
           <div className="w-2/6">
             <div className={cn(tooltip && "flex items-center gap-1 mr-1")}>
               <FormLabel>

@@ -76,7 +76,6 @@ export enum ServiceWorkerCommand {
   getPopupKeepOpen = "getPopupKeepOpen",
   setPopupKeepOpen = "setPopupKeepOpen",
   onHidden = "onHidden",
-  toggleStar = "toggleStar",
   getTabId = "getTabId",
   getActiveTabId = "getActiveTabId",
   getZoom = "getZoom",
@@ -86,6 +85,7 @@ export enum ServiceWorkerCommand {
   showHoverWindow = "showHoverWindow",
   hideHoverWindow = "hideHoverWindow",
   moveHoverWindow = "moveHoverWindow",
+  hoverWindowResize = "hoverWindowResize",
   hoverWindowPointer = "hoverWindowPointer",
   promoteHoverWindow = "promoteHoverWindow",
   savePictureInPictureSize = "savePictureInPictureSize",
@@ -115,6 +115,11 @@ export enum TabCommand {
   getSelection = "getSelection",
   clickElement = "clickElement",
   closeMenu = "closeMenu",
+  /**
+   * The hover window closed as the window of its menu took the focus, e.g.
+   * on a click on the page or on the menu.
+   */
+  hoverWindowDismissed = "hoverWindowDismissed",
   showReviewRequest = "showReviewRequest",
   showToast = "showToast",
   confirmCommandUpdate = "confirmCommandUpdate",
@@ -215,6 +220,8 @@ export namespace ExecPageAction {
   export type Return = {
     result: boolean
     message?: string
+    /** The input step could not take its clear; apply it to the next input. */
+    clearDeferred?: boolean
   }
 }
 

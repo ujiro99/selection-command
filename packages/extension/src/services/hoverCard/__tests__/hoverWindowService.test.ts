@@ -38,7 +38,10 @@ vi.mock("@/services/screen", () => ({
 
 // The service keeps the pointer in the module, so each test loads it anew.
 let svc: typeof import("../hoverWindowService")
-import { HOVER_WINDOW_HIDE_DELAY_MS } from "../hoverWindow"
+import {
+  HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS,
+  HOVER_WINDOW_HIDE_DELAY_MS,
+} from "../hoverWindow"
 
 const props = {
   commandId: "cmd-1",
@@ -235,5 +238,160 @@ describe("hoverWindowService", () => {
     }) as unknown as typeof chrome.windows.create
     await expect(svc.showHoverWindow(props)).rejects.toThrow("no")
     expect(hover).toBeNull()
+  })
+
+  it("HC-HW-14: takes the pointer off the item once it enters the window", async () => {
+    // e.g. on macOS, where the item may not tell its leave.
+    hover = shown
+    await svc.showHoverWindow(props)
+    svc.onHoverWindowPointer("window", true)
+    svc.onHoverWindowPointer("window", false)
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  it("HC-HW-15: postpones the hide while the window moves or resizes", async () => {
+    hover = shown
+    svc.onHoverWindowPointer("window", false)
+    await vi.advanceTimersByTimeAsync(HOVER_WINDOW_HIDE_DELAY_MS - 100)
+    await svc.onHoverWindowBoundsChanged({
+      id: 7,
+      top: 10,
+      left: 20,
+      width: 500,
+      height: 300,
+    } as never)
+    await vi.advanceTimersByTimeAsync(200)
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    await pastDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+  })
+
+  describe("live resizing", () => {
+    const resize = { windowId: 7, commandId: "cmd-1", width: 500, height: 350 }
+    const save = vi.fn(async () => {})
+
+    beforeEach(() => {
+      hover = shown
+      save.mockClear()
+    })
+
+    it("HC-HW-21: saves the latest size and postpones a pending hide", async () => {
+      svc.onHoverWindowPointer("window", false)
+      await vi.advanceTimersByTimeAsync(350)
+      await svc.onHoverWindowResize(resize, save)
+      await vi.advanceTimersByTimeAsync(150)
+      await svc.onHoverWindowResize({ ...resize, width: 550 }, save)
+      await vi.advanceTimersByTimeAsync(150)
+      expect(save).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(50)
+      expect(save).toHaveBeenCalledExactlyOnceWith("cmd-1", 550, 350)
+      expect(chrome.windows.remove).not.toHaveBeenCalled()
+      await pastDelay()
+      expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    })
+
+    it("HC-HW-22: checkpoints a continuous drag and flushes on close", async () => {
+      for (let i = 0; i < 10; i++) {
+        await svc.onHoverWindowResize({ ...resize, width: 500 + i }, save)
+        await vi.advanceTimersByTimeAsync(100)
+      }
+      expect(save).toHaveBeenCalledExactlyOnceWith("cmd-1", 509, 350)
+      await svc.onHoverWindowResize({ ...resize, height: 410 }, save)
+      await svc.hideHoverWindow(props.ownerId, "menu closed")
+      expect(save).toHaveBeenLastCalledWith("cmd-1", 500, 410)
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(save).toHaveBeenCalledTimes(2)
+    })
+
+    it("HC-HW-23: committed bounds supersede a pending size", async () => {
+      await svc.onHoverWindowResize(resize, save)
+      await svc.onHoverWindowBoundsChanged({
+        id: 7,
+        top: 10,
+        left: 20,
+        width: 520,
+        height: 360,
+      } as chrome.windows.Window)
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(save).not.toHaveBeenCalled()
+    })
+
+    it("HC-HW-24: ignores reports from another window or a previous command", async () => {
+      await svc.onHoverWindowResize({ ...resize, windowId: 8 }, save)
+      await svc.onHoverWindowResize({ ...resize, commandId: "other" }, save)
+      await vi.advanceTimersByTimeAsync(1200)
+      expect(save).not.toHaveBeenCalled()
+    })
+  })
+
+  it("HC-HW-16: does not start a hide when the window moves", async () => {
+    hover = shown
+    await svc.onHoverWindowBoundsChanged({
+      id: 7,
+      top: 10,
+      left: 20,
+      width: 500,
+      height: 300,
+    } as never)
+    await pastDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+  })
+
+  const pastFocusDelay = () =>
+    vi.advanceTimersByTimeAsync(HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS + 10)
+
+  it("HC-HW-17: closes once another window takes the focus", async () => {
+    hover = shown
+    // The window itself, e.g. shown again for another item.
+    svc.onHoverWindowFocusChanged(7)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    svc.onHoverWindowFocusChanged(1)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).toHaveBeenCalledWith(7)
+    expect(hover).toBeNull()
+  })
+
+  it("HC-HW-17-a: tells the closed state, to close the menu too", async () => {
+    hover = { ...shown, ownerTabId: 3 }
+    const onClosed = vi.fn()
+    // The window itself: not closed, not told.
+    svc.onHoverWindowFocusChanged(7, onClosed)
+    await pastFocusDelay()
+    expect(onClosed).not.toHaveBeenCalled()
+    svc.onHoverWindowFocusChanged(1, onClosed)
+    await pastFocusDelay()
+    expect(onClosed).toHaveBeenCalledWith(
+      expect.objectContaining({ windowId: 7, ownerTabId: 3 }),
+    )
+  })
+
+  it("HC-HW-18: stays when the focus moves while the window is being created", async () => {
+    // The new window takes the focus before its id is known.
+    hover = { ...shown, windowId: null }
+    svc.onHoverWindowFocusChanged(42)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    expect(hover).not.toBeNull()
+  })
+
+  it("HC-HW-19: stays when a click on the item gave the focus to the page", async () => {
+    // The click gives the focus to the page, then shows the window again:
+    // the window is reused, not closed and created again.
+    hover = shown
+    svc.onHoverWindowFocusChanged(1)
+    await svc.showHoverWindow(props)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
+    expect(chrome.windows.create).not.toHaveBeenCalled()
+  })
+
+  it("HC-HW-20: stays when the focus comes back to the window", async () => {
+    hover = shown
+    svc.onHoverWindowFocusChanged(1)
+    svc.onHoverWindowFocusChanged(7)
+    await pastFocusDelay()
+    expect(chrome.windows.remove).not.toHaveBeenCalled()
   })
 })

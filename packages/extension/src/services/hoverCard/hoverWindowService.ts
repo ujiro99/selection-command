@@ -6,9 +6,11 @@ import {
   HoverCardWindowStore,
 } from "./window"
 import {
+  HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS,
   HOVER_WINDOW_HIDE_DELAY_MS,
   HoverWindowStore,
   type HoverWindowPointerTarget,
+  type HoverWindowResizeProps,
   type HoverWindowState,
   type MoveHoverWindowProps,
   type ShowHoverWindowProps,
@@ -31,6 +33,10 @@ import { logHoverCard } from "./log"
  * The window hides once the pointer has been on neither the menu item nor
  * the window for a grace period (see HoverWindowPointerTarget). The
  * reports come in any order, through different messages.
+ * On macOS, Chrome gives the page no mouse events while the window has the
+ * focus (only a leave on the first move), so the page cannot tell where the
+ * pointer is then: the window tells it left, and the window also closes
+ * once another window takes the focus.
  */
 
 // Serializes the operations, so that quick hovers never create two windows.
@@ -44,17 +50,83 @@ const pointer: Record<HoverWindowPointerTarget, boolean> = {
 const pointerOnWindowOrAnchor = () => pointer.anchor || pointer.window
 
 let hideTimer: ReturnType<typeof setTimeout> | undefined
+let focusCloseTimer: ReturnType<typeof setTimeout> | undefined
+
+const cancelFocusClose = () => {
+  clearTimeout(focusCloseTimer)
+  focusCloseTimer = undefined
+}
 
 const cancelHide = () => {
   clearTimeout(hideTimer)
   hideTimer = undefined
 }
 
+// Keep the trailing save in the worker so closing the window cannot lose it.
+// Checkpoint long drags even when resize events never pause.
+const RESIZE_DEBOUNCE_MS = 200
+const RESIZE_MAX_WAIT_MS = 1000
+type SaveSize = (
+  commandId: string,
+  width: number,
+  height: number,
+) => Promise<void>
+let pendingResize:
+  | {
+      size: HoverWindowResizeProps
+      save: SaveSize
+      debounce: ReturnType<typeof setTimeout>
+      checkpoint: ReturnType<typeof setTimeout>
+    }
+  | undefined
+
+const clearResize = () => {
+  if (!pendingResize) return
+  clearTimeout(pendingResize.debounce)
+  clearTimeout(pendingResize.checkpoint)
+  pendingResize = undefined
+}
+
+const flushResize = async () => {
+  if (!pendingResize) return
+  const { size, save } = pendingResize
+  clearResize()
+  // A storage error must not prevent closing or reusing the window.
+  await save(size.commandId, size.width, size.height).catch(console.error)
+}
+
+const queueResizeSave = () => enqueue(flushResize).catch(console.error)
+
+export function onHoverWindowResize(
+  size: HoverWindowResizeProps,
+  save: SaveSize,
+): Promise<void> {
+  return enqueue(async () => {
+    // Reuse and close both flush the pending size. Only the first event of
+    // each burst needs to read session storage.
+    const state = pendingResize?.size ?? (await HoverWindowStore.get())
+    if (state?.windowId !== size.windowId || state.commandId !== size.commandId)
+      return
+    if (hideTimer != null) scheduleHide()
+    clearTimeout(pendingResize?.debounce)
+    pendingResize = {
+      size,
+      save,
+      debounce: setTimeout(queueResizeSave, RESIZE_DEBOUNCE_MS),
+      checkpoint:
+        pendingResize?.checkpoint ??
+        setTimeout(queueResizeSave, RESIZE_MAX_WAIT_MS),
+    }
+  })
+}
+
 /** Forgets the window and its pointer; the caller closes the window. */
 const forget = async () => {
   cancelHide()
+  cancelFocusClose()
   pointer.anchor = false
   pointer.window = false
+  await flushResize()
   await HoverWindowStore.set(null)
 }
 
@@ -66,16 +138,9 @@ const close = async (state: HoverWindowState, reason: string) => {
   }
 }
 
-/** The pointer entered or left the menu item or the window. */
-export function onHoverWindowPointer(
-  target: HoverWindowPointerTarget,
-  inside: boolean,
-): void {
-  pointer[target] = inside
-  // The pointer is on one of them only.
-  if (target === "anchor" && inside) pointer.window = false
+/** Hides the window once the grace period passes, unless cancelled. */
+const scheduleHide = () => {
   cancelHide()
-  if (pointerOnWindowOrAnchor()) return
   hideTimer = setTimeout(() => {
     hideTimer = undefined
     enqueue(async () => {
@@ -87,14 +152,32 @@ export function onHoverWindowPointer(
   }, HOVER_WINDOW_HIDE_DELAY_MS)
 }
 
+/** The pointer entered or left the menu item or the window. */
+export function onHoverWindowPointer(
+  target: HoverWindowPointerTarget,
+  inside: boolean,
+): void {
+  pointer[target] = inside
+  // The pointer is on one of them only. The item may not tell it left,
+  // e.g. on macOS, where the page gets no mouse events while the window has
+  // the focus.
+  if (inside) pointer[target === "anchor" ? "window" : "anchor"] = false
+  cancelHide()
+  if (pointerOnWindowOrAnchor()) return
+  scheduleHide()
+}
+
 /**
  * Shows the window for the hovered menu item, or moves the one shown, and
  * brings it to the front.
  */
 export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
-  // A show comes from the pointer on the menu item.
+  // A show comes from the pointer on the menu item. A click on the item
+  // gave the focus to the page just before: the window stays.
+  cancelFocusClose()
   onHoverWindowPointer("anchor", true)
   return enqueue(async () => {
+    await flushResize()
     const { top, left, width, height, ...input } = param
     const current = await HoverWindowStore.get()
 
@@ -159,6 +242,11 @@ export function onHoverWindowBoundsChanged(
   return enqueue(async () => {
     const state = await HoverWindowStore.get()
     if (state == null || state.windowId !== id) return
+    // The pointer may be on the window's frame, resizing it: the hide waits
+    // until the window stops changing.
+    if (hideTimer != null) scheduleHide()
+    // The committed bounds are saved by the browser event handler.
+    clearResize()
     const b = state.bounds
     if (
       b?.top === top &&
@@ -231,6 +319,36 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
     }
     return true
   })
+}
+
+/**
+ * Closes the window once another window takes the focus, e.g. on a click on
+ * the page: on macOS, the page gets no mouse events while the window has
+ * the focus, so it cannot tell the pointer left.
+ * It closes after a delay, which a show cancels: a click on a menu item
+ * gives the focus to the page before it shows the window.
+ * A focus out of the browser, e.g. to another app, keeps it.
+ * Set at once, so that a show right after it cancels it; the last focus
+ * change wins.
+ * onClosed gets the closed state, e.g. to close the menu too: on macOS, the
+ * page does not get the click that took the focus.
+ */
+export function onHoverWindowFocusChanged(
+  windowId: number,
+  onClosed?: (state: HoverWindowState) => void,
+): void {
+  cancelFocusClose()
+  focusCloseTimer = setTimeout(() => {
+    focusCloseTimer = undefined
+    enqueue(async () => {
+      const state = await HoverWindowStore.get()
+      // windowId is null while the window is being created, and it takes
+      // the focus then.
+      if (state?.windowId == null || state.windowId === windowId) return
+      await close(state, "focus moved")
+      onClosed?.(state)
+    }).catch(console.error)
+  }, HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS)
 }
 
 /** Forgets the window once the user closed it. */

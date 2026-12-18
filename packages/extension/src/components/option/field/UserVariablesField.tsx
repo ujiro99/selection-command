@@ -1,12 +1,6 @@
 import { useState } from "react"
 import { Control, useFieldArray, useFormContext } from "react-hook-form"
-import {
-  Pencil,
-  Plus,
-  Save,
-  Trash2,
-  TriangleAlert,
-} from "lucide-react"
+import { Pencil, Plus, Save, Trash2, TriangleAlert } from "lucide-react"
 import { RecommendBadge } from "@/components/RecommendBadge"
 import {
   Dialog,
@@ -173,7 +167,7 @@ export const UserVariablesField = ({
       control={control}
       name={name}
       render={() => (
-        <FormItem className="flex items-center gap-1">
+        <FormItem className="flex items-center gap-2">
           <div className="w-2/6">
             <FormLabel>{formLabel}</FormLabel>
             {description && <FormDescription>{description}</FormDescription>}

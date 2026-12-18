@@ -69,6 +69,12 @@ vi.mock("@/services/analytics", () => ({
   sendEvent: vi.fn(),
 }))
 
+const isMac = vi.fn(() => false)
+vi.mock("@/lib/utils", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isMac: () => isMac(),
+}))
+
 import { HoverCardWindow } from "../HoverCardWindow"
 
 const command = (wordLookup?: boolean) => ({
@@ -302,6 +308,7 @@ describe("HoverCardWindow", () => {
     type PipWindow = Window & { documentPictureInPicture?: unknown }
 
     beforeEach(() => {
+      isMac.mockReturnValue(false)
       currentWindow(9)
       states.hover = {
         windowId: 9,
@@ -337,6 +344,23 @@ describe("HoverCardWindow", () => {
         }),
       )
 
+    it("HCW-20: reports the outer size during a drag and stops on unmount", async () => {
+      const { unmount } = render(<HoverCardWindow />)
+      await screen.findByText("result")
+      send.mockClear()
+      fireEvent.resize(window)
+      expect(send).toHaveBeenCalledWith("hoverWindowResize", {
+        windowId: 9,
+        commandId: "cmd-1",
+        width: window.outerWidth,
+        height: window.outerHeight,
+      })
+      unmount()
+      send.mockClear()
+      fireEvent.resize(window)
+      expect(send).not.toHaveBeenCalled()
+    })
+
     it("HCW-17: closes the hover window on Escape", async () => {
       const remove = vi.fn(async () => {})
       chrome.windows.remove = remove as unknown as typeof chrome.windows.remove
@@ -369,6 +393,38 @@ describe("HoverCardWindow", () => {
 
       fireEvent.mouseMove(document)
       expect(told()).toHaveLength(2)
+    })
+
+    it("HCW-18: tells the service worker the pointer left on macOS", async () => {
+      // The page with the menu gets no mouse events while this window has
+      // the focus.
+      isMac.mockReturnValue(true)
+      render(<HoverCardWindow />)
+      await screen.findByText("result")
+      const told = () =>
+        send.mock.calls
+          .filter(([name]) => name === "hoverWindowPointer")
+          .map(([, p]) => p)
+      fireEvent.mouseEnter(document.documentElement)
+      fireEvent.mouseLeave(document.documentElement, { clientY: 200 })
+      expect(told()).toEqual([
+        { target: "window", inside: true },
+        { target: "window", inside: false },
+      ])
+    })
+
+    it("HCW-19: does not tell the leave onto the title bar on macOS", async () => {
+      // e.g. to move the window.
+      isMac.mockReturnValue(true)
+      render(<HoverCardWindow />)
+      await screen.findByText("result")
+      fireEvent.mouseEnter(document.documentElement)
+      fireEvent.mouseLeave(document.documentElement, { clientY: -1 })
+      expect(
+        send.mock.calls
+          .filter(([name]) => name === "hoverWindowPointer")
+          .map(([, p]) => p),
+      ).toEqual([{ target: "window", inside: true }])
     })
 
     it("HCW-11: keeps the window and moves it into picture-in-picture", async () => {

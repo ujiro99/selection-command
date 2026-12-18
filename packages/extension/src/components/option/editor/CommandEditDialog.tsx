@@ -45,6 +45,7 @@ import { InputField } from "@/components/option/field/InputField"
 import { InfoTooltip } from "@/components/option/field/InfoTooltip"
 import { IconField } from "@/components/option/field/IconField"
 import { SelectField } from "@/components/option/field/SelectField"
+import { SwitchField } from "@/components/option/field/SwitchField"
 import { TextareaField } from "@/components/option/field/TextareaField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
@@ -215,6 +216,7 @@ const getDefault = (
         openMode: PAGE_ACTION_OPEN_MODE.POPUP,
         steps: [],
         userVariables: [],
+        clearFirstInput: true,
       },
     }
   }
@@ -459,6 +461,7 @@ const CommandEditDialogInner = ({
         size: getValues("popupOption") ?? POPUP_OPTION,
         steps: getValues("pageActionOption.steps"),
         userVariables: getValues("pageActionOption.userVariables"),
+        clearFirstInput: getValues("pageActionOption.clearFirstInput"),
       },
     )
     await Ipc.send(ServiceWorkerCommand.startPageActionRecorder, {
@@ -603,7 +606,7 @@ const CommandEditDialogInner = ({
           <Form {...form}>
             <ScrollArea className="max-h-[70dvh]" viewportClassName="pr-4">
               <div id="CommandEditForm" className="space-y-3">
-                <FormItem className="flex items-start gap-1">
+                <FormItem className="flex items-start gap-2">
                   <div className="w-2/6">
                     <FormLabel>{t("commandType")}</FormLabel>
                   </div>
@@ -639,7 +642,7 @@ const CommandEditDialogInner = ({
                     control={form.control}
                     name="searchUrl"
                     render={({ field }) => (
-                      <FormItem className="flex items-center gap-1">
+                      <FormItem className="flex items-center gap-2">
                         <div className="w-2/6">
                           <div className="flex items-center gap-1 mr-1">
                             <FormLabel>
@@ -899,6 +902,17 @@ const CommandEditDialogInner = ({
                           name: t(`openMode_${mode}`),
                           value: mode,
                         }))}
+                      />
+                    )}
+
+                    {openMode === OPEN_MODE.PAGE_ACTION && (
+                      <SwitchField
+                        control={form.control}
+                        name="pageActionOption.clearFirstInput"
+                        formLabel={t("clearFirstInput")}
+                        description={t("clearFirstInput_desc")}
+                        tooltip={t("clearFirstInput_tooltip")}
+                        fallbackValue
                       />
                     )}
 

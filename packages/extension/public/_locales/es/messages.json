@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Definir variables personalizadas para campos de entrada (máx 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Vaciar la primera entrada"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Activar o desactivar el borrado automático del texto existente"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Antes de la primera entrada, borra el texto que quede en el campo (p. ej., un mensaje no enviado que el sitio haya restaurado). Desactívalo para añadir al texto existente."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Define una variable personalizada para los campos de entrada."
   },
@@ -787,6 +796,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "Si se activa, el menú emergente se amplía y reduce con el zoom de la página. Si configura el zoom por sitio, el tamaño del menú emergente varía según el sitio. Si se desactiva, el menú emergente siempre mantiene el mismo tamaño independientemente del zoom."
+  },
+  "Option_privacy": {
+    "message": "Privacidad"
+  },
+  "Option_privacy_desc": {
+    "message": "Elige qué datos se envían para ayudar a mejorar la extensión."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Enviar datos de uso"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Recopilamos estadísticas de uso de cada función para mejorar la extensión."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "La extensión envía a Google Analytics datos como las funciones utilizadas y la versión de la extensión junto con un ID de instalación que no está vinculado a tu cuenta de Hub. Para estas estadísticas no se envían el texto seleccionado ni la URL, el título o el contenido de la página actual. Puedes configurar por separado el envío de datos sobre la ejecución de comandos."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Enviar informes de errores"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Para corregir errores, la extensión envía detalles del error y el dominio de la página donde se produjo."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Cuando se produce un error en la extensión, se envían a Sentry los detalles del error, información del navegador y el dominio de la página (p. ej., example.com). El resto de la URL no se envía."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Enviar el número de ejecuciones de comandos"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Contamos cuántas veces se ejecuta cada comando para mostrar cuáles son los más populares."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "La extensión envía a Google Analytics datos como el ID y el tipo del comando ejecutado junto con un ID de instalación que no está vinculado a tu cuenta de Hub. Para estas estadísticas no se envían el texto seleccionado ni la URL, el título o el contenido de la página actual."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Consulta la política de privacidad para más detalles"
+  },
+  "Option_privacy_send_on": {
+    "message": "Enviar"
+  },
+  "Option_privacy_send_off": {
+    "message": "No enviar"
   },
   "Option_userStyles_add": {
     "message": "Editar Estilo de Usuario"
@@ -1213,7 +1264,7 @@
     "message": "Sin respaldo disponible"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurar comandos desde respaldo"
+    "message": "Restaurar comandos y configuración desde respaldo"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "No se encontraron datos de respaldo."
@@ -1255,7 +1306,7 @@
     "message": "Advertencia:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Esto reemplazará todos los comandos actuales con los datos del respaldo."
+    "message": "Esto reemplazará todos los comandos y la configuración actuales con los datos del respaldo."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Error al restaurar desde respaldo."
@@ -1429,7 +1480,10 @@
     "message": "Apoyar al desarrollador"
   },
   "developersupport_review": {
-    "message": "Reseñar en Chrome Web Store"
+    "message": "Reseñar en la tienda"
+  },
+  "developersupport_github": {
+    "message": "Dar una estrella en GitHub"
   },
   "developersupport_coffee": {
     "message": "Enviar tu apoyo"
@@ -1442,9 +1496,6 @@
   },
   "usersupport_description": {
     "message": "Contáctenos para preguntas o solicitudes de funciones"
-  },
-  "prompthistory_banner_description": {
-    "message": "Una nueva herramienta para reutilizar prompts en ChatGPT y más✨"
   },
   "Option_windowState": {
     "message": "Tamaño de ventana"
@@ -1540,14 +1591,8 @@
   "onboarding_step1TargetText": {
     "message": "Una extensión que te permite buscar el texto seleccionado con un solo clic."
   },
-  "onboarding_step1TargetWord": {
-    "message": "extensión"
-  },
   "onboarding_selectHint": {
     "message": "Arrastra para seleccionar el texto de abajo"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "Haz doble clic en cualquier palabra"
   },
   "onboarding_railSelect": {
     "message": "Seleccionar"

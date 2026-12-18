@@ -17,7 +17,7 @@ import { getKeyLabel } from "@/services/pageAction/listener"
 
 import { safeInterpolate } from "@/lib/utils"
 import { getUILanguage } from "@/services/i18n"
-import type { UserVariable } from "@/types"
+import type { PageActionStep, UserVariable } from "@/types"
 
 export const LocaleKey = "PageAction_InputMenu_mark_"
 
@@ -178,6 +178,37 @@ export function resolveActionVariables(
   )
 
   return safeInterpolate(value, variables)
+}
+
+/**
+ * Returns the step with a best-effort clear of leftover text enabled, when it
+ * is an input step; other steps are returned as-is.
+ */
+export const withClearBeforeIfPossible = (
+  step: PageActionStep,
+): PageActionStep => {
+  if (step.param.type !== PAGE_ACTION_EVENT.input) return step
+  return { ...step, param: { ...step.param, clearBeforeIfPossible: true } }
+}
+
+/**
+ * Returns the steps with a best-effort clear enabled on the first input step
+ * only. Some services (e.g. ChatGPT) restore an unsent input from the previous
+ * session, so the first input must start from an empty field. Later input
+ * steps are left as-is, since they may build on what earlier steps entered.
+ * When the first input turns out to be a select or date input, the runner
+ * moves the clear to the next input step.
+ */
+export const withClearBeforeFirstInput = (
+  steps: PageActionStep[],
+): PageActionStep[] => {
+  const index = steps.findIndex(
+    (step) => step.param.type === PAGE_ACTION_EVENT.input,
+  )
+  if (index < 0) return steps
+  return steps.map((step, i) =>
+    i === index ? withClearBeforeIfPossible(step) : step,
+  )
 }
 
 // Builds the file a filePaste step attaches: its value with the HTML
