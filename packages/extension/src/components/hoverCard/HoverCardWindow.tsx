@@ -33,6 +33,7 @@ import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
 import { messageClass } from "./styles"
 import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
+import type { TextBlock } from "@/services/hoverCard/textBlocks"
 
 /**
  * The command's current settings, so that a change (e.g. turning on the
@@ -218,6 +219,12 @@ export function HoverCardWindow() {
 
   const text = input?.text ?? ""
   const pageLang = input?.pageLang
+  // Depend on the value, as the blocks are recreated on every read.
+  const blocksJson = JSON.stringify(input?.blocks ?? null)
+  const blocks = useMemo(
+    () => (JSON.parse(blocksJson) as TextBlock[] | null) ?? undefined,
+    [blocksJson],
+  )
   const hasOption = option != null
 
   useEffect(() => {
@@ -226,9 +233,9 @@ export function HoverCardWindow() {
     // to settle.
     const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
     loadedOnce.current = true
-    const timer = window.setTimeout(() => load(text, pageLang), delay)
+    const timer = window.setTimeout(() => load(text, pageLang, blocks), delay)
     return () => window.clearTimeout(timer)
-  }, [hasOption, text, pageLang, load])
+  }, [hasOption, text, pageLang, blocks, load])
 
   const wordLookupHint =
     option != null &&
@@ -240,7 +247,7 @@ export function HoverCardWindow() {
     })
 
   // A click in this window is a user activation, which allows a model download.
-  const activate = () => load(text, pageLang)
+  const activate = () => load(text, pageLang, blocks)
 
   /**
    * "Keep on top", shown only where Picture-in-Picture is supported. The
