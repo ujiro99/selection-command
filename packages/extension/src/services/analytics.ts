@@ -174,6 +174,11 @@ const EVENT_SETTING: Partial<Record<AnalyticsEventName, PrivacySettingKey>> = {
 
 type AnalyticsFilter = (name?: AnalyticsEventName) => boolean
 
+const filterForSettings =
+  (settings: PrivacySettings): AnalyticsFilter =>
+  (name) =>
+    isAllowedIn(settings, (name && EVENT_SETTING[name]) ?? "analyticsEnabled")
+
 /**
  * Read the privacy settings once and return a check of whether the user
  * allows sending the given event, or usage data in general when no event is
@@ -182,8 +187,7 @@ type AnalyticsFilter = (name?: AnalyticsEventName) => boolean
 async function loadAnalyticsFilter(): Promise<AnalyticsFilter> {
   try {
     const settings = await Storage.get<PrivacySettings>(STORAGE_KEY.PRIVACY)
-    return (name) =>
-      isAllowedIn(settings, (name && EVENT_SETTING[name]) ?? "analyticsEnabled")
+    return filterForSettings(settings)
   } catch (e) {
     // Fail closed: send nothing unless the setting can be read.
     console.warn("[analytics] Failed to read the analytics setting:", e)
@@ -296,20 +300,39 @@ type UnloadEventSender = (
  */
 export async function prepareUnloadEventSender(
   screen: SCREEN,
+  signal: AbortSignal,
 ): Promise<UnloadEventSender> {
-  if (SENDING_DISABLED) {
-    return (name, params) => logEvent(name, params, screen)
-  }
-  // The settings are read here too, as they cannot be read once the page is
-  // going away.
-  const [isAllowed, sender] = await Promise.all([
-    loadAnalyticsFilter(),
-    resolveSender(),
-  ])
-  return (name, params) => {
+  const logOnly: UnloadEventSender = (name, params) =>
     logEvent(name, params, screen)
-    if (!isAllowed(name)) return
-    postEvent(sender, name, params, screen).catch((e) => console.warn(e))
+  if (SENDING_DISABLED || signal.aborted) return logOnly
+
+  // Listen before the initial read. If a change arrives while the read is
+  // pending, the read may be stale and must not overwrite that change.
+  let latestFilter: AnalyticsFilter | undefined
+  const unsubscribe = Storage.addListener<PrivacySettings | undefined>(
+    STORAGE_KEY.PRIVACY,
+    (settings) => {
+      // Sync can briefly remove this key. Don't treat that as opting in.
+      latestFilter =
+        settings == null ? () => false : filterForSettings(settings)
+    },
+  )
+  signal.addEventListener("abort", unsubscribe, { once: true })
+
+  try {
+    const [initialFilter, sender] = await Promise.all([
+      loadAnalyticsFilter(),
+      resolveSender(),
+    ])
+    return (name, params) => {
+      logOnly(name, params)
+      if (signal.aborted || !(latestFilter ?? initialFilter)(name)) return
+      postEvent(sender, name, params, screen).catch((e) => console.warn(e))
+    }
+  } catch (error) {
+    signal.removeEventListener("abort", unsubscribe)
+    unsubscribe()
+    throw error
   }
 }
 

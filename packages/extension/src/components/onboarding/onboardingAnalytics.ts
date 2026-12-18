@@ -65,7 +65,9 @@ export type OnboardingUnloadSender = (
 // Same as sendOnboardingEvent(), but safe to call from a `pagehide` handler:
 // the ids are resolved here, ahead of time, so sending does not wait on
 // storage while the page is going away (see prepareUnloadEventSender).
-export async function prepareOnboardingUnloadSender(): Promise<OnboardingUnloadSender> {
-  const send = await prepareUnloadEventSender(SCREEN.ONBOARDING)
+export async function prepareOnboardingUnloadSender(
+  signal: AbortSignal,
+): Promise<OnboardingUnloadSender> {
+  const send = await prepareUnloadEventSender(SCREEN.ONBOARDING, signal)
   return (name, params = {}) => send(name, toOnboardingParams(params))
 }

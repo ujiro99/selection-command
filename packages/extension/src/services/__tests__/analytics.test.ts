@@ -13,10 +13,11 @@ import {
   sendHubLinkClick,
   HUB_LINK_ROUTE,
 } from "@/services/analytics"
+import type { PrivacySettings } from "@/types"
 import { isAnalyticsAllowedIn } from "@/services/analyticsSetting"
 
 vi.mock("@/services/storage", () => ({
-  Storage: { get: vi.fn(), set: vi.fn() },
+  Storage: { get: vi.fn(), set: vi.fn(), addListener: vi.fn() },
   STORAGE_KEY: { USER: 0, PRIVACY: 6 },
   LOCAL_STORAGE_KEY: { CLIENT_ID: "clientId", HUB_USER: "hubUser" },
   SESSION_STORAGE_KEY: { SESSION_DATA: "sessionData" },
@@ -431,9 +432,31 @@ describe("prepareUnloadEventSender", () => {
     vi.stubEnv("VITE_API_SECRET", "secret")
     vi.stubEnv("CI", "false")
     vi.resetModules()
-    return (await import("@/services/analytics")).prepareUnloadEventSender
+    const { prepareUnloadEventSender } = await import("@/services/analytics")
+    const { Storage: freshStorage, STORAGE_KEY } = await import(
+      "@/services/storage"
+    )
+    const unsubscribe = vi.fn()
+    const addListener = vi.mocked(freshStorage.addListener)
+    addListener.mockReset().mockReturnValue(unsubscribe)
+    vi.mocked(freshStorage.get).mockReset()
+    const controller = new AbortController()
+    abort = () => controller.abort()
+    const changePrivacy = (value: PrivacySettings | undefined) => {
+      const [key, listener] = addListener.mock.calls[0]
+      expect(key).toBe(STORAGE_KEY.PRIVACY)
+      listener(value, undefined)
+    }
+    return {
+      prepare: () =>
+        prepareUnloadEventSender(SCREEN.ONBOARDING, controller.signal),
+      freshStorage,
+      changePrivacy,
+      unsubscribe,
+    }
   }
 
+  let abort: (() => void) | undefined
   let fetchMock: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
@@ -447,6 +470,8 @@ describe("prepareUnloadEventSender", () => {
   })
 
   afterEach(() => {
+    abort?.()
+    abort = undefined
     vi.unstubAllEnvs()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -454,8 +479,8 @@ describe("prepareUnloadEventSender", () => {
   })
 
   it("starts the request synchronously, without reading storage again", async () => {
-    const prepare = await loadPrepare()
-    const send = await prepare(SCREEN.ONBOARDING)
+    const { prepare } = await loadPrepare()
+    const send = await prepare()
     vi.mocked(chrome.storage.local.get).mockClear()
 
     send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, { step: "search" })
@@ -475,14 +500,71 @@ describe("prepareUnloadEventSender", () => {
   })
 
   it("sends nothing when the user turned usage data off", async () => {
-    const prepare = await loadPrepare()
-    // The module graph was reset, so the storage mock is a fresh one.
-    const { Storage: FreshStorage } = await import("@/services/storage")
-    vi.mocked(FreshStorage.get).mockResolvedValue({ analyticsEnabled: false })
+    const { prepare, freshStorage } = await loadPrepare()
+    vi.mocked(freshStorage.get).mockResolvedValue({ analyticsEnabled: false })
 
-    const send = await prepare(SCREEN.ONBOARDING)
+    const send = await prepare()
     send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, { step: "search" })
 
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("honors changes to usage data without changing the command-count preference", async () => {
+    const { prepare, freshStorage, changePrivacy } = await loadPrepare()
+    vi.mocked(freshStorage.get).mockResolvedValue({ analyticsEnabled: true })
+    const send = await prepare()
+    vi.mocked(freshStorage.get).mockClear()
+
+    changePrivacy({ analyticsEnabled: false, commandCountEnabled: true })
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {})
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    send(ANALYTICS_EVENTS.SELECTION_COMMAND, {})
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    changePrivacy({ analyticsEnabled: true, commandCountEnabled: false })
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {})
+    send(ANALYTICS_EVENTS.SELECTION_COMMAND, {})
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(freshStorage.get).not.toHaveBeenCalled()
+  })
+
+  it("does not overwrite an opt-out with a stale initial read", async () => {
+    const { prepare, freshStorage, changePrivacy } = await loadPrepare()
+    let resolvePrivacy!: (settings: PrivacySettings) => void
+    vi.mocked(freshStorage.get).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolvePrivacy = resolve
+        }),
+    )
+
+    const pending = prepare()
+    changePrivacy({ analyticsEnabled: false })
+    resolvePrivacy({ analyticsEnabled: true })
+    const send = await pending
+
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {})
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("does not send when sync removes the privacy setting", async () => {
+    const { prepare, freshStorage, changePrivacy } = await loadPrepare()
+    vi.mocked(freshStorage.get).mockResolvedValue({ analyticsEnabled: true })
+    const send = await prepare()
+
+    changePrivacy(undefined)
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {})
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("unsubscribes and disables the sender when the page effect is disposed", async () => {
+    const { prepare, unsubscribe } = await loadPrepare()
+    const send = await prepare()
+    abort?.()
+
+    expect(unsubscribe).toHaveBeenCalledTimes(1)
+    send(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {})
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
