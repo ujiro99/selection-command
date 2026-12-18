@@ -192,39 +192,45 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
       className="z-20"
       data-banner-id={banner.id}
     >
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        onClick={handleClick}
+      {/* Lift the link and the close button together. This is a separate
+          element because floating-ui positions the outer one by transform. */}
+      <div
         className={cn(
-          "block rounded-lg overflow-hidden shadow-lg transition",
+          "relative rounded-lg shadow-lg transition",
           "hover:shadow-xl hover:-translate-y-0.5",
           "dark:shadow-gray-500/10",
         )}
       >
-        <img
-          src={src}
-          alt={banner.alt}
-          className="block w-full h-auto"
-          onLoad={handleLoad}
-        />
-      </a>
-      {banner.dismissible && (
-        <button
-          type="button"
-          aria-label="Close banner"
-          onClick={() => onDismiss(banner.id)}
-          className={cn(
-            "absolute top-1.5 right-1.5 p-1 rounded-full cursor-pointer",
-            "bg-white/80 text-gray-600 hover:bg-white hover:text-gray-900",
-            "dark:bg-gray-900/80 dark:text-gray-300 dark:hover:bg-gray-900 dark:hover:text-white",
-            "focus:outline-2 focus:outline-blue-500 focus:outline-offset-2",
-          )}
+        <a
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleClick}
+          className="block rounded-lg overflow-hidden"
         >
-          <X size={14} />
-        </button>
-      )}
+          <img
+            src={src}
+            alt={banner.alt}
+            className="block w-full h-auto"
+            onLoad={handleLoad}
+          />
+        </a>
+        {banner.dismissible && (
+          <button
+            type="button"
+            aria-label="Close banner"
+            onClick={() => onDismiss(banner.id)}
+            className={cn(
+              "absolute top-1.5 right-1.5 p-1 rounded-full cursor-pointer transition-colors",
+              "bg-white/80 text-gray-600 hover:bg-gray-200 hover:text-gray-900",
+              "dark:bg-gray-900/80 dark:text-gray-300 dark:hover:bg-gray-700 dark:hover:text-white",
+              "focus:outline-2 focus:outline-blue-500 focus:outline-offset-2",
+            )}
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
     </div>,
     document.body,
   )
