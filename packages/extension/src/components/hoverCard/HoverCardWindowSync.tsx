@@ -5,6 +5,8 @@ import {
   HoverCardWindowStore,
   type HoverCardWindowState,
 } from "@/services/hoverCard/window"
+import { getSelectionBlocks } from "@/services/hoverCard/selectionBlocks"
+import { TRANSLATE_MAX_LENGTH } from "@/services/hoverCard/providers/translateTypes"
 
 // Coalesce the selectionchange events fired while dragging.
 const SYNC_DELAY_MS = 100
@@ -48,6 +50,7 @@ export function HoverCardWindowSync() {
       HoverCardWindowStore.updateInput(
         text,
         document.documentElement.lang,
+        getSelectionBlocks(text, TRANSLATE_MAX_LENGTH),
       ).catch((e) => console.error("Failed to update the hover card window", e))
     }, SYNC_DELAY_MS)
     return () => window.clearTimeout(timer)

@@ -11,6 +11,7 @@ import {
   type TranslateInput,
   type TranslateOutput,
 } from "../providers/translateTypes"
+import { blocksFromText, type TextBlock } from "../textBlocks"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -209,6 +210,25 @@ function isUntranslated(original: string, translated: string): boolean {
   return (original.match(WORD)?.length ?? 0) >= MIN_WORDS_TO_CHECK
 }
 
+const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
+
+/**
+ * Translate each block on its own, keeping its kind and marker: given the
+ * whole text, the Translator API joins its lines into one sentence.
+ */
+function translateBlocks(
+  translator: AITranslator,
+  blocks: TextBlock[],
+  signal: AbortSignal,
+): Promise<TextBlock[]> {
+  return Promise.all(
+    blocks.map(async (block) => ({
+      ...block,
+      text: await translator.translate(block.text, { signal }),
+    })),
+  )
+}
+
 /**
  * On-device translation with Chrome's built-in Translator API.
  * Runs in the content script; the text never leaves the device.
@@ -244,6 +264,8 @@ export const chromeTranslatorBackend: HoverCardBackend<
     // the text as it is (the text was not in that language). A language
     // detected from the text is not replaced by a guess: translating
     // Icelandic as English would return the text as it is.
+    // Each block is translated on its own; each line without the structure.
+    const sourceBlocks = input.blocks ?? blocksFromText(input.text)
     let unchanged: string | null = null
     // A guess of the user's language, e.g. from the page's language, which
     // a short foreign phrase on the page is not in.
@@ -300,15 +322,18 @@ export const chromeTranslatorBackend: HoverCardBackend<
         ctx.onProgress,
       )
       const started = performance.now()
-      const text = await translator.translate(input.text, { signal })
+      const blocks = await translateBlocks(translator, sourceBlocks, signal)
+      const text = joinBlocks(blocks)
       logHoverCard(
         "translated in",
         Math.round(performance.now() - started),
         "ms:",
+        blocks.length,
+        "blocks:",
         text.slice(0, 60),
       )
-      if (!isUntranslated(input.text, text)) {
-        return { text, sourceLanguage: source, targetLanguage }
+      if (!isUntranslated(joinBlocks(sourceBlocks), text)) {
+        return { text, blocks, sourceLanguage: source, targetLanguage }
       }
       unchanged = source
     }
