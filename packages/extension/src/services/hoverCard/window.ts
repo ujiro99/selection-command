@@ -1,6 +1,7 @@
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { createSessionStore } from "./sessionStore"
 import type { HoverCardOption } from "@/types"
+import { sameBlocks, type TextBlock } from "./textBlocks"
 
 /**
  * A hover card reopened as a separate window ("Keep").
@@ -31,6 +32,8 @@ export type HoverCardWindowState = {
   text: string
   /** Language of the page the text was selected on. */
   pageLang?: string
+  /** Structure of the selected text, when it has one. */
+  blocks?: TextBlock[]
 }
 
 export type HoverCardWindowInput = Omit<HoverCardWindowState, "windowId">
@@ -62,10 +65,20 @@ export const HoverCardWindowStore = {
    * sets its windowId then, and writing back the state read before that
    * would drop the windowId.
    */
-  async updateInput(text: string, pageLang?: string): Promise<void> {
+  async updateInput(
+    text: string,
+    pageLang?: string,
+    blocks?: TextBlock[],
+  ): Promise<void> {
     const state = await HoverCardWindowStore.get()
     if (state == null || state.windowId == null) return
-    if (state.text === text && state.pageLang === pageLang) return
-    await HoverCardWindowStore.set({ ...state, text, pageLang })
+    if (
+      state.text === text &&
+      state.pageLang === pageLang &&
+      sameBlocks(state.blocks, blocks)
+    ) {
+      return
+    }
+    await HoverCardWindowStore.set({ ...state, text, pageLang, blocks })
   },
 }

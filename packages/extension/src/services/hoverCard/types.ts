@@ -1,4 +1,5 @@
 import type React from "react"
+import type { TextBlock } from "./textBlocks"
 
 /**
  * Reasons a hover card could not produce a result.
@@ -56,6 +57,11 @@ export type HoverCardContext = {
    * Passed explicitly because the hover card window is not that page.
    */
   pageLang?: string
+  /**
+   * Structure of the selection (headings, list items), when known.
+   * Passed with the text because the hover card window is not that page.
+   */
+  blocks?: TextBlock[]
   /** Reports model download progress as a fraction between 0 and 1. */
   onProgress?: (fraction: number) => void
 }

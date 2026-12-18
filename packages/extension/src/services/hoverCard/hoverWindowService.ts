@@ -186,7 +186,9 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
       (await windowExists(current.windowId)).exists
     ) {
       const position = await placeWithinScreen(top, left, width, height)
-      await HoverWindowStore.set({ ...current, ...input })
+      // A message drops undefined values: blocks of the previous selection
+      // must not stay.
+      await HoverWindowStore.set({ ...current, ...input, blocks: input.blocks })
       // Resize too: another item's command may have another saved size, and
       // the bounds change would otherwise save this size into it.
       await chrome.windows.update(current.windowId, {
@@ -300,7 +302,7 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
   return enqueue(async () => {
     const state = await HoverWindowStore.get()
     if (state == null || state.windowId !== windowId) return false
-    const { commandId, option, title, text, pageLang } = state
+    const { commandId, option, title, text, pageLang, blocks } = state
     const previous = await HoverCardWindowStore.get()
     await Promise.all([
       HoverCardWindowStore.set({
@@ -310,6 +312,7 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
         title,
         text,
         pageLang,
+        blocks,
       }),
       forget(),
     ])

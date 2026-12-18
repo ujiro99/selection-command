@@ -15,6 +15,8 @@ import {
   type ShowHoverWindowProps,
 } from "./hoverWindow"
 import type { HoverCardCommand } from "@/types"
+import { getSelectionBlocks } from "./selectionBlocks"
+import { TRANSLATE_MAX_LENGTH } from "./providers/translateTypes"
 
 /**
  * Approximate height of a popup window's title bar, which is above its
@@ -65,6 +67,8 @@ const toWindowInput = (command: HoverCardCommand, text: string) => ({
   title: command.title,
   text,
   pageLang: document.documentElement.lang,
+  // Longer text is not translated in the window: no need for its structure.
+  blocks: getSelectionBlocks(text, TRANSLATE_MAX_LENGTH),
 })
 
 /**

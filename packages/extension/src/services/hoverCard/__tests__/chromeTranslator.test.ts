@@ -73,8 +73,53 @@ describe("chromeTranslatorBackend", () => {
     )
     expect(output).toEqual({
       text: "en>ja:Hello world",
+      blocks: [{ kind: "paragraph", text: "en>ja:Hello world" }],
       sourceLanguage: "en",
       targetLanguage: "ja",
+    })
+  })
+
+  it("HC-T-19: 正常系: ブロックごとに翻訳し、見出しやリストの構造を保つ", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      {
+        text: "Fruits\nApple\nBanana",
+        blocks: [
+          { kind: "heading", text: "Fruits", level: 2 },
+          { kind: "listItem", text: "Apple", depth: 1, marker: "1." },
+          { kind: "listItem", text: "Banana", depth: 1, marker: "2." },
+        ],
+      },
+      { signal, ctx },
+    )
+    expect(output).toEqual({
+      text: "en>ja:Fruits\nen>ja:Apple\nen>ja:Banana",
+      blocks: [
+        { kind: "heading", text: "en>ja:Fruits", level: 2 },
+        { kind: "listItem", text: "en>ja:Apple", depth: 1, marker: "1." },
+        { kind: "listItem", text: "en>ja:Banana", depth: 1, marker: "2." },
+      ],
+      sourceLanguage: "en",
+      targetLanguage: "ja",
+    })
+  })
+
+  it("HC-T-20: 正常系: 構造がないときは行ごとに翻訳する", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "First line\n\n  Second line  " },
+      { signal, ctx },
+    )
+    expect(output).toMatchObject({
+      text: "en>ja:First line\nen>ja:Second line",
+      blocks: [
+        { kind: "paragraph", text: "en>ja:First line" },
+        { kind: "paragraph", text: "en>ja:Second line" },
+      ],
     })
   })
 
