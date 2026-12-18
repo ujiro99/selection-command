@@ -123,7 +123,8 @@ export function Option() {
             <SettingForm className="pt-10" />
           </main>
           <aside className="pl-10 font-mono min-w-70">
-            <div className="sticky top-20">
+            {/* z-10: keeps the preview menu above a RemoteBanner in the body. */}
+            <div className="sticky top-20 z-10">
               <div
                 ref={setPreviewElm}
                 style={{ marginBottom: Math.max(popupHeight + 5, 30) }}

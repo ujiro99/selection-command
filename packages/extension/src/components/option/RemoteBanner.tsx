@@ -123,15 +123,15 @@ const shiftBy = (x: number, y: number): Middleware => ({
 })
 
 /**
- * Whether the element or one of its ancestors is sticky or fixed, i.e. stays
- * in place while the page scrolls.
+ * The closest element, from `elm` up, that is sticky or fixed, i.e. stays in
+ * place while the page scrolls.
  */
-const isInFixedContext = (elm: Element | null): boolean => {
+const findFixedContext = (elm: Element | null): Element | null => {
   for (let e = elm; e; e = e.parentElement) {
     const { position } = window.getComputedStyle(e)
-    if (position === "sticky" || position === "fixed") return true
+    if (position === "sticky" || position === "fixed") return e
   }
-  return false
+  return null
 }
 
 /** How long a covered anchor stays hidden while the image is loading. */
@@ -178,10 +178,8 @@ function AnchoredBanner({ banner, fromCache, onDismiss }: AnchoredBannerProps) {
   // the sticky right column) needs a fixed banner: an absolute one scrolls
   // with the page and only snaps back once autoUpdate recomputes, so it
   // jitters while scrolling.
-  const strategy = useMemo(
-    () => (isInFixedContext(anchor) ? "fixed" : "absolute"),
-    [anchor],
-  )
+  const fixedContext = useMemo(() => findFixedContext(anchor), [anchor])
+  const strategy = fixedContext ? "fixed" : "absolute"
   const { refs, floatingStyles } = useFloating({
     // "cover" is not a floating-ui placement: any side works as the base,
     // since the cover middleware overrides the position.
@@ -233,7 +231,8 @@ function AnchoredBanner({ banner, fromCache, onDismiss }: AnchoredBannerProps) {
         // Do not show an empty box with a close button.
         visibility: imageState === "loaded" ? "visible" : "hidden",
       }}
-      className="z-20"
+      // Below the preview menu (z-10 in Popup.tsx) and its dropdowns.
+      className="z-5"
       data-banner-id={banner.id}
     >
       {/* Lift the link and the close button together. This is a separate
@@ -277,6 +276,8 @@ function AnchoredBanner({ banner, fromCache, onDismiss }: AnchoredBannerProps) {
         )}
       </div>
     </div>,
-    document.body,
+    // A sticky or fixed element has its own stacking context: the banner must
+    // be in the same one to sit between the anchor and the preview menu.
+    fixedContext ?? document.body,
   )
 }

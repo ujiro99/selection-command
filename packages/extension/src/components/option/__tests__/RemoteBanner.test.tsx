@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { render, screen, fireEvent, act } from "@testing-library/react"
+import { render, screen, fireEvent, act, cleanup } from "@testing-library/react"
 import { RemoteBanner, cover } from "../RemoteBanner"
 import { sendEvent } from "@/services/analytics"
 import { getCachedBanners, loadBanners, dismissBanner } from "@/services/banner"
@@ -95,6 +95,20 @@ describe("RemoteBanner", () => {
     })
 
     expect(screen.getByAltText("Launch banner")).toBeTruthy()
+  })
+
+  it("RB-14: renders in the sticky container of the anchor", async () => {
+    const sticky = document.createElement("div")
+    sticky.style.position = "sticky"
+    document.body.appendChild(sticky)
+    sticky.appendChild(anchor)
+    mockLoadBanners.mockResolvedValue([banner])
+    await renderBanner()
+
+    const elm = screen.getByAltText("Launch banner").closest("[data-banner-id]")
+    expect(elm?.parentElement).toBe(sticky)
+    cleanup()
+    sticky.remove()
   })
 
   it("RB-04: shows nothing for an invalid anchor selector", async () => {
