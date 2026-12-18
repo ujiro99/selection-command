@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import {
@@ -18,6 +18,7 @@ import {
   type AnalyticsEventName,
 } from "@/services/analytics"
 import {
+  getCachedBanners,
   loadBanners,
   dismissBanner,
   type ResolvedBanner,
@@ -28,9 +29,12 @@ import { UTM_SOURCE, UTM_MEDIUM, withUtmParams } from "@shared"
  * Banners delivered from the pages site (#656), e.g. to announce a Product
  * Hunt launch. Each banner floats next to the element its `anchor` selector
  * points to.
+ * The banners of the last visit are shown at once, then updated from the
+ * pages site.
  */
 export function RemoteBanner() {
-  const [banners, setBanners] = useState<ResolvedBanner[]>([])
+  const [cachedBanners] = useState(() => getCachedBanners(getUILanguage()))
+  const [banners, setBanners] = useState<ResolvedBanner[]>(cachedBanners)
 
   useEffect(() => {
     let canceled = false
@@ -46,9 +50,7 @@ export function RemoteBanner() {
 
   const handleDismiss = (id: string) => {
     setBanners((list) => list.filter((b) => b.id !== id))
-    dismissBanner(id).catch((error) =>
-      console.error("Failed to save banner dismissal:", error),
-    )
+    dismissBanner(id)
     trackBanner(ANALYTICS_EVENTS.BANNER_DISMISS, id)
   }
 
@@ -58,6 +60,7 @@ export function RemoteBanner() {
         <AnchoredBanner
           key={banner.id}
           banner={banner}
+          fromCache={cachedBanners.some((b) => b.id === banner.id)}
           onDismiss={handleDismiss}
         />
       ))}
@@ -76,7 +79,8 @@ const trackBanner = (event: AnalyticsEventName, id: string) =>
 function useAnchorElement(selector: string): Element | null {
   const [elm, setElm] = useState<Element | null>(null)
 
-  useEffect(() => {
+  // Layout effect: a cached banner must be in place before the first paint.
+  useLayoutEffect(() => {
     const find = () => {
       try {
         return document.querySelector(selector)
@@ -130,15 +134,46 @@ const isInFixedContext = (elm: Element | null): boolean => {
   return false
 }
 
+/** How long a covered anchor stays hidden while the image is loading. */
+const ANCHOR_HIDE_TIMEOUT_MS = 1000
+
+/**
+ * Hide the anchor while `hidden` is true, so that it does not flash before
+ * the banner covering it. Gives up after a while, e.g. on a slow network.
+ */
+function useHiddenAnchor(anchor: Element | null, hidden: boolean) {
+  useLayoutEffect(() => {
+    if (!hidden || !(anchor instanceof HTMLElement)) return
+    const show = () => anchor.style.removeProperty("visibility")
+    anchor.style.visibility = "hidden"
+    const timer = setTimeout(show, ANCHOR_HIDE_TIMEOUT_MS)
+    return () => {
+      clearTimeout(timer)
+      show()
+    }
+  }, [anchor, hidden])
+}
+
 type AnchoredBannerProps = {
   banner: ResolvedBanner
+  /** Whether the banner was known at the first paint. */
+  fromCache: boolean
   onDismiss: (id: string) => void
 }
 
-function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
+function AnchoredBanner({ banner, fromCache, onDismiss }: AnchoredBannerProps) {
   const isDark = useThemeContext() === "dark"
   const anchor = useAnchorElement(banner.anchor)
   const hasSentImpressionRef = useRef(false)
+  const [imageState, setImageState] = useState<"loading" | "loaded" | "error">(
+    "loading",
+  )
+  // Only for a cached banner: hiding an anchor that is already on the screen
+  // would add a flicker instead of removing one.
+  useHiddenAnchor(
+    anchor,
+    fromCache && banner.placement === "cover" && imageState === "loading",
+  )
   // An anchor that stays in place while the page scrolls (e.g. #hubBanner in
   // the sticky right column) needs a fixed banner: an absolute one scrolls
   // with the page and only snaps back once autoUpdate recomputes, so it
@@ -162,7 +197,10 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
       shift({ padding: 8, limiter: limitShift() }),
     ],
     elements: { reference: anchor },
-    whileElementsMounted: autoUpdate,
+    // Check the anchor on every frame: the default observers notice a layout
+    // shift too late, so the banner would trail behind its anchor.
+    whileElementsMounted: (reference, floating, update) =>
+      autoUpdate(reference, floating, update, { animationFrame: true }),
   })
 
   if (!anchor) return null
@@ -176,6 +214,7 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
 
   // Count an impression only once the image is actually shown.
   const handleLoad = () => {
+    setImageState("loaded")
     if (hasSentImpressionRef.current) return
     hasSentImpressionRef.current = true
     trackBanner(ANALYTICS_EVENTS.BANNER_IMPRESSION, banner.id)
@@ -188,7 +227,12 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
   return createPortal(
     <div
       ref={refs.setFloating}
-      style={{ ...floatingStyles, width: banner.width }}
+      style={{
+        ...floatingStyles,
+        width: banner.width,
+        // Do not show an empty box with a close button.
+        visibility: imageState === "loaded" ? "visible" : "hidden",
+      }}
       className="z-20"
       data-banner-id={banner.id}
     >
@@ -213,6 +257,7 @@ function AnchoredBanner({ banner, onDismiss }: AnchoredBannerProps) {
             alt={banner.alt}
             className="block w-full h-auto"
             onLoad={handleLoad}
+            onError={() => setImageState("error")}
           />
         </a>
         {banner.dismissible && (

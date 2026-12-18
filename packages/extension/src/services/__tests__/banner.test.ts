@@ -1,25 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
-const { mockStorage } = vi.hoisted(() => {
-  const mockStorage = {
-    get: vi.fn(),
-    set: vi.fn(),
-    // Same read-modify-write as the real Storage.update.
-    update: vi.fn(async (key: string, updater: (v: unknown) => unknown) =>
-      mockStorage.set(key, updater(await mockStorage.get(key))),
-    ),
-  }
-  return { mockStorage }
-})
-
-vi.mock("@/services/storage", () => ({
-  Storage: mockStorage,
-  LOCAL_STORAGE_KEY: {
-    BANNERS: "banners",
-    DISMISSED_BANNERS: "dismissedBanners",
-  },
-}))
-
 import { HUB_URL } from "@/const"
 import {
   resolveImageUrl,
@@ -27,6 +7,9 @@ import {
   isBannerActive,
   selectBanners,
   dismissBanner,
+  getCachedBanners,
+  BANNERS_CACHE_KEY,
+  DISMISSED_BANNERS_KEY,
 } from "../banner"
 import { normalizeBanner, type Banner } from "@shared"
 
@@ -58,6 +41,11 @@ const baseOptions = {
   uiLanguage: "en",
   dismissed: [] as string[],
 }
+
+const readLocal = (key: string) =>
+  JSON.parse(localStorage.getItem(key) ?? "null")
+const writeLocal = (key: string, value: unknown) =>
+  localStorage.setItem(key, JSON.stringify(value))
 
 const mockFetch = (impl: () => Promise<unknown>) => {
   vi.stubGlobal("fetch", vi.fn().mockImplementation(impl))
@@ -152,7 +140,7 @@ describe("selectBanners", () => {
 
 describe("fetchBannerConfig", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
+    localStorage.clear()
     vi.spyOn(console, "warn").mockImplementation(() => {})
   })
   afterEach(() => {
@@ -170,43 +158,51 @@ describe("fetchBannerConfig", () => {
     const config = await fetchBannerConfig()
 
     expect(config).toEqual({ banners: [banner] })
-    expect(mockStorage.set).toHaveBeenCalledWith("banners", config)
+    expect(readLocal(BANNERS_CACHE_KEY)).toEqual(config)
   })
 
   it("BNR-31: returns the cached config when the fetch fails", async () => {
     mockFetch(async () => ({ ok: false, status: 500, json: async () => ({}) }))
-    mockStorage.get.mockResolvedValue({ banners: [rawBanner] })
+    writeLocal(BANNERS_CACHE_KEY, { banners: [rawBanner] })
 
     await expect(fetchBannerConfig()).resolves.toEqual({ banners: [banner] })
-    expect(mockStorage.set).not.toHaveBeenCalled()
+    expect(readLocal(BANNERS_CACHE_KEY)).toEqual({ banners: [rawBanner] })
   })
 
   it("BNR-32: returns no banners without network or cache", async () => {
     mockFetch(async () => {
       throw new TypeError("Failed to fetch")
     })
-    mockStorage.get.mockResolvedValue(undefined)
 
     await expect(fetchBannerConfig()).resolves.toEqual({ banners: [] })
   })
 })
 
 describe("dismissBanner", () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => localStorage.clear())
 
-  it("BNR-40: appends the id once", async () => {
-    mockStorage.get.mockResolvedValue(["old"])
-    await dismissBanner("ph-launch")
-    expect(mockStorage.set).toHaveBeenCalledWith("dismissedBanners", [
-      "old",
-      "ph-launch",
-    ])
+  it("BNR-40: appends the id once", () => {
+    writeLocal(DISMISSED_BANNERS_KEY, ["old"])
+    dismissBanner("ph-launch")
+    dismissBanner("ph-launch")
+    expect(readLocal(DISMISSED_BANNERS_KEY)).toEqual(["old", "ph-launch"])
+  })
+})
 
-    mockStorage.set.mockClear()
-    mockStorage.get.mockResolvedValue(["ph-launch"])
-    await dismissBanner("ph-launch")
-    expect(mockStorage.set).toHaveBeenCalledWith("dismissedBanners", [
-      "ph-launch",
-    ])
+describe("getCachedBanners", () => {
+  beforeEach(() => localStorage.clear())
+
+  it("BNR-50: returns the cached banners until they are dismissed", () => {
+    writeLocal(BANNERS_CACHE_KEY, { banners: [rawBanner] })
+    expect(getCachedBanners("en").map((b) => b.id)).toEqual(["ph-launch"])
+
+    dismissBanner("ph-launch")
+    expect(getCachedBanners("en")).toEqual([])
+  })
+
+  it("BNR-51: returns nothing without a usable cache", () => {
+    expect(getCachedBanners("en")).toEqual([])
+    localStorage.setItem(BANNERS_CACHE_KEY, "{broken")
+    expect(getCachedBanners("en")).toEqual([])
   })
 })

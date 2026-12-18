@@ -25,10 +25,33 @@ import StorageUsage from "@/components/option/StorageUsage"
 
 import css from "./Option.module.css"
 
+/**
+ * localStorage key caching the height of the preview menu. The menu is
+ * rendered late, so without it the content below shifts on every page load.
+ */
+const PREVIEW_HEIGHT_CACHE_KEY = "selectionCommand.previewHeight"
+
+const readPreviewHeight = (): number => {
+  try {
+    const height = Number(localStorage.getItem(PREVIEW_HEIGHT_CACHE_KEY))
+    return Number.isFinite(height) ? height : 0
+  } catch {
+    return 0
+  }
+}
+
+const writePreviewHeight = (height: number) => {
+  try {
+    localStorage.setItem(PREVIEW_HEIGHT_CACHE_KEY, `${height}`)
+  } catch {
+    // The cache only avoids a layout shift, so ignore failures.
+  }
+}
+
 export function Option() {
   const [previewElm, setPreviewElm] = useState<Element | null>(null)
   const [popupElm, setPopupElm] = useState<Element | null>(null)
-  const [popupHeight, setPopupHeight] = useState(0)
+  const [popupHeight, setPopupHeight] = useState(readPreviewHeight)
   const hasSentScreenOpenedRef = useRef(false)
 
   const theme = useTheme(document.documentElement)
@@ -41,8 +64,11 @@ export function Option() {
     const updateHeight = () => {
       if (popupElm == null) return
       setTimeout(() => {
-        const rect = popupElm.getBoundingClientRect()
-        setPopupHeight(rect.height)
+        // Rounded up, since the height varies by a fraction of a pixel while
+        // the menu is animating in.
+        const height = Math.ceil(popupElm.getBoundingClientRect().height)
+        setPopupHeight(height)
+        writePreviewHeight(height)
       }, 40)
     }
     Settings.addChangedListener(updateHeight)

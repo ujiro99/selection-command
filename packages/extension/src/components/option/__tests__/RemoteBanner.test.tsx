@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { render, screen, fireEvent, act } from "@testing-library/react"
 import { RemoteBanner, cover } from "../RemoteBanner"
 import { sendEvent } from "@/services/analytics"
-import { loadBanners, dismissBanner } from "@/services/banner"
+import { getCachedBanners, loadBanners, dismissBanner } from "@/services/banner"
 import type { ResolvedBanner } from "@/services/banner"
 
 vi.mock("@/services/i18n", () => ({
@@ -20,10 +20,12 @@ vi.mock("@/services/analytics", () => ({
 }))
 
 vi.mock("@/services/banner", () => ({
+  getCachedBanners: vi.fn(() => []),
   loadBanners: vi.fn(),
-  dismissBanner: vi.fn(() => Promise.resolve()),
+  dismissBanner: vi.fn(),
 }))
 
+const mockGetCachedBanners = vi.mocked(getCachedBanners)
 const mockLoadBanners = vi.mocked(loadBanners)
 const mockDismissBanner = vi.mocked(dismissBanner)
 const mockSendEvent = vi.mocked(sendEvent)
@@ -66,6 +68,9 @@ describe("RemoteBanner", () => {
 
     const img = screen.getByAltText("Launch banner")
     expect(img.getAttribute("src")).toBe(banner.image)
+    // Hidden until the image is loaded.
+    expect(screen.queryByRole("link")).toBeNull()
+    fireEvent.load(img)
     const href = new URL(screen.getByRole("link").getAttribute("href")!)
     expect(href.origin + href.pathname).toBe("https://example.com/")
     expect(href.searchParams.get("utm_medium")).toBe("banner")
@@ -118,6 +123,7 @@ describe("RemoteBanner", () => {
   it("RB-06: closes and remembers the banner", async () => {
     mockLoadBanners.mockResolvedValue([banner])
     await renderBanner()
+    fireEvent.load(screen.getByAltText("Launch banner"))
 
     fireEvent.click(screen.getByRole("button", { name: "Close banner" }))
 
@@ -135,6 +141,71 @@ describe("RemoteBanner", () => {
     await renderBanner()
 
     expect(screen.queryByRole("button", { name: "Close banner" })).toBeNull()
+  })
+})
+
+describe("RemoteBanner with a cached banner", () => {
+  const cover: ResolvedBanner = { ...banner, placement: "cover" }
+  let anchor: HTMLElement
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    anchor = document.createElement("section")
+    anchor.id = "anchor"
+    document.body.appendChild(anchor)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    anchor.remove()
+  })
+
+  it("RB-09: shows it before the fetch and hides the anchor until the image loads", async () => {
+    mockGetCachedBanners.mockReturnValueOnce([cover])
+    mockLoadBanners.mockReturnValue(new Promise(() => {}))
+    await renderBanner()
+
+    const img = screen.getByAltText("Launch banner")
+    expect(anchor.style.visibility).toBe("hidden")
+    fireEvent.load(img)
+    expect(anchor.style.visibility).toBe("")
+  })
+
+  it("RB-10: shows the anchor again when the image fails to load", async () => {
+    mockGetCachedBanners.mockReturnValueOnce([cover])
+    mockLoadBanners.mockResolvedValue([cover])
+    await renderBanner()
+
+    fireEvent.error(screen.getByAltText("Launch banner"))
+    expect(anchor.style.visibility).toBe("")
+  })
+
+  it("RB-11: shows the anchor again when the image takes too long", async () => {
+    vi.useFakeTimers()
+    mockGetCachedBanners.mockReturnValueOnce([cover])
+    mockLoadBanners.mockResolvedValue([cover])
+    await renderBanner()
+
+    expect(anchor.style.visibility).toBe("hidden")
+    vi.advanceTimersByTime(1000)
+    expect(anchor.style.visibility).toBe("")
+  })
+
+  it("RB-12: removes it when it was taken down", async () => {
+    mockGetCachedBanners.mockReturnValueOnce([cover])
+    mockLoadBanners.mockResolvedValue([])
+    await renderBanner()
+
+    expect(screen.queryByAltText("Launch banner")).toBeNull()
+    expect(anchor.style.visibility).toBe("")
+  })
+
+  it("RB-13: does not hide the anchor for a newly fetched banner", async () => {
+    mockLoadBanners.mockResolvedValue([cover])
+    await renderBanner()
+
+    expect(screen.getByAltText("Launch banner")).toBeTruthy()
+    expect(anchor.style.visibility).toBe("")
   })
 })
 

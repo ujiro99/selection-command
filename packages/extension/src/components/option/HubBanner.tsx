@@ -44,7 +44,10 @@ export function HubBanner() {
               : "/SelectionCommandHub.png"
           }
           alt="Selection Command"
-          width="230"
+          // The size of the image file, to reserve the space while it loads.
+          width="756"
+          height="363"
+          style={{ width: 230 }}
         />
       </a>
       <p className={cn(css2.description, "mt-6")}>

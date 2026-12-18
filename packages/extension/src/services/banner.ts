@@ -1,5 +1,4 @@
 import { HUB_URL, VERSION } from "@/const"
-import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import { versionDiff, VersionDiff } from "@/lib/utils"
 import type { Version } from "@/types"
 import {
@@ -12,6 +11,30 @@ import {
 
 /** External endpoint serving the banner config (#656). */
 export const BANNERS_URL = `${HUB_URL}/data/banners.json`
+
+/**
+ * localStorage keys of the last fetched config and the ids the user closed.
+ * Banners are only used on the options page, and localStorage is synchronous:
+ * a cached banner can be part of the first paint.
+ */
+export const BANNERS_CACHE_KEY = "selectionCommand.banners"
+export const DISMISSED_BANNERS_KEY = "selectionCommand.dismissedBanners"
+
+const readLocal = (key: string): unknown => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null")
+  } catch {
+    return null
+  }
+}
+
+const writeLocal = (key: string, value: unknown) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+  } catch (error) {
+    console.warn(`Failed to save ${key}:`, error)
+  }
+}
 
 /**
  * Hard timeout for the config fetch. Banners are optional, so a slow hub
@@ -45,8 +68,12 @@ export const resolveImageUrl = (path: string): string | null => {
   }
 }
 
+/** The last fetched config, validated: it may come from an older version. */
+const getCachedBannerConfig = (): BannerConfig =>
+  normalizeBannerConfig(readLocal(BANNERS_CACHE_KEY))
+
 /**
- * Fetch the banner config, caching it in chrome.storage.local.
+ * Fetch the banner config and cache it.
  * Fetched on every call (no TTL) so that a banner can be published or taken
  * down right away; on failure the last cached config is returned.
  */
@@ -62,19 +89,11 @@ export const fetchBannerConfig = async (): Promise<BannerConfig> => {
       )
     }
     const config = normalizeBannerConfig(await res.json())
-    // A failed cache write (e.g. a full storage quota) must not discard the
-    // fresh config in favor of the stale cache.
-    try {
-      await Storage.set<BannerConfig>(LOCAL_STORAGE_KEY.BANNERS, config)
-    } catch (error) {
-      console.warn("Failed to cache banner config:", error)
-    }
+    writeLocal(BANNERS_CACHE_KEY, config)
     return config
   } catch (error) {
     console.warn("Failed to fetch banner config:", error)
-    const cached = await Storage.get<BannerConfig>(LOCAL_STORAGE_KEY.BANNERS)
-    // Validate again: the cache may come from an older version.
-    return normalizeBannerConfig(cached)
+    return getCachedBannerConfig()
   }
 }
 
@@ -139,29 +158,31 @@ export const selectBanners = (
     ]
   })
 
-export const getDismissedBannerIds = async (): Promise<string[]> => {
-  const ids = await Storage.get<string[]>(LOCAL_STORAGE_KEY.DISMISSED_BANNERS)
+const getDismissedBannerIds = (): string[] => {
+  const ids = readLocal(DISMISSED_BANNERS_KEY)
   return Array.isArray(ids) ? ids : []
 }
 
 /** Remember that the user closed the banner, so it is never shown again. */
-export const dismissBanner = async (id: string): Promise<void> => {
-  await Storage.update<string[]>(LOCAL_STORAGE_KEY.DISMISSED_BANNERS, (ids) => {
-    const list = Array.isArray(ids) ? ids : []
-    return list.includes(id) ? list : [...list, id]
-  })
+export const dismissBanner = (id: string) => {
+  const ids = getDismissedBannerIds()
+  if (!ids.includes(id)) writeLocal(DISMISSED_BANNERS_KEY, [...ids, id])
 }
 
-/** Load the banners to show on the options page now. */
-export const loadBanners = async (uiLanguage: string) => {
-  const [config, dismissed] = await Promise.all([
-    fetchBannerConfig(),
-    getDismissedBannerIds(),
-  ])
-  return selectBanners(config, {
+const selectCurrentBanners = (config: BannerConfig, uiLanguage: string) =>
+  selectBanners(config, {
     now: new Date(),
     version: VERSION,
     uiLanguage,
-    dismissed,
+    dismissed: getDismissedBannerIds(),
   })
-}
+
+/** The banners to show right away, from the last fetched config. */
+export const getCachedBanners = (uiLanguage: string): ResolvedBanner[] =>
+  selectCurrentBanners(getCachedBannerConfig(), uiLanguage)
+
+/** Load the banners to show on the options page now. */
+export const loadBanners = async (
+  uiLanguage: string,
+): Promise<ResolvedBanner[]> =>
+  selectCurrentBanners(await fetchBannerConfig(), uiLanguage)
