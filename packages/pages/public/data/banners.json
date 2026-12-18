@@ -1,0 +1,28 @@
+{
+  "banners": [
+    {
+      "id": "producthunt-launch",
+      "enabled": false,
+      "startAt": "2027-01-01T08:01:00Z",
+      "endAt": "2027-01-02T08:00:00Z",
+      "anchor": "#hubBanner",
+      "placement": "cover",
+      "width": 300,
+      "dismissible": true,
+      "content": {
+        "en": {
+          "image": "/banners/producthunt-en.png",
+          "imageDark": "/banners/producthunt-en-dark.png",
+          "url": "https://www.producthunt.com/",
+          "alt": "We're live on Product Hunt. If Selection Command saves you time, your support and feedback would mean a lot."
+        },
+        "ja": {
+          "image": "/banners/producthunt-ja.png",
+          "imageDark": "/banners/producthunt-ja-dark.png",
+          "url": "https://www.producthunt.com/",
+          "alt": "Product Hunt で公開しました。Selection Command が役立っていたら、応援いただけると嬉しいです。"
+        }
+      }
+    }
+  ]
+}

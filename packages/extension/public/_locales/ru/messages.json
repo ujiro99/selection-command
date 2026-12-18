@@ -1497,9 +1497,6 @@
   "usersupport_description": {
     "message": "Свяжитесь с нами по вопросам или запросам функций"
   },
-  "prompthistory_banner_description": {
-    "message": "Новый инструмент для повторного использования подсказок для ChatGPT и других✨"
-  },
   "Option_windowState": {
     "message": "Размер окна"
   },

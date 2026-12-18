@@ -51,7 +51,58 @@ This file provides guidance to AI Agent when working with code in this repositor
      `DEFAULT_CONFIGS` に定義されている。配分比率を恒久的に変更する場合は、
      こちらも合わせて更新しないと pages 障害時だけ古い比率で割り当てられる
 
-3. **e2e テスト用ページの配信**
+3. **banners.json の静的ホスティング（設定画面のバナー配信）**
+   - `public/data/banners.json` を GitHub Pages で静的配信する（#656）
+   - Extension の設定画面が開かれるたびに `${HUB_URL}/data/banners.json` を fetch し、
+     条件に合うバナーを表示する（`packages/extension/src/services/banner.ts`）。
+     取得に失敗したときは前回取得した内容を使う
+   - Product Hunt への投稿などの告知を、Chrome Web Store への再申請なしに出せる
+   - 形式（検証ロジックは `packages/shared/src/utils/banner.ts`）:
+     ```jsonc
+     {
+       "banners": [
+         {
+           "id": "producthunt-2026-12", // 一意。計測（banner_*イベントのevent_label）と「閉じた」記録に使う
+           "enabled": true,
+           "startAt": "2026-12-20T08:01:00Z", // 任意。この時刻から表示
+           "endAt": "2026-12-21T08:00:00Z", // 任意。この時刻で非表示
+           "anchor": "#commands", // 表示位置の基準要素の CSS セレクタ
+           "placement": "top-end", // 任意。floating-ui の placement か "cover"（既定 bottom）
+           "offset": { "x": 0, "y": -8 }, // 任意。placement 後のずらし量（px）
+           "width": 300, // 任意。バナーの幅（px、既定 300）
+           "dismissible": true, // 任意。閉じるボタン（既定 true）。閉じた id は二度と表示しない
+           "minVersion": "1.6.0", // 任意。対象とする Extension のバージョン範囲（x.y.z）
+           "maxVersion": "1.6.9",
+           "content": {
+             "en": {
+               "image": "/banners/ph-en.png",
+               "imageDark": "/banners/ph-en-dark.png",
+               "url": "https://...",
+               "alt": "...",
+             },
+             "ja": {
+               "image": "/banners/ph-ja.png",
+               "url": "https://...",
+               "alt": "...",
+             },
+           },
+         },
+       ],
+     }
+     ```
+   - `content` は言語ごと。`en` は必須で、UI 言語に合うものがなければ `en` を表示する
+     （`ja-JP` → `ja`、`pt-PT` → `pt-BR` のように言語部分だけでも一致を探す）
+   - `image` / `imageDark` は **`public/banners/` に置いた画像のパスのみ**（`/banners/xxx.png` の形）。
+     外部 URL・`..`・クエリなどを含むものは Extension 側で拒否され、その言語（`en` なら
+     バナー全体）が表示されない。`url` は https のみ。クリック時に UTM（`utm_campaign` = `id`）が付く
+   - `src/data/__tests__/banners.test.ts` が、全バナーが検証を通り画像ファイルが存在することをチェックする
+   - `anchor` は Extension の設定画面の DOM に依存する。右カラムの Hub バナー（`#hubBanner`）や、
+     `section#startupMethod`, `#commands`, `#linkCommand`, `#windowSettings`, `#pageRules` などの id が使える。
+     アンカーに重ねて表示したいときは `placement: "cover"` にする（アンカーの左上に合わせて重なり、
+     画像の高さに依存しないので読み込み前後で位置がずれない）。DOM が変わる版を
+     またぐ場合は `minVersion` / `maxVersion` で対象を絞ること
+
+4. **e2e テスト用ページの配信**
    - `src/app/[lang]/test/page.tsx`（`/en/test` など）は、Extension の
      Playwright e2e テストが実際にデプロイされたページにアクセスして
      動作確認するためのテストページ
@@ -60,7 +111,7 @@ This file provides guidance to AI Agent when working with code in this repositor
    - このページ配下のコンポーネント（Header/Footer/LocaleSelector など）は、App Router のレイアウト要件を満たすために
      最小限残っているだけで、機能的な意味は薄い
 
-4. **Chrome Web Store 用プロモーション画像の作成**
+5. **Chrome Web Store 用プロモーション画像の作成**
    - `src/app/[lang]/store-image/[slide]/page.tsx` は、Chrome Web Store に登録する画像を
      HTML/CSS で描画するためのページ。`[lang]` は `src/features/locale` の14言語
      - スクリーンショット（1280x800）: `/ja/store-image/1` 〜 `/ja/store-image/5`
@@ -101,7 +152,7 @@ This file provides guidance to AI Agent when working with code in this repositor
    - `noindex` を指定している。Header/Footer は `src/app/[lang]/(site)/layout.tsx`（route group）にあり、
      store-image には適用されない
 
-5. **ブランドアセット（アイコン・ロゴ）の作成**
+6. **ブランドアセット（アイコン・ロゴ）の作成**
    - `src/app/branding/page.tsx`（`/branding`）は、拡張機能のアイコンやマークを調整・書き出す開発者用ページ。
      全言語共通のため `[lang]` の外に置き、LocaleSelector も出さない。`noindex` を指定している
    - アセットの形状・ブランドカラー（`COLORS`）・調整値の初期値（`DEFAULT_TUNING`）は
@@ -135,6 +186,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 
 - `public/data/ai-services.json` - Extension が参照するデータファイル
 - `public/data/experiments.json` - Extension のABテスト配分設定
+- `public/data/banners.json` / `public/banners/` - Extension の設定画面に配信するバナーの設定と画像
 - `src/app/[lang]/(site)/test/` - e2e テストページ本体（`page.tsx`, `QuillWrapper.tsx`）。URL は `/{lang}/test` のまま
 - `src/app/[lang]/(site)/layout.tsx` - テストページ用の Header/Footer
 - `src/app/[lang]/store-image/` - Chrome Web Store 用画像ページ（`/{lang}/store-image/1`〜`5`、`promo`、`marquee` と一覧）

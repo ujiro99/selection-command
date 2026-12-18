@@ -1494,9 +1494,6 @@
   "usersupport_description": {
     "message": "お問い合わせや機能要望はこちら"
   },
-  "prompthistory_banner_description": {
-    "message": "ChatGPTなどでプロンプトを再利用できる新しいツール✨"
-  },
   "Option_windowState": {
     "message": "ウィンドウのサイズ"
   },

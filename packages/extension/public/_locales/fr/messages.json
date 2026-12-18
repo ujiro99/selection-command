@@ -1497,9 +1497,6 @@
   "usersupport_description": {
     "message": "Contactez-nous pour toute question ou demande de fonctionnalités"
   },
-  "prompthistory_banner_description": {
-    "message": "Un nouvel outil pour réutiliser les prompts pour ChatGPT et plus✨"
-  },
   "Option_windowState": {
     "message": "Taille de la fenêtre"
   },
