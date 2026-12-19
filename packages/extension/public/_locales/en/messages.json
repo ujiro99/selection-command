@@ -1609,6 +1609,10 @@
     "message": "Get started with 3 key features.",
     "description": "Shown under the onboarding welcome heading. Invites the user to try the three popular features (search, AI prompt, link preview) in the hands-on steps that follow."
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Get started with 2 key features.",
+    "description": "Shown under the onboarding welcome heading in the shorter onboarding variant. Invites the user to try the two popular features (search, AI prompt) in the hands-on steps that follow."
+  },
   "onboarding_welcomeContinue": {
     "message": "Click to continue",
     "description": "Accessible label for the onboarding variant B welcome overlay, which advances on click."
@@ -1758,6 +1762,14 @@
   "onboarding_completeBody": {
     "message": "Selection Command is ready to use.\nJust select text on any page to get started.",
     "description": "Onboarding Step5 (Complete) body text. Contains a \\n line break rendered as <br> at display time - keep it as a literal \\n rather than an HTML tag."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "More you can do",
+    "description": "Heading above a short list, on the onboarding completion screen, of features the shorter onboarding variant did not walk the user through."
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Preview links without opening a tab",
+    "description": "Item in the onboarding completion screen's list of further features: Link Preview, which shows a linked page in a popup window without opening a new tab."
   },
   "onboarding_openSettingsButton": {
     "message": "Open Settings",

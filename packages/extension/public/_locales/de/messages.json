@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "Probieren Sie gleich drei beliebte Funktionen aus!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Probiere gleich 2 beliebte Funktionen aus."
+  },
   "onboarding_welcomeContinue": {
     "message": "Zum Fortfahren klicken"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command ist einsatzbereit.\nWähle einfach Text auf einer beliebigen Seite aus, um loszulegen."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "Was du noch tun kannst"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Links ohne neuen Tab ansehen"
   },
   "onboarding_openSettingsButton": {
     "message": "Einstellungen öffnen"

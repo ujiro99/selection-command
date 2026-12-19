@@ -63,17 +63,21 @@ const SHOTS: Shot[] = [
   { name: "10-complete", step: "COMPLETE" },
 ]
 
-// Variant G (variant C with the welcome glow kept as the page background)
-// changes only how the steps after the welcome overlay look, so it gets its
-// own copy of each of those shots for side-by-side review against variant C.
-// Its welcome overlay is variant C's, so it is not captured again.
-const VARIANT_G_SHOTS: Shot[] = SHOTS.filter((shot) => shot.step).map(
-  (shot): Shot => ({
-    ...shot,
-    name: `${shot.name}-variant-g`,
-    variant: "G",
-  }),
-)
+// Variant H (variant C cut down to the Search and AI Prompt steps) looks
+// like variant C on those steps, so only the screens that differ are
+// captured: its welcome overlay, which promises two features instead of
+// three, a step showing the two-segment progress indicator, and the
+// completion screen, which introduces the steps it left out.
+const VARIANT_H_SHOTS: Shot[] = [
+  { name: "00h-welcome-variant-h", variant: "H" },
+  {
+    name: "05-ai-explain-variant-h",
+    step: "AI_PROMPT",
+    phase: StepPhase.EXPLAIN,
+    variant: "H",
+  },
+  { name: "10-complete-variant-h", step: "COMPLETE", variant: "H" },
+]
 
 const LOCALES = ["ja", "en-US", "de"]
 
@@ -109,7 +113,7 @@ test.describe("onboarding screenshots (design review)", () => {
         )
         fs.mkdirSync(outDir, { recursive: true })
 
-        for (const shot of [...SHOTS, ...VARIANT_G_SHOTS]) {
+        for (const shot of [...SHOTS, ...VARIANT_H_SHOTS]) {
           const params = new URLSearchParams()
           if (shot.step) params.set("step", shot.step)
           if (shot.phase) params.set("phase", shot.phase)

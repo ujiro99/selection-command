@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "Давайте сразу попробуем три популярные функции!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Попробуйте 2 популярные функции."
+  },
   "onboarding_welcomeContinue": {
     "message": "Нажмите, чтобы продолжить"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command готов к использованию.\nПросто выделите текст на любой странице, чтобы начать."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "Что ещё можно сделать"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Просмотр ссылок без открытия вкладки"
   },
   "onboarding_openSettingsButton": {
     "message": "Открыть настройки"

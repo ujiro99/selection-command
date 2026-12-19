@@ -5,16 +5,19 @@
  * Retired letters are never reused: "A" was the original INTRO flow, "B" was
  * onboarding_v2's treatment, "D" was onboarding_v4's treatment (C without
  * the step rail and with the welcome glow as the page background), "E"
- * was onboarding_v5's treatment (D with the step rail restored), and "F"
- * was onboarding_v6's treatment (E with C's welcome timing, a white sample
- * card on the glow, and a double-click hint on Step 1).
+ * was onboarding_v5's treatment (D with the step rail restored), "F" was
+ * onboarding_v6's treatment (E with C's welcome timing, a white sample card
+ * on the glow, and a double-click hint on Step 1), and "G" was
+ * onboarding_v7's treatment (C with only the page background behind the
+ * steps changed to the welcome glow).
  *
- * Live letters: "C" is the welcome-overlay flow, "G" is C with only the
- * page background behind the steps changed to the welcome glow. Which letter
- * is the control is decided per experiment: onboarding_v7 compares C
- * (control) with G.
+ * Live letters: "C" is the welcome-overlay flow with four steps, "H" is C
+ * cut down to the Search and AI Prompt steps, with Link Preview and
+ * customization introduced on the completion screen instead. Which letter is
+ * the control is decided per experiment: onboarding_v8 compares C (control)
+ * with H.
  */
-export type ExperimentVariant = "C" | "G"
+export type ExperimentVariant = "C" | "H"
 
 /** Remote configuration of a single experiment, served by the hub. */
 export type ExperimentConfig = {

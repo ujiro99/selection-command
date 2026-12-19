@@ -13,6 +13,7 @@ import { closeOnboardingTab } from "./onboardingWindow"
 import { getOnboardingAssignmentSync } from "@/services/experiments"
 import type { ExperimentVariant } from "@/services/experiments"
 import { getVariantUi } from "./onboardingVariantUi"
+import { getNextStep } from "./onboardingProgress"
 
 export type UseOnboardingState = ReturnType<typeof useOnboardingState>
 
@@ -178,6 +179,12 @@ export function useOnboardingState(variant: ExperimentVariant) {
     _setPhase(StepPhase.EXPLAIN)
   }, [])
 
+  // Moves on from the current step to the next one in the variant's flow
+  // (see getNextStep()), so steps never hard-code which step follows them.
+  const goToNextStep = useCallback(() => {
+    goToStep(getNextStep(step, ui.steps))
+  }, [goToStep, step, ui.steps])
+
   // Fires once per step, the first time that step reaches VALUE_SHOWN -
   // that phase is each step's "the user got the payoff" moment per the PRD.
   useEffect(() => {
@@ -266,6 +273,7 @@ export function useOnboardingState(variant: ExperimentVariant) {
     ui,
     setPhase,
     goToStep,
+    goToNextStep,
     skip,
     complete,
     recordWelcomeDone,

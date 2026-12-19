@@ -1,7 +1,6 @@
 import { Settings, Share2, ChevronRight } from "lucide-react"
 import { t } from "@/services/i18n"
 import { OnboardingFadeIn } from "../OnboardingFadeIn"
-import { OnboardingStep } from "@/types/onboarding"
 import type { UseOnboardingState } from "../useOnboardingState"
 
 type Props = {
@@ -79,7 +78,7 @@ export function StepCustomize({ onboarding }: Props) {
         <button
           type="button"
           className="mt-4 flex items-center gap-2 min-h-14 rounded-xl bg-sky-950 dark:bg-sky-700 pl-8 pr-5 text-lg font-semibold text-white shadow-[0_10px_20px_-14px_rgba(15,23,42,.7)] hover:brightness-[1.35]"
-          onClick={() => onboarding.goToStep(OnboardingStep.COMPLETE)}
+          onClick={() => onboarding.goToNextStep()}
         >
           {t("onboarding_nextButton")}
           <ChevronRight className="inline-block size-5" />

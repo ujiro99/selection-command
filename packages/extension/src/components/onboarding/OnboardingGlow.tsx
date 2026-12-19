@@ -27,10 +27,7 @@ type Props = {
 }
 
 // Brand-blue radial glow that blooms outward from the center of the screen
-// shortly after it mounts. Used by the welcome overlay, and by variant G's
-// layout as the background of every step. Both mount at the same time with
-// the same center and timing, so when the overlay fades out the identical
-// glow is already in place beneath it.
+// shortly after it mounts. Used by the welcome overlay.
 export function OnboardingGlow({ className, ...rest }: Props) {
   return (
     <span

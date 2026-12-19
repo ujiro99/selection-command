@@ -95,7 +95,7 @@ export function OnboardingWelcome({ onDone, ui = DEFAULT_WELCOME_UI }: Props) {
       </OnboardingFadeIn>
       <OnboardingFadeIn effect="blur" delay={ui.introductionDelay}>
         <p className="text-2xl font-normal text-slate-900 dark:text-slate-100">
-          {t("onboarding_welcomeIntroduction")}
+          {t(ui.introductionKey)}
         </p>
       </OnboardingFadeIn>
     </button>

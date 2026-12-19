@@ -2,14 +2,13 @@ import { describe, it, expect, vi } from "vitest"
 import { render, screen } from "@testing-library/react"
 import { OnboardingLayout } from "../OnboardingLayout"
 import { OnboardingStep, StepPhase } from "@/types/onboarding"
-import type { OnboardingBackground } from "../onboardingVariantUi"
 
-const renderLayout = (background: OnboardingBackground) =>
+const renderLayout = (steps: OnboardingStep[]) =>
   render(
     <OnboardingLayout
       step={OnboardingStep.SEARCH}
       phase={StepPhase.EXPLAIN}
-      background={background}
+      steps={steps}
       onSkip={vi.fn()}
     >
       <div />
@@ -17,17 +16,15 @@ const renderLayout = (background: OnboardingBackground) =>
   )
 
 describe("OnboardingLayout", () => {
-  it("renders the slate vignette for the vignette background", () => {
-    renderLayout("vignette")
+  it("renders the slate vignette", () => {
+    renderLayout([OnboardingStep.SEARCH, OnboardingStep.AI_PROMPT])
 
     expect(screen.getByTestId("onboarding-layout-vignette")).toBeTruthy()
-    expect(screen.queryByTestId("onboarding-layout-glow")).toBeNull()
   })
 
-  it("renders the welcome glow instead for the glow background", () => {
-    renderLayout("glow")
+  it("counts the given steps in the progress indicator", () => {
+    renderLayout([OnboardingStep.SEARCH, OnboardingStep.AI_PROMPT])
 
-    expect(screen.getByTestId("onboarding-layout-glow")).toBeTruthy()
-    expect(screen.queryByTestId("onboarding-layout-vignette")).toBeNull()
+    expect(screen.getByText("1 / 2")).toBeTruthy()
   })
 })

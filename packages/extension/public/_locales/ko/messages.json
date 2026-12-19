@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "바로 인기 기능 세 가지를 사용해 보세요!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "지금 바로 인기 기능 2가지를 사용해 보세요!"
+  },
   "onboarding_welcomeContinue": {
     "message": "클릭하여 계속하기"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command를 사용할 준비가 되었습니다.\n페이지에서 텍스트를 선택해 바로 사용해 보세요."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "이런 것도 할 수 있어요"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "탭을 열지 않고 링크 미리보기"
   },
   "onboarding_openSettingsButton": {
     "message": "설정 열기"

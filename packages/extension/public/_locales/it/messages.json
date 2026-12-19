@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "Proviamo subito tre funzioni popolari!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Prova subito 2 funzioni popolari."
+  },
   "onboarding_welcomeContinue": {
     "message": "Clicca per continuare"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command è pronto all'uso.\nSeleziona del testo in qualsiasi pagina per iniziare."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "Altro che puoi fare"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Anteprima dei link senza aprire una scheda"
   },
   "onboarding_openSettingsButton": {
     "message": "Apri impostazioni"

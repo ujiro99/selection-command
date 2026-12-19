@@ -1585,6 +1585,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "Jom terus cuba tiga ciri popular!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Jom cuba 2 ciri popular."
+  },
   "onboarding_welcomeContinue": {
     "message": "Klik untuk teruskan"
   },
@@ -1698,6 +1701,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command sedia digunakan.\nPilih sahaja teks pada mana-mana halaman untuk bermula."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "Perkara lain yang boleh anda lakukan"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Pratonton pautan tanpa membuka tab"
   },
   "onboarding_openSettingsButton": {
     "message": "Buka Tetapan"

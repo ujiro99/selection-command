@@ -1,13 +1,5 @@
 import { OnboardingStep, StepPhase } from "@/types/onboarding"
-
-// The 4 steps the progress indicator tracks. INTRO and COMPLETE are
-// bookends (no indicator shown for them) - see getProgress() below.
-export const PROGRESS_STEPS = [
-  OnboardingStep.SEARCH,
-  OnboardingStep.AI_PROMPT,
-  OnboardingStep.LINK_PREVIEW,
-  OnboardingStep.CUSTOMIZE,
-] as const
+import type { OnboardingFlowSteps } from "./onboardingVariantUi"
 
 export type PillState = "done" | "current" | "todo"
 
@@ -17,26 +9,38 @@ export type OnboardingProgress = {
   total: number
 }
 
-// Derives the header progress indicator's state from the current step, so
-// no other component needs to know the step count or index arithmetic.
-// Returns null for INTRO/COMPLETE, which don't show an indicator, and for
-// the WELCOME phase, which covers the header with its own overlay.
+// Derives the header progress indicator's state from the current step and
+// the variant's steps (see OnboardingVariantUi), so no other component needs
+// to know the step count or index arithmetic. Returns null for steps outside
+// the flow (INTRO/COMPLETE are bookends with no indicator), and for the
+// WELCOME phase, which covers the header with its own overlay.
 export function getProgress(
   step: OnboardingStep,
   phase: StepPhase,
+  steps: OnboardingFlowSteps,
 ): OnboardingProgress | null {
   if (phase === StepPhase.WELCOME) return null
 
-  const index = PROGRESS_STEPS.indexOf(step as (typeof PROGRESS_STEPS)[number])
+  const index = steps.indexOf(step)
   if (index === -1) return null
 
   return {
-    pills: PROGRESS_STEPS.map((_, i) =>
+    pills: steps.map((_, i) =>
       i < index ? "done" : i === index ? "current" : "todo",
     ),
     current: index + 1,
-    total: PROGRESS_STEPS.length,
+    total: steps.length,
   }
+}
+
+// The step after `step` in the variant's flow, or COMPLETE once the flow's
+// last step is done. A step outside the flow (INTRO) leads to its first step.
+export function getNextStep(
+  step: OnboardingStep,
+  steps: OnboardingFlowSteps,
+): OnboardingStep {
+  const index = steps.indexOf(step)
+  return steps[index + 1] ?? OnboardingStep.COMPLETE
 }
 
 // The Skip button is available on every step except the final one - there's

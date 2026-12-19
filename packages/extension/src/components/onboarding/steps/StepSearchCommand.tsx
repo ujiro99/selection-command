@@ -285,7 +285,7 @@ export function StepSearchCommand({ onboarding }: Props) {
         <OnboardingFadeIn key="next-button" delay={phaseDelays.nextButton}>
           <button
             type="button"
-            onClick={() => onboarding.goToStep(OnboardingStep.AI_PROMPT)}
+            onClick={() => onboarding.goToNextStep()}
             className="flex items-center gap-2 min-h-14 rounded-xl bg-sky-950 dark:bg-sky-700 px-8 text-lg font-semibold text-white shadow-[0_10px_20px_-14px_rgba(15,23,42,.7)] hover:brightness-[1.35]"
           >
             {t("onboarding_nextButton")}

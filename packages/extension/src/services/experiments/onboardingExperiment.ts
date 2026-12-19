@@ -7,13 +7,13 @@ import type {
 } from "./types"
 
 /** Experiment id reported to GA4 as `experiment_id`. */
-export const ONBOARDING_EXPERIMENT_ID = "onboarding_v7"
+export const ONBOARDING_EXPERIMENT_ID = "onboarding_v8"
 
 /** Arm everyone falls back to: experiment disabled, or assignment failed. */
 export const ONBOARDING_CONTROL_VARIANT: ExperimentVariant = "C"
 
 /** Arm assigned to the `allocation` share of users. */
-export const ONBOARDING_TREATMENT_VARIANT: ExperimentVariant = "G"
+export const ONBOARDING_TREATMENT_VARIANT: ExperimentVariant = "H"
 
 /**
  * Last resolved assignment, kept in module memory so analytics helpers can

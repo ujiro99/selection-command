@@ -1585,6 +1585,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "Vamos já experimentar três funcionalidades populares!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Experimente já 2 funcionalidades populares."
+  },
   "onboarding_welcomeContinue": {
     "message": "Clique para continuar"
   },
@@ -1698,6 +1701,12 @@
   },
   "onboarding_completeBody": {
     "message": "O Selection Command está pronto a usar.\nBasta selecionar texto em qualquer página para começar."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "Mais coisas que pode fazer"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Pré-visualize ligações sem abrir um separador"
   },
   "onboarding_openSettingsButton": {
     "message": "Abrir definições"

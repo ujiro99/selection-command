@@ -1579,6 +1579,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "さっそく、3つの人気機能を使ってみましょう！"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "さっそく、2つの人気機能を使ってみましょう！"
+  },
   "onboarding_welcomeContinue": {
     "message": "クリックして続ける"
   },
@@ -1692,6 +1695,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Commandを使う準備が整いました。\nページ上のテキストを選択して、さっそく使ってみましょう。"
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "ほかにもできること"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "リンク先をタブを開かずにプレビュー"
   },
   "onboarding_openSettingsButton": {
     "message": "設定を開く"

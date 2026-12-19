@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "马上来体验三个热门功能吧！"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "马上试试 2 个热门功能吧！"
+  },
   "onboarding_welcomeContinue": {
     "message": "点击继续"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command 已准备就绪。\n选中页面上的任意文本即可开始使用。"
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "你还可以"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "无需打开标签页即可预览链接"
   },
   "onboarding_openSettingsButton": {
     "message": "打开设置"

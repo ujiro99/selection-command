@@ -1,5 +1,11 @@
 import { useEffect } from "react"
-import { MousePointerClick, PartyPopper, Settings } from "lucide-react"
+import {
+  Link2,
+  MousePointerClick,
+  PartyPopper,
+  Settings,
+  Share2,
+} from "lucide-react"
 import { t } from "@/services/i18n"
 import { OnboardingFadeIn } from "../OnboardingFadeIn"
 import { OnboardingConfetti } from "../OnboardingConfetti"
@@ -20,9 +26,19 @@ type Props = {
 // try it", so the button that actually lets them do that is the one that
 // gets top billing; "open settings" (something they can always do later,
 // and which Step4 already introduced) is the secondary action.
+//
+// Variants whose flow leaves out Link Preview and Customize (variant H) list
+// them here as "more you can do", so users still learn they exist.
 export function StepComplete({ onboarding }: Props) {
-  const { complete } = onboarding
+  const { complete, ui } = onboarding
+  const introducesMore = ui.completeIntroducesMore
   const delays = [600, 200, 800, 1000, 1200] // ms
+  // The list of further features fades in after the body, pushing the
+  // buttons back by one beat when it is shown.
+  const moreDelay = delays[3]
+  const buttonDelays = introducesMore
+    ? [delays[3] + 300, delays[4] + 300]
+    : [delays[3], delays[4]]
 
   useEffect(() => {
     complete()
@@ -57,10 +73,16 @@ export function StepComplete({ onboarding }: Props) {
           </p>
         </OnboardingFadeIn>
 
+        {introducesMore && (
+          <OnboardingFadeIn delay={moreDelay}>
+            <MoreFeatures />
+          </OnboardingFadeIn>
+        )}
+
         <div className="mt-4 flex items-center gap-5">
           <OnboardingFadeIn
             className="flex flex-col items-center gap-5"
-            delay={delays[3]}
+            delay={buttonDelays[0]}
           >
             <button
               type="button"
@@ -73,7 +95,7 @@ export function StepComplete({ onboarding }: Props) {
           </OnboardingFadeIn>
           <OnboardingFadeIn
             className="flex flex-col items-center gap-5"
-            delay={delays[4]}
+            delay={buttonDelays[1]}
           >
             <button
               type="button"
@@ -87,5 +109,38 @@ export function StepComplete({ onboarding }: Props) {
         </div>
       </div>
     </>
+  )
+}
+
+const MORE_FEATURES = [
+  { icon: Link2, labelKey: "onboarding_completeMoreLinkPreview" },
+  { icon: Settings, labelKey: "onboarding_step4SettingsHeading" },
+  { icon: Share2, labelKey: "onboarding_step4HubHeading" },
+] as const
+
+// A short, read-only list of the features the flow did not walk through.
+function MoreFeatures() {
+  return (
+    <section
+      data-testid="onboarding-complete-more"
+      className="flex flex-col items-center gap-3"
+    >
+      <h2 className="text-sm font-bold text-slate-500 dark:text-slate-400">
+        {t("onboarding_completeMoreHeading")}
+      </h2>
+      <ul className="flex flex-wrap justify-center gap-3">
+        {MORE_FEATURES.map(({ icon: Icon, labelKey }) => (
+          <li
+            key={labelKey}
+            className="flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-white/70 dark:bg-gray-900/70 px-3.5 py-2 text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            <span className="flex size-6 items-center justify-center rounded-md bg-sky-950/10 dark:bg-sky-400/15 text-sky-950 dark:text-sky-200">
+              <Icon className="size-4" strokeWidth={2} />
+            </span>
+            {t(labelKey)}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }

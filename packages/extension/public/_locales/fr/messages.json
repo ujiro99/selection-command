@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "Essayons sans attendre trois fonctionnalités populaires !"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "Essayez dès maintenant 2 fonctionnalités populaires."
+  },
   "onboarding_welcomeContinue": {
     "message": "Cliquez pour continuer"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command est prêt à l'emploi.\nIl vous suffit de sélectionner du texte sur n'importe quelle page pour commencer."
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "Ce que vous pouvez aussi faire"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "Prévisualiser un lien sans ouvrir d'onglet"
   },
   "onboarding_openSettingsButton": {
     "message": "Ouvrir les paramètres"

@@ -1582,6 +1582,9 @@
   "onboarding_welcomeIntroduction": {
     "message": "आइए, अभी तीन लोकप्रिय फ़ीचर आज़माएँ!"
   },
+  "onboarding_welcomeIntroductionTwo": {
+    "message": "आइए, 2 लोकप्रिय सुविधाओं को आज़माएँ।"
+  },
   "onboarding_welcomeContinue": {
     "message": "जारी रखने के लिए क्लिक करें"
   },
@@ -1695,6 +1698,12 @@
   },
   "onboarding_completeBody": {
     "message": "Selection Command उपयोग के लिए तैयार है।\nशुरू करने के लिए किसी भी पेज पर टेक्स्ट चुनें।"
+  },
+  "onboarding_completeMoreHeading": {
+    "message": "आप और भी कर सकते हैं"
+  },
+  "onboarding_completeMoreLinkPreview": {
+    "message": "बिना टैब खोले लिंक का पूर्वावलोकन"
   },
   "onboarding_openSettingsButton": {
     "message": "सेटिंग्स खोलें"
