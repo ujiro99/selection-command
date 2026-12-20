@@ -38,6 +38,7 @@
 | E2E-42   | PageActionコマンド | 記録                         | テキスト入力(input)           | 実装済                 |
 | E2E-43   | PageActionコマンド | 記録                         | テキスト入力(contentEditable) | 実装済                 |
 | E2E-44   | PageActionコマンド | 記録                         | スクロール                    | 実装済                 |
+| E2E-152  | PageActionコマンド | 記録                         | XPathで保存済みの入力の続き   | 実装済                 |
 | E2E-45   | PageActionコマンド | 再生                         | Character Counter             | 実装済                 |
 | E2E-46   | PageActionコマンド | 再生（バックグラウンドタブ） | Sakuraチェッカー              | 実装済                 |
 | E2E-49   | PageActionコマンド | 再生                         | Sakuraチェッカー              | 実装済                 |
@@ -570,6 +571,26 @@
 **期待動作**
 
 - スクロール操作が PageAction のステップとして記録される（記録データに `scroll` アクションとスクロール量が含まれる）
+
+---
+
+#### E2E-152: PageAction 記録 / XPathで保存済みの入力の続き
+
+**事前条件**
+
+- `hello` を入力する手順が、XPath のセレクターで保存されている
+
+**手順**
+
+1. テストページで PageAction の記録を開始する
+2. プレビューを実行する
+3. 同じ入力欄に ` world` を続けて入力する
+4. 入力欄を空にして、もう一度プレビューを実行する
+
+**期待動作**
+
+- 入力の手順は1つにまとまり、値は `hello world`、セレクターは CSS になる
+- 再生すると、入力欄の値が `hello world` になる（`hello` が二重に入力されない）
 
 ---
 

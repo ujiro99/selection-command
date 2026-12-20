@@ -13,6 +13,7 @@ import {
   withClearBeforeFirstInput,
   withClearBeforeIfPossible,
 } from "@/services/pageAction"
+import { replaceXPaths } from "@/services/pageAction/stepSelector"
 import { getScreenSize, ScreenSize } from "@/services/screen"
 import {
   openPopupWindow,
@@ -41,6 +42,7 @@ import {
 import type {
   PageActionRecordingData,
   PageActionStep,
+  RecordedPageActionStep,
   PageActionContext,
   PopupOption,
   DeepPartial,
@@ -67,20 +69,26 @@ const DELAY_AFTER_URL_CHANGED = 100
 const RETRY_MAX = 10
 
 export const add = (
-  step: PageActionStep,
+  message: RecordedPageActionStep,
   _sender: Sender,
   response: (res: unknown) => void,
 ): boolean => {
   const add = async () => {
-    if (step == null || step.param == null) {
+    if (message == null || message.param == null) {
       response(false)
       return
     }
+    const { sameXPaths, ...rest } = message
+    const step: PageActionStep = sameXPaths ? rest : message
     const type = step.param.type
     const option = await Storage.get<PageActionRecordingData>(
       SESSION_STORAGE_KEY.PA_RECORDING,
     )
     let steps = option.steps
+    if (sameXPaths) {
+      steps = replaceXPaths(steps, sameXPaths, step.param)
+    }
+    const replacedSteps = steps
     const context = await Storage.get<PageActionContext>(
       SESSION_STORAGE_KEY.PA_CONTEXT,
     )
@@ -115,6 +123,12 @@ export const add = (
         const prevSelector = (prev.param as PageAction.Input).selector
         if (selector === prevSelector) {
           // Skip adding click to combine operations on the same input element.
+          if (sameXPaths) {
+            await Storage.set<PageActionRecordingData>(
+              SESSION_STORAGE_KEY.PA_RECORDING,
+              { ...option, steps: replacedSteps },
+            )
+          }
           response(true)
           return
         }

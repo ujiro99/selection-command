@@ -368,6 +368,80 @@ test.describe("PageAction Commands", () => {
   })
 
   /**
+   * E2E-152: Verify that continuing the recording of a command saved with an
+   * XPath replaces it with a CSS selector, and does not enter the text twice.
+   */
+  test("E2E-152: PageAction recording continues an input step saved with an XPath", async ({
+    context,
+    extensionId,
+  }) => {
+    const { optionsPage, recorderPage, completeButton } = await openRecorder(
+      context,
+      extensionId,
+    )
+    const textInput = recorderPage.locator('input[type="text"]').first()
+    await textInput.waitFor({ state: "visible" })
+
+    // Load the steps as the editor does for a saved command
+    const worker = await getServiceWorker(context)
+    await worker.evaluate(async (key) => {
+      const data = (await chrome.storage.session.get(key))[key] as object
+      const base = { delayMs: 0, skipRenderWait: false }
+      const steps = [
+        { ...base, id: "s", param: { type: "start", label: "Start" } },
+        {
+          ...base,
+          id: "i",
+          param: {
+            type: "input",
+            label: "Text",
+            value: "hello",
+            selector: "(//input[@type='text'])[1]",
+            selectorType: "xpath",
+          },
+        },
+        { ...base, id: "e", param: { type: "end", label: "End" } },
+      ]
+      await chrome.storage.session.set({ [key]: { ...data, steps } })
+    }, SESSION_STORAGE_KEY.PA_RECORDING)
+    await expect(
+      recorderPage.locator(
+        `[data-testid="${TEST_IDS.pageActionStep("input")}"]`,
+      ),
+    ).toBeVisible()
+
+    const previewButton = recorderPage.locator("button:has(svg.lucide-play)")
+    await previewButton.click()
+    await expect(textInput).toHaveValue("hello")
+
+    // The recording resumes when the preview ends
+    await expect(
+      recorderPage.locator("button:has(svg.lucide-disc-3)"),
+    ).toBeVisible({ timeout: 10_000 })
+    await textInput.click()
+    await textInput.press("End")
+    await textInput.pressSequentially(" world")
+
+    await expect
+      .poll(() => getRecordedParams(context, ["click", "input"]))
+      .toEqual([
+        expect.objectContaining({
+          type: "input",
+          value: "hello world",
+          selectorType: SelectorType.css,
+        }),
+      ])
+
+    // The text is entered once on replay
+    await textInput.evaluate((el: HTMLInputElement) => (el.value = ""))
+    await previewButton.click()
+    await expect(textInput).toHaveValue("hello world")
+
+    await completeButton.click()
+    await optionsPage.close()
+  })
+
+  /**
    * E2E-44: Verify that scrolling the page during PageAction recording
    * creates a scroll step in the step list.
    * The scroll listener ignores events when scrollX < 10 && scrollY < 10.

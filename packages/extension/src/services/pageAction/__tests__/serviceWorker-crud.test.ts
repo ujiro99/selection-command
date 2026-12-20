@@ -842,6 +842,77 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         expect(savedData.steps[1]).toBe(newStep)
         expect(savedData.steps[2].param.type).toBe("end")
       })
+
+      describe("Steps saved with an XPath", () => {
+        const start = { id: "s", param: { type: "start", label: "Start" } }
+        const end = { id: "e", param: { type: "end", label: "End" } }
+        const savedInput = {
+          id: "input-1",
+          param: {
+            type: "input",
+            label: "Saved",
+            value: "hello",
+            selector: "//input",
+            selectorType: "xpath",
+          },
+        }
+        const record = async (param: object, sameXPaths?: string[]) => {
+          mockStorage.get.mockImplementation((key: string) =>
+            Promise.resolve(
+              key === "pa_recording"
+                ? { steps: [start, savedInput, end] }
+                : { urlChanged: false },
+            ),
+          )
+          const step = { id: "new", param, sameXPaths }
+          add(step as any, mockSender as any, vi.fn())
+          await vi.runAllTimersAsync()
+          const call = mockStorage.set.mock.calls.find(
+            (call: any[]) => call[0] === "pa_recording",
+          )
+          return call?.[1].steps
+        }
+        const css = { selector: "#q", selectorType: "css" }
+
+        it("SWD-15-j: Integration: An input on the same element replaces the saved one", async () => {
+          const steps = await record(
+            { type: "input", label: "New", value: "hello world", ...css },
+            ["//input"],
+          )
+          expect(steps).toHaveLength(3)
+          expect(steps[1]).toEqual({
+            id: "new",
+            param: {
+              type: "input",
+              label: "Saved",
+              value: "hello world",
+              ...css,
+            },
+          })
+        })
+
+        it("SWD-15-k: Integration: A skipped click still replaces the XPath", async () => {
+          const steps = await record({ type: "click", label: "New", ...css }, [
+            "//input",
+          ])
+          expect(steps).toEqual([
+            start,
+            { ...savedInput, param: { ...savedInput.param, ...css } },
+            end,
+          ])
+        })
+
+        it("SWD-15-l: Boundary: An input on another element keeps the saved one", async () => {
+          const steps = await record({
+            type: "input",
+            label: "New",
+            value: "x",
+            ...css,
+          })
+          expect(steps).toHaveLength(4)
+          expect(steps[1]).toEqual(savedInput)
+        })
+      })
     })
 
     describe("Error handling", () => {

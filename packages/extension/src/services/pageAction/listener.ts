@@ -9,7 +9,9 @@ import {
   isEditable,
 } from "@/services/dom"
 import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
-import type { PageActionStep } from "@/types"
+import { queryElement } from "@/services/pageAction/queryElement"
+import { getStepSelector, getXPaths } from "@/services/pageAction/stepSelector"
+import type { PageActionStep, RecordedPageActionStep } from "@/types"
 import { isPopup, isEmpty, generateRandomID, truncate } from "@/lib/utils"
 
 const isTargetKey = (e: KeyboardEvent): boolean => {
@@ -117,6 +119,45 @@ let lockedInputSelector: string | null = null
 const getSelector = (e: Element | null): string =>
   e == null ? "" : generateSelector(e)
 
+/**
+ * XPaths of the steps recorded so far. New steps have CSS selectors, so these
+ * come from commands saved by versions that recorded XPaths.
+ */
+let recordedXPaths: string[] = []
+
+const findElement = (
+  selector: string,
+  selectorType: SelectorType,
+): Element | null => {
+  try {
+    return queryElement(selector, selectorType)
+  } catch {
+    // An invalid XPath points to nothing
+    return null
+  }
+}
+
+/**
+ * Send a step to the service worker, with the recorded XPaths that point to
+ * the same element.
+ */
+const addStep = (step: PageActionStep): void => {
+  const target = getStepSelector(step.param)
+  const element =
+    target && recordedXPaths.length > 0
+      ? findElement(target.selector, target.selectorType)
+      : null
+  const sameXPaths = element
+    ? recordedXPaths.filter(
+        (xpath) => findElement(xpath, SelectorType.xpath) === element,
+      )
+    : []
+  Ipc.send<RecordedPageActionStep>(
+    ServiceWorkerCommand.addPageAction,
+    sameXPaths.length > 0 ? { ...step, sameXPaths } : step,
+  )
+}
+
 const isInputting = (target: HTMLElement): boolean => {
   // Returns true if the target is an input element, matches the previous input event target,
   // and the focus hasn't moved
@@ -218,7 +259,7 @@ export const PageActionListener = (() => {
         return func.tripleClick(selector, label, stepId)
       }
 
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
+      addStep({
         id: stepId,
         timestamp: getTimeStamp(),
         delayMs: 0,
@@ -232,7 +273,7 @@ export const PageActionListener = (() => {
       })
     },
     doubleClick(selector: string, label: string, id: string) {
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
+      addStep({
         id,
         timestamp: getTimeStamp(),
         delayMs: 0,
@@ -246,7 +287,7 @@ export const PageActionListener = (() => {
       })
     },
     tripleClick(selector: string, label: string, id: string) {
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
+      addStep({
         id,
         timestamp: getTimeStamp(),
         delayMs: 0,
@@ -282,7 +323,7 @@ export const PageActionListener = (() => {
       }
       // A step without a selector can never be replayed
       if (isEmpty(selector)) return
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
+      addStep({
         id: stepId,
         timestamp: getTimeStamp(),
         delayMs: 0,
@@ -343,7 +384,7 @@ export const PageActionListener = (() => {
       }
       if (value != null && !isEmpty(selector)) {
         value = convReadableKeysToSymbols(value)
-        Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
+        addStep({
           id: stepId,
           timestamp: getTimeStamp(),
           delayMs: 0,
@@ -368,7 +409,7 @@ export const PageActionListener = (() => {
       const y = Math.trunc(window.scrollY)
       const stepId = generateRandomID()
       if (x < 10 && y < 10) return
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
+      addStep({
         id: stepId,
         timestamp: getTimeStamp(),
         delayMs: 0,
@@ -410,5 +451,10 @@ export const PageActionListener = (() => {
     lockedInputSelector = null
   }
 
-  return { start, stop }
+  /** Tell the steps recorded so far, including those of a saved command. */
+  function setSteps(steps: PageActionStep[]): void {
+    recordedXPaths = getXPaths(steps)
+  }
+
+  return { start, stop, setSteps }
 })()

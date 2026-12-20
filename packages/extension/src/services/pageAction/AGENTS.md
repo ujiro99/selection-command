@@ -169,6 +169,7 @@ Chrome拡張機能のService Workerとして動作し、ユーザーの操作を
   - 同一要素での連続input統合
   - 編集中要素でのクリック無視
 - **セレクター生成**: `src/lib/generateSelector.ts` によるCSSセレクターの生成
+- **XPathの置き換え**: 操作した要素を指すXPathが保存済みの手順にあれば、CSSセレクターに置き換え（`stepSelector.ts`）
 - **ラベル自動生成**: 要素の名前、プレースホルダー、aria-labelから識別名生成
 
 **入力フィルタリング**:
