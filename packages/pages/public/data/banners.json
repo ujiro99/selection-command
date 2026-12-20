@@ -13,13 +13,13 @@
         "en": {
           "image": "/banners/producthunt-en.png",
           "imageDark": "/banners/producthunt-en-dark.png",
-          "url": "https://www.producthunt.com/posts/selection-command",
+          "url": "https://www.producthunt.com/products/selection-command?launch=selection-command",
           "alt": "We're live on Product Hunt. If Selection Command saves you time, your support and feedback would mean a lot."
         },
         "ja": {
           "image": "/banners/producthunt-ja.png",
           "imageDark": "/banners/producthunt-ja-dark.png",
-          "url": "https://www.producthunt.com/posts/selection-command",
+          "url": "https://www.producthunt.com/products/selection-command?launch=selection-command",
           "alt": "Product Hunt で公開しました。Selection Command が役立っていたら、応援いただけると嬉しいです。"
         }
       }
