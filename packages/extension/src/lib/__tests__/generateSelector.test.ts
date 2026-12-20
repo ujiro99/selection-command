@@ -51,6 +51,11 @@ describe("generateSelector", () => {
     "_r_1_",
     "radix-_r_b_",
     "field-k3j9xq2m8",
+    "mat-input-3",
+    "cdk-overlay-2",
+    "react-select-2-input",
+    "rc_select_1",
+    "ui-id-7",
   ])("GS-03: does not use the generated id %s", (id) => {
     expect(generate(`<input data-target id="${id}" name="city">`)).toBe(
       `[name="city"]`,
@@ -61,6 +66,12 @@ describe("generateSelector", () => {
     "css-1x2y3z",
     "sc-bdVaJa",
     "Button_root__a1B2c",
+    "_button_1a2bc_12",
+    "svelte-1x2y3z",
+    "jss42",
+    "makeStyles-root-12",
+    "Mui-focusVisible",
+    "isActive",
     "is-open",
     "ql-blank",
     "active",
@@ -74,7 +85,7 @@ describe("generateSelector", () => {
     ).not.toContain(".")
   })
 
-  it.each(["search-box", "block__title", "submitButton", "step-1"])(
+  it.each(["search-box", "block__title", "submitButton", "step-1", "island"])(
     "GS-05: uses the class %s",
     (name) => {
       expect(

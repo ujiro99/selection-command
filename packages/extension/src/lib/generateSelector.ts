@@ -36,19 +36,26 @@ const GENERATED_PATTERNS = [
   // Counters and timestamps: "item-10423"
   /\d{3,}/,
   // Ids numbered by UI libraries: "radix-:r1:", "headlessui-menu-button-3"
-  /^(radix|headlessui|react-aria|mui|downshift)\b.*\d|^ember\d+$/i,
+  /^(radix|headlessui|react-aria|react-select|rc_select|mui|mat|cdk|downshift|ui-id|el-id|gwt-uid|tippy)(?![a-z]).*\d|^ember\d+$/i,
   /:r[0-9a-z]*:|«.*»|_r_[0-9a-z]+_/i,
   // Random strings: "field-k3j9xq2m8"
   /(?=[0-9a-z]{8})[0-9a-z]*\d[a-z]{1,2}\d/i,
-  // CSS-in-JS: "css-1x2y3z", "sc-bdVaJa"
-  /^(css|sc|jss|emotion)-/i,
+  // CSS-in-JS: "css-1x2y3z", "sc-bdVaJa", "svelte-1x2y3z"
+  /^(css|sc|jss|emotion|svelte)-/i,
+  // Classes numbered by JSS: "jss42", "makeStyles-root-12"
+  /^jss\d+$|^makeStyles-.*\d$/,
   // CSS Modules: "Button_root__a1B2c"
   /__(?=[\w-]*[A-Z0-9])[\w-]{5,8}$/,
+  // CSS Modules named by Vite: "_button_1a2bc_12"
+  /^_[\w-]+_[0-9a-z]{5,}_\d+$/i,
 ]
 
 /** Classes that come and go while the page is used. */
 const STATE_CLASS =
-  /^(is|has)-|(^|[-_])(active|focus|focused|hover|selected|checked|disabled|open|opened|closed|expanded|collapsed|visible|hidden|show|loading|loaded|blank|empty|current|pressed|dragging|touched|untouched|pristine|dirty|valid|invalid|pending|submitted)$/i
+  /^(is|has)-|(^|[-_])(active|focus|focused|focus-?visible|hover|selected|checked|disabled|open|opened|closed|expanded|collapsed|visible|hidden|show|loading|loaded|blank|empty|current|pressed|dragging|touched|untouched|pristine|dirty|valid|invalid|pending|submitted)$/i
+
+/** State classes in camel case: "isActive", but not "island" */
+const CAMEL_STATE_CLASS = /^(is|has)[A-Z]/
 
 /** Classes with a variant or an arbitrary value, as in Tailwind CSS. */
 const UTILITY_CLASS = /[^\w-]/
@@ -66,6 +73,7 @@ const isStable = (type: string, key: string, value: string): boolean => {
   if (type === "class") {
     return (
       !STATE_CLASS.test(value) &&
+      !CAMEL_STATE_CLASS.test(value) &&
       !UTILITY_CLASS.test(value) &&
       !isGenerated(value)
     )
