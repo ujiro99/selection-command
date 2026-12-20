@@ -173,6 +173,21 @@ async function runActionCommand(
   return actionPage
 }
 
+/** Returns the params of the steps recorded so far, of the given types only. */
+async function getRecordedParams(
+  context: BrowserContext,
+  types: string[],
+): Promise<Record<string, unknown>[]> {
+  const worker = await getServiceWorker(context)
+  const params = await worker.evaluate(async (key) => {
+    const data = (await chrome.storage.session.get(key))[key] as {
+      steps: { param: Record<string, unknown> }[]
+    }
+    return data.steps.map((step) => step.param)
+  }, SESSION_STORAGE_KEY.PA_RECORDING)
+  return params.filter((param) => types.includes(param.type as string))
+}
+
 test.describe("PageAction Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
@@ -269,15 +284,7 @@ test.describe("PageAction Commands", () => {
     ).toBeVisible({ timeout: 5_000 })
 
     // The recorded step has the key and the modifier, labeled "Ctrl+k".
-    const worker = await getServiceWorker(context)
-    const keyboardSteps = await worker.evaluate(async () => {
-      const key = "pageActionRecording"
-      const data = (await chrome.storage.session.get(key))[key] as {
-        steps: { param: Record<string, unknown> }[]
-      }
-      return data.steps.map((s) => s.param).filter((p) => p.type === "keyboard")
-    })
-    expect(keyboardSteps).toEqual([
+    expect(await getRecordedParams(context, ["keyboard"])).toEqual([
       expect.objectContaining({ key: "k", ctrlKey: true, label: "Ctrl+k" }),
     ])
 
@@ -343,14 +350,7 @@ test.describe("PageAction Commands", () => {
     ).toBeVisible({ timeout: 5_000 })
 
     // Verify the recorded selectors point only to the editor
-    const sw = await getServiceWorker(context)
-    const params: { selector: string; selectorType: string }[] =
-      await sw.evaluate(async (key) => {
-        const data: any = await chrome.storage.session.get(key)
-        return data[key].steps
-          .map((step: any) => step.param)
-          .filter((param: any) => ["click", "input"].includes(param.type))
-      }, SESSION_STORAGE_KEY.PA_RECORDING)
+    const params = await getRecordedParams(context, ["click", "input"])
     expect(params.length).toBeGreaterThanOrEqual(2)
     for (const { selector, selectorType } of params) {
       expect(selectorType).toBe(SelectorType.css)

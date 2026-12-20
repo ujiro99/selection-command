@@ -95,12 +95,11 @@ let lastInputTarget: HTMLElement | null = null
 /**
  * Selector locked at the time of the first `input` event on a contenteditable
  * element (e.g. Quill editor). Some WYSIWYG editors mutate the element's
- * class names when editing begins — for example, Quill adds `ql-blank` to the
- * editor div while it is empty and removes it on the first keystroke. Because
- * generated selectors can include class names, consecutive `input` events on
- * the very same DOM element can produce different selectors, which prevents
- * serviceWorker.ts from recognising them as the same element and combining
- * them into a single step.
+ * class names or the elements around it while editing. generateSelector skips
+ * the class names known to change (e.g. Quill's `ql-blank`), but not every
+ * such change, so consecutive `input` events on the very same DOM element can
+ * still produce different selectors, which prevents serviceWorker.ts from
+ * recognising them as the same element and combining them into a single step.
  *
  * To solve this we generate the selector once (on the first `input` event,
  * after the DOM has already been updated) and reuse it for every subsequent
@@ -113,24 +112,10 @@ let lockedInputSelector: string | null = null
 /**
  * Get a CSS selector that points only to the element.
  * @param {Element} e - The element to get the selector of.
- * @param {string} type - The type of event (optional).
  * @return {string} - The selector, or an empty string if there is none.
  */
-const getSelector = (e: Element | null, type?: string): string => {
-  if (e == null) return ""
-  const selector = generateSelector(e)
-  if (selector != null) return selector
-
-  // The key may have removed its target, so use where the focus was
-  if (
-    type === PAGE_ACTION_EVENT.keyboard &&
-    focusSelector &&
-    document.querySelector(focusSelector) != null
-  ) {
-    return focusSelector
-  }
-  return ""
-}
+const getSelector = (e: Element | null): string =>
+  e == null ? "" : generateSelector(e)
 
 const isInputting = (target: HTMLElement): boolean => {
   // Returns true if the target is an input element, matches the previous input event target,
@@ -286,7 +271,17 @@ export const PageActionListener = (() => {
       }
 
       const stepId = generateRandomID()
-      const selector = getSelector(e.target as HTMLElement, e.type)
+      let selector = getSelector(target)
+      if (
+        isEmpty(selector) &&
+        focusSelector &&
+        document.querySelector(focusSelector) != null
+      ) {
+        // The key may have removed its target, so use where the focus was
+        selector = focusSelector
+      }
+      // A step without a selector can never be replayed
+      if (isEmpty(selector)) return
       Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
         id: stepId,
         timestamp: getTimeStamp(),
@@ -335,25 +330,18 @@ export const PageActionListener = (() => {
 
       const stepId = generateRandomID()
 
-      // For contenteditable elements (e.g. Quill), use a locked selector that was
-      // computed on the first input event. This prevents selector mismatches
-      // caused by WYSIWYG editors mutating class names (e.g. Quill's `ql-blank`)
-      // between the empty state and the editing state, which would otherwise
-      // make serviceWorker.ts treat consecutive events as different elements and
-      // skip combining them into a single step.
+      // For contenteditable elements, keep using the selector generated on the
+      // first input event (see lockedInputSelector).
       let selector: string
       if (isEditable(target) && target === focusElm) {
         if (!lockedInputSelector) {
-          // Compute and lock the selector on the first input event. By this point
-          // the DOM has already been updated (e.g. `ql-blank` removed), so the
-          // resulting selector is valid for both matching and later replay.
-          lockedInputSelector = getSelector(target, e.type)
+          lockedInputSelector = getSelector(target)
         }
         selector = lockedInputSelector
       } else {
-        selector = getSelector(target, e.type)
+        selector = getSelector(target)
       }
-      if (value != null) {
+      if (value != null && !isEmpty(selector)) {
         value = convReadableKeysToSymbols(value)
         Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
           id: stepId,

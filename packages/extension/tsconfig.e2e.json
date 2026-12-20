@@ -10,10 +10,5 @@
     },
     "noEmit": true
   },
-  "include": [
-    "playwright.config.ts",
-    "e2e/**/*.ts",
-    "src/types/vite-env.d.ts",
-    "src/types/unique-selector.d.ts"
-  ]
+  "include": ["playwright.config.ts", "e2e/**/*.ts", "src/types/*.d.ts"]
 }

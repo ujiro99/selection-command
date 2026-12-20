@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { generateSelector } from "../generateSelector"
 
 const render = (html: string): Element => {
@@ -7,13 +7,14 @@ const render = (html: string): Element => {
 }
 
 /** Generate a selector and check that it points only to the target. */
-const generate = (html: string): string => {
-  const target = render(html)
+const generateFor = (target: Element): string => {
   const selector = generateSelector(target)
-  expect(selector).not.toBeNull()
-  expect([...document.querySelectorAll(selector!)]).toEqual([target])
-  return selector!
+  expect(selector).not.toBe("")
+  expect([...document.querySelectorAll(selector)]).toEqual([target])
+  return selector
 }
+
+const generate = (html: string): string => generateFor(render(html))
 
 describe("generateSelector", () => {
   afterEach(() => {
@@ -47,6 +48,9 @@ describe("generateSelector", () => {
     "ember42",
     "item-10423",
     "5f2b8c1e-9d3a-4b7c",
+    "_r_1_",
+    "radix-_r_b_",
+    "field-k3j9xq2m8",
   ])("GS-03: does not use the generated id %s", (id) => {
     expect(generate(`<input data-target id="${id}" name="city">`)).toBe(
       `[name="city"]`,
@@ -60,6 +64,8 @@ describe("generateSelector", () => {
     "is-open",
     "ql-blank",
     "active",
+    "ng-untouched",
+    "ng-dirty",
     "hover:bg-red",
     "w-[10px]",
   ])("GS-04: does not use the class %s", (name) => {
@@ -102,13 +108,47 @@ describe("generateSelector", () => {
     (value) => {
       const target = render(`<p></p><p data-target></p>`)
       target.setAttribute("data-testid", value)
-      const selector = generateSelector(target)
-      expect(selector).not.toBeNull()
-      expect(document.querySelector(selector!)).toBe(target)
+      expect(generateFor(target)).toContain("data-testid")
     },
   )
 
-  it("GS-10: returns null for an element outside the document", () => {
-    expect(generateSelector(document.createElement("p"))).toBeNull()
+  it("GS-10: returns an empty string for an element outside the document", () => {
+    expect(generateSelector(document.createElement("p"))).toBe("")
+  })
+
+  it("GS-11: returns an empty string for an element in a shadow tree", () => {
+    const root = render(`<div data-target></div>`).attachShadow({
+      mode: "open",
+    })
+    root.innerHTML = `<p id="inner"></p>`
+    expect(generateSelector(root.querySelector("p")!)).toBe("")
+  })
+
+  it.each(["data-testid", "id", "name"])(
+    "GS-12: does not use the %s with a comma, which splits selectors",
+    (name) => {
+      expect(
+        generate(`<p>a</p><p data-target ${name}="a,b">b</p>`),
+      ).not.toContain(",")
+    },
+  )
+
+  it("GS-13: does not try too many combinations of classes", () => {
+    const names = Array.from({ length: 40 }, (_, i) => `util-${i}`).join(" ")
+    const target = render(
+      `<p class="${names}">a</p><p data-target class="${names}">b</p>`,
+    )
+    const query = vi.spyOn(Element.prototype, "querySelectorAll")
+    try {
+      generateSelector(target)
+      expect(query.mock.calls.length).toBeLessThan(1000)
+    } finally {
+      query.mockRestore()
+    }
+  })
+
+  it("GS-14: returns an empty string for the root element and the document", () => {
+    expect(generateSelector(document.documentElement)).toBe("")
+    expect(generateSelector(document as unknown as Element)).toBe("")
   })
 })
