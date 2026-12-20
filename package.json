@@ -4,7 +4,7 @@
   "private": true,
   "description": "Selection Command - Monorepo for Chrome Extension and Hub",
   "author": "ujiro99",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "workspaces": {
     "packages": [
       "packages/*"

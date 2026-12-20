@@ -3,7 +3,7 @@
   "version": "1.5.1",
   "private": true,
   "author": "ujiro99",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "vite",

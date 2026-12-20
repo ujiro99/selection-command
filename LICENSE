@@ -1,0 +1,36 @@
+Copyright (c) 2024-2026 ujiro99. All rights reserved.
+
+The source code in this repository is published for reference only. It is not
+open source software.
+
+You may view the source code, and you may use the rights that the GitHub Terms
+of Service give to users of public repositories. You may install and use the
+official builds of Selection Command distributed through the Chrome Web Store.
+
+Without prior written permission from the copyright holder, you may not copy,
+modify, distribute, sublicense, sell, or create derivative works of this
+software, in whole or in part.
+
+Earlier versions
+----------------
+
+Versions up to and including v1.5.1 declared the MIT License in their
+package.json files. This notice does not withdraw any rights already granted
+for those versions.
+
+Third-party material
+--------------------
+
+This notice does not apply to third-party software, fonts, icons, or
+contributions included in this repository. They remain the property of their
+respective owners and are subject to their own license terms.
+
+Disclaimer
+----------
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

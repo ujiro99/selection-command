@@ -40,6 +40,11 @@ Chrome Web Store screenshots and promotional tiles, rendered with HTML / CSS for
   John Wiley & Sons, 2016. https://doi.org/10.1002/smr.1771
   ```
 
+## License
+
+Copyright (c) 2024-2026 ujiro99. All rights reserved.  
+The source code is published for reference only and is not open source. See [LICENSE](LICENSE) for details.
+
 ## Donation
 
 Support the development with a donation if you’d like.
