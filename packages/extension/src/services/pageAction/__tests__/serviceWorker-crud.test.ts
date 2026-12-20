@@ -856,11 +856,15 @@ describe("serviceWorker.ts - CRUD Operations", () => {
             selectorType: "xpath",
           },
         }
-        const record = async (param: object, sameXPaths?: string[]) => {
+        const record = async (
+          param: object,
+          sameXPaths?: string[],
+          saved: object[] = [savedInput],
+        ) => {
           mockStorage.get.mockImplementation((key: string) =>
             Promise.resolve(
               key === "pa_recording"
-                ? { steps: [start, savedInput, end] }
+                ? { steps: [start, ...saved, end] }
                 : { urlChanged: false },
             ),
           )
@@ -891,15 +895,11 @@ describe("serviceWorker.ts - CRUD Operations", () => {
           })
         })
 
-        it("SWD-15-k: Integration: A skipped click still replaces the XPath", async () => {
+        it("SWD-15-k: Integration: A click on the element of the saved input is skipped", async () => {
           const steps = await record({ type: "click", label: "New", ...css }, [
             "//input",
           ])
-          expect(steps).toEqual([
-            start,
-            { ...savedInput, param: { ...savedInput.param, ...css } },
-            end,
-          ])
+          expect(steps).toBeUndefined() // Nothing is saved
         })
 
         it("SWD-15-l: Boundary: An input on another element keeps the saved one", async () => {
@@ -911,6 +911,40 @@ describe("serviceWorker.ts - CRUD Operations", () => {
           })
           expect(steps).toHaveLength(4)
           expect(steps[1]).toEqual(savedInput)
+        })
+
+        it("SWD-15-m: Integration: Text saved by an earlier step is not entered again", async () => {
+          const keyboard = {
+            id: "key-1",
+            param: { type: "keyboard", label: "Tab", key: "Tab" },
+          }
+          const steps = await record(
+            { type: "input", label: "New", value: "hello world", ...css },
+            ["//input"],
+            [savedInput, keyboard],
+          )
+          expect(steps).toHaveLength(5)
+          expect(steps[1]).toEqual(savedInput)
+          expect(steps[3].param.value).toBe(" world")
+        })
+
+        it("SWD-15-n: Boundary: Steps of other pages that the same XPath matches are kept", async () => {
+          const submit = {
+            id: "click-1",
+            param: {
+              type: "click",
+              label: "Next",
+              selector: "//*[@type='submit']",
+              selectorType: "xpath",
+            },
+          }
+          const steps = await record(
+            { type: "click", label: "Log in", ...css },
+            ["//*[@type='submit']"],
+            [submit, savedInput],
+          )
+          expect(steps[1]).toEqual(submit)
+          expect(steps[3].param).toMatchObject(css)
         })
       })
     })

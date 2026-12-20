@@ -328,7 +328,7 @@ export type PageActionStep = {
 export type RecordedPageActionStep = PageActionStep & {
   /**
    * XPaths of earlier steps that point to the element of this step. Only the
-   * page can tell, so it sends them for the service worker to replace.
+   * page can tell, so it sends them for the service worker to combine them.
    */
   sameXPaths?: string[]
 }

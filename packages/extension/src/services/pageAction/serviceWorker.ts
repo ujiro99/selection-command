@@ -13,7 +13,7 @@ import {
   withClearBeforeFirstInput,
   withClearBeforeIfPossible,
 } from "@/services/pageAction"
-import { replaceXPaths } from "@/services/pageAction/stepSelector"
+import { getStepSelector } from "@/services/pageAction/stepSelector"
 import { getScreenSize, ScreenSize } from "@/services/screen"
 import {
   openPopupWindow,
@@ -31,6 +31,7 @@ import {
   PAGE_ACTION_OPEN_MODE,
   PAGE_ACTION_EXEC_STATE as EXEC_STATE,
   PAGE_ACTION_EVENT as EVENT,
+  SelectorType,
 } from "@/const"
 import { generateRandomID, sleep } from "@/lib/utils"
 import {
@@ -81,14 +82,22 @@ export const add = (
     const { sameXPaths, ...rest } = message
     const step: PageActionStep = sameXPaths ? rest : message
     const type = step.param.type
+    const selector = getStepSelector(step.param)?.selector
+    // Earlier steps keep their XPath even if it points to this element: it may
+    // have been recorded on another page, where the new selector does not work.
+    const isSameElement = (param: PageAction.Parameter): boolean => {
+      const other = getStepSelector(param)
+      if (other == null) return false
+      return (
+        other.selector === selector ||
+        (other.selectorType === SelectorType.xpath &&
+          sameXPaths?.includes(other.selector) === true)
+      )
+    }
     const option = await Storage.get<PageActionRecordingData>(
       SESSION_STORAGE_KEY.PA_RECORDING,
     )
     let steps = option.steps
-    if (sameXPaths) {
-      steps = replaceXPaths(steps, sameXPaths, step.param)
-    }
-    const replacedSteps = steps
     const context = await Storage.get<PageActionContext>(
       SESSION_STORAGE_KEY.PA_CONTEXT,
     )
@@ -119,16 +128,8 @@ export const add = (
 
     if (prev != null) {
       if (type === "click" && prevType === "input") {
-        const selector = (step.param as PageAction.Click).selector
-        const prevSelector = (prev.param as PageAction.Input).selector
-        if (selector === prevSelector) {
+        if (isSameElement(prev.param)) {
           // Skip adding click to combine operations on the same input element.
-          if (sameXPaths) {
-            await Storage.set<PageActionRecordingData>(
-              SESSION_STORAGE_KEY.PA_RECORDING,
-              { ...option, steps: replacedSteps },
-            )
-          }
           response(true)
           return
         }
@@ -158,17 +159,13 @@ export const add = (
         // the input step is sufficient for replay (the dispatcher applies focus if needed).
         // * Don't remove if the click is a tripleClick, as they may indicate special interactions (e.g. select all text).
         if (prevType === "click" || prevType === "doubleClick") {
-          const selector = (step.param as PageAction.Input).selector
-          const prevSelector = (prev.param as PageAction.Click).selector
-          if (selector === prevSelector) {
+          if (isSameElement(prev.param)) {
             steps.pop()
           }
         }
         // Combine operations on the same input element.
         if (prevType === "input") {
-          const selector = (step.param as PageAction.Input).selector
-          const prevSelector = (prev.param as PageAction.Input).selector
-          if (selector === prevSelector) {
+          if (isSameElement(prev.param)) {
             steps.pop()
             // Use same label.
             step.param.label = prev.param.label
@@ -179,7 +176,7 @@ export const add = (
         const prevInputs = steps.filter((a) => a.param.type === "input")
         for (const prevInput of prevInputs) {
           const prevParam = prevInput.param as PageAction.Input
-          if (param.selector === prevParam.selector) {
+          if (isSameElement(prevParam)) {
             // Check if the new value contains newlines
             if (param.value.includes("\n")) {
               // For multiline input, check if previous value also contains newlines

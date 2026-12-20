@@ -29,36 +29,3 @@ export const getXPaths = (steps: PageActionStep[]): string[] => {
     ),
   ]
 }
-
-/**
- * Replace the given XPaths in the steps with the selector of a new step, which
- * points to the same element. This moves the commands saved with XPaths to CSS
- * selectors, and lets the steps on the element be combined.
- */
-export const replaceXPaths = (
-  steps: PageActionStep[],
-  xpaths: string[],
-  newParam: PageAction.Parameter,
-): PageActionStep[] => {
-  const replacement = getStepSelector(newParam)
-  if (replacement == null) return steps
-  const { selector, selectorType } = replacement
-  return steps.map((step) => {
-    const current = getStepSelector(step.param)
-    if (
-      current?.selectorType !== SelectorType.xpath ||
-      !xpaths.includes(current.selector)
-    ) {
-      return step
-    }
-    const key = "targetSelector" in step.param ? "targetSelector" : "selector"
-    return {
-      ...step,
-      param: {
-        ...step.param,
-        [key]: selector,
-        selectorType,
-      } as PageAction.Parameter,
-    }
-  })
-}
