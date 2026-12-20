@@ -1,5 +1,4 @@
-import getXPath from "get-xpath"
-import { RobulaPlus } from "@/lib/robula-plus"
+import { generateSelector } from "@/lib/generateSelector"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { PageAction, convReadableKeysToSymbols } from "@/services/pageAction"
 import {
@@ -88,65 +87,49 @@ const getLabel = (e: Element): string => {
 }
 
 let focusElm: HTMLElement | null = null
-let focusXpath: string | null = null
+let focusSelector: string | null = null
 let lastMouseDownTarget: HTMLElement | null = null
 let rawMouseDownTarget: HTMLElement | null = null
 let lastInputTarget: HTMLElement | null = null
 
 /**
- * XPath locked at the time of the first `input` event on a contenteditable
+ * Selector locked at the time of the first `input` event on a contenteditable
  * element (e.g. Quill editor). Some WYSIWYG editors mutate the element's
  * class names when editing begins — for example, Quill adds `ql-blank` to the
  * editor div while it is empty and removes it on the first keystroke. Because
- * RobulaPlus includes class names in generated XPaths, consecutive `input`
- * events on the very same DOM element can produce different XPath strings,
- * which prevents serviceWorker.ts from recognising them as the same element and
- * combining them into a single step.
+ * generated selectors can include class names, consecutive `input` events on
+ * the very same DOM element can produce different selectors, which prevents
+ * serviceWorker.ts from recognising them as the same element and combining
+ * them into a single step.
  *
- * To solve this we compute the XPath once (on the first `input` event, after
- * the DOM has already been updated) and reuse it for every subsequent event on
- * the same focused element. The lock is cleared whenever focus moves to a
- * different element so that unrelated editable elements get their own fresh
- * XPath.
+ * To solve this we generate the selector once (on the first `input` event,
+ * after the DOM has already been updated) and reuse it for every subsequent
+ * event on the same focused element. The lock is cleared whenever focus moves
+ * to a different element so that unrelated editable elements get their own
+ * fresh selector.
  */
 let lockedInputSelector: string | null = null
 
 /**
- * Get the robust XPath of an element.
- * @param {Element} e - The element to get the XPath of.
+ * Get a CSS selector that points only to the element.
+ * @param {Element} e - The element to get the selector of.
  * @param {string} type - The type of event (optional).
- * @return {string} - The XPath of the element.
+ * @return {string} - The selector, or an empty string if there is none.
  */
-const getXPathM = (e: Element | null, type?: string): string => {
+const getSelector = (e: Element | null, type?: string): string => {
   if (e == null) return ""
-  const rebula = new RobulaPlus()
-  const getXPathR = (e: Element): string => {
-    return rebula.getRobustXPath(e, document)
-  }
-  const getElement = (xpath: string): Element | null => {
-    try {
-      return rebula.getElementByXPath(xpath, document)
-    } catch (e) {
-      console.debug(e)
-      return null
-    }
-  }
+  const selector = generateSelector(e)
+  if (selector != null) return selector
 
-  let xpath
-  if (type === PAGE_ACTION_EVENT.keyboard) {
-    xpath = getXPathR(e)
-    if (getElement(xpath) == null && focusXpath != null) {
-      xpath = focusXpath
-    }
-  } else {
-    xpath = getXPathR(e)
+  // The key may have removed its target, so use where the focus was
+  if (
+    type === PAGE_ACTION_EVENT.keyboard &&
+    focusSelector &&
+    document.querySelector(focusSelector) != null
+  ) {
+    return focusSelector
   }
-
-  if (getElement(xpath) == null) {
-    // Fallback to get-xpath
-    return getXPath(e)
-  }
-  return xpath
+  return ""
 }
 
 const isInputting = (target: HTMLElement): boolean => {
@@ -162,12 +145,12 @@ const isInputting = (target: HTMLElement): boolean => {
 interface EventsFunctions {
   [PAGE_ACTION_EVENT.click]: (e: MouseEvent) => void
   [PAGE_ACTION_EVENT.doubleClick]: (
-    xpath: string,
+    selector: string,
     label: string,
     id: string,
   ) => void
   [PAGE_ACTION_EVENT.tripleClick]: (
-    xpath: string,
+    selector: string,
     label: string,
     id: string,
   ) => void
@@ -180,13 +163,13 @@ export const PageActionListener = (() => {
   const onFocusIn = (event: FocusEvent) => {
     const newFocusElm = event.target as HTMLElement
     // Clear the locked selector whenever focus moves to a different element so
-    // that the next editable element gets its own fresh XPath.
+    // that the next editable element gets its own fresh selector.
     if (focusElm !== newFocusElm) {
       lockedInputSelector = null
     }
     focusElm = newFocusElm
     if (isPopup(focusElm)) return
-    focusXpath = getXPathM(focusElm)
+    focusSelector = getSelector(focusElm)
   }
 
   const func: EventsFunctions = {
@@ -233,20 +216,21 @@ export const PageActionListener = (() => {
         }
       }
 
-      let xpath = getXPathM(target)
+      let selector = getSelector(target)
       let label = getLabel(target as Element)
-      if (isEmpty(xpath)) {
+      if (isEmpty(selector)) {
         const targetAtPoint = document.elementFromPoint(e.x, e.y)
-        xpath = getXPathM(targetAtPoint)
+        selector = getSelector(targetAtPoint)
+        if (isEmpty(selector)) return
         label = getLabel(targetAtPoint as Element)
       }
 
       const stepId = generateRandomID()
       if (e.detail === 2) {
-        return func.doubleClick(xpath, label, stepId)
+        return func.doubleClick(selector, label, stepId)
       }
       if (e.detail === 3) {
-        return func.tripleClick(xpath, label, stepId)
+        return func.tripleClick(selector, label, stepId)
       }
 
       Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
@@ -257,12 +241,12 @@ export const PageActionListener = (() => {
         param: {
           type: PAGE_ACTION_EVENT.click,
           label,
-          selector: xpath,
-          selectorType: SelectorType.xpath,
+          selector,
+          selectorType: SelectorType.css,
         } as PageAction.Click,
       })
     },
-    doubleClick(xpath: string, label: string, id: string) {
+    doubleClick(selector: string, label: string, id: string) {
       Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
         id,
         timestamp: getTimeStamp(),
@@ -271,12 +255,12 @@ export const PageActionListener = (() => {
         param: {
           type: PAGE_ACTION_EVENT.doubleClick,
           label,
-          selector: xpath,
-          selectorType: SelectorType.xpath,
+          selector,
+          selectorType: SelectorType.css,
         } as PageAction.Click,
       })
     },
-    tripleClick(xpath: string, label: string, id: string) {
+    tripleClick(selector: string, label: string, id: string) {
       Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
         id,
         timestamp: getTimeStamp(),
@@ -285,8 +269,8 @@ export const PageActionListener = (() => {
         param: {
           type: PAGE_ACTION_EVENT.tripleClick,
           label,
-          selector: xpath,
-          selectorType: SelectorType.xpath,
+          selector,
+          selectorType: SelectorType.css,
         } as PageAction.Click,
       })
     },
@@ -302,7 +286,7 @@ export const PageActionListener = (() => {
       }
 
       const stepId = generateRandomID()
-      const xpath = getXPathM(e.target as HTMLElement, e.type)
+      const selector = getSelector(e.target as HTMLElement, e.type)
       Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
         id: stepId,
         timestamp: getTimeStamp(),
@@ -318,8 +302,8 @@ export const PageActionListener = (() => {
           ctrlKey: e.ctrlKey,
           altKey: e.altKey,
           metaKey: e.metaKey,
-          targetSelector: xpath,
-          selectorType: SelectorType.xpath,
+          targetSelector: selector,
+          selectorType: SelectorType.css,
         } as PageAction.Keyboard,
       })
     },
@@ -351,23 +335,23 @@ export const PageActionListener = (() => {
 
       const stepId = generateRandomID()
 
-      // For contenteditable elements (e.g. Quill), use a locked XPath that was
+      // For contenteditable elements (e.g. Quill), use a locked selector that was
       // computed on the first input event. This prevents selector mismatches
       // caused by WYSIWYG editors mutating class names (e.g. Quill's `ql-blank`)
       // between the empty state and the editing state, which would otherwise
       // make serviceWorker.ts treat consecutive events as different elements and
       // skip combining them into a single step.
-      let xpath: string
+      let selector: string
       if (isEditable(target) && target === focusElm) {
         if (!lockedInputSelector) {
-          // Compute and lock the XPath on the first input event. By this point
+          // Compute and lock the selector on the first input event. By this point
           // the DOM has already been updated (e.g. `ql-blank` removed), so the
-          // resulting XPath is valid for both matching and later replay.
-          lockedInputSelector = getXPathM(target, e.type)
+          // resulting selector is valid for both matching and later replay.
+          lockedInputSelector = getSelector(target, e.type)
         }
-        xpath = lockedInputSelector
+        selector = lockedInputSelector
       } else {
-        xpath = getXPathM(target, e.type)
+        selector = getSelector(target, e.type)
       }
       if (value != null) {
         value = convReadableKeysToSymbols(value)
@@ -380,8 +364,8 @@ export const PageActionListener = (() => {
             type: PAGE_ACTION_EVENT.input,
             label: getLabel(target),
             value,
-            selector: xpath,
-            selectorType: SelectorType.xpath,
+            selector,
+            selectorType: SelectorType.css,
           } as PageAction.Input,
         })
       }
@@ -431,7 +415,7 @@ export const PageActionListener = (() => {
     window.removeEventListener("scroll", func.scroll, opt)
     // Reset all session state to ensure a clean slate for the next recording session.
     focusElm = null
-    focusXpath = null
+    focusSelector = null
     lastMouseDownTarget = null
     rawMouseDownTarget = null
     lastInputTarget = null

@@ -3,7 +3,8 @@ import { type BrowserContext, type Page, type Locator } from "@playwright/test"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TEST_IDS } from "@/testIds"
-import { COMMAND_TYPE } from "@/const"
+import { COMMAND_TYPE, SelectorType } from "@/const"
+import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { attachConsole } from "./utils/logConsole"
 import { getServiceWorker, getTabWindowInfo } from "./utils/windows"
 import { readFileSync } from "node:fs"
@@ -340,6 +341,27 @@ test.describe("PageAction Commands", () => {
         `[data-testid="${TEST_IDS.pageActionStep("input")}"]`,
       ),
     ).toBeVisible({ timeout: 5_000 })
+
+    // Verify the recorded selectors point only to the editor
+    const sw = await getServiceWorker(context)
+    const params: { selector: string; selectorType: string }[] =
+      await sw.evaluate(async (key) => {
+        const data: any = await chrome.storage.session.get(key)
+        return data[key].steps
+          .map((step: any) => step.param)
+          .filter((param: any) => ["click", "input"].includes(param.type))
+      }, SESSION_STORAGE_KEY.PA_RECORDING)
+    expect(params.length).toBeGreaterThanOrEqual(2)
+    for (const { selector, selectorType } of params) {
+      expect(selectorType).toBe(SelectorType.css)
+      const matches = recorderPage.locator(`css=${selector}`)
+      await expect(matches).toHaveCount(1)
+      expect(
+        await matches.evaluate(
+          (el) => el.closest("[contenteditable='true']") != null,
+        ),
+      ).toBe(true)
+    }
 
     await completeButton.click()
     await optionsPage.close()
