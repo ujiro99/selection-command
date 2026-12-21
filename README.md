@@ -7,18 +7,16 @@
 <p align="center"><strong>Select text. Run a command.</strong></p>
 
 <p align="center">
-  A Chrome extension to search, translate, and run AI prompts from the text you're already reading.
+  A browser extension to search, translate, and run AI prompts from the text you're already reading.
 </p>
 
 <p align="center">
-  <strong><a href="https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=github&amp;utm_medium=referral&amp;utm_content=banner">Add to Chrome</a></strong>
+  <strong><a href="https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=github&amp;utm_medium=referral&amp;utm_content=banner">View on Chrome Web Store</a></strong>
   &nbsp;·&nbsp;
   <a href="https://selection-command.com/en">Try the interactive demo</a>
-  &nbsp;·&nbsp;
-  <a href="https://selection-command.com/ja">日本語</a>
 </p>
 
-## Start with the text, not the tool
+## What you can do
 
 Instead of opening a site and pasting text into it, highlight the text on the page and choose what to do from the menu that appears.
 
@@ -32,11 +30,11 @@ Build your own menu with the sites and prompts you use most, or discover and sha
 
 ## Feedback
 
-Found a bug or have an idea for a command? [Open a GitHub issue](https://github.com/ujiro99/selection-command/issues).
+Have a question, a bug to report, or a feature request? Visit the [Chrome Web Store Support Hub](https://chromewebstore.google.com/detail/nlnhbibaommoelemmdfnkjkgoppkohje/support) or [open a GitHub issue](https://github.com/ujiro99/selection-command/issues).
 
 ## Development
 
-This repository contains the [Chrome extension](packages/extension), [static pages and assets](packages/pages), [shared code](packages/shared), and [promotional video tooling](packages/video). The Hub lives in [a separate repository](https://github.com/ujiro99/selection-command-hub).
+This repository contains the [Chrome extension](packages/extension), [static pages and assets](packages/pages), [shared code](packages/shared), and [promotional video tooling](packages/video).
 
 To build the extension locally, use Node.js 20+ and Yarn Classic:
 
