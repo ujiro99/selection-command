@@ -2,29 +2,48 @@ import { styleKey, type InlineStyle, type TextSpan } from "./textBlocks"
 
 /*
  * Inline styles through the Translator API, which takes plain text: the
- * styles are given as Markdown marks, which it mostly keeps around the
- * translated words, and inline code as numbered placeholders, since it
+ * styles are given as marks around the words, which it mostly keeps around
+ * the translated ones, and inline code as numbered placeholders, since it
  * translates the code itself and turns backquotes into other quotes.
  * It may still drop or misplace a mark, so the result is checked: the caller
- * translates the text without the marks when it does not fit.
+ * tries another notation when it does not fit.
  */
 
-const MARKS = [
-  ["bold", "**"],
-  ["strike", "~~"],
-  ["italic", "*"],
-] as const
+/** How the styles are marked. Which one is kept depends on the language. */
+export type Notation = "markdown" | "tags"
+
+const STYLES = ["bold", "strike", "italic"] as const
+type StyleName = (typeof STYLES)[number]
+
+/** The opening and closing mark of each style. */
+const MARKS: Record<Notation, Record<StyleName, [string, string]>> = {
+  markdown: { bold: ["**", "**"], strike: ["~~", "~~"], italic: ["*", "*"] },
+  tags: {
+    bold: ["<b>", "</b>"],
+    strike: ["<s>", "</s>"],
+    italic: ["<i>", "</i>"],
+  },
+}
 
 /** Text that would be read as a mark or a placeholder. */
-const RESERVED = /\*|~~|\{\{|\}\}/
+const RESERVED: Record<Notation, RegExp> = {
+  markdown: /\*|~~|\{\{|\}\}/,
+  tags: /<\/?[bis]>|\{\{|\}\}/i,
+}
 // "**" before "*". A space may be added in a placeholder.
-const TOKEN = /(\*\*|~~|\*|\{\{\s*\d+\s*\}\})/
+const TOKEN: Record<Notation, RegExp> = {
+  markdown: /(\*\*|~~|\*|\{\{\s*\d+\s*\}\})/,
+  tags: /(<\/?[bis]>|\{\{\s*\d+\s*\}\})/,
+}
+// What is left of a broken mark, unless the text has it by itself.
+const MARK_CHARS = ["~", "<", ">"]
 
 export type InlineMarkup = {
   /** The text with marks and placeholders. */
   text: string
   /** The code of each placeholder: {{1}} is the first one. */
   codes: string[]
+  notation: Notation
 }
 
 const styleOf = ({ bold, italic, strike }: TextSpan): InlineStyle => ({
@@ -48,17 +67,46 @@ export function uniformStyle(spans: TextSpan[]): InlineStyle | null {
   return { ...styleOf(first), ...(first.code && { code: true }) }
 }
 
-/** Marks that turn the styles of one text into those of the next. */
-const marksBetween = (from: InlineStyle, to: InlineStyle) =>
-  MARKS.filter(([style]) => !from[style] !== !to[style])
-    .map(([, mark]) => mark)
-    .join("")
+/**
+ * Marks that turn the open styles into the given ones, updating them.
+ * Tags are closed and opened again where needed, so that they nest.
+ */
+function switchMarks(
+  open: StyleName[],
+  to: InlineStyle,
+  notation: Notation,
+): string {
+  const marks = MARKS[notation]
+  let text = ""
+  const reopen: StyleName[] = []
+  while (open.some((name) => !to[name])) {
+    // Markdown marks need no nesting, and reopening makes them ambiguous.
+    const index =
+      notation === "tags"
+        ? open.length - 1
+        : open.findIndex((name) => !to[name])
+    const [name] = open.splice(index, 1)
+    text += marks[name][1]
+    if (to[name]) reopen.unshift(name)
+  }
+  const added = STYLES.filter(
+    (name) => to[name] && !open.includes(name) && !reopen.includes(name),
+  )
+  for (const name of [...reopen, ...added]) {
+    text += marks[name][0]
+    open.push(name)
+  }
+  return text
+}
 
 /**
  * The spans as one text with marks, or null when the text has characters of
  * its own that would be read as marks.
  */
-export function toMarkup(spans: TextSpan[]): InlineMarkup | null {
+export function toMarkup(
+  spans: TextSpan[],
+  notation: Notation,
+): InlineMarkup | null {
   const codes: string[] = []
   // Spaces are apart from the words: a mark must touch a word, not a space.
   const parts: { text: string; style: InlineStyle | null }[] = []
@@ -68,7 +116,7 @@ export function toMarkup(spans: TextSpan[]): InlineMarkup | null {
       parts.push({ text: `{{${codes.length}}}`, style: styleOf(span) })
       continue
     }
-    if (RESERVED.test(span.text)) return null
+    if (RESERVED[notation].test(span.text)) return null
     const [, before, words, after] = /^(\s*)(.*?)(\s*)$/s.exec(span.text)!
     if (before) parts.push({ text: before, style: null })
     if (words) parts.push({ text: words, style: styleOf(span) })
@@ -77,20 +125,21 @@ export function toMarkup(spans: TextSpan[]): InlineMarkup | null {
 
   let text = ""
   let current: InlineStyle = {}
+  const open: StyleName[] = []
   parts.forEach((part, i) => {
     const style =
       part.style ??
       commonStyle(current, parts.slice(i + 1).find((p) => p.style)?.style ?? {})
-    text += marksBetween(current, style) + part.text
+    text += switchMarks(open, style, notation) + part.text
     current = style
   })
-  return { text: text + marksBetween(current, {}), codes }
+  return { text: text + switchMarks(open, {}, notation), codes, notation }
 }
 
-const countTokens = (text: string) => {
+const countTokens = (text: string, token: RegExp) => {
   const counts = new Map<string, number>()
-  for (const token of text.split(TOKEN).filter((_, i) => i % 2 === 1)) {
-    const key = token.replace(/\s/g, "")
+  for (const found of text.split(token).filter((_, i) => i % 2 === 1)) {
+    const key = found.replace(/\s/g, "")
     counts.set(key, (counts.get(key) ?? 0) + 1)
   }
   return counts
@@ -104,12 +153,17 @@ export function fromMarkup(
   translated: string,
   markup: InlineMarkup,
 ): TextSpan[] | null {
-  const expected = countTokens(markup.text)
-  const actual = countTokens(translated)
+  const { notation } = markup
+  const token = TOKEN[notation]
+  const expected = countTokens(markup.text, token)
+  const actual = countTokens(translated, token)
   if (expected.size !== actual.size) return null
-  for (const [token, count] of expected) {
-    if (actual.get(token) !== count) return null
+  for (const [key, count] of expected) {
+    if (actual.get(key) !== count) return null
   }
+
+  const sourceText = markup.text.split(token).filter((_, i) => i % 2 === 0)
+  const stray = MARK_CHARS.filter((c) => !sourceText.join("").includes(c))
 
   const spans: TextSpan[] = []
   const style: InlineStyle = {}
@@ -121,23 +175,23 @@ export function fromMarkup(
       filled.bold = filled.italic = filled.strike = true
     }
   }
-  for (const [i, part] of translated.split(TOKEN).entries()) {
+  for (const [i, part] of translated.split(token).entries()) {
     if (part === "") continue
     if (i % 2 === 0) {
       // A part of a broken mark, e.g. "~" or "}}".
-      if (RESERVED.test(part)) return null
-      if (part.includes("~") && !markup.text.replaceAll("~~", "").includes("~"))
-        return null
+      if (RESERVED[notation].test(part)) return null
+      if (stray.some((c) => part.includes(c))) return null
       push({ text: part, ...style })
       continue
     }
-    const mark = MARKS.find(([, m]) => m === part)
-    if (mark == null) {
+    const name = STYLES.find((s) => MARKS[notation][s].includes(part))
+    if (name == null) {
       const code = markup.codes[Number(part.replace(/\D/g, "")) - 1]
       push({ text: code, ...style, code: true })
       continue
     }
-    const [name] = mark
+    const [opening, closing] = MARKS[notation][name]
+    if (part !== (style[name] ? closing : opening)) return null
     if (style[name]) {
       if (!filled[name]) return null
       delete style[name]

@@ -412,6 +412,7 @@ describe("inline styles", () => {
   it("HC-T-27: 異常系: 記号が崩れたら、記号なしで翻訳し直す", async () => {
     translate
       .mockResolvedValueOnce("サポートされていません**。")
+      .mockResolvedValueOnce("サポートされていません</b>。")
       .mockResolvedValueOnce("サポートされていません。")
     const block = await run([
       { text: "It is " },
@@ -420,6 +421,7 @@ describe("inline styles", () => {
     ])
     expect(given()).toEqual([
       "It is **not** supported.",
+      "It is <b>not</b> supported.",
       "It is not supported.",
     ])
     expect(block).toEqual({
@@ -431,17 +433,56 @@ describe("inline styles", () => {
   it("HC-T-30: 異常系: 太字の記号だけが崩れたら、コードは残して翻訳し直す", async () => {
     translate
       .mockResolvedValueOnce("{{1}} を最初に実行**")
+      .mockResolvedValueOnce("{{1}} を最初に実行</b>")
       .mockResolvedValueOnce("最初に {{1}} を実行")
     const block = await run([
       { text: "Run ", bold: true },
       { text: "npm i", bold: true, code: true },
       { text: " first" },
     ])
-    expect(given()).toEqual(["**Run {{1}}** first", "Run {{1}} first"])
+    expect(given()).toEqual([
+      "**Run {{1}}** first",
+      "<b>Run {{1}}</b> first",
+      "Run {{1}} first",
+    ])
     expect(block.spans).toEqual([
       { text: "最初に " },
       { text: "npm i", code: true },
       { text: " を実行" },
+    ])
+  })
+
+  it("HC-T-31: 正常系: 英語以外からは、タグを使って翻訳する", async () => {
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "ja", source: "pageLang" },
+    ])
+    translate.mockResolvedValue("Lots of <b>useless operations</b>.")
+    const spans = [
+      { text: "無駄な操作", bold: true },
+      { text: "がたくさんあります。" },
+    ]
+    const text = "無駄な操作がたくさんあります。"
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans }] },
+      { signal, ctx: { targetLanguage: "en" } },
+    )
+    expect(given()).toEqual(["<b>無駄な操作</b>がたくさんあります。"])
+    expect(output.blocks[0].spans).toEqual([
+      { text: "Lots of " },
+      { text: "useless operations", bold: true },
+      { text: "." },
+    ])
+  })
+
+  it("HC-T-32: 正常系: 英語の記号が崩れたら、タグで翻訳し直す", async () => {
+    translate
+      .mockResolvedValueOnce("卵、卵")
+      .mockResolvedValueOnce("牛乳、<s>卵</s>")
+    const block = await run([{ text: "Milk—" }, { text: "eggs", strike: true }])
+    expect(given()).toEqual(["Milk, ~~eggs~~", "Milk, <s>eggs</s>"])
+    expect(block.spans).toEqual([
+      { text: "牛乳、" },
+      { text: "卵", strike: true },
     ])
   })
 

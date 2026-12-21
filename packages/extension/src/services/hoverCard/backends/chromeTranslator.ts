@@ -11,8 +11,13 @@ import {
   type TranslateInput,
   type TranslateOutput,
 } from "../providers/translateTypes"
-import { fromMarkup, toMarkup, uniformStyle } from "../inlineMarkup"
-import { blocksFromText, styleKey, type TextBlock } from "../textBlocks"
+import {
+  fromMarkup,
+  toMarkup,
+  uniformStyle,
+  type Notation,
+} from "../inlineMarkup"
+import { blocksFromText, type TextBlock } from "../textBlocks"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -129,7 +134,7 @@ async function getTranslator(
 // command option ("push --force") or at the start of the text.
 // The marks of inline styles may be next to it ("**trivial**—but").
 const CLAUSE_DASH =
-  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%][*~]*)(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=[*~]*[\p{L}\p{Ps}\p{Pi}"'])/gu
+  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%](?:[*~]|<\/?[bis]>)*)(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=(?:[*~]|<\/?[bis]>)*[\p{L}\p{Ps}\p{Pi}"'])/gu
 
 /**
  * Replace the dashes between clauses with commas. The English model of the
@@ -261,12 +266,23 @@ function isUntranslated(original: string, translated: string): boolean {
 const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
 
 /**
+ * The notations of inline styles, the best one first. Measured on Chrome:
+ * - From English, Markdown reads better: a tag may repeat the word in it
+ *   ("最高の <b>Best</b> の本"), which cannot be detected.
+ * - From Japanese, the opening Markdown mark is often dropped, and tags are
+ *   kept. Other languages are assumed to be the same.
+ */
+const notationsFor = (sourceLanguage: string): Notation[] =>
+  sourceLanguage === "en" ? ["markdown", "tags"] : ["tags", "markdown"]
+
+/**
  * Translate the text of a block, keeping its inline styles. When the
- * translation does not keep their marks, only the code is kept, which is more
- * reliable, and then none of them.
+ * translation does not keep their marks, the other notation is tried, then
+ * only the code is kept, and then none of them.
  */
 async function translateInline(
   { text, spans }: TextBlock,
+  sourceLanguage: string,
   translate: (text: string) => Promise<string>,
 ): Promise<Pick<TextBlock, "text" | "spans">> {
   if (spans == null) return { text: await translate(text) }
@@ -277,13 +293,16 @@ async function translateInline(
     const translated = await translate(text)
     return { text: translated, spans: [{ text: translated, ...uniform }] }
   }
-  const attempts = [spans]
-  if (spans.some((s) => s.code) && spans.some((s) => !s.code && styleKey(s))) {
-    attempts.push(spans.map(({ text, code }) => ({ text, code })))
-  }
-  for (const attempt of attempts) {
-    const markup = toMarkup(attempt)
-    if (markup == null) break
+  // The code alone: its placeholders are kept more often than the marks.
+  const codeOnly = spans.map(({ text, code }) => ({ text, code }))
+  const markups = [
+    ...notationsFor(sourceLanguage).map((n) => toMarkup(spans, n)),
+    spans.some((s) => s.code) ? toMarkup(codeOnly, "tags") : null,
+  ]
+  const tried = new Set<string>()
+  for (const markup of markups) {
+    if (markup == null || tried.has(markup.text)) continue
+    tried.add(markup.text)
     const translated = fromMarkup(await translate(markup.text), markup)
     if (translated != null) {
       return {
@@ -309,7 +328,7 @@ function translateBlocks(
   return Promise.all(
     blocks.map(async ({ spans, ...block }, i) => ({
       ...block,
-      ...(await translateInline({ ...block, spans }, (text) =>
+      ...(await translateInline({ ...block, spans }, sourceLanguage, (text) =>
         translateUnit(
           translator,
           text,
