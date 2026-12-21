@@ -96,8 +96,7 @@ describe("HoverCardWindow", () => {
       commandId: "cmd-1",
       option: { provider: "translate", targetLanguage: "ja" },
       title: "Translate",
-      text: "running",
-      pageLang: "en",
+      selection: { text: "running", pageLang: "en" },
     }
     commands = null
     states.hover = null
@@ -315,8 +314,7 @@ describe("HoverCardWindow", () => {
         commandId: "cmd-1",
         option: { provider: "translate", targetLanguage: "ja" },
         title: "Translate",
-        text: "hovered",
-        pageLang: "en",
+        selection: { text: "hovered", pageLang: "en" },
         ownerId: "item-1",
       }
       send.mockImplementation(async (name: string) => {

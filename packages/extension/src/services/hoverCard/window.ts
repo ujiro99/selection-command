@@ -1,7 +1,7 @@
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { createSessionStore } from "./sessionStore"
 import type { HoverCardOption } from "@/types"
-import { sameBlocks, type TextBlock } from "./textBlocks"
+import { selectionKey, type HoverCardSelection } from "./selection"
 
 /**
  * A hover card reopened as a separate window ("Keep").
@@ -29,11 +29,7 @@ export type HoverCardWindowState = {
   option: HoverCardOption
   /** Command title, used as the window title. */
   title: string
-  text: string
-  /** Language of the page the text was selected on. */
-  pageLang?: string
-  /** Structure of the selected text, when it has one. */
-  blocks?: TextBlock[]
+  selection: HoverCardSelection
 }
 
 export type HoverCardWindowInput = Omit<HoverCardWindowState, "windowId">
@@ -59,26 +55,16 @@ export const HoverCardWindowStore = {
   ),
 
   /**
-   * Replace the input text of the open window.
-   * Does nothing when no window is open or the input is unchanged.
+   * Replace the selection shown in the open window.
+   * Does nothing when no window is open or the selection is unchanged.
    * Also does nothing while the window is being created: the service worker
    * sets its windowId then, and writing back the state read before that
    * would drop the windowId.
    */
-  async updateInput(
-    text: string,
-    pageLang?: string,
-    blocks?: TextBlock[],
-  ): Promise<void> {
+  async updateSelection(selection: HoverCardSelection): Promise<void> {
     const state = await HoverCardWindowStore.get()
     if (state == null || state.windowId == null) return
-    if (
-      state.text === text &&
-      state.pageLang === pageLang &&
-      sameBlocks(state.blocks, blocks)
-    ) {
-      return
-    }
-    await HoverCardWindowStore.set({ ...state, text, pageLang, blocks })
+    if (selectionKey(state.selection) === selectionKey(selection)) return
+    await HoverCardWindowStore.set({ ...state, selection })
   },
 }

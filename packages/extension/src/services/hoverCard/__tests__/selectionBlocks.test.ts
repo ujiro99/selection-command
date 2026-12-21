@@ -1,8 +1,7 @@
 import { describe, it, expect, afterEach } from "vitest"
 import { getSelectionBlocks } from "../selectionBlocks"
+import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import { getSelectionText } from "@/services/dom"
-
-const MAX = 2000
 
 function selectRange(range: Range) {
   const s = window.getSelection()!
@@ -24,7 +23,7 @@ function select(from?: Node, to?: Node) {
 }
 
 /** Blocks of the current selection, as the content script reads them. */
-const blocks = () => getSelectionBlocks(getSelectionText(), MAX)
+const blocks = () => getSelectionBlocks(getSelectionText())
 
 describe("getSelectionBlocks", () => {
   afterEach(() => {
@@ -152,14 +151,15 @@ describe("getSelectionBlocks", () => {
     document.body.innerHTML = `<h2>Title</h2><p>Body</p>`
     select()
 
-    expect(getSelectionBlocks("another text", MAX)).toBeUndefined()
+    expect(getSelectionBlocks("another text")).toBeUndefined()
   })
 
   it("SB-10: 境界値: 上限より長い選択は undefined を返す", () => {
-    document.body.innerHTML = `<h2>Title</h2><p>Body</p>`
+    const body = "a".repeat(TRANSLATE_MAX_LENGTH)
+    document.body.innerHTML = `<h2>Title</h2><p>${body}</p>`
     select()
 
-    expect(getSelectionBlocks(getSelectionText(), 3)).toBeUndefined()
+    expect(blocks()).toBeUndefined()
   })
 
   it("SB-11: 異常系: テキスト欄の中の選択は undefined を返す", () => {
@@ -168,7 +168,7 @@ describe("getSelectionBlocks", () => {
     textarea.focus()
     textarea.setSelectionRange(0, 3)
 
-    expect(getSelectionBlocks("a\nb", MAX)).toBeUndefined()
+    expect(getSelectionBlocks("a\nb")).toBeUndefined()
   })
 
   it("SB-12: 正常系: 1つの段落でも太字・斜体・打ち消し線・コードがあれば取り出す", () => {

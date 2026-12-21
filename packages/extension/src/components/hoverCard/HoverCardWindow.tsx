@@ -33,7 +33,10 @@ import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
 import { messageClass } from "./styles"
 import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
-import type { TextBlock } from "@/services/hoverCard/textBlocks"
+import {
+  selectionKey,
+  type HoverCardSelection,
+} from "@/services/hoverCard/selection"
 
 /**
  * The command's current settings, so that a change (e.g. turning on the
@@ -217,37 +220,37 @@ export function HoverCardWindow() {
     if (input?.title) document.title = input.title
   }, [input?.title])
 
-  const text = input?.text ?? ""
-  const pageLang = input?.pageLang
-  // Depend on the value, as the blocks are recreated on every read.
-  const blocksJson = JSON.stringify(input?.blocks ?? null)
-  const blocks = useMemo(
-    () => (JSON.parse(blocksJson) as TextBlock[] | null) ?? undefined,
-    [blocksJson],
+  // Depend on the value, as the object is recreated on every read.
+  const key = input && selectionKey(input.selection)
+  const selection = useMemo(
+    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
+    [key],
   )
   const hasOption = option != null
 
   useEffect(() => {
-    if (!hasOption || !text) return
+    if (!hasOption || !selection?.text) return
     // The first input is shown at once; later ones wait for the selection
     // to settle.
     const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
     loadedOnce.current = true
-    const timer = window.setTimeout(() => load(text, pageLang, blocks), delay)
+    const timer = window.setTimeout(() => load(selection), delay)
     return () => window.clearTimeout(timer)
-  }, [hasOption, text, pageLang, blocks, load])
+  }, [hasOption, selection, load])
 
   const wordLookupHint =
     option != null &&
-    input?.commandId != null &&
+    selection != null &&
     state.status === "success" &&
-    suggestsWordLookup(option, text, {
+    suggestsWordLookup(option, selection.text, {
       targetLanguage: resolveTargetLanguage(option),
-      pageLang,
+      pageLang: selection.pageLang,
     })
 
   // A click in this window is a user activation, which allows a model download.
-  const activate = () => load(text, pageLang, blocks)
+  const activate = () => {
+    if (selection != null) load(selection)
+  }
 
   /**
    * "Keep on top", shown only where Picture-in-Picture is supported. The
@@ -294,14 +297,15 @@ export function HoverCardWindow() {
            * No text is never loaded, e.g. when opened from a shortcut without
            * a selection: say so instead of loading forever.
            */}
-          {state.status === "empty" || (input != null && !text) ? (
+          {state.status === "empty" ||
+          (selection != null && !selection.text) ? (
             <p className={messageClass}>{t("HoverCard_empty")}</p>
           ) : (
             <HoverCardBody state={state} onActivate={activate} />
           )}
-          {wordLookupHint && (
+          {wordLookupHint && commandId && (
             <div className="mt-3">
-              <WordLookupHint commandId={input.commandId} />
+              <WordLookupHint commandId={commandId} />
             </div>
           )}
         </HoverCardScroll>

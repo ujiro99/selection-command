@@ -187,7 +187,7 @@ export function showHoverWindow(param: ShowHoverWindowProps): Promise<void> {
     ) {
       const position = await placeWithinScreen(top, left, width, height)
       // Not merged into the previous input: a message drops undefined values,
-      // so its blocks would stay.
+      // so the previous ones would stay.
       const { windowId, bounds } = current
       await HoverWindowStore.set({ ...input, windowId, bounds })
       // Resize too: another item's command may have another saved size, and
@@ -303,7 +303,7 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
   return enqueue(async () => {
     const state = await HoverWindowStore.get()
     if (state == null || state.windowId !== windowId) return false
-    const { commandId, option, title, text, pageLang, blocks } = state
+    const { commandId, option, title, selection } = state
     const previous = await HoverCardWindowStore.get()
     await Promise.all([
       HoverCardWindowStore.set({
@@ -311,9 +311,7 @@ export function promoteHoverWindow(windowId: number): Promise<boolean> {
         commandId,
         option,
         title,
-        text,
-        pageLang,
-        blocks,
+        selection,
       }),
       forget(),
     ])

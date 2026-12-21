@@ -60,11 +60,3 @@ export const spansText = (spans: TextSpan[]): string =>
 /** The styles as a short string, to compare them. */
 export const styleKey = (s: InlineStyle): string =>
   `${s.bold ? "b" : ""}${s.italic ? "i" : ""}${s.strike ? "s" : ""}${s.code ? "c" : ""}${s.link ? "l" : ""}`
-
-/** Whether two lists of blocks are the same. */
-export function sameBlocks(
-  a: TextBlock[] | undefined,
-  b: TextBlock[] | undefined,
-): boolean {
-  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null)
-}

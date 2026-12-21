@@ -1,4 +1,6 @@
 import { getSelectionText, isInputOrTextarea } from "@/services/dom"
+import { TRANSLATE_MAX_LENGTH } from "./providers/translateTypes"
+import type { HoverCardSelection } from "./selection"
 import {
   spansText,
   styleKey,
@@ -363,15 +365,12 @@ const hasSameText = (blocks: TextBlock[], selected: string) =>
  * Blocks of the current selection, when it is the given text. Runs in the
  * content script, on the page the text was selected on.
  * Returns undefined when the structure adds nothing (a single plain paragraph),
- * the selection is in a text field, or the text is longer than maxLength:
- * such text is not translated here.
+ * the selection is in a text field, or the text is too long to be
+ * translated here.
  */
-export function getSelectionBlocks(
-  text: string,
-  maxLength: number,
-): TextBlock[] | undefined {
+export function getSelectionBlocks(text: string): TextBlock[] | undefined {
   // Before reading the selection, which may be the whole page.
-  if (text.trim().length > maxLength) return undefined
+  if (text.trim().length > TRANSLATE_MAX_LENGTH) return undefined
   if (isInputOrTextarea(document.activeElement)) return undefined
   const selected = getSelectionText()
   // The selection changed since the text was read.
@@ -385,3 +384,10 @@ export function getSelectionBlocks(
   // Plain blocks are used too when the selection has text that is not shown.
   return isPlain(blocks) && hasSameText(blocks, selected) ? undefined : blocks
 }
+
+/** The given text, selected on this page, with what else the card needs. */
+export const readSelection = (text: string): HoverCardSelection => ({
+  text,
+  pageLang: document.documentElement.lang,
+  blocks: getSelectionBlocks(text),
+})

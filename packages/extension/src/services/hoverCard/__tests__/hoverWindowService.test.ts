@@ -47,8 +47,7 @@ const props = {
   commandId: "cmd-1",
   option: { provider: "translate" as const },
   title: "Translate",
-  text: "Bonjour",
-  pageLang: "fr",
+  selection: { text: "Bonjour", pageLang: "fr" },
   ownerId: "item-1",
   top: 100,
   left: 200,
@@ -102,7 +101,10 @@ describe("hoverWindowService", () => {
     expect(vi.mocked(chrome.windows.create).mock.calls[0][0]?.focused).not.toBe(
       false,
     )
-    expect(hover).toMatchObject({ windowId: 42, text: "Bonjour" })
+    expect(hover).toMatchObject({
+      windowId: 42,
+      selection: { text: "Bonjour" },
+    })
   })
 
   it("HC-HW-02: reuses the open window and brings it to the front", async () => {
@@ -188,8 +190,7 @@ describe("hoverWindowService", () => {
       commandId: "cmd-1",
       option: { provider: "translate" },
       title: "Translate",
-      text: "Bonjour",
-      pageLang: "fr",
+      selection: { text: "Bonjour", pageLang: "fr" },
     })
     expect(hover).toBeNull()
     expect(chrome.windows.remove).toHaveBeenCalledWith(3)
