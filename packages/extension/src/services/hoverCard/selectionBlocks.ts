@@ -1,4 +1,6 @@
 import { getSelectionText, isInputOrTextarea } from "@/services/dom"
+import { computedStyle, hasBox } from "./computedStyle"
+import { listDepth, listMarker } from "./listMarker"
 import { TRANSLATE_MAX_LENGTH } from "./providers/translateTypes"
 import type { HoverCardSelection } from "./selection"
 import {
@@ -8,13 +10,12 @@ import {
   type TextBlock,
   type TextSpan,
 } from "./textBlocks"
+import { createVisibleTextCheck } from "./visibleText"
 
 /*
  * Reads the structure of the selection on the page (in the content script),
  * for the hover card window, which is not that page.
  */
-
-const BULLET = "•"
 
 // Elements that start a block of their own, whatever their style.
 const BLOCK_TAGS = new Set([
@@ -55,20 +56,8 @@ const BLOCK_TAGS = new Set([
 ])
 
 // A row is one block: its cells are joined with a separator.
-const CELL_TAGS = new Set(["TD", "TH"])
+const CELL_SELECTOR = "td,th"
 const CELL_SEPARATOR = " | "
-
-// Text that is not shown as text, the readings of ruby, which repeat the words
-// they are on, and the fallback of embedded content, e.g. "Your browser does
-// not support the video tag.", which checkVisibility takes as shown.
-const SKIP_SELECTOR = [
-  "script,style,noscript,template,textarea,select",
-  "rt,rp",
-  "video,audio,canvas,iframe,progress,meter",
-].join(",")
-
-const computedStyle = (el: Element): CSSStyleDeclaration | undefined =>
-  el.ownerDocument.defaultView?.getComputedStyle(el)
 
 // Values of display, other than "inline-*", that stay in the line of the text.
 const IN_LINE_DISPLAY = /^(inline|contents|ruby|math$)/
@@ -79,7 +68,7 @@ const IN_LINE_DISPLAY = /^(inline|contents|ruby|math$)/
  * Cells are not: the row is the block.
  */
 function isBlockElement(el: Element): boolean {
-  if (CELL_TAGS.has(el.tagName)) return false
+  if (el.matches(CELL_SELECTOR)) return false
   if (BLOCK_TAGS.has(el.tagName)) return true
   // The parts of a formula are blocks in their style, e.g. <mi>.
   if (el.parentElement?.closest("math") != null) return false
@@ -90,24 +79,9 @@ function isBlockElement(el: Element): boolean {
   return !IN_LINE_DISPLAY.test(style.display)
 }
 
-/** Whether the text of the element is shown, as Selection.toString() does. */
-function isVisible(el: Element): boolean {
-  if (/^(hidden|collapse)$/.test(computedStyle(el)?.visibility ?? "")) {
-    return false
-  }
-  // An element with "display: contents" has no box, which checkVisibility
-  // takes as hidden: the box its text is in tells.
-  let box = el
-  while (box.parentElement && computedStyle(box)?.display === "contents") {
-    box = box.parentElement
-  }
-  // checkVisibility is not in every environment, e.g. jsdom.
-  return box.checkVisibility?.() ?? true
-}
-
 /** Whether the node is a <br> that breaks the line, not one with no box. */
 function isLineBreak(el: Element): boolean {
-  return el.tagName === "BR" && (el.checkVisibility?.() ?? true)
+  return el.tagName === "BR" && hasBox(el)
 }
 
 /** Whether the line breaks in the text of the element are shown as such. */
@@ -115,138 +89,11 @@ function keepsLineBreaks(el: Element): boolean {
   return /^(pre|break-spaces)/.test(computedStyle(el)?.whiteSpace ?? "")
 }
 
-/**
- * Whether the element is only for screen readers: out of the flow, and
- * shrunk or clipped to nothing, e.g. the "[Highlight start]" that Google
- * puts around a highlight.
- */
-function isScreenReaderOnly(el: Element): boolean {
-  const style = computedStyle(el)
-  if (style == null || !/^(absolute|fixed)$/.test(style.position)) return false
-  const shrunk = [style.width, style.height].some((v) => parseFloat(v) <= 1)
-  if (shrunk && /hidden|clip/.test(style.overflow)) return true
-  // All the edges are the same, e.g. "rect(0px, 0px, 0px, 0px)".
-  return /^rect\((\S+),? \1,? \1,? \1\)$/.test(style.clip)
-}
-
-/** Results of isInScreenReaderOnly, for one read of the selection. */
-type HiddenCache = Map<Element, boolean>
-
-/** Whether the element, or one it is in, is only for screen readers. */
-function isInScreenReaderOnly(el: Element | null, cache: HiddenCache): boolean {
-  if (el == null) return false
-  let hidden = cache.get(el)
-  if (hidden == null) {
-    hidden =
-      isScreenReaderOnly(el) || isInScreenReaderOnly(el.parentElement, cache)
-    cache.set(el, hidden)
-  }
-  return hidden
-}
-
-/**
- * Whether the text of the element is one the user sees and selects. Text
- * that cannot be selected is not in Selection.toString() either.
- */
-function isSelectable(parent: Element, hidden: HiddenCache): boolean {
-  if (computedStyle(parent)?.userSelect === "none") return false
-  return !isInScreenReaderOnly(parent, hidden)
-}
-
 /** The nearest block element of the node, or null outside any. */
 function blockOf(node: Node): Element | null {
   let el = node.parentElement
   while (el != null && !isBlockElement(el)) el = el.parentElement
   return el
-}
-
-/** Number of lists the item is in, 1 for a top-level one. */
-function listDepth(li: Element): number {
-  let depth = 0
-  for (let el = li.parentElement; el != null; el = el.parentElement) {
-    if (el.tagName === "UL" || el.tagName === "OL") depth++
-  }
-  return Math.max(depth, 1)
-}
-
-const intAttribute = (el: Element, name: string): number =>
-  Number.parseInt(el.getAttribute(name) ?? "", 10)
-
-/** The number of the item in an ordered list, as the page counts it. */
-function listNumber(li: Element, list: Element): number {
-  const step = list.hasAttribute("reversed") ? -1 : 1
-  let index = 0
-  for (let el: Element | null = li; el; el = el.previousElementSibling) {
-    if (el.tagName !== "LI") continue
-    // The items after one with a value count on from it.
-    const own = intAttribute(el, "value")
-    if (!Number.isNaN(own)) return own + index * step
-    index++
-  }
-  const start = intAttribute(list, "start")
-  const items = [...list.children].filter((el) => el.tagName === "LI")
-  const first = Number.isNaN(start) ? (step < 0 ? items.length : 1) : start
-  return first + (index - 1) * step
-}
-
-const ROMAN: [number, string][] = [
-  [1000, "m"],
-  [900, "cm"],
-  [500, "d"],
-  [400, "cd"],
-  [100, "c"],
-  [90, "xc"],
-  [50, "l"],
-  [40, "xl"],
-  [10, "x"],
-  [9, "ix"],
-  [5, "v"],
-  [4, "iv"],
-  [1, "i"],
-]
-
-function toRoman(value: number): string {
-  let rest = value
-  return ROMAN.map(([n, letters]) => {
-    const count = Math.floor(rest / n)
-    rest %= n
-    return letters.repeat(count)
-  }).join("")
-}
-
-/** "a" to "z", then "aa", "ab", ... */
-function toLetters(value: number): string {
-  let text = ""
-  for (let n = value; n > 0; n = Math.floor((n - 1) / 26)) {
-    text = String.fromCharCode(97 + ((n - 1) % 26)) + text
-  }
-  return text
-}
-
-/** The number in the list style, in digits for the less common ones. */
-function formatNumber(value: number, listStyleType: string): string {
-  const [, letterCase, system] =
-    /^(lower|upper)-(alpha|latin|roman)$/.exec(listStyleType) ?? []
-  // The page shows digits too for the numbers these cannot write.
-  if (system == null || value < 1 || (system === "roman" && value > 3999)) {
-    return `${value}`
-  }
-  const text = system === "roman" ? toRoman(value) : toLetters(value)
-  return letterCase === "upper" ? text.toUpperCase() : text
-}
-
-/**
- * The marker the page shows for the item, e.g. "•" or "3.", or undefined
- * when it shows none, e.g. in a menu made of a list.
- */
-function listMarker(li: Element): string | undefined {
-  const { display, listStyleType = "" } = computedStyle(li) ?? {}
-  if (listStyleType === "none") return undefined
-  // Only the box of a list item has a marker, not e.g. a flex container.
-  if (display && !display.includes("list-item")) return undefined
-  const list = li.parentElement
-  if (list?.tagName !== "OL") return BULLET
-  return `${formatNumber(listNumber(li, list), listStyleType)}.`
 }
 
 const CODE_SELECTOR = "code,kbd,samp,tt"
@@ -280,14 +127,17 @@ function inlineStyle(parent: Element, block: Element | null): InlineStyle {
   if (parent === block) return style
   if (isBold(parent) && !(block && isBold(block))) style.bold = true
   if (isItalic(parent) && !(block && isItalic(block))) style.italic = true
-  for (let el: Element | null = parent; el && el !== block;) {
+  for (
+    let el: Element | null = parent;
+    el && el !== block;
+    el = el.parentElement
+  ) {
     // The line is drawn over the children, whose own style has none.
     const line = computedStyle(el)?.textDecorationLine ?? ""
     if (line.includes("line-through") || el.matches("s,del,strike")) {
       style.strike = true
     }
     if (el.matches(CODE_SELECTOR)) style.code = true
-    el = el.parentElement
   }
   return style
 }
@@ -347,7 +197,7 @@ function selectedText(node: Text, range: Range): string {
 /** Text of the range, grouped by the block it is in, in document order. */
 function groupText(range: Range): Group[] {
   const groups: Group[] = []
-  const hidden: HiddenCache = new Map()
+  const isShown = createVisibleTextCheck()
   let current: Group | null = null
   // A <br> ends the line: the text after it is another group.
   let lineBreak = false
@@ -362,23 +212,22 @@ function groupText(range: Range): Group[] {
     const text = node as Text
     const parent = text.parentElement
     if (parent == null || !range.intersectsNode(text)) return
-    if (parent.closest(SKIP_SELECTOR) != null || !isVisible(parent)) return
     let value = selectedText(text, range)
-    if (value === "" || !isSelectable(parent, hidden)) return
+    if (value === "" || !isShown(parent)) return
     // The whitespace between the cells in the HTML is not a cell.
     if (parent.tagName === "TR" && value.trim() === "") return
     if (!keepsLineBreaks(parent)) value = value.replace(/\n/g, " ")
     const block = blockOf(text)
-    const cell = parent.closest("td,th")
+    const cell = parent.closest(CELL_SELECTOR)
     const style = inlineStyle(parent, cell ?? block)
     if (current == null || current.block !== block || lineBreak) {
-      current = { block, cell, spans: [{ text: value, ...style }] }
+      current = { block, cell, spans: [] }
       groups.push(current)
-    } else {
-      if (cell !== current.cell) appendSpan(current.spans, CELL_SEPARATOR, {})
-      appendSpan(current.spans, value, style)
+    } else if (cell !== current.cell) {
+      appendSpan(current.spans, CELL_SEPARATOR, {})
       current.cell = cell
     }
+    appendSpan(current.spans, value, style)
     lineBreak = false
   }
 
@@ -436,10 +285,6 @@ function blocksFromRange(range: Range): TextBlock[] {
         blocks.push({ kind: "paragraph", ...value, depth })
       }
     }
-  }
-  // Only code is selected: translate it as text, as the user asks for it.
-  if (blocks.every((b) => b.spans?.every((s) => s.code))) {
-    return blocks.map(({ spans: _, ...block }) => block)
   }
   return blocks
 }

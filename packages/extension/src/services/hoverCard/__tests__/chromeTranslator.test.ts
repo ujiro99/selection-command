@@ -4,7 +4,7 @@ import { HoverCardError } from "../types"
 import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
 import type { DetectedLanguage } from "../language"
-import type { TextSpan } from "../textBlocks"
+import { spansText, type TextSpan } from "../textBlocks"
 
 const {
   CREATE_STALL_TIMEOUT_MS,
@@ -379,7 +379,7 @@ describe("inline styles", () => {
   })
 
   const run = async (spans: TextSpan[]) => {
-    const text = spans.map((s) => s.text).join("")
+    const text = spansText(spans)
     const blocks = [{ kind: "paragraph" as const, text, spans }]
     const output = await chromeTranslatorBackend.run(
       { text, blocks },
@@ -505,6 +505,13 @@ describe("inline styles", () => {
       { text: "重要", bold: true },
       { text: ": 文書" },
     ])
+  })
+
+  it("HC-T-34: 境界値: コードだけを選んだときは、通常のテキストとして翻訳する", async () => {
+    translate.mockResolvedValue("こんにちは")
+    const block = await run([{ text: "hello world", code: true }])
+    expect(given()).toEqual(["hello world"])
+    expect(block).toEqual({ kind: "paragraph", text: "こんにちは" })
   })
 
   it("HC-T-28: 正常系: 全体が同じスタイルなら、記号を使わず訳文全体に付ける", async () => {

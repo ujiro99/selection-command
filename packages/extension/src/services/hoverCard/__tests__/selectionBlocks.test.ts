@@ -25,10 +25,21 @@ function select(from?: Node, to?: Node) {
 /** Blocks of the current selection, as the content script reads them. */
 const blocks = () => getSelectionBlocks(getSelectionText())
 
+/**
+ * Elements with the display have no box. jsdom does not have checkVisibility;
+ * it is removed after each test.
+ */
+function hideDisplay(display: string) {
+  Element.prototype.checkVisibility = function () {
+    return getComputedStyle(this).display !== display
+  }
+}
+
 describe("getSelectionBlocks", () => {
   afterEach(() => {
     window.getSelection()?.removeAllRanges()
     document.body.innerHTML = ""
+    delete (Element.prototype as Partial<Element>).checkVisibility
   })
 
   it("SB-01: 正常系: 見出し・段落・箇条書きを、ページの記号つきで取り出す", () => {
@@ -296,21 +307,14 @@ describe("getSelectionBlocks", () => {
   })
 
   it("SB-20-a: 正常系: display: contents の文字は、箱がなくても含める", () => {
-    // jsdom does not have checkVisibility: an element without a box is hidden.
-    Element.prototype.checkVisibility = function () {
-      return getComputedStyle(this).display !== "contents"
-    }
-    try {
-      document.body.innerHTML = `<h2>Title</h2><p>Hello <span style="display: contents">world</span></p>`
-      select()
+    hideDisplay("contents")
+    document.body.innerHTML = `<h2>Title</h2><p>Hello <span style="display: contents">world</span></p>`
+    select()
 
-      expect(blocks()).toEqual([
-        { kind: "heading", text: "Title", level: 2 },
-        { kind: "paragraph", text: "Hello world" },
-      ])
-    } finally {
-      delete (Element.prototype as Partial<Element>).checkVisibility
-    }
+    expect(blocks()).toEqual([
+      { kind: "heading", text: "Title", level: 2 },
+      { kind: "paragraph", text: "Hello world" },
+    ])
   })
 
   it("SB-21: 正常系: ルビや回り込みの文字で文を分けず、ふりがなは除く", () => {
@@ -377,27 +381,26 @@ describe("getSelectionBlocks", () => {
   })
 
   it("SB-25: 正常系: 表示されていない <br> では文を分けない", () => {
-    // jsdom does not have checkVisibility: an element without a box is hidden.
-    Element.prototype.checkVisibility = function () {
-      return getComputedStyle(this).display !== "none"
-    }
-    try {
-      document.body.innerHTML = `<p>We make tools <br style="display: none">that help you.<br>Try it</p>`
-      select()
+    hideDisplay("none")
+    document.body.innerHTML = `<p>We make tools <br style="display: none">that help you.<br>Try it</p>`
+    select()
 
-      expect(blocks()).toEqual([
-        { kind: "paragraph", text: "We make tools that help you." },
-        { kind: "paragraph", text: "Try it" },
-      ])
-    } finally {
-      delete (Element.prototype as Partial<Element>).checkVisibility
-    }
+    expect(blocks()).toEqual([
+      { kind: "paragraph", text: "We make tools that help you." },
+      { kind: "paragraph", text: "Try it" },
+    ])
   })
 
-  it("SB-14: 境界値: コードだけを選んだときは、通常のテキストとして扱う", () => {
+  it("SB-14: 境界値: コードだけを選んだときも、コードとして取り出す", () => {
     document.body.innerHTML = `<p><code>hello world</code></p>`
     select()
 
-    expect(blocks()).toBeUndefined()
+    expect(blocks()).toEqual([
+      {
+        kind: "paragraph",
+        text: "hello world",
+        spans: [{ text: "hello world", code: true }],
+      },
+    ])
   })
 })

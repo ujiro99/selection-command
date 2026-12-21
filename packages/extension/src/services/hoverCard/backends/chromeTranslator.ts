@@ -326,6 +326,15 @@ async function translateInline(
 }
 
 /**
+ * The blocks to translate. Code in a text is kept as it is, but when only
+ * code is selected, it is translated as text: the user asks for it.
+ */
+function translatableBlocks(blocks: TextBlock[]): TextBlock[] {
+  const isCode = blocks.every((b) => b.spans?.every((s) => s.code))
+  return isCode ? blocks.map((b) => ({ ...b, spans: undefined })) : blocks
+}
+
+/**
  * Translate each block on its own, keeping its kind and marker: given the
  * whole text, the Translator API joins its lines into one sentence.
  */
@@ -336,9 +345,11 @@ function translateBlocks(
   signal: AbortSignal,
 ): Promise<TextBlock[]> {
   return Promise.all(
-    blocks.map(async ({ spans, ...block }, i) => ({
+    blocks.map(async (block, i) => ({
       ...block,
-      ...(await translateInline({ ...block, spans }, sourceLanguage, (text) =>
+      // Not those of the source, when the translation has none.
+      spans: undefined,
+      ...(await translateInline(block, sourceLanguage, (text) =>
         translateUnit(
           translator,
           text,
@@ -387,7 +398,9 @@ export const chromeTranslatorBackend: HoverCardBackend<
     // detected from the text is not replaced by a guess: translating
     // Icelandic as English would return the text as it is.
     // Each block is translated on its own; each line without the structure.
-    const sourceBlocks = input.blocks ?? blocksFromText(input.text)
+    const sourceBlocks = translatableBlocks(
+      input.blocks ?? blocksFromText(input.text),
+    )
     let unchanged: string | null = null
     // A guess of the user's language, e.g. from the page's language, which
     // a short foreign phrase on the page is not in.
