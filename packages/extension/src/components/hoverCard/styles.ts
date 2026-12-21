@@ -18,6 +18,7 @@ export const linkClass =
 
 /**
  * Text that was a link on the page. Not in the link color, as it does not
- * open anything: the text color, faded.
+ * open anything: the text color, faded, and the line more so.
  */
-export const linkTextClass = "text-foreground/70 underline underline-offset-2"
+export const linkTextClass =
+  "text-foreground/70 decoration-foreground/40 underline underline-offset-2"
