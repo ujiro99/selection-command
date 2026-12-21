@@ -58,11 +58,20 @@ const BLOCK_TAGS = new Set([
 const CELL_TAGS = new Set(["TD", "TH"])
 const CELL_SEPARATOR = " | "
 
-// Text that is not shown as text.
-const SKIP_SELECTOR = "script,style,noscript,template,textarea,select"
+// Text that is not shown as text, the readings of ruby, which repeat the words
+// they are on, and the fallback of embedded content, e.g. "Your browser does
+// not support the video tag.", which checkVisibility takes as shown.
+const SKIP_SELECTOR = [
+  "script,style,noscript,template,textarea,select",
+  "rt,rp",
+  "video,audio,canvas,iframe,progress,meter",
+].join(",")
 
 const computedStyle = (el: Element): CSSStyleDeclaration | undefined =>
   el.ownerDocument.defaultView?.getComputedStyle(el)
+
+// Values of display, other than "inline-*", that stay in the line of the text.
+const IN_LINE_DISPLAY = /^(inline|contents|ruby|math$)/
 
 /**
  * Whether the element lays out as a block: a block tag, or a style that is
@@ -72,15 +81,38 @@ const computedStyle = (el: Element): CSSStyleDeclaration | undefined =>
 function isBlockElement(el: Element): boolean {
   if (CELL_TAGS.has(el.tagName)) return false
   if (BLOCK_TAGS.has(el.tagName)) return true
-  const display = computedStyle(el)?.display
-  if (display == null || display === "") return false
-  return !display.startsWith("inline") && display !== "contents"
+  // The parts of a formula are blocks in their style, e.g. <mi>.
+  if (el.parentElement?.closest("math") != null) return false
+  const style = computedStyle(el)
+  if (!style?.display) return false
+  // A float is a block in its style, but the text goes on, e.g. a drop cap.
+  if (style.cssFloat && style.cssFloat !== "none") return false
+  return !IN_LINE_DISPLAY.test(style.display)
 }
 
 /** Whether the text of the element is shown, as Selection.toString() does. */
 function isVisible(el: Element): boolean {
+  if (/^(hidden|collapse)$/.test(computedStyle(el)?.visibility ?? "")) {
+    return false
+  }
+  // An element with "display: contents" has no box, which checkVisibility
+  // takes as hidden: the box its text is in tells.
+  let box = el
+  while (box.parentElement && computedStyle(box)?.display === "contents") {
+    box = box.parentElement
+  }
   // checkVisibility is not in every environment, e.g. jsdom.
-  return el.checkVisibility?.() ?? true
+  return box.checkVisibility?.() ?? true
+}
+
+/** Whether the node is a <br> that breaks the line, not one with no box. */
+function isLineBreak(el: Element): boolean {
+  return el.tagName === "BR" && (el.checkVisibility?.() ?? true)
+}
+
+/** Whether the line breaks in the text of the element are shown as such. */
+function keepsLineBreaks(el: Element): boolean {
+  return /^(pre|break-spaces)/.test(computedStyle(el)?.whiteSpace ?? "")
 }
 
 /**
@@ -137,23 +169,84 @@ function listDepth(li: Element): number {
   return Math.max(depth, 1)
 }
 
+const intAttribute = (el: Element, name: string): number =>
+  Number.parseInt(el.getAttribute(name) ?? "", 10)
+
+/** The number of the item in an ordered list, as the page counts it. */
+function listNumber(li: Element, list: Element): number {
+  const step = list.hasAttribute("reversed") ? -1 : 1
+  let index = 0
+  for (let el: Element | null = li; el; el = el.previousElementSibling) {
+    if (el.tagName !== "LI") continue
+    // The items after one with a value count on from it.
+    const own = intAttribute(el, "value")
+    if (!Number.isNaN(own)) return own + index * step
+    index++
+  }
+  const start = intAttribute(list, "start")
+  const items = [...list.children].filter((el) => el.tagName === "LI")
+  const first = Number.isNaN(start) ? (step < 0 ? items.length : 1) : start
+  return first + (index - 1) * step
+}
+
+const ROMAN: [number, string][] = [
+  [1000, "m"],
+  [900, "cm"],
+  [500, "d"],
+  [400, "cd"],
+  [100, "c"],
+  [90, "xc"],
+  [50, "l"],
+  [40, "xl"],
+  [10, "x"],
+  [9, "ix"],
+  [5, "v"],
+  [4, "iv"],
+  [1, "i"],
+]
+
+function toRoman(value: number): string {
+  let rest = value
+  return ROMAN.map(([n, letters]) => {
+    const count = Math.floor(rest / n)
+    rest %= n
+    return letters.repeat(count)
+  }).join("")
+}
+
+/** "a" to "z", then "aa", "ab", ... */
+function toLetters(value: number): string {
+  let text = ""
+  for (let n = value; n > 0; n = Math.floor((n - 1) / 26)) {
+    text = String.fromCharCode(97 + ((n - 1) % 26)) + text
+  }
+  return text
+}
+
+/** The number in the list style, in digits for the less common ones. */
+function formatNumber(value: number, listStyleType: string): string {
+  const [, letterCase, system] =
+    /^(lower|upper)-(alpha|latin|roman)$/.exec(listStyleType) ?? []
+  // The page shows digits too for the numbers these cannot write.
+  if (system == null || value < 1 || (system === "roman" && value > 3999)) {
+    return `${value}`
+  }
+  const text = system === "roman" ? toRoman(value) : toLetters(value)
+  return letterCase === "upper" ? text.toUpperCase() : text
+}
+
 /**
  * The marker the page shows for the item, e.g. "•" or "3.", or undefined
  * when it shows none, e.g. in a menu made of a list.
  */
 function listMarker(li: Element): string | undefined {
-  const style = computedStyle(li)
-  if (style?.listStyleType === "none") return undefined
+  const { display, listStyleType = "" } = computedStyle(li) ?? {}
+  if (listStyleType === "none") return undefined
+  // Only the box of a list item has a marker, not e.g. a flex container.
+  if (display && !display.includes("list-item")) return undefined
   const list = li.parentElement
   if (list?.tagName !== "OL") return BULLET
-  const own = Number.parseInt(li.getAttribute("value") ?? "", 10)
-  if (!Number.isNaN(own)) return `${own}.`
-  const start = Number.parseInt(list.getAttribute("start") ?? "", 10)
-  let index = 0
-  for (let el = li.previousElementSibling; el; el = el.previousElementSibling) {
-    if (el.tagName === "LI") index++
-  }
-  return `${(Number.isNaN(start) ? 1 : start) + index}.`
+  return `${formatNumber(listNumber(li, list), listStyleType)}.`
 }
 
 const CODE_SELECTOR = "code,kbd,samp,tt"
@@ -206,7 +299,7 @@ function appendSpan(spans: TextSpan[], text: string, style: InlineStyle) {
   else spans.push({ text, ...style })
 }
 
-/** Split into lines, as the text of preformatted text. */
+/** Split into lines, at the line breaks that the page shows. */
 function splitLines(spans: TextSpan[]): TextSpan[][] {
   const lines: TextSpan[][] = [[]]
   for (const span of spans) {
@@ -261,7 +354,7 @@ function groupText(range: Range): Group[] {
 
   const visit = (node: Node) => {
     if (node.nodeType === Node.ELEMENT_NODE) {
-      if ((node as Element).tagName === "BR" && range.intersectsNode(node)) {
+      if (isLineBreak(node as Element) && range.intersectsNode(node)) {
         lineBreak = true
       }
       return
@@ -270,8 +363,11 @@ function groupText(range: Range): Group[] {
     const parent = text.parentElement
     if (parent == null || !range.intersectsNode(text)) return
     if (parent.closest(SKIP_SELECTOR) != null || !isVisible(parent)) return
-    const value = selectedText(text, range)
+    let value = selectedText(text, range)
     if (value === "" || !isSelectable(parent, hidden)) return
+    // The whitespace between the cells in the HTML is not a cell.
+    if (parent.tagName === "TR" && value.trim() === "") return
+    if (!keepsLineBreaks(parent)) value = value.replace(/\n/g, " ")
     const block = blockOf(text)
     const cell = parent.closest("td,th")
     const style = inlineStyle(parent, cell ?? block)
@@ -305,7 +401,8 @@ function groupText(range: Range): Group[] {
 /**
  * The blocks of the text in the range: headings, list items (with the
  * markers the page shows) and paragraphs. Whitespace is collapsed, as on
- * the page, except in preformatted text, whose lines are blocks of their own.
+ * the page, except where the page shows the line breaks of the text (e.g.
+ * preformatted text), whose lines are blocks of their own.
  */
 function blocksFromRange(range: Range): TextBlock[] {
   const blocks: TextBlock[] = []
@@ -316,29 +413,26 @@ function blocksFromRange(range: Range): TextBlock[] {
   for (const { block, spans: groupSpans } of groupText(range)) {
     const heading = block?.closest("h1,h2,h3,h4,h5,h6")
     const li = block?.closest("li")
-    const pre = block?.closest("pre") != null
-    const lines = pre ? splitLines(groupSpans) : [groupSpans]
 
-    for (const line of lines) {
+    for (const line of splitLines(groupSpans)) {
       const spans = normalize(line)
       if (spans.length === 0) continue
       const value = {
         text: spansText(spans),
         spans: isStyled(spans) ? spans : undefined,
       }
+      const depth = li != null ? listDepth(li) : undefined
+      const isFirst = li != null && !marked.has(li)
+      const marker = isFirst ? listMarker(li) : undefined
+      if (isFirst) marked.add(li)
       if (heading != null) {
         const level = Number(heading.tagName[1])
-        blocks.push({ kind: "heading", ...value, level })
-      } else if (li != null && !marked.has(li)) {
-        marked.add(li)
-        blocks.push({
-          kind: "listItem",
-          ...value,
-          depth: listDepth(li),
-          marker: listMarker(li),
-        })
+        // The heading of a list item has its marker, e.g. "1. Install".
+        const item = marker != null ? { depth, marker } : {}
+        blocks.push({ kind: "heading", ...value, level, ...item })
+      } else if (isFirst) {
+        blocks.push({ kind: "listItem", ...value, depth, marker })
       } else {
-        const depth = li != null ? listDepth(li) : undefined
         blocks.push({ kind: "paragraph", ...value, depth })
       }
     }

@@ -31,12 +31,13 @@ export type TextBlock = {
   level?: number
   /**
    * Nesting depth in lists: 1 in a top-level list. A paragraph has it when
-   * it continues a list item, e.g. the second paragraph of the item.
+   * it continues a list item, e.g. the second paragraph of the item, and a
+   * heading when it has the marker of its item.
    */
   depth?: number
   /**
    * Marker of a list item, e.g. "•" or "3.". Only the first block of an
-   * item has one, and none when the page shows none.
+   * item has one, which may be a heading, and none when the page shows none.
    */
   marker?: string
 }

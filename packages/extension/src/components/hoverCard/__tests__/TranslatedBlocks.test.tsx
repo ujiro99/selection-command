@@ -29,6 +29,19 @@ describe("TranslatedBlocks", () => {
     expect(screen.getByText("本文").getAttribute("style")).toBeNull()
   })
 
+  it("TB-01-a: 正常系: リストの項目の見出しは、記号つきで表示する", () => {
+    render(
+      <TranslatedBlocks
+        blocks={[
+          { kind: "heading", text: "導入", level: 3, depth: 1, marker: "1." },
+        ]}
+      />,
+    )
+
+    const heading = screen.getByRole("heading", { level: 3 })
+    expect(heading).toHaveTextContent("1.導入")
+  })
+
   it("TB-02: 正常系: 太字・斜体・打ち消し線・コードを表示する", () => {
     const { container } = render(
       <TranslatedBlocks

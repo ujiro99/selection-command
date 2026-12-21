@@ -256,6 +256,144 @@ describe("getSelectionBlocks", () => {
     expect(blocks()).toEqual([{ kind: "paragraph", text: "See the docs." }])
   })
 
+  it("SB-18: 正常系: HTML の改行がある表でも、セルの間だけを区切る", () => {
+    document.body.innerHTML = `
+      <table>
+        <tr>
+          <td>Name</td>
+          <td>Age</td>
+        </tr>
+      </table>`
+    select()
+
+    expect(blocks()).toEqual([{ kind: "paragraph", text: "Name | Age" }])
+  })
+
+  it("SB-19: 正常系: 改行を表示する要素では、行ごとのブロックにする", () => {
+    document.body.innerHTML = `
+      <div><span style="white-space: pre-wrap">One\nTwo </span><a href="/t">#tag</a><span style="white-space: pre-wrap">\nThree</span></div>`
+    select()
+
+    expect(blocks()).toEqual([
+      { kind: "paragraph", text: "One" },
+      {
+        kind: "paragraph",
+        text: "Two #tag",
+        spans: [{ text: "Two " }, { text: "#tag", link: true }],
+      },
+      { kind: "paragraph", text: "Three" },
+    ])
+  })
+
+  it("SB-20: 正常系: visibility: hidden の文字は含めない", () => {
+    document.body.innerHTML = `<h2>Title<span style="visibility: hidden">secret</span></h2><p>Body</p>`
+    select()
+
+    expect(blocks()).toEqual([
+      { kind: "heading", text: "Title", level: 2 },
+      { kind: "paragraph", text: "Body" },
+    ])
+  })
+
+  it("SB-20-a: 正常系: display: contents の文字は、箱がなくても含める", () => {
+    // jsdom does not have checkVisibility: an element without a box is hidden.
+    Element.prototype.checkVisibility = function () {
+      return getComputedStyle(this).display !== "contents"
+    }
+    try {
+      document.body.innerHTML = `<h2>Title</h2><p>Hello <span style="display: contents">world</span></p>`
+      select()
+
+      expect(blocks()).toEqual([
+        { kind: "heading", text: "Title", level: 2 },
+        { kind: "paragraph", text: "Hello world" },
+      ])
+    } finally {
+      delete (Element.prototype as Partial<Element>).checkVisibility
+    }
+  })
+
+  it("SB-21: 正常系: ルビや回り込みの文字で文を分けず、ふりがなは除く", () => {
+    document.body.innerHTML = `
+      <p><span style="float: left; display: block">T</span>he <ruby style="display: ruby">漢字<rt style="display: ruby-text">かんじ</rt></ruby> <b>ok</b></p>`
+    select()
+
+    expect(blocks()).toEqual([
+      {
+        kind: "paragraph",
+        text: "The 漢字 ok",
+        spans: [{ text: "The 漢字 " }, { text: "ok", bold: true }],
+      },
+    ])
+  })
+
+  it.each([
+    ["value の続き", `<ol><li value="5">A</li><li>B</li></ol>`, "5.", "6."],
+    ["reversed", `<ol reversed><li>A</li><li>B</li></ol>`, "2.", "1."],
+    [
+      "英字",
+      `<ol start="26"><li style="list-style-type: lower-alpha">A</li><li style="list-style-type: lower-alpha">B</li></ol>`,
+      "z.",
+      "aa.",
+    ],
+    [
+      "ローマ数字",
+      `<ol start="4"><li style="list-style-type: upper-roman">A</li><li style="list-style-type: upper-roman">B</li></ol>`,
+      "IV.",
+      "V.",
+    ],
+    [
+      "リスト項目でない表示",
+      `<ul><li style="display: flex">A</li><li>B</li></ul>`,
+      undefined,
+      "•",
+    ],
+  ])("SB-22: 正常系: ページと同じ記号にする: %s", (_, html, first, second) => {
+    document.body.innerHTML = html
+    select()
+
+    expect(blocks()?.map((b) => b.marker)).toEqual([first, second])
+  })
+
+  it("SB-23: 正常系: 項目の先頭が見出しなら、見出しが記号を持つ", () => {
+    document.body.innerHTML = `<ol><li><h3>Install</h3><p>Run it</p></li></ol>`
+    select()
+
+    expect(blocks()).toEqual([
+      { kind: "heading", text: "Install", level: 3, depth: 1, marker: "1." },
+      { kind: "paragraph", text: "Run it", depth: 1 },
+    ])
+  })
+
+  it("SB-24: 正常系: 動画などの代替テキストは含めない", () => {
+    document.body.innerHTML = `
+      <p>Before <video controls>Your browser does not support the video tag.</video><audio controls>No audio</audio><canvas>Chart</canvas><progress>70%</progress>after</p><p>Next</p>`
+    select()
+
+    expect(blocks()).toEqual([
+      { kind: "paragraph", text: "Before after" },
+      { kind: "paragraph", text: "Next" },
+    ])
+  })
+
+  it("SB-25: 正常系: 表示されていない <br> では文を分けない", () => {
+    // jsdom does not have checkVisibility: an element without a box is hidden.
+    Element.prototype.checkVisibility = function () {
+      return getComputedStyle(this).display !== "none"
+    }
+    try {
+      document.body.innerHTML = `<p>We make tools <br style="display: none">that help you.<br>Try it</p>`
+      select()
+
+      expect(blocks()).toEqual([
+        { kind: "paragraph", text: "We make tools that help you." },
+        { kind: "paragraph", text: "Try it" },
+      ])
+    } finally {
+      delete (Element.prototype as Partial<Element>).checkVisibility
+    }
+  })
+
   it("SB-14: 境界値: コードだけを選んだときは、通常のテキストとして扱う", () => {
     document.body.innerHTML = `<p><code>hello world</code></p>`
     select()
