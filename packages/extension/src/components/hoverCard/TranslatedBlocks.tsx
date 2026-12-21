@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react"
-import { cn } from "@/lib/utils"
 import type { TextBlock, TextSpan } from "@/services/hoverCard/textBlocks"
 
 // Indent of a nested list, and the room for a marker, in em of the text.
@@ -44,7 +43,7 @@ export function TranslatedBlocks({ blocks }: { blocks: TextBlock[] }) {
               key={i}
               role="heading"
               aria-level={block.level}
-              className={cn("font-semibold", i > 0 && "pt-1.5")}
+              className="font-semibold text-base"
             >
               <BlockText block={block} />
             </p>
