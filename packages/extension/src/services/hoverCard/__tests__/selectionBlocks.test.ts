@@ -224,6 +224,35 @@ describe("getSelectionBlocks", () => {
     ])
   })
 
+  it("SB-16: 正常系: 選択できない文字は除き、前後の文を分けない", () => {
+    // As Google marks a highlight in its AI overview.
+    const hidden = (text: string) =>
+      `<span style="display: block; user-select: none">${text}</span>`
+    document.body.innerHTML = `
+      <p>It is <mark>${hidden("[Highlight start]")}a <b>person</b>${hidden("[Highlight end]")}</mark>.</p>`
+    select()
+
+    expect(blocks()).toEqual([
+      {
+        kind: "paragraph",
+        text: "It is a person.",
+        spans: [
+          { text: "It is a " },
+          { text: "person", bold: true },
+          { text: "." },
+        ],
+      },
+    ])
+  })
+
+  it("SB-17: 正常系: スクリーンリーダー専用の文字を除く。1つの段落でもブロックを返す", () => {
+    document.body.innerHTML = `
+      <p>See the docs<span style="position: absolute; width: 1px; height: 1px; overflow: hidden"> (opens in a new tab)</span>.</p>`
+    select()
+
+    expect(blocks()).toEqual([{ kind: "paragraph", text: "See the docs." }])
+  })
+
   it("SB-14: 境界値: コードだけを選んだときは、通常のテキストとして扱う", () => {
     document.body.innerHTML = `<p><code>hello world</code></p>`
     select()

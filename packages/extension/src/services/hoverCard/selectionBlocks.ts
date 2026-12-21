@@ -81,6 +81,33 @@ function isVisible(el: Element): boolean {
   return check == null ? true : check.call(el)
 }
 
+/**
+ * Whether the element is only for screen readers: out of the flow, and
+ * shrunk or clipped to nothing, e.g. the "[Highlight start]" that Google
+ * puts around a highlight.
+ */
+function isScreenReaderOnly(el: Element): boolean {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el)
+  if (style == null || !/^(absolute|fixed)$/.test(style.position)) return false
+  const shrunk = [style.width, style.height].some((v) => parseFloat(v) <= 1)
+  if (shrunk && /hidden|clip/.test(style.overflow)) return true
+  // All the edges are the same, e.g. "rect(0px, 0px, 0px, 0px)".
+  return /^rect\((\S+),? \1,? \1,? \1\)$/.test(style.clip)
+}
+
+/**
+ * Whether the text of the element is one the user sees and selects. Text
+ * that cannot be selected is not in Selection.toString() either.
+ */
+function isSelectable(parent: Element): boolean {
+  const view = parent.ownerDocument.defaultView
+  if (view?.getComputedStyle(parent).userSelect === "none") return false
+  for (let el: Element | null = parent; el; el = el.parentElement) {
+    if (isScreenReaderOnly(el)) return false
+  }
+  return true
+}
+
 /** The nearest block element of the node, or null outside any. */
 function blockOf(node: Node): Element | null {
   let el = node.parentElement
@@ -237,7 +264,7 @@ function groupText(range: Range): Group[] {
     if (parent == null || parent.closest(SKIP_SELECTOR) != null) return
     if (!isVisible(parent) || !range.intersectsNode(text)) return
     const value = selectedText(text, range)
-    if (value === "") return
+    if (value === "" || !isSelectable(parent)) return
     const block = blockOf(text)
     const cell = parent.closest("td,th")
     const style = inlineStyle(parent, cell ?? block)
@@ -320,6 +347,12 @@ const isPlain = (blocks: TextBlock[]) =>
   blocks.length <= 1 &&
   blocks.every((b) => b.kind === "paragraph" && !b.depth && !b.spans)
 
+const withoutSpaces = (text: string) => text.replace(/\s+/g, "")
+
+/** Whether the blocks have the same text as the selection. */
+const hasSameText = (blocks: TextBlock[], selected: string) =>
+  withoutSpaces(blocks.map((b) => b.text).join("")) === withoutSpaces(selected)
+
 /**
  * Blocks of the current selection, when it is the given text. Runs in the
  * content script, on the page the text was selected on.
@@ -341,5 +374,7 @@ export function getSelectionBlocks(
   const range = s.getRangeAt(0)
   if (range.collapsed) return undefined
   const blocks = blocksFromRange(range)
-  return isPlain(blocks) ? undefined : blocks
+  if (blocks.length === 0) return undefined
+  // Plain blocks are used too when the selection has text that is not shown.
+  return isPlain(blocks) && hasSameText(blocks, selected) ? undefined : blocks
 }
