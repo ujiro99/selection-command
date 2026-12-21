@@ -26,6 +26,12 @@ Instead of opening a site and pasting text into it, highlight the text on the pa
 
 Build your own menu with the sites and prompts you use most, or discover and share ready-to-use commands in [Selection Command Hub](https://selection-command.com/en/commands). You can also preview links, assign keyboard shortcuts, or record and replay repetitive browser tasks with Page Action.
 
+<p>
+  <a href="https://youtu.be/5089qpklb7M?si=5iOb6_Xptqhq0MeA">
+    <img src="https://i.ytimg.com/vi/5089qpklb7M/maxresdefault.jpg" width="560" alt="Watch the Selection Command demo on YouTube">
+  </a>
+</p>
+
 [Read the concept](https://selection-command.com/en/concept) · [What's new](https://selection-command.com/en/whats-new) · [Privacy policy](https://selection-command.com/en/privacy)
 
 ## Feedback
