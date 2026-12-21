@@ -11,7 +11,8 @@ import {
   type TranslateInput,
   type TranslateOutput,
 } from "../providers/translateTypes"
-import { blocksFromText, type TextBlock } from "../textBlocks"
+import { fromMarkup, toMarkup, uniformStyle } from "../inlineMarkup"
+import { blocksFromText, styleKey, type TextBlock } from "../textBlocks"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -126,8 +127,9 @@ async function getTranslator(
 // A dash between clauses: an em dash, a spaced en dash or hyphen, or "--".
 // Not one in a range ("10–20"), a formula ("5 - 3"), a compound word, a
 // command option ("push --force") or at the start of the text.
+// The marks of inline styles may be next to it ("**trivial**—but").
 const CLAUSE_DASH =
-  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%])(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=[\p{L}\p{Ps}\p{Pi}"'])/gu
+  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%][*~]*)(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=[*~]*[\p{L}\p{Ps}\p{Pi}"'])/gu
 
 /**
  * Replace the dashes between clauses with commas. The English model of the
@@ -259,6 +261,42 @@ function isUntranslated(original: string, translated: string): boolean {
 const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
 
 /**
+ * Translate the text of a block, keeping its inline styles. When the
+ * translation does not keep their marks, only the code is kept, which is more
+ * reliable, and then none of them.
+ */
+async function translateInline(
+  { text, spans }: TextBlock,
+  translate: (text: string) => Promise<string>,
+): Promise<Pick<TextBlock, "text" | "spans">> {
+  if (spans == null) return { text: await translate(text) }
+  const uniform = uniformStyle(spans)
+  // Code is not translated.
+  if (uniform?.code) return { text, spans }
+  if (uniform != null) {
+    const translated = await translate(text)
+    return { text: translated, spans: [{ text: translated, ...uniform }] }
+  }
+  const attempts = [spans]
+  if (spans.some((s) => s.code) && spans.some((s) => !s.code && styleKey(s))) {
+    attempts.push(spans.map(({ text, code }) => ({ text, code })))
+  }
+  for (const attempt of attempts) {
+    const markup = toMarkup(attempt)
+    if (markup == null) break
+    const translated = fromMarkup(await translate(markup.text), markup)
+    if (translated != null) {
+      return {
+        text: translated.map((s) => s.text).join(""),
+        spans: translated,
+      }
+    }
+    logHoverCard("inline styles not kept:", JSON.stringify(markup.text))
+  }
+  return { text: await translate(text) }
+}
+
+/**
  * Translate each block on its own, keeping its kind and marker: given the
  * whole text, the Translator API joins its lines into one sentence.
  */
@@ -269,15 +307,17 @@ function translateBlocks(
   signal: AbortSignal,
 ): Promise<TextBlock[]> {
   return Promise.all(
-    blocks.map(async (block, i) => ({
+    blocks.map(async ({ spans, ...block }, i) => ({
       ...block,
-      text: await translateUnit(
-        translator,
-        block.text,
-        sourceLanguage,
-        signal,
-        `${block.kind} ${i + 1}/${blocks.length}`,
-      ),
+      ...(await translateInline({ ...block, spans }, (text) =>
+        translateUnit(
+          translator,
+          text,
+          sourceLanguage,
+          signal,
+          `${block.kind} ${i + 1}/${blocks.length}`,
+        ),
+      )),
     })),
   )
 }

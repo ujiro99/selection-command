@@ -1,5 +1,10 @@
 import { getSelectionText, isInputOrTextarea } from "@/services/dom"
-import type { TextBlock } from "./textBlocks"
+import {
+  styleKey,
+  type InlineStyle,
+  type TextBlock,
+  type TextSpan,
+} from "./textBlocks"
 
 /*
  * Reads the structure of the selection on the page (in the content script),
@@ -115,14 +120,89 @@ function listMarker(li: Element): string | undefined {
 const withMarker = (marker: string | undefined) =>
   marker == null ? {} : { marker }
 
-const normalize = (text: string) => text.replace(/\s+/g, " ").trim()
+const CODE_SELECTOR = "code,kbd,samp,tt"
+
+/** Whether the text of the element is bold on the page. */
+function isBold(el: Element): boolean {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el)
+  const weight = Number.parseInt(style?.fontWeight ?? "", 10)
+  // Browsers compute a number; jsdom does not.
+  if (Number.isNaN(weight)) return el.closest("b,strong,h1,h2,h3") != null
+  return weight >= 600
+}
+
+/** Whether the text of the element is italic on the page. */
+function isItalic(el: Element): boolean {
+  const style = el.ownerDocument.defaultView?.getComputedStyle(el)
+  return /^(italic|oblique)/.test(style?.fontStyle ?? "")
+}
+
+/**
+ * The inline styles of the text in the element, which its block does not
+ * have: the text of a heading is not bold in the heading.
+ */
+function inlineStyle(parent: Element, block: Element | null): InlineStyle {
+  const style: InlineStyle = {}
+  // The lines of a code block are translated as plain text.
+  if (parent === block || parent.closest("pre") != null) return style
+  if (isBold(parent) && !(block && isBold(block))) style.bold = true
+  if (isItalic(parent) && !(block && isItalic(block))) style.italic = true
+  const view = parent.ownerDocument.defaultView
+  for (let el: Element | null = parent; el && el !== block;) {
+    // The line is drawn over the children, whose own style has none.
+    const line = view?.getComputedStyle(el).textDecorationLine ?? ""
+    if (line.includes("line-through") || el.matches("s,del,strike")) {
+      style.strike = true
+    }
+    if (el.matches(CODE_SELECTOR)) style.code = true
+    el = el.parentElement
+  }
+  return style
+}
+
+/** Add the text, joined with the last span when it has the same style. */
+function appendSpan(spans: TextSpan[], text: string, style: InlineStyle) {
+  const last = spans.at(-1)
+  if (last != null && styleKey(last) === styleKey(style)) last.text += text
+  else spans.push({ text, ...style })
+}
+
+/** Split into lines, as the text of preformatted text. */
+function splitLines(spans: TextSpan[]): TextSpan[][] {
+  const lines: TextSpan[][] = [[]]
+  for (const span of spans) {
+    span.text.split("\n").forEach((text, i) => {
+      if (i > 0) lines.push([])
+      lines.at(-1)!.push({ ...span, text })
+    })
+  }
+  return lines
+}
+
+/** Collapse the whitespace, also across the spans, and trim the ends. */
+function normalize(spans: TextSpan[]): TextSpan[] {
+  const result: TextSpan[] = []
+  let afterSpace = true
+  for (const { text, ...style } of spans) {
+    let value = text.replace(/\s+/g, " ")
+    if (afterSpace) value = value.trimStart()
+    if (value === "") continue
+    afterSpace = value.endsWith(" ")
+    appendSpan(result, value, style)
+  }
+  const last = result.at(-1)
+  if (last != null) last.text = last.text.trimEnd()
+  return result.filter((s) => s.text !== "")
+}
+
+const isStyled = (spans: TextSpan[]) => spans.some((s) => styleKey(s) !== "")
 
 type Group = {
   /** The block element, null outside any. */
   block: Element | null
   /** The cell of the last text, to separate the cells of a row. */
   cell: Element | null
-  text: string
+  spans: TextSpan[]
 }
 
 /** The selected part of a text node. */
@@ -156,12 +236,13 @@ function groupText(range: Range): Group[] {
     if (value === "") return
     const block = blockOf(text)
     const cell = parent.closest("td,th")
+    const style = inlineStyle(parent, cell ?? block)
     if (current == null || current.block !== block || lineBreak) {
-      current = { block, cell, text: value }
+      current = { block, cell, spans: [{ text: value, ...style }] }
       groups.push(current)
     } else {
-      if (cell !== current.cell) current.text += CELL_SEPARATOR
-      current.text += value
+      if (cell !== current.cell) appendSpan(current.spans, CELL_SEPARATOR, {})
+      appendSpan(current.spans, value, style)
       current.cell = cell
     }
     lineBreak = false
@@ -192,44 +273,53 @@ function blocksFromRange(range: Range): TextBlock[] {
   // the item without one.
   const marked = new Set<Element>()
 
-  for (const { block, text } of groupText(range)) {
+  for (const { block, spans: groupSpans } of groupText(range)) {
     const heading = block?.closest("h1,h2,h3,h4,h5,h6")
     const li = block?.closest("li")
     const pre = block?.closest("pre") != null
-    const lines = pre ? text.split("\n") : [text]
+    const lines = pre ? splitLines(groupSpans) : [groupSpans]
 
     for (const line of lines) {
-      const value = normalize(line)
-      if (value === "") continue
+      const spans = normalize(line)
+      if (spans.length === 0) continue
+      const value = {
+        text: spans.map((s) => s.text).join(""),
+        ...(isStyled(spans) && { spans }),
+      }
       if (heading != null) {
         const level = Number(HEADING.exec(heading.tagName)?.[1] ?? 1)
-        blocks.push({ kind: "heading", text: value, level })
+        blocks.push({ kind: "heading", ...value, level })
       } else if (li != null && !marked.has(li)) {
         marked.add(li)
         blocks.push({
           kind: "listItem",
-          text: value,
+          ...value,
           depth: listDepth(li),
           ...withMarker(listMarker(li)),
         })
       } else if (li != null) {
-        blocks.push({ kind: "paragraph", text: value, depth: listDepth(li) })
+        blocks.push({ kind: "paragraph", ...value, depth: listDepth(li) })
       } else {
-        blocks.push({ kind: "paragraph", text: value })
+        blocks.push({ kind: "paragraph", ...value })
       }
     }
+  }
+  // Only code is selected: translate it as text, as the user asks for it.
+  if (blocks.every((b) => b.spans?.every((s) => s.code))) {
+    return blocks.map(({ spans: _, ...block }) => block)
   }
   return blocks
 }
 
-/** Whether the blocks have more than one paragraph's structure. */
+/** Whether the blocks are no more than one paragraph without styles. */
 const isPlain = (blocks: TextBlock[]) =>
-  blocks.length <= 1 && blocks.every((b) => b.kind === "paragraph" && !b.depth)
+  blocks.length <= 1 &&
+  blocks.every((b) => b.kind === "paragraph" && !b.depth && !b.spans)
 
 /**
  * Blocks of the current selection, when it is the given text. Runs in the
  * content script, on the page the text was selected on.
- * Returns undefined when the structure adds nothing (a single paragraph),
+ * Returns undefined when the structure adds nothing (a single plain paragraph),
  * the selection is in a text field, or the text is longer than maxLength:
  * such text is not translated here.
  */

@@ -1,6 +1,6 @@
-import type { CSSProperties } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { cn } from "@/lib/utils"
-import type { TextBlock } from "@/services/hoverCard/textBlocks"
+import type { TextBlock, TextSpan } from "@/services/hoverCard/textBlocks"
 
 // Indent of a nested list, and the room for a marker, in em of the text.
 const INDENT_EM = 1.25
@@ -9,9 +9,29 @@ const INDENT_EM = 1.25
 const indent = (depth: number): CSSProperties | undefined =>
   depth > 1 ? { paddingInlineStart: `${(depth - 1) * INDENT_EM}em` } : undefined
 
+/** A part of the text in its inline styles. */
+function StyledSpan({ span }: { span: TextSpan }) {
+  let node: ReactNode = span.text
+  if (span.code) {
+    node = (
+      <code className="bg-foreground/10 rounded px-1 py-0.5 font-mono text-[0.9em]">
+        {node}
+      </code>
+    )
+  }
+  if (span.strike) node = <s>{node}</s>
+  if (span.italic) node = <em>{node}</em>
+  if (span.bold) node = <strong className="font-bold">{node}</strong>
+  return node
+}
+
+const BlockText = ({ block }: { block: TextBlock }) =>
+  block.spans?.map((span, i) => <StyledSpan key={i} span={span} />) ??
+  block.text
+
 /**
  * A translation in the structure of the selected text: headings, list items
- * with their markers, and paragraphs. Only the minimal styles, to fit the
+ * with their markers, and paragraphs, with the inline styles of their text. Only the minimal styles, to fit the
  * small window.
  */
 export function TranslatedBlocks({ blocks }: { blocks: TextBlock[] }) {
@@ -26,7 +46,7 @@ export function TranslatedBlocks({ blocks }: { blocks: TextBlock[] }) {
               aria-level={block.level}
               className={cn("font-semibold", i > 0 && "pt-1.5")}
             >
-              {block.text}
+              <BlockText block={block} />
             </p>
           )
         }
@@ -39,7 +59,9 @@ export function TranslatedBlocks({ blocks }: { blocks: TextBlock[] }) {
               >
                 {block.marker}
               </span>
-              <span className="min-w-0">{block.text}</span>
+              <span className="min-w-0">
+                <BlockText block={block} />
+              </span>
             </div>
           )
         }
@@ -54,7 +76,7 @@ export function TranslatedBlocks({ blocks }: { blocks: TextBlock[] }) {
                 : undefined
             }
           >
-            {block.text}
+            <BlockText block={block} />
           </p>
         )
       })}

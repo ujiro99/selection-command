@@ -37,7 +37,15 @@ describe("getSelectionBlocks", () => {
 
     expect(blocks()).toEqual([
       { kind: "heading", text: "Fruits", level: 2 },
-      { kind: "paragraph", text: "Some fresh fruits." },
+      {
+        kind: "paragraph",
+        text: "Some fresh fruits.",
+        spans: [
+          { text: "Some " },
+          { text: "fresh", bold: true },
+          { text: " fruits." },
+        ],
+      },
       { kind: "listItem", text: "Apple", depth: 1, marker: "•" },
       { kind: "listItem", text: "Banana", depth: 1, marker: "•" },
     ])
@@ -130,8 +138,8 @@ describe("getSelectionBlocks", () => {
     ])
   })
 
-  it("SB-08: 境界値: 1つの段落だけなら構造はなく undefined を返す", () => {
-    document.body.innerHTML = `<p>Just <i>one</i> paragraph.</p>`
+  it("SB-08: 境界値: スタイルのない1つの段落だけなら構造はなく undefined を返す", () => {
+    document.body.innerHTML = `<p>Just <a>one</a> paragraph.</p>`
     select()
 
     expect(blocks()).toBeUndefined()
@@ -158,5 +166,42 @@ describe("getSelectionBlocks", () => {
     textarea.setSelectionRange(0, 3)
 
     expect(getSelectionBlocks("a\nb", MAX)).toBeUndefined()
+  })
+
+  it("SB-12: 正常系: 1つの段落でも太字・斜体・打ち消し線・コードがあれば取り出す", () => {
+    document.body.innerHTML = `<p><b>Run <code>npm i</code></b> <i>now</i>, <del>later</del></p>`
+    select()
+
+    expect(blocks()).toEqual([
+      {
+        kind: "paragraph",
+        text: "Run npm i now, later",
+        spans: [
+          { text: "Run ", bold: true },
+          { text: "npm i", bold: true, code: true },
+          { text: " " },
+          { text: "now", italic: true },
+          { text: ", " },
+          { text: "later", strike: true },
+        ],
+      },
+    ])
+  })
+
+  it("SB-13: 境界値: 見出し自体の太字や、コードブロックの中のスタイルは含めない", () => {
+    document.body.innerHTML = `<h2><b>Title</b></h2><pre><code><b>if</b> x</code></pre>`
+    select()
+
+    expect(blocks()).toEqual([
+      { kind: "heading", text: "Title", level: 2 },
+      { kind: "paragraph", text: "if x" },
+    ])
+  })
+
+  it("SB-14: 境界値: コードだけを選んだときは、通常のテキストとして扱う", () => {
+    document.body.innerHTML = `<p><code>hello world</code></p>`
+    select()
+
+    expect(blocks()).toBeUndefined()
   })
 })

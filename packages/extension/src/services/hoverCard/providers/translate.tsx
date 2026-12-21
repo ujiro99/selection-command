@@ -12,19 +12,23 @@ import { headerClass, messageClass } from "@/components/hoverCard/styles"
 import { TranslateSiteLink } from "@/components/hoverCard/TranslateSiteLink"
 import { TranslatedBlocks } from "@/components/hoverCard/TranslatedBlocks"
 import { t } from "@/services/i18n"
-import type { TextBlock } from "../textBlocks"
+import { styleKey, type TextBlock } from "../textBlocks"
 
 // Labels are looked up at render time, when the messages are available.
 const BACKEND_LABELS: Record<string, () => string> = {
   chromeTranslator: () => t("HoverCard_source_chromeTranslator"),
 }
 
-/** The structure of the blocks: their kinds, markers and lengths. */
+/** The inline styles of a block and the lengths of the text in them. */
+const spansKey = ({ spans }: TextBlock) =>
+  spans?.map((s) => `${styleKey(s)}${s.text.length}`).join("+") ?? ""
+
+/** The structure of the blocks: their kinds, markers, lengths and styles. */
 const blocksKey = (blocks: TextBlock[]) =>
   blocks
     .map(
       (b) =>
-        `${b.kind[0]}${b.level ?? ""}${b.depth ?? ""}${b.marker ?? ""}/${b.text.length}`,
+        `${b.kind[0]}${b.level ?? ""}${b.depth ?? ""}${b.marker ?? ""}/${b.text.length}/${spansKey(b)}`,
     )
     .join(",")
 

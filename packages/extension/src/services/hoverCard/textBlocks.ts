@@ -6,10 +6,25 @@
 
 export type TextBlockKind = "heading" | "listItem" | "paragraph"
 
+export type InlineStyle = {
+  bold?: boolean
+  italic?: boolean
+  strike?: boolean
+  code?: boolean
+}
+
+/** A part of a block's text in one inline style. */
+export type TextSpan = InlineStyle & { text: string }
+
 /** One block of the selected text, e.g. a heading or a list item. */
 export type TextBlock = {
   kind: TextBlockKind
   text: string
+  /**
+   * The text in its inline styles, e.g. bold. Joined, it is the text.
+   * None when no part of the text is styled.
+   */
+  spans?: TextSpan[]
   /** Level of a heading, 1 to 6. */
   level?: number
   /**
@@ -35,6 +50,10 @@ export function blocksFromText(text: string): TextBlock[] {
     .filter((line) => line !== "")
     .map((line) => ({ kind: "paragraph" as const, text: line }))
 }
+
+/** The styles as a short string, to compare them. */
+export const styleKey = (s: InlineStyle): string =>
+  `${s.bold ? "b" : ""}${s.italic ? "i" : ""}${s.strike ? "s" : ""}${s.code ? "c" : ""}`
 
 /** Whether two lists of blocks are the same. */
 export function sameBlocks(

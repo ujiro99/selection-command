@@ -28,4 +28,30 @@ describe("TranslatedBlocks", () => {
     })
     expect(screen.getByText("本文").getAttribute("style")).toBeNull()
   })
+
+  it("TB-02: 正常系: 太字・斜体・打ち消し線・コードを表示する", () => {
+    const { container } = render(
+      <TranslatedBlocks
+        blocks={[
+          {
+            kind: "paragraph",
+            text: "太字斜体線npm通常",
+            spans: [
+              { text: "太字", bold: true },
+              { text: "斜体", italic: true },
+              { text: "線", strike: true },
+              { text: "npm", code: true, bold: true },
+              { text: "通常" },
+            ],
+          },
+        ]}
+      />,
+    )
+
+    expect(container).toHaveTextContent("太字斜体線npm通常")
+    expect(container.querySelector("strong")).toHaveTextContent("太字")
+    expect(container.querySelector("em")).toHaveTextContent("斜体")
+    expect(container.querySelector("s")).toHaveTextContent("線")
+    expect(container.querySelector("strong code")).toHaveTextContent("npm")
+  })
 })
