@@ -10,6 +10,7 @@ const {
   getTranslator,
   MAX_TRANSLATORS,
   releaseTranslators,
+  replaceClauseDashes,
 } = __test
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
@@ -317,6 +318,59 @@ describe("chromeTranslatorBackend", () => {
     resolveCreate({ translate: async () => "", destroy })
     await vi.advanceTimersByTimeAsync(0)
     expect(destroy).toHaveBeenCalled()
+  })
+
+  it("HC-T-21: 正常系: 英語の節をつなぐダッシュはカンマにして翻訳する", async () => {
+    // Measured on Chrome: the text after the dash is dropped otherwise.
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    const output = await chromeTranslatorBackend.run(
+      { text: "It may seem trivial—but it adds up." },
+      { signal, ctx },
+    )
+    expect(output.text).toBe("en>ja:It may seem trivial, but it adds up.")
+  })
+
+  it("HC-T-22: 正常系: 英語以外のダッシュはそのまま翻訳する", async () => {
+    mockCandidates(["fr"])
+    availability = { "fr>ja": "available" }
+    const output = await chromeTranslatorBackend.run(
+      { text: "Il est tard — je rentre." },
+      { signal, ctx },
+    )
+    expect(output.text).toBe("fr>ja:Il est tard — je rentre.")
+  })
+
+  it("HC-T-23: 異常系: ダッシュを含む文がそのまま返ったときも未翻訳と判定する", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    mockEchoTranslator()
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "It may seem trivial—but it adds up." },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "unsupported", sourceLanguage: "en" })
+  })
+})
+
+describe("replaceClauseDashes", () => {
+  it.each(["a—b", "a — b", "a – b", "a - b", "a -- b", "a--b"])(
+    "HC-T-24: 正常系: 節の間のダッシュを置き換える: %s",
+    (text) => {
+      expect(replaceClauseDashes(text)).toBe("a, b")
+    },
+  )
+
+  it.each([
+    "pages 10–20",
+    "1990—2000",
+    "5 - 3 = 2",
+    "well-known",
+    "git push --force",
+    "— John Smith",
+  ])("HC-T-25: 境界値: 節の間でないものは変えない: %s", (text) => {
+    expect(replaceClauseDashes(text)).toBe(text)
   })
 })
 

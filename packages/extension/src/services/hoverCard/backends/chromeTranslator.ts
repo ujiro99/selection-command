@@ -123,16 +123,33 @@ async function getTranslator(
   return promise
 }
 
+// A dash between clauses: an em dash, a spaced en dash or hyphen, or "--".
+// Not one in a range ("10–20"), a formula ("5 - 3"), a compound word, a
+// command option ("push --force") or at the start of the text.
+const CLAUSE_DASH =
+  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%])(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=[\p{L}\p{Ps}\p{Pi}"'])/gu
+
+/**
+ * Replace the dashes between clauses with commas. The English model of the
+ * Translator API may drop everything after such a dash; it translates the
+ * whole sentence with a comma.
+ */
+const replaceClauseDashes = (text: string) => text.replace(CLAUSE_DASH, ", ")
+
 /**
  * Translate one text with one call of the API, logging exactly what is given
  * to it and what it returns. JSON makes the line breaks visible.
  */
 async function translateUnit(
   translator: AITranslator,
-  text: string,
+  original: string,
+  sourceLanguage: string,
   signal: AbortSignal,
   label: string,
 ): Promise<string> {
+  // Only English is known to need it; other languages keep their dashes.
+  const text =
+    sourceLanguage === "en" ? replaceClauseDashes(original) : original
   logHoverCard(`translate() ${label} in:`, text.length, JSON.stringify(text))
   const translated = await translator.translate(text, { signal })
   logHoverCard(
@@ -178,7 +195,13 @@ export async function translateTexts(
   )
   return Promise.all(
     texts.map((text, i) =>
-      translateUnit(translator, text, signal, `text ${i + 1}/${texts.length}`),
+      translateUnit(
+        translator,
+        text,
+        sourceLanguage,
+        signal,
+        `text ${i + 1}/${texts.length}`,
+      ),
     ),
   )
 }
@@ -218,8 +241,9 @@ const createTranslator = (
 const WORD = /\p{L}+/gu
 const MIN_WORDS_TO_CHECK = 3
 
+// The dashes too: the text given to the API may have commas instead.
 const normalize = (text: string) =>
-  text.trim().replace(/\s+/g, " ").toLowerCase()
+  replaceClauseDashes(text).trim().replace(/\s+/g, " ").toLowerCase()
 
 /**
  * Whether a translation returned the text as it is, which happens when the
@@ -241,6 +265,7 @@ const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
 function translateBlocks(
   translator: AITranslator,
   blocks: TextBlock[],
+  sourceLanguage: string,
   signal: AbortSignal,
 ): Promise<TextBlock[]> {
   return Promise.all(
@@ -249,6 +274,7 @@ function translateBlocks(
       text: await translateUnit(
         translator,
         block.text,
+        sourceLanguage,
         signal,
         `${block.kind} ${i + 1}/${blocks.length}`,
       ),
@@ -349,7 +375,12 @@ export const chromeTranslatorBackend: HoverCardBackend<
         ctx.onProgress,
       )
       const started = performance.now()
-      const blocks = await translateBlocks(translator, sourceBlocks, signal)
+      const blocks = await translateBlocks(
+        translator,
+        sourceBlocks,
+        source,
+        signal,
+      )
       const text = joinBlocks(blocks)
       logHoverCard(
         "translated in",
@@ -393,4 +424,5 @@ export const __test = {
   CREATE_STALL_TIMEOUT_MS,
   releaseTranslators,
   getTranslator,
+  replaceClauseDashes,
 }
