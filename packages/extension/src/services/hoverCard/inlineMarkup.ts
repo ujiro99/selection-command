@@ -40,19 +40,33 @@ type Syntax = {
   token: RegExp
 }
 
-const TAGS: Syntax = {
-  reserved: /<\/?[abis]>|\{\{|\}\}/i,
-  token: /(<\/?[abis]>|\{\{\s*\d+\s*\}\})/i,
+/** Pattern of the marks of the styles, the longest first: "**" before "*". */
+const marksPattern = (notation: Notation, names: readonly StyleName[]) =>
+  [...new Set(names.flatMap((name) => MARKS[notation][name]))]
+    .sort((a, b) => b.length - a.length)
+    .map((mark) => mark.replace(/[*[\]]/g, "\\$&"))
+    .join("|")
+
+const createSyntax = (
+  notation: Notation,
+  names: readonly StyleName[],
+): Syntax => {
+  const marks = marksPattern(notation, names)
+  return {
+    reserved: new RegExp(`${marks}|\\{\\{|\\}\\}`, "i"),
+    token: new RegExp(`(${marks}|\\{\\{\\s*\\d+\\s*\\}\\})`, "i"),
+  }
 }
-// "**" before "*".
-const MARKDOWN: Syntax = {
-  reserved: /\*|~~|\{\{|\}\}/,
-  token: /(\*\*|~~|\*|\{\{\s*\d+\s*\}\})/,
-}
-const MARKDOWN_WITH_LINKS: Syntax = {
-  reserved: /[*[\]]|~~|\{\{|\}\}/,
-  token: /(\*\*|~~|[*[\]]|\{\{\s*\d+\s*\}\})/,
-}
+
+const TAGS = createSyntax("tags", STYLES)
+const MARKDOWN_WITH_LINKS = createSyntax("markdown", STYLES)
+const MARKDOWN = createSyntax(
+  "markdown",
+  STYLES.filter((name) => name !== "link"),
+)
+
+/** Pattern of any mark, for rules on the text that must see past them. */
+export const ANY_MARK = `${marksPattern("markdown", STYLES)}|${marksPattern("tags", STYLES)}`
 
 /**
  * Brackets are marks only when there are links: a text may have its own
@@ -75,27 +89,20 @@ export type InlineMarkup = {
   hasLinks: boolean
 }
 
-const styleOf = ({ bold, italic, strike, link }: TextSpan): InlineStyle => ({
-  ...(bold && { bold }),
-  ...(italic && { italic }),
-  ...(strike && { strike }),
-  ...(link && { link }),
-})
-
 /** The styles that both have, for the space between them. */
-const commonStyle = (a?: InlineStyle, b?: InlineStyle): InlineStyle => ({
-  ...(a?.bold && b?.bold && { bold: true }),
-  ...(a?.italic && b?.italic && { italic: true }),
-  ...(a?.strike && b?.strike && { strike: true }),
-  ...(a?.link && b?.link && { link: true }),
-})
+const commonStyle = (a: InlineStyle, b: InlineStyle): InlineStyle =>
+  Object.fromEntries(
+    STYLES.filter((name) => a[name] && b[name]).map((name) => [name, true]),
+  )
 
 /** The style of the whole text when it has only one, or null. */
 export function uniformStyle(spans: TextSpan[]): InlineStyle | null {
   const [first, ...rest] = spans.filter((s) => s.text.trim() !== "")
   if (first == null) return null
   if (rest.some((s) => styleKey(s) !== styleKey(first))) return null
-  return { ...styleOf(first), ...(first.code && { code: true }) }
+  const style: InlineStyle & { text?: string } = { ...first }
+  delete style.text
+  return style
 }
 
 /**
@@ -149,14 +156,14 @@ export function toMarkup(
   for (const span of spans) {
     if (span.code) {
       codes.push(span.text)
-      parts.push({ text: `{{${codes.length}}}`, style: styleOf(span) })
+      parts.push({ text: `{{${codes.length}}}`, style: span })
       continue
     }
     if (reserved.test(span.text)) return null
     const { link } = span
     const [, before, words, after] = /^(\s*)(.*?)(\s*)$/s.exec(span.text)!
     if (before) parts.push({ text: before, style: null, link })
-    if (words) parts.push({ text: words, style: styleOf(span) })
+    if (words) parts.push({ text: words, style: span })
     if (after) parts.push({ text: after, style: null, link })
   }
 
@@ -181,14 +188,14 @@ export function toMarkup(
   }
 }
 
-const countTokens = (text: string, token: RegExp) => {
-  const counts = new Map<string, number>()
-  for (const found of text.split(token).filter((_, i) => i % 2 === 1)) {
-    const key = found.replace(/\s/g, "").toLowerCase()
-    counts.set(key, (counts.get(key) ?? 0) + 1)
-  }
-  return counts
-}
+/** The marks and placeholders in the text, in no particular order. */
+const tokensOf = (text: string, token: RegExp): string =>
+  text
+    .split(token)
+    .filter((_, i) => i % 2 === 1)
+    .map((found) => found.replace(/\s/g, "").toLowerCase())
+    .sort()
+    .join()
 
 /**
  * The spans of a translated markup, or null when the marks or placeholders
@@ -200,12 +207,7 @@ export function fromMarkup(
 ): TextSpan[] | null {
   const { notation } = markup
   const { token, reserved } = syntaxOf(notation, markup.hasLinks)
-  const expected = countTokens(markup.text, token)
-  const actual = countTokens(translated, token)
-  if (expected.size !== actual.size) return null
-  for (const [key, count] of expected) {
-    if (actual.get(key) !== count) return null
-  }
+  if (tokensOf(markup.text, token) !== tokensOf(translated, token)) return null
 
   const sourceText = markup.text.split(token).filter((_, i) => i % 2 === 0)
   const stray = MARK_CHARS.filter((c) => !sourceText.join("").includes(c))
@@ -213,11 +215,11 @@ export function fromMarkup(
   const spans: TextSpan[] = []
   const style: InlineStyle = {}
   // Whether there is text since each open mark.
-  const filled = { bold: false, italic: false, strike: false, link: false }
+  const filled = new Set<StyleName>()
   const push = (span: TextSpan) => {
     spans.push(span)
     if (span.text.trim() !== "") {
-      for (const name of STYLES) filled[name] = true
+      STYLES.forEach((name) => filled.add(name))
     }
   }
   for (const [i, part] of translated.split(token).entries()) {
@@ -239,11 +241,11 @@ export function fromMarkup(
     const [opening, closing] = MARKS[notation][name]
     if (mark !== (style[name] ? closing : opening)) return null
     if (style[name]) {
-      if (!filled[name]) return null
+      if (!filled.has(name)) return null
       delete style[name]
     } else {
       style[name] = true
-      filled[name] = false
+      filled.delete(name)
     }
   }
   return Object.keys(style).length === 0 ? spans : null

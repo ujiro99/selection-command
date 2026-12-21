@@ -35,7 +35,7 @@ async function openOrReuseWindow(
   const windowId = current?.windowId
   const found = windowId != null ? await windowExists(windowId) : null
   if (current != null && windowId != null && found?.exists) {
-    await HoverCardWindowStore.set({ ...current, ...input })
+    await HoverCardWindowStore.set({ ...input, windowId })
     // A minimized window is in Picture-in-Picture, which shows the content
     // on top already: restoring it would only show an empty page.
     if (found.window.state !== "minimized") {

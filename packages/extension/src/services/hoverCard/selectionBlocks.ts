@@ -1,5 +1,6 @@
 import { getSelectionText, isInputOrTextarea } from "@/services/dom"
 import {
+  spansText,
   styleKey,
   type InlineStyle,
   type TextBlock,
@@ -58,7 +59,8 @@ const CELL_SEPARATOR = " | "
 // Text that is not shown as text.
 const SKIP_SELECTOR = "script,style,noscript,template,textarea,select"
 
-const HEADING = /^H([1-6])$/
+const computedStyle = (el: Element): CSSStyleDeclaration | undefined =>
+  el.ownerDocument.defaultView?.getComputedStyle(el)
 
 /**
  * Whether the element lays out as a block: a block tag, or a style that is
@@ -68,7 +70,7 @@ const HEADING = /^H([1-6])$/
 function isBlockElement(el: Element): boolean {
   if (CELL_TAGS.has(el.tagName)) return false
   if (BLOCK_TAGS.has(el.tagName)) return true
-  const display = el.ownerDocument.defaultView?.getComputedStyle(el).display
+  const display = computedStyle(el)?.display
   if (display == null || display === "") return false
   return !display.startsWith("inline") && display !== "contents"
 }
@@ -76,9 +78,7 @@ function isBlockElement(el: Element): boolean {
 /** Whether the text of the element is shown, as Selection.toString() does. */
 function isVisible(el: Element): boolean {
   // checkVisibility is not in every environment, e.g. jsdom.
-  const check = (el as Element & { checkVisibility?: () => boolean })
-    .checkVisibility
-  return check == null ? true : check.call(el)
+  return el.checkVisibility?.() ?? true
 }
 
 /**
@@ -87,7 +87,7 @@ function isVisible(el: Element): boolean {
  * puts around a highlight.
  */
 function isScreenReaderOnly(el: Element): boolean {
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el)
+  const style = computedStyle(el)
   if (style == null || !/^(absolute|fixed)$/.test(style.position)) return false
   const shrunk = [style.width, style.height].some((v) => parseFloat(v) <= 1)
   if (shrunk && /hidden|clip/.test(style.overflow)) return true
@@ -95,17 +95,28 @@ function isScreenReaderOnly(el: Element): boolean {
   return /^rect\((\S+),? \1,? \1,? \1\)$/.test(style.clip)
 }
 
+/** Results of isInScreenReaderOnly, for one read of the selection. */
+type HiddenCache = Map<Element, boolean>
+
+/** Whether the element, or one it is in, is only for screen readers. */
+function isInScreenReaderOnly(el: Element | null, cache: HiddenCache): boolean {
+  if (el == null) return false
+  let hidden = cache.get(el)
+  if (hidden == null) {
+    hidden =
+      isScreenReaderOnly(el) || isInScreenReaderOnly(el.parentElement, cache)
+    cache.set(el, hidden)
+  }
+  return hidden
+}
+
 /**
  * Whether the text of the element is one the user sees and selects. Text
  * that cannot be selected is not in Selection.toString() either.
  */
-function isSelectable(parent: Element): boolean {
-  const view = parent.ownerDocument.defaultView
-  if (view?.getComputedStyle(parent).userSelect === "none") return false
-  for (let el: Element | null = parent; el; el = el.parentElement) {
-    if (isScreenReaderOnly(el)) return false
-  }
-  return true
+function isSelectable(parent: Element, hidden: HiddenCache): boolean {
+  if (computedStyle(parent)?.userSelect === "none") return false
+  return !isInScreenReaderOnly(parent, hidden)
 }
 
 /** The nearest block element of the node, or null outside any. */
@@ -129,7 +140,7 @@ function listDepth(li: Element): number {
  * when it shows none, e.g. in a menu made of a list.
  */
 function listMarker(li: Element): string | undefined {
-  const style = li.ownerDocument.defaultView?.getComputedStyle(li)
+  const style = computedStyle(li)
   if (style?.listStyleType === "none") return undefined
   const list = li.parentElement
   if (list?.tagName !== "OL") return BULLET
@@ -143,16 +154,12 @@ function listMarker(li: Element): string | undefined {
   return `${(Number.isNaN(start) ? 1 : start) + index}.`
 }
 
-// No key for no marker, so that the blocks compare as JSON.
-const withMarker = (marker: string | undefined) =>
-  marker == null ? {} : { marker }
-
 const CODE_SELECTOR = "code,kbd,samp,tt"
 const LINK_SELECTOR = "a[href],[role=link]"
 
 /** Whether the text of the element is bold on the page. */
 function isBold(el: Element): boolean {
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el)
+  const style = computedStyle(el)
   const weight = Number.parseInt(style?.fontWeight ?? "", 10)
   // Browsers compute a number; jsdom does not.
   if (Number.isNaN(weight)) return el.closest("b,strong,h1,h2,h3") != null
@@ -161,7 +168,7 @@ function isBold(el: Element): boolean {
 
 /** Whether the text of the element is italic on the page. */
 function isItalic(el: Element): boolean {
-  const style = el.ownerDocument.defaultView?.getComputedStyle(el)
+  const style = computedStyle(el)
   return /^(italic|oblique)/.test(style?.fontStyle ?? "")
 }
 
@@ -178,10 +185,9 @@ function inlineStyle(parent: Element, block: Element | null): InlineStyle {
   if (parent === block) return style
   if (isBold(parent) && !(block && isBold(block))) style.bold = true
   if (isItalic(parent) && !(block && isItalic(block))) style.italic = true
-  const view = parent.ownerDocument.defaultView
   for (let el: Element | null = parent; el && el !== block;) {
     // The line is drawn over the children, whose own style has none.
-    const line = view?.getComputedStyle(el).textDecorationLine ?? ""
+    const line = computedStyle(el)?.textDecorationLine ?? ""
     if (line.includes("line-through") || el.matches("s,del,strike")) {
       style.strike = true
     }
@@ -245,9 +251,8 @@ function selectedText(node: Text, range: Range): string {
 
 /** Text of the range, grouped by the block it is in, in document order. */
 function groupText(range: Range): Group[] {
-  const root = range.commonAncestorContainer
-  const doc = root.ownerDocument ?? (root as Document)
   const groups: Group[] = []
+  const hidden: HiddenCache = new Map()
   let current: Group | null = null
   // A <br> ends the line: the text after it is another group.
   let lineBreak = false
@@ -261,10 +266,10 @@ function groupText(range: Range): Group[] {
     }
     const text = node as Text
     const parent = text.parentElement
-    if (parent == null || parent.closest(SKIP_SELECTOR) != null) return
-    if (!isVisible(parent) || !range.intersectsNode(text)) return
+    if (parent == null || !range.intersectsNode(text)) return
+    if (parent.closest(SKIP_SELECTOR) != null || !isVisible(parent)) return
     const value = selectedText(text, range)
-    if (value === "" || !isSelectable(parent)) return
+    if (value === "" || !isSelectable(parent, hidden)) return
     const block = blockOf(text)
     const cell = parent.closest("td,th")
     const style = inlineStyle(parent, cell ?? block)
@@ -279,15 +284,17 @@ function groupText(range: Range): Group[] {
     lineBreak = false
   }
 
-  if (root.nodeType === Node.TEXT_NODE) {
-    visit(root)
-    return groups
-  }
-  const walker = doc.createTreeWalker(
-    root,
+  // Only the nodes in the range: its common ancestor may be the whole page.
+  const walker = document.createTreeWalker(
+    range.commonAncestorContainer,
     NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT,
   )
-  for (let node = walker.nextNode(); node != null; node = walker.nextNode()) {
+  walker.currentNode = range.startContainer
+  for (
+    let node: Node | null = walker.currentNode;
+    node != null && range.comparePoint(node, 0) <= 0;
+    node = walker.nextNode()
+  ) {
     visit(node)
   }
   return groups
@@ -314,11 +321,11 @@ function blocksFromRange(range: Range): TextBlock[] {
       const spans = normalize(line)
       if (spans.length === 0) continue
       const value = {
-        text: spans.map((s) => s.text).join(""),
-        ...(isStyled(spans) && { spans }),
+        text: spansText(spans),
+        spans: isStyled(spans) ? spans : undefined,
       }
       if (heading != null) {
-        const level = Number(HEADING.exec(heading.tagName)?.[1] ?? 1)
+        const level = Number(heading.tagName[1])
         blocks.push({ kind: "heading", ...value, level })
       } else if (li != null && !marked.has(li)) {
         marked.add(li)
@@ -326,12 +333,11 @@ function blocksFromRange(range: Range): TextBlock[] {
           kind: "listItem",
           ...value,
           depth: listDepth(li),
-          ...withMarker(listMarker(li)),
+          marker: listMarker(li),
         })
-      } else if (li != null) {
-        blocks.push({ kind: "paragraph", ...value, depth: listDepth(li) })
       } else {
-        blocks.push({ kind: "paragraph", ...value })
+        const depth = li != null ? listDepth(li) : undefined
+        blocks.push({ kind: "paragraph", ...value, depth })
       }
     }
   }
@@ -364,11 +370,12 @@ export function getSelectionBlocks(
   text: string,
   maxLength: number,
 ): TextBlock[] | undefined {
+  // Before reading the selection, which may be the whole page.
+  if (text.trim().length > maxLength) return undefined
   if (isInputOrTextarea(document.activeElement)) return undefined
   const selected = getSelectionText()
   // The selection changed since the text was read.
   if (selected === "" || selected !== text.trim()) return undefined
-  if (selected.length > maxLength) return undefined
   const s = document.getSelection()
   if (s == null || s.rangeCount === 0) return undefined
   const range = s.getRangeAt(0)

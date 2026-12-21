@@ -4,6 +4,12 @@ import { getSelectionText } from "@/services/dom"
 
 const MAX = 2000
 
+function selectRange(range: Range) {
+  const s = window.getSelection()!
+  s.removeAllRanges()
+  s.addRange(range)
+}
+
 /** Selects from the start of `from` to the end of `to` (the body by default). */
 function select(from?: Node, to?: Node) {
   const range = document.createRange()
@@ -14,9 +20,7 @@ function select(from?: Node, to?: Node) {
     const end = to ?? from
     range.setEnd(end, end.childNodes.length || (end.textContent ?? "").length)
   }
-  const s = window.getSelection()!
-  s.removeAllRanges()
-  s.addRange(range)
+  selectRange(range)
 }
 
 /** Blocks of the current selection, as the content script reads them. */
@@ -81,8 +85,7 @@ describe("getSelectionBlocks", () => {
     const range = document.createRange()
     range.setStart(first, "Apple ".length)
     range.setEnd(document.querySelectorAll("li")[1], 1)
-    window.getSelection()!.removeAllRanges()
-    window.getSelection()!.addRange(range)
+    selectRange(range)
 
     expect(blocks()).toEqual([
       { kind: "listItem", text: "pie", depth: 1, marker: "•" },

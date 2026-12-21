@@ -53,6 +53,10 @@ export function blocksFromText(text: string): TextBlock[] {
     .map((line) => ({ kind: "paragraph" as const, text: line }))
 }
 
+/** The text of the spans, without their styles. */
+export const spansText = (spans: TextSpan[]): string =>
+  spans.map((s) => s.text).join("")
+
 /** The styles as a short string, to compare them. */
 export const styleKey = (s: InlineStyle): string =>
   `${s.bold ? "b" : ""}${s.italic ? "i" : ""}${s.strike ? "s" : ""}${s.code ? "c" : ""}${s.link ? "l" : ""}`

@@ -12,12 +12,13 @@ import {
   type TranslateOutput,
 } from "../providers/translateTypes"
 import {
+  ANY_MARK,
   fromMarkup,
   toMarkup,
   uniformStyle,
   type Notation,
 } from "../inlineMarkup"
-import { blocksFromText, type TextBlock } from "../textBlocks"
+import { blocksFromText, spansText, type TextBlock } from "../textBlocks"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -133,8 +134,12 @@ async function getTranslator(
 // Not one in a range ("10–20"), a formula ("5 - 3"), a compound word, a
 // command option ("push --force") or at the start of the text.
 // The marks of inline styles may be next to it ("**trivial**—but").
-const CLAUSE_DASH =
-  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%](?:[*~]|<\/?[abis]>)*)(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=(?:[*~]|<\/?[abis]>)*[\p{L}\p{Ps}\p{Pi}"'])/gu
+const CLAUSE_DASH = new RegExp(
+  String.raw`(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%](?:${ANY_MARK})*)` +
+    String.raw`(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})` +
+    String.raw`(?=(?:${ANY_MARK})*[\p{L}\p{Ps}\p{Pi}"'])`,
+  "gu",
+)
 
 /**
  * Replace the dashes between clauses with commas. The English model of the
@@ -311,7 +316,7 @@ async function translateInline(
     const translated = fromMarkup(await translate(markup.text), markup)
     if (translated != null) {
       return {
-        text: translated.map((s) => s.text).join(""),
+        text: spansText(translated),
         spans: translated,
       }
     }
