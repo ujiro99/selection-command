@@ -1,31 +1,62 @@
-# selection-command
+<p align="center">
+  <img src="./packages/extension/public/icon128.png" width="88" height="88" alt="">
+</p>
 
-<img width="700" src="https://github.com/ujiro99/selection-command/blob/main/docs/920%C3%97300.png?raw=true" />
+<h1 align="center">Selection Command</h1>
 
-**Selection Command** is a Chrome Extension that allows you to perform various actions on selected text on a web page.
+<p align="center"><strong>Select text. Run a command.</strong></p>
 
-## Install
+<p align="center">
+  A browser extension to search, translate, and run AI prompts from the text you're already reading.
+</p>
 
-<a href="https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=github&utm_medium=referral&utm_content=banner" title="open chrome webstore">
-<img src="https://github.com/ujiro99/optimize-ab-selector/blob/master/docs/assets/chrome-webstore-small.png?raw=true" alt="chrome webstore" width="200">
-</a>
+<p align="center">
+  <strong><a href="https://chromewebstore.google.com/detail/selection-command/nlnhbibaommoelemmdfnkjkgoppkohje?utm_source=github&amp;utm_medium=referral&amp;utm_content=banner">View on Chrome Web Store</a></strong>
+  &nbsp;·&nbsp;
+  <a href="https://selection-command.com/en">Try the interactive demo</a>
+</p>
 
-## Selection Command Hub
+## What you can do
 
-You can share and obtain commands in the Selection Command Hub.  
-[Selection Command Hub](https://selection-command.com/)
+Instead of opening a site and pasting text into it, highlight the text on the page and choose what to do from the menu that appears.
 
-## Video previews
+- **Look up a term** on Google, Wikipedia, or a site you use for work.
+- **Translate a phrase** while you're reading.
+- **Summarize a passage** by sending it to ChatGPT, Gemini, or Claude with a prompt you've saved.
 
-Promotional videos built with Remotion (`packages/video`) are rendered by CI and listed here, grouped by branch:  
-[https://ujiro99.github.io/selection-command/videos/](https://ujiro99.github.io/selection-command/videos/)
+Build your own menu with the sites and prompts you use most, or discover and share ready-to-use commands in [Selection Command Hub](https://selection-command.com/en/commands). You can also preview links, assign keyboard shortcuts, or record and replay repetitive browser tasks with Page Action.
 
-## Branding
+<p>
+  <a href="https://youtu.be/5089qpklb7M?si=5iOb6_Xptqhq0MeA">
+    <img src="https://i.ytimg.com/vi/5089qpklb7M/maxresdefault.jpg" width="560" alt="Watch the Selection Command demo on YouTube">
+  </a>
+</p>
 
-The extension icon, brand marks and colors (`packages/pages`, built from `packages/shared/src/branding`) can be previewed, tuned and exported as SVG / PNG here:  
-[https://ujiro99.github.io/selection-command/branding](https://ujiro99.github.io/selection-command/branding)
+[Read the concept](https://selection-command.com/en/concept) · [What's new](https://selection-command.com/en/whats-new) · [Privacy policy](https://selection-command.com/en/privacy)
 
-## Store images
+## Feedback
+
+Have a question, a bug to report, or a feature request? Visit the [Chrome Web Store Support Hub](https://chromewebstore.google.com/detail/nlnhbibaommoelemmdfnkjkgoppkohje/support) or [open a GitHub issue](https://github.com/ujiro99/selection-command/issues).
+
+## Development
+
+This repository contains the [Chrome extension](packages/extension), [static pages and assets](packages/pages), [shared code](packages/shared), and [promotional video tooling](packages/video).
+
+To build the extension locally, use Node.js 20+ and Yarn Classic:
+
+```sh
+yarn install --frozen-lockfile
+yarn build:extension
+```
+
+In Chrome, open `chrome://extensions`, enable **Developer mode**, select **Load unpacked**, and choose `packages/extension/dist`.
+
+### Project previews
+
+- [Brand assets](https://ujiro99.github.io/selection-command/branding): icons, marks, and colors, with SVG and PNG exports.
+- [Video previews](https://ujiro99.github.io/selection-command/videos/): promotional videos rendered from [the Remotion project](packages/video/README.md).
+
+### Store images
 
 Chrome Web Store screenshots and promotional tiles, rendered with HTML / CSS for each language (`packages/pages`), can be previewed and exported as PNG here (replace `en` with another language code):  
 [https://ujiro99.github.io/selection-command/en/store-image](https://ujiro99.github.io/selection-command/en/store-image)
@@ -44,4 +75,4 @@ Chrome Web Store screenshots and promotional tiles, rendered with HTML / CSS for
 
 Support the development with a donation if you’d like.
 
-<a href="https://www.buymeacoffee.com/yujiro.takeda" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-blue.png" alt="Buy Me A Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+[Buy me a coffee](https://www.buymeacoffee.com/yujiro.takeda)
