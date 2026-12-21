@@ -11,6 +11,14 @@ import {
   type TranslateInput,
   type TranslateOutput,
 } from "../providers/translateTypes"
+import {
+  ANY_MARK,
+  fromMarkup,
+  toMarkup,
+  uniformStyle,
+  type Notation,
+} from "../inlineMarkup"
+import { blocksFromText, spansText, type TextBlock } from "../textBlocks"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -122,6 +130,48 @@ async function getTranslator(
   return promise
 }
 
+// A dash between clauses: an em dash, a spaced en dash or hyphen, or "--".
+// Not one in a range ("10–20"), a formula ("5 - 3"), a compound word, a
+// command option ("push --force") or at the start of the text.
+// The marks of inline styles may be next to it ("**trivial**—but").
+const CLAUSE_DASH = new RegExp(
+  String.raw`(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%](?:${ANY_MARK})*)` +
+    String.raw`(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})` +
+    String.raw`(?=(?:${ANY_MARK})*[\p{L}\p{Ps}\p{Pi}"'])`,
+  "gu",
+)
+
+/**
+ * Replace the dashes between clauses with commas. The English model of the
+ * Translator API may drop everything after such a dash; it translates the
+ * whole sentence with a comma.
+ */
+const replaceClauseDashes = (text: string) => text.replace(CLAUSE_DASH, ", ")
+
+/**
+ * Translate one text with one call of the API, logging exactly what is given
+ * to it and what it returns. JSON makes the line breaks visible.
+ */
+async function translateUnit(
+  translator: AITranslator,
+  original: string,
+  sourceLanguage: string,
+  signal: AbortSignal,
+  label: string,
+): Promise<string> {
+  // Only English is known to need it; other languages keep their dashes.
+  const text =
+    sourceLanguage === "en" ? replaceClauseDashes(original) : original
+  logHoverCard(`translate() ${label} in:`, text.length, JSON.stringify(text))
+  const translated = await translator.translate(text, { signal })
+  logHoverCard(
+    `translate() ${label} out:`,
+    translated.length,
+    JSON.stringify(translated),
+  )
+  return translated
+}
+
 /**
  * Translate texts into the target language, downloading the model when
  * needed, as the translate provider does.
@@ -156,7 +206,15 @@ export async function translateTexts(
     onProgress,
   )
   return Promise.all(
-    texts.map((text) => translator.translate(text, { signal })),
+    texts.map((text, i) =>
+      translateUnit(
+        translator,
+        text,
+        sourceLanguage,
+        signal,
+        `text ${i + 1}/${texts.length}`,
+      ),
+    ),
   )
 }
 
@@ -195,8 +253,9 @@ const createTranslator = (
 const WORD = /\p{L}+/gu
 const MIN_WORDS_TO_CHECK = 3
 
+// The dashes too: the text given to the API may have commas instead.
 const normalize = (text: string) =>
-  text.trim().replace(/\s+/g, " ").toLowerCase()
+  replaceClauseDashes(text).trim().replace(/\s+/g, " ").toLowerCase()
 
 /**
  * Whether a translation returned the text as it is, which happens when the
@@ -207,6 +266,100 @@ function isUntranslated(original: string, translated: string): boolean {
   // Compare first: a translation almost always differs.
   if (normalize(original) !== normalize(translated)) return false
   return (original.match(WORD)?.length ?? 0) >= MIN_WORDS_TO_CHECK
+}
+
+const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
+
+/**
+ * The notations of inline styles, the best one first. Measured on Chrome:
+ * - From English, Markdown reads better: a tag may repeat the word in it
+ *   ("最高の <b>Best</b> の本"), which cannot be detected.
+ * - From Japanese, the opening Markdown mark is often dropped, and tags are
+ *   kept. Other languages are assumed to be the same.
+ */
+const notationsFor = (sourceLanguage: string): Notation[] =>
+  sourceLanguage === "en" ? ["markdown", "tags"] : ["tags", "markdown"]
+
+/**
+ * Translate the text of a block, keeping its inline styles. When the
+ * translation does not keep their marks, the other notation is tried, then
+ * without the links, then with the code only, and then without any.
+ */
+async function translateInline(
+  { text, spans }: TextBlock,
+  sourceLanguage: string,
+  translate: (text: string) => Promise<string>,
+): Promise<Pick<TextBlock, "text" | "spans">> {
+  if (spans == null) return { text: await translate(text) }
+  const uniform = uniformStyle(spans)
+  // Code is not translated.
+  if (uniform?.code) return { text, spans }
+  if (uniform != null) {
+    const translated = await translate(text)
+    return { text: translated, spans: [{ text: translated, ...uniform }] }
+  }
+  const notations = notationsFor(sourceLanguage)
+  // Many links make it likely that a mark is lost: keep the emphasis then.
+  const noLinks = spans.map(({ link: _, ...span }) => span)
+  const hasEmphasis = spans.some((s) => s.bold || s.italic || s.strike)
+  // The code alone: its placeholders are kept more often than the marks.
+  const codeOnly = spans.map(({ text, code }) => ({ text, code }))
+  const markups = [
+    ...notations.map((n) => toMarkup(spans, n)),
+    hasEmphasis ? toMarkup(noLinks, notations[0]) : null,
+    spans.some((s) => s.code) ? toMarkup(codeOnly, "tags") : null,
+  ]
+  const tried = new Set<string>()
+  for (const markup of markups) {
+    if (markup == null || tried.has(markup.text)) continue
+    tried.add(markup.text)
+    const translated = fromMarkup(await translate(markup.text), markup)
+    if (translated != null) {
+      return {
+        text: spansText(translated),
+        spans: translated,
+      }
+    }
+    logHoverCard("inline styles not kept:", JSON.stringify(markup.text))
+  }
+  return { text: await translate(text) }
+}
+
+/**
+ * The blocks to translate. Code in a text is kept as it is, but when only
+ * code is selected, it is translated as text: the user asks for it.
+ */
+function translatableBlocks(blocks: TextBlock[]): TextBlock[] {
+  const isCode = blocks.every((b) => b.spans?.every((s) => s.code))
+  return isCode ? blocks.map((b) => ({ ...b, spans: undefined })) : blocks
+}
+
+/**
+ * Translate each block on its own, keeping its kind and marker: given the
+ * whole text, the Translator API joins its lines into one sentence.
+ */
+function translateBlocks(
+  translator: AITranslator,
+  blocks: TextBlock[],
+  sourceLanguage: string,
+  signal: AbortSignal,
+): Promise<TextBlock[]> {
+  return Promise.all(
+    blocks.map(async (block, i) => ({
+      ...block,
+      // Not those of the source, when the translation has none.
+      spans: undefined,
+      ...(await translateInline(block, sourceLanguage, (text) =>
+        translateUnit(
+          translator,
+          text,
+          sourceLanguage,
+          signal,
+          `${block.kind} ${i + 1}/${blocks.length}`,
+        ),
+      )),
+    })),
+  )
 }
 
 /**
@@ -244,6 +397,10 @@ export const chromeTranslatorBackend: HoverCardBackend<
     // the text as it is (the text was not in that language). A language
     // detected from the text is not replaced by a guess: translating
     // Icelandic as English would return the text as it is.
+    // Each block is translated on its own; each line without the structure.
+    const sourceBlocks = translatableBlocks(
+      input.blocks ?? blocksFromText(input.text),
+    )
     let unchanged: string | null = null
     // A guess of the user's language, e.g. from the page's language, which
     // a short foreign phrase on the page is not in.
@@ -300,15 +457,23 @@ export const chromeTranslatorBackend: HoverCardBackend<
         ctx.onProgress,
       )
       const started = performance.now()
-      const text = await translator.translate(input.text, { signal })
+      const blocks = await translateBlocks(
+        translator,
+        sourceBlocks,
+        source,
+        signal,
+      )
+      const text = joinBlocks(blocks)
       logHoverCard(
         "translated in",
         Math.round(performance.now() - started),
         "ms:",
+        blocks.length,
+        "blocks:",
         text.slice(0, 60),
       )
-      if (!isUntranslated(input.text, text)) {
-        return { text, sourceLanguage: source, targetLanguage }
+      if (!isUntranslated(joinBlocks(sourceBlocks), text)) {
+        return { text, blocks, sourceLanguage: source, targetLanguage }
       }
       unchanged = source
     }
@@ -341,4 +506,5 @@ export const __test = {
   CREATE_STALL_TIMEOUT_MS,
   releaseTranslators,
   getTranslator,
+  replaceClauseDashes,
 }

@@ -1,4 +1,5 @@
 import type React from "react"
+import type { HoverCardSelection } from "./selection"
 
 /**
  * Reasons a hover card could not produce a result.
@@ -45,17 +46,13 @@ export class HoverCardError extends Error {
   }
 }
 
-export type HoverCardContext = {
+/** What a load needs besides the text: the rest of the selection, and more. */
+export type HoverCardContext = Omit<HoverCardSelection, "text"> & {
   /**
    * Language to translate into, as a BCP 47 tag (e.g. "ja", "en-US").
    * The command's setting, or the user's language by default.
    */
   targetLanguage: string
-  /**
-   * Language of the page the text was selected on (its lang attribute).
-   * Passed explicitly because the hover card window is not that page.
-   */
-  pageLang?: string
   /** Reports model download progress as a fraction between 0 and 1. */
   onProgress?: (fraction: number) => void
 }

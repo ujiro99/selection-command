@@ -52,8 +52,7 @@ const props = {
   commandId: "cmd-1",
   option: { provider: "translate" as const },
   title: "Translate",
-  text: "Bonjour",
-  pageLang: "fr",
+  selection: { text: "Bonjour", pageLang: "fr" },
   top: 100,
   left: 200,
 }
@@ -86,14 +85,13 @@ describe("openHoverCardWindow", () => {
       commandId: "cmd-1",
       option: { provider: "translate" },
       title: "Translate",
-      text: "Bonjour",
-      pageLang: "fr",
+      selection: { text: "Bonjour", pageLang: "fr" },
       windowId: 42,
     })
   })
 
   it("HC-W-02: reuses the open window and replaces its input", async () => {
-    stored = { ...props, windowId: 7, text: "old" }
+    stored = { ...props, windowId: 7, selection: { text: "old" } }
     chrome.windows.get = vi.fn(async () => ({
       id: 7,
     })) as unknown as typeof chrome.windows.get
@@ -102,12 +100,15 @@ describe("openHoverCardWindow", () => {
 
     expect(chrome.windows.create).not.toHaveBeenCalled()
     expect(chrome.windows.update).toHaveBeenCalledWith(7, { focused: true })
-    expect(stored).toMatchObject({ windowId: 7, text: "Bonjour" })
+    expect(stored).toMatchObject({
+      windowId: 7,
+      selection: { text: "Bonjour" },
+    })
   })
 
   it("HC-W-10: does not restore the window while it is in picture-in-picture", async () => {
     // The window is minimized while its content is in the PiP window.
-    stored = { ...props, windowId: 7, text: "old" }
+    stored = { ...props, windowId: 7, selection: { text: "old" } }
     chrome.windows.get = vi.fn(async () => ({
       id: 7,
       state: "minimized",
@@ -117,11 +118,14 @@ describe("openHoverCardWindow", () => {
 
     expect(chrome.windows.create).not.toHaveBeenCalled()
     expect(chrome.windows.update).not.toHaveBeenCalled()
-    expect(stored).toMatchObject({ windowId: 7, text: "Bonjour" })
+    expect(stored).toMatchObject({
+      windowId: 7,
+      selection: { text: "Bonjour" },
+    })
   })
 
   it("HC-W-03: creates a new window when the stored one is gone", async () => {
-    stored = { ...props, windowId: 7, text: "old" }
+    stored = { ...props, windowId: 7, selection: { text: "old" } }
     chrome.windows.get = vi.fn(async () => {
       throw new Error("No window with id: 7")
     }) as unknown as typeof chrome.windows.get
@@ -129,7 +133,10 @@ describe("openHoverCardWindow", () => {
     await openHoverCardWindow(props)
 
     expect(chrome.windows.create).toHaveBeenCalled()
-    expect(stored).toMatchObject({ windowId: 42, text: "Bonjour" })
+    expect(stored).toMatchObject({
+      windowId: 42,
+      selection: { text: "Bonjour" },
+    })
   })
 
   it("HC-W-06: uses the default size when no size is saved", async () => {
