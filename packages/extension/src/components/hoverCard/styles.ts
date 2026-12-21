@@ -12,6 +12,9 @@ export const messageClass = "text-sm text-foreground/70"
 /** Secondary text, e.g. the lemma or the part of speech. */
 export const subtleTextClass = "text-muted-foreground"
 
-/** Link to an external page, in the system link color. */
-export const linkClass =
-  "inline-flex items-center gap-1 text-[color:LinkText] underline underline-offset-2"
+/** Text in the system link color, also for text that was a link. */
+export const linkTextClass =
+  "text-[color:LinkText] underline underline-offset-2"
+
+/** Link to an external page. */
+export const linkClass = `inline-flex items-center gap-1 ${linkTextClass}`

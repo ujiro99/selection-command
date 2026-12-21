@@ -198,6 +198,32 @@ describe("getSelectionBlocks", () => {
     ])
   })
 
+  it("SB-15: 正常系: リンクだった部分を取り出し、リンク先は含めない", () => {
+    document.body.innerHTML = `
+      <a href="/card"><h3>Card</h3></a>
+      <p>See <a href="/docs">the <b>docs</b></a> and <a>anchor</a>.</p>`
+    select()
+
+    expect(blocks()).toEqual([
+      {
+        kind: "heading",
+        text: "Card",
+        level: 3,
+        spans: [{ text: "Card", link: true }],
+      },
+      {
+        kind: "paragraph",
+        text: "See the docs and anchor.",
+        spans: [
+          { text: "See " },
+          { text: "the ", link: true },
+          { text: "docs", link: true, bold: true },
+          { text: " and anchor." },
+        ],
+      },
+    ])
+  })
+
   it("SB-14: 境界値: コードだけを選んだときは、通常のテキストとして扱う", () => {
     document.body.innerHTML = `<p><code>hello world</code></p>`
     select()

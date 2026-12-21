@@ -11,6 +11,8 @@ export type InlineStyle = {
   italic?: boolean
   strike?: boolean
   code?: boolean
+  /** It was a link on the page. Only shown as one: the URL is not kept. */
+  link?: boolean
 }
 
 /** A part of a block's text in one inline style. */
@@ -53,7 +55,7 @@ export function blocksFromText(text: string): TextBlock[] {
 
 /** The styles as a short string, to compare them. */
 export const styleKey = (s: InlineStyle): string =>
-  `${s.bold ? "b" : ""}${s.italic ? "i" : ""}${s.strike ? "s" : ""}${s.code ? "c" : ""}`
+  `${s.bold ? "b" : ""}${s.italic ? "i" : ""}${s.strike ? "s" : ""}${s.code ? "c" : ""}${s.link ? "l" : ""}`
 
 /** Whether two lists of blocks are the same. */
 export function sameBlocks(

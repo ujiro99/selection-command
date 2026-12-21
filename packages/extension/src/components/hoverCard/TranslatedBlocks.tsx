@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
+import { linkTextClass } from "./styles"
 import type { TextBlock, TextSpan } from "@/services/hoverCard/textBlocks"
 
 // Indent of a nested list, and the room for a marker, in em of the text.
@@ -17,6 +18,10 @@ function StyledSpan({ span }: { span: TextSpan }) {
         {node}
       </code>
     )
+  }
+  if (span.link) {
+    // Only looks like a link: it does not open anything.
+    node = <span className={linkTextClass}>{node}</span>
   }
   if (span.strike) node = <s>{node}</s>
   if (span.italic) node = <em>{node}</em>

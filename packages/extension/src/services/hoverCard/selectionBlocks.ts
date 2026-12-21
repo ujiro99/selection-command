@@ -121,6 +121,7 @@ const withMarker = (marker: string | undefined) =>
   marker == null ? {} : { marker }
 
 const CODE_SELECTOR = "code,kbd,samp,tt"
+const LINK_SELECTOR = "a[href],[role=link]"
 
 /** Whether the text of the element is bold on the page. */
 function isBold(el: Element): boolean {
@@ -144,7 +145,10 @@ function isItalic(el: Element): boolean {
 function inlineStyle(parent: Element, block: Element | null): InlineStyle {
   const style: InlineStyle = {}
   // The lines of a code block are translated as plain text.
-  if (parent === block || parent.closest("pre") != null) return style
+  if (parent.closest("pre") != null) return style
+  // The link may enclose the block, e.g. a heading in a card.
+  if (parent.closest(LINK_SELECTOR) != null) style.link = true
+  if (parent === block) return style
   if (isBold(parent) && !(block && isBold(block))) style.bold = true
   if (isItalic(parent) && !(block && isItalic(block))) style.italic = true
   const view = parent.ownerDocument.defaultView

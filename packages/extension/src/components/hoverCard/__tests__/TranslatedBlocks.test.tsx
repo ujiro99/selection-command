@@ -54,4 +54,21 @@ describe("TranslatedBlocks", () => {
     expect(container.querySelector("s")).toHaveTextContent("線")
     expect(container.querySelector("strong code")).toHaveTextContent("npm")
   })
+
+  it("TB-03: 正常系: リンクだった部分は下線だけで表し、リンクにはしない", () => {
+    render(
+      <TranslatedBlocks
+        blocks={[
+          {
+            kind: "paragraph",
+            text: "文書を見る",
+            spans: [{ text: "文書", link: true }, { text: "を見る" }],
+          },
+        ]}
+      />,
+    )
+
+    expect(screen.getByText("文書")).toHaveClass("underline")
+    expect(screen.queryByRole("link")).toBeNull()
+  })
 })

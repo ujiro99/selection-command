@@ -134,7 +134,7 @@ async function getTranslator(
 // command option ("push --force") or at the start of the text.
 // The marks of inline styles may be next to it ("**trivial**—but").
 const CLAUSE_DASH =
-  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%](?:[*~]|<\/?[bis]>)*)(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=(?:[*~]|<\/?[bis]>)*[\p{L}\p{Ps}\p{Pi}"'])/gu
+  /(?<=[\p{L}\p{N}\p{Pe}\p{Pf}"'%](?:[*~]|<\/?[abis]>)*)(?:\s*—\s*|\s+(?:–|-{1,3})\s+|-{2,3})(?=(?:[*~]|<\/?[abis]>)*[\p{L}\p{Ps}\p{Pi}"'])/gu
 
 /**
  * Replace the dashes between clauses with commas. The English model of the
@@ -278,7 +278,7 @@ const notationsFor = (sourceLanguage: string): Notation[] =>
 /**
  * Translate the text of a block, keeping its inline styles. When the
  * translation does not keep their marks, the other notation is tried, then
- * only the code is kept, and then none of them.
+ * without the links, then with the code only, and then without any.
  */
 async function translateInline(
   { text, spans }: TextBlock,
@@ -293,10 +293,15 @@ async function translateInline(
     const translated = await translate(text)
     return { text: translated, spans: [{ text: translated, ...uniform }] }
   }
+  const notations = notationsFor(sourceLanguage)
+  // Many links make it likely that a mark is lost: keep the emphasis then.
+  const noLinks = spans.map(({ link: _, ...span }) => span)
+  const hasEmphasis = spans.some((s) => s.bold || s.italic || s.strike)
   // The code alone: its placeholders are kept more often than the marks.
   const codeOnly = spans.map(({ text, code }) => ({ text, code }))
   const markups = [
-    ...notationsFor(sourceLanguage).map((n) => toMarkup(spans, n)),
+    ...notations.map((n) => toMarkup(spans, n)),
+    hasEmphasis ? toMarkup(noLinks, notations[0]) : null,
     spans.some((s) => s.code) ? toMarkup(codeOnly, "tags") : null,
   ]
   const tried = new Set<string>()

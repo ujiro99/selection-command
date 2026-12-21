@@ -23,6 +23,7 @@ describe("toMarkup", () => {
       text: "**a** b *c* ~~d~~ {{1}}",
       codes: ["x*y"],
       notation: "markdown",
+      hasLinks: false,
     })
   })
 
@@ -120,6 +121,47 @@ describe("tags", () => {
   ])("IM-11: 異常系: 崩れた訳文は null: %s", (_, text) => {
     const m = toMarkup([bold("a"), { text: " b" }], "tags")!
     expect(fromMarkup(text, m)).toBeNull()
+  })
+})
+
+describe("links", () => {
+  const link = (text: string): TextSpan => ({ text, link: true })
+
+  it.each([
+    ["markdown", "**[a]** [b] [c]"],
+    ["tags", "<b><a>a</a></b> <a>b</a> <a>c</a>"],
+  ] as const)(
+    "IM-12: 正常系: リンクを記号にして往復でき、並んだリンクはつなげない: %s",
+    (notation, text) => {
+      const spans: TextSpan[] = [
+        { text: "a", bold: true, link: true },
+        { text: " " },
+        link("b"),
+        { text: " " },
+        link("c"),
+      ]
+      const m = toMarkup(spans, notation)!
+      expect(m.text).toBe(text)
+      expect(fromMarkup(m.text, m)).toEqual(spans)
+    },
+  )
+
+  it("IM-13: 正常系: 大文字で返ったタグも読み取る", () => {
+    const m = toMarkup([link("文書"), { text: "を見る" }], "tags")!
+    expect(fromMarkup("See <A>Documents</A>", m)).toEqual([
+      { text: "See " },
+      link("Documents"),
+    ])
+  })
+
+  it("IM-14: 境界値: 角括弧は、リンクがあるときだけ記号として扱う", () => {
+    expect(toMarkup([link("a"), { text: "[1]" }], "markdown")).toBeNull()
+    const m = toMarkup([bold("Save"), { text: " it" }], "markdown")!
+    expect(fromMarkup("[**保存**] する", m)).toEqual([
+      { text: "[" },
+      bold("保存"),
+      { text: "] する" },
+    ])
   })
 })
 

@@ -486,6 +486,27 @@ describe("inline styles", () => {
     ])
   })
 
+  it("HC-T-33: 異常系: リンクの記号が崩れたら、太字は残して翻訳し直す", async () => {
+    translate
+      .mockResolvedValueOnce("**重要**: 文書]")
+      .mockResolvedValueOnce("<b>重要</b>: <a>文書")
+      .mockResolvedValueOnce("**重要**: 文書")
+    const block = await run([
+      { text: "Important", bold: true },
+      { text: ": " },
+      { text: "docs", link: true },
+    ])
+    expect(given()).toEqual([
+      "**Important**: [docs]",
+      "<b>Important</b>: <a>docs</a>",
+      "**Important**: docs",
+    ])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 文書" },
+    ])
+  })
+
   it("HC-T-28: 正常系: 全体が同じスタイルなら、記号を使わず訳文全体に付ける", async () => {
     translate.mockResolvedValue("これを読む")
     const block = await run([{ text: "Read this", bold: true }])
