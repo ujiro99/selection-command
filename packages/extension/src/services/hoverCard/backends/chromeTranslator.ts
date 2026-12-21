@@ -124,6 +124,26 @@ async function getTranslator(
 }
 
 /**
+ * Translate one text with one call of the API, logging exactly what is given
+ * to it and what it returns. JSON makes the line breaks visible.
+ */
+async function translateUnit(
+  translator: AITranslator,
+  text: string,
+  signal: AbortSignal,
+  label: string,
+): Promise<string> {
+  logHoverCard(`translate() ${label} in:`, text.length, JSON.stringify(text))
+  const translated = await translator.translate(text, { signal })
+  logHoverCard(
+    `translate() ${label} out:`,
+    translated.length,
+    JSON.stringify(translated),
+  )
+  return translated
+}
+
+/**
  * Translate texts into the target language, downloading the model when
  * needed, as the translate provider does.
  * Returns null when the pair cannot be translated (no Translator API, same
@@ -157,7 +177,9 @@ export async function translateTexts(
     onProgress,
   )
   return Promise.all(
-    texts.map((text) => translator.translate(text, { signal })),
+    texts.map((text, i) =>
+      translateUnit(translator, text, signal, `text ${i + 1}/${texts.length}`),
+    ),
   )
 }
 
@@ -222,9 +244,14 @@ function translateBlocks(
   signal: AbortSignal,
 ): Promise<TextBlock[]> {
   return Promise.all(
-    blocks.map(async (block) => ({
+    blocks.map(async (block, i) => ({
       ...block,
-      text: await translator.translate(block.text, { signal }),
+      text: await translateUnit(
+        translator,
+        block.text,
+        signal,
+        `${block.kind} ${i + 1}/${blocks.length}`,
+      ),
     })),
   )
 }
