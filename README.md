@@ -54,7 +54,7 @@ In Chrome, open `chrome://extensions`, enable **Developer mode**, select **Load 
 ### Project previews
 
 - [Brand assets](https://ujiro99.github.io/selection-command/branding): icons, marks, and colors, with SVG and PNG exports.
-- [Video previews](https://ujiro99.github.io/selection-command/videos/): promotional videos rendered from [the Remotion project](packages/video/README.md).
+- [Video previews](https://ujiro99.github.io/selection-command/videos/): promotional videos rendered by Remotion.
 
 ### Store images
 
