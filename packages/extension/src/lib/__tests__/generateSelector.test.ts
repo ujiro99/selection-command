@@ -190,16 +190,18 @@ describe("generateSelector", () => {
     ).toBe("#list > :nth-child(2)")
   })
 
+  /** Nest the HTML in the given number of divs. */
+  const nest = (depth: number, html: string): string =>
+    "<div>".repeat(depth) + html + "</div>".repeat(depth)
+
   it.each([
     [
       "the body, whose children move as scripts add elements",
       `<div><p></p><p data-target></p></div><span></span>`,
     ],
     [
-      "too far",
-      `<div id="far"><div><div><div><div><div><div>
-        <p></p><p data-target></p>
-      </div></div></div></div></div></div></div><span></span>`,
+      "6 elements above it",
+      `<div id="far">${nest(5, `<div><p></p><p data-target></p></div>`)}</div><span></span>`,
     ],
   ])(
     "GS-18: keeps the selector when the ancestor with an id is %s",
@@ -207,4 +209,22 @@ describe("generateSelector", () => {
       expect(generate(html)).toBe("div > :nth-child(2)")
     },
   )
+
+  it("GS-19: starts a selector from an ancestor 5 elements above it", () => {
+    expect(
+      generate(
+        `<div id="near">${nest(4, `<div><p></p><p data-target></p></div>`)}</div><span></span>`,
+      ),
+    ).toBe(
+      "#near > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > div > :nth-child(2)",
+    )
+  })
+
+  it("GS-20: starts a selector from an ancestor above another selector of tags", () => {
+    expect(
+      generate(`
+        <div class="app"><main><section><p></p><p data-target></p></section></main></div>
+        <span></span>`),
+    ).toBe(".app > main > section > :nth-child(2)")
+  })
 })

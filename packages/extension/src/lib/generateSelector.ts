@@ -96,7 +96,11 @@ const createFilter = (): typeof isStable => {
   }
 }
 
-/** A part of a selector that names no id, attribute or class. */
+/**
+ * A part of a selector that names no id, attribute or class. The parts the
+ * library makes are a tag, an id, classes, an attribute or `:nth-child(n)`,
+ * so `#`, `.` and `[` appear only in an id, a class or an attribute.
+ */
 const UNANCHORED_PART = /^[^#.[]*$/
 
 /**
@@ -133,11 +137,23 @@ const generateLibrarySelector = (element: Element): LibrarySelector | null => {
   while (top.parentElement && parts.has(top.parentElement)) {
     top = top.parentElement
   }
+  const topPart = parts.get(top)
   return {
     selector,
     top,
     length: parts.size,
-    anchored: !UNANCHORED_PART.test(parts.get(top)!),
+    // Without the parts, as if a later version of the library stopped
+    // filling them, the selector is kept as is
+    anchored: topPart == null || !UNANCHORED_PART.test(topPart),
+  }
+}
+
+const pointsOnlyTo = (selector: string, element: Element): boolean => {
+  try {
+    const found = element.ownerDocument.querySelectorAll(selector)
+    return found.length === 1 && found[0] === element
+  } catch {
+    return false
   }
 }
 
@@ -185,7 +201,11 @@ export const generateSelector = (element: Element): string => {
     const result = generateLibrarySelector(element)
     if (result == null) return ""
     if (result.anchored) return result.selector
-    return anchorToAncestor(result, MAX_ANCHOR_DISTANCE) ?? result.selector
+    const anchored = anchorToAncestor(result, MAX_ANCHOR_DISTANCE)
+    // An ancestor only narrows the selector down, but make sure of it
+    return anchored && pointsOnlyTo(anchored, element)
+      ? anchored
+      : result.selector
   } catch (e) {
     console.debug(e)
     return ""
