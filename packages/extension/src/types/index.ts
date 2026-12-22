@@ -324,6 +324,15 @@ export type PageActionStep = {
   param: PageAction.Parameter
 }
 
+/** A recorded step, sent from the page to the service worker. */
+export type RecordedPageActionStep = PageActionStep & {
+  /**
+   * XPaths of earlier steps that point to the element of this step. Only the
+   * page can tell, so it sends them for the service worker to combine them.
+   */
+  sameXPaths?: string[]
+}
+
 export type PageActionOption = {
   startUrl: string
   pageUrl?: string // URL pattern for command enablement (currentTab only)

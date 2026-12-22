@@ -156,7 +156,7 @@ yarn test                  # テスト実行
 - `src/options_page.tsx` - 設定UI
 - `src/services/ipc.ts` - プロセス間通信の中核
 - `src/services/pageAction/` - 自動化シーケンス処理
-- `src/lib/robula-plus/` - 堅牢なXPathセレクター生成
+- `src/lib/generateSelector.ts` - ページ操作の記録で使うCSSセレクターの生成
 
 ### Pages の構造 (packages/pages)
 

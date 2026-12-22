@@ -3,7 +3,8 @@ import { type BrowserContext, type Page, type Locator } from "@playwright/test"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TEST_IDS } from "@/testIds"
-import { COMMAND_TYPE } from "@/const"
+import { COMMAND_TYPE, SelectorType } from "@/const"
+import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { attachConsole } from "./utils/logConsole"
 import { getServiceWorker, getTabWindowInfo } from "./utils/windows"
 import { readFileSync } from "node:fs"
@@ -172,6 +173,21 @@ async function runActionCommand(
   return actionPage
 }
 
+/** Returns the params of the steps recorded so far, of the given types only. */
+async function getRecordedParams(
+  context: BrowserContext,
+  types: string[],
+): Promise<Record<string, unknown>[]> {
+  const worker = await getServiceWorker(context)
+  const params = await worker.evaluate(async (key) => {
+    const data = (await chrome.storage.session.get(key))[key] as {
+      steps: { param: Record<string, unknown> }[]
+    }
+    return data.steps.map((step) => step.param)
+  }, SESSION_STORAGE_KEY.PA_RECORDING)
+  return params.filter((param) => types.includes(param.type as string))
+}
+
 test.describe("PageAction Commands", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {
     const optionsPage = new OptionsPage(context, extensionId, getCommands)
@@ -268,15 +284,7 @@ test.describe("PageAction Commands", () => {
     ).toBeVisible({ timeout: 5_000 })
 
     // The recorded step has the key and the modifier, labeled "Ctrl+k".
-    const worker = await getServiceWorker(context)
-    const keyboardSteps = await worker.evaluate(async () => {
-      const key = "pageActionRecording"
-      const data = (await chrome.storage.session.get(key))[key] as {
-        steps: { param: Record<string, unknown> }[]
-      }
-      return data.steps.map((s) => s.param).filter((p) => p.type === "keyboard")
-    })
-    expect(keyboardSteps).toEqual([
+    expect(await getRecordedParams(context, ["keyboard"])).toEqual([
       expect.objectContaining({ key: "k", ctrlKey: true, label: "Ctrl+k" }),
     ])
 
@@ -330,7 +338,8 @@ test.describe("PageAction Commands", () => {
     const editor = recorderPage.locator("[contenteditable='true']").first()
     await editor.waitFor({ state: "visible", timeout: 10_000 })
 
-    // Click the editor (records a click step), then type text (records an input step)
+    // Click the editor, then type text. The click lands on a paragraph
+    // inside the editor, but is recorded on the editor itself.
     await editor.click()
     await editor.pressSequentially("hello")
 
@@ -340,6 +349,96 @@ test.describe("PageAction Commands", () => {
         `[data-testid="${TEST_IDS.pageActionStep("input")}"]`,
       ),
     ).toBeVisible({ timeout: 5_000 })
+
+    // The click is combined into the input step, whose selector points only
+    // to the editor itself, not to a paragraph that the editor rebuilds
+    const params = await getRecordedParams(context, ["click", "input"])
+    expect(params).toEqual([expect.objectContaining({ type: "input" })])
+    const { selector, selectorType } = params[0]
+    expect(selectorType).toBe(SelectorType.css)
+    const matches = recorderPage.locator(`css=${selector}`)
+    await expect(matches).toHaveCount(1)
+    expect(
+      await matches.evaluate(
+        (el) =>
+          (el as HTMLElement).isContentEditable &&
+          !el.parentElement?.isContentEditable,
+      ),
+    ).toBe(true)
+
+    await completeButton.click()
+    await optionsPage.close()
+  })
+
+  /**
+   * E2E-152: Verify that continuing the recording of a command saved with an
+   * XPath replaces it with a CSS selector, and does not enter the text twice.
+   */
+  test("E2E-152: PageAction recording continues an input step saved with an XPath", async ({
+    context,
+    extensionId,
+  }) => {
+    const { optionsPage, recorderPage, completeButton } = await openRecorder(
+      context,
+      extensionId,
+    )
+    const textInput = recorderPage.locator('input[type="text"]').first()
+    await textInput.waitFor({ state: "visible" })
+
+    // Load the steps as the editor does for a saved command
+    const worker = await getServiceWorker(context)
+    await worker.evaluate(async (key) => {
+      const data = (await chrome.storage.session.get(key))[key] as object
+      const base = { delayMs: 0, skipRenderWait: false }
+      const steps = [
+        { ...base, id: "s", param: { type: "start", label: "Start" } },
+        {
+          ...base,
+          id: "i",
+          param: {
+            type: "input",
+            label: "Text",
+            value: "hello",
+            selector: "(//input[@type='text'])[1]",
+            selectorType: "xpath",
+          },
+        },
+        { ...base, id: "e", param: { type: "end", label: "End" } },
+      ]
+      await chrome.storage.session.set({ [key]: { ...data, steps } })
+    }, SESSION_STORAGE_KEY.PA_RECORDING)
+    await expect(
+      recorderPage.locator(
+        `[data-testid="${TEST_IDS.pageActionStep("input")}"]`,
+      ),
+    ).toBeVisible()
+
+    const previewButton = recorderPage.locator("button:has(svg.lucide-play)")
+    await previewButton.click()
+    await expect(textInput).toHaveValue("hello")
+
+    // The recording resumes when the preview ends
+    await expect(
+      recorderPage.locator("button:has(svg.lucide-disc-3)"),
+    ).toBeVisible({ timeout: 10_000 })
+    await textInput.click()
+    await textInput.press("End")
+    await textInput.pressSequentially(" world")
+
+    await expect
+      .poll(() => getRecordedParams(context, ["click", "input"]))
+      .toEqual([
+        expect.objectContaining({
+          type: "input",
+          value: "hello world",
+          selectorType: SelectorType.css,
+        }),
+      ])
+
+    // The text is entered once on replay
+    await textInput.evaluate((el: HTMLInputElement) => (el.value = ""))
+    await previewButton.click()
+    await expect(textInput).toHaveValue("hello world")
 
     await completeButton.click()
     await optionsPage.close()

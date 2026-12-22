@@ -89,7 +89,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 - メインの拡張機能コードは`src/`内にある
 - 拡張機能は`public/_locales/`のロケールファイルによる国際化をサポート
 - コンテンツスクリプトのスタイリング分離にShadow DOMを使用
-- 堅牢なXPathセレクター生成のためのRobula+アルゴリズムを実装（`src/lib/robula-plus/`）
+- ページ操作の記録で使うCSSセレクターは`@cypress/unique-selector`で生成（`src/lib/generateSelector.ts`）
 
 ### コーディング時の注意事項
 

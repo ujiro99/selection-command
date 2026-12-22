@@ -17,7 +17,7 @@ vi.mock("@/hooks/pageAction/usePageActionContext", () => ({
 
 vi.mock("@/services/pageAction", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/services/pageAction")>()),
-  PageActionListener: { start: vi.fn(), stop: vi.fn() },
+  PageActionListener: { start: vi.fn(), stop: vi.fn(), setSteps: vi.fn() },
 }))
 
 vi.mock("@/services/storage", async (importOriginal) => ({
