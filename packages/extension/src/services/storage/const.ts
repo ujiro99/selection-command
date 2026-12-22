@@ -32,6 +32,8 @@ export enum LOCAL_STORAGE_KEY {
   // install of the version that stopped saving the defaults on install from
   // the installs before settings were saved on install at all (#542, #619).
   INSTALLED_VERSION = "installedVersion",
+  /** See IconColorAnswers. Written only by the service worker (#675). */
+  ICON_COLOR_ANSWERS = "iconColorAnswers",
 }
 
 export enum SESSION_STORAGE_KEY {
