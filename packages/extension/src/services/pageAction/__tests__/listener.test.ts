@@ -158,5 +158,24 @@ describe("PageActionListener", () => {
       expect(send).toHaveBeenCalledTimes(1)
       expect(sentStep().param.selector).toBe(`[role="textbox"]`)
     })
+
+    it.each([
+      ["input", `<input name="title">`],
+      ["textarea", `<textarea name="title"></textarea>`],
+      [
+        "select",
+        `<select name="title"><option>a</option><option>b</option></select>`,
+      ],
+    ])("PAL-11: records an input on a %s in an editor as is", (_, html) => {
+      // A form in an editable page, as in design mode or a page builder
+      editor().insertAdjacentHTML("beforeend", html)
+      const field = editor().querySelector<HTMLInputElement>("[name=title]")!
+      field.value = field instanceof HTMLSelectElement ? "b" : "foo"
+      field.dispatchEvent(new Event("input", { bubbles: true }))
+      expect(sentStep().param).toMatchObject({
+        selector: `[name="title"]`,
+        value: field.value,
+      })
+    })
   })
 })

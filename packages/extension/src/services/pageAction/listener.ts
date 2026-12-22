@@ -149,9 +149,13 @@ const addStep = (param: PageAction.Parameter, element?: Element): void => {
  * is entered), and clearing them before an input leaves the rest of the
  * text. Inserting a variable from the InputPopup dispatches the input event
  * from the node at the caret, not from the editing host.
+ * A form field keeps its own value even in editable content (e.g. a form in
+ * design mode), so it is recorded as is.
  */
 const recordTarget = (target: HTMLElement): HTMLElement =>
-  getEditingHost(target) ?? target
+  isInput(target) || isTextarea(target) || target instanceof HTMLSelectElement
+    ? target
+    : (getEditingHost(target) ?? target)
 
 const isInputting = (target: HTMLElement): boolean => {
   // Returns true if the target is an input element, matches the previous input event target,
