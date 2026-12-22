@@ -14,9 +14,10 @@ export function emulateContentEditable(): () => void {
   Object.defineProperty(proto, "innerText", {
     configurable: true,
     get(this: HTMLElement) {
-      return [...this.children].length > 0 &&
-        [...this.children].every((child) => child.localName === "p")
-        ? [...this.children].map((p) => p.textContent).join("\n")
+      const children = [...this.children]
+      return children.length > 0 &&
+        children.every((child) => child.localName === "p")
+        ? children.map((p) => p.textContent).join("\n")
         : (this.textContent ?? "")
     },
     set(this: HTMLElement, value: string) {

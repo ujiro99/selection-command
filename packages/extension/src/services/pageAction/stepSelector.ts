@@ -1,4 +1,5 @@
 import { SelectorType } from "@/const"
+import { unique } from "@/lib/utils"
 import type { PageAction } from "@/services/pageAction"
 import type { PageActionStep } from "@/types"
 
@@ -18,14 +19,12 @@ export const getStepSelector = (
 }
 
 /** The XPaths used by the steps, without duplicates. */
-export const getXPaths = (steps: PageActionStep[]): string[] => {
-  const selectors = steps.map((step) => getStepSelector(step.param))
-  return [
-    ...new Set(
-      selectors
-        .filter((s) => s != null)
-        .filter((s) => s.selectorType === SelectorType.xpath)
-        .map((s) => s.selector),
-    ),
-  ]
-}
+export const getXPaths = (steps: PageActionStep[]): string[] =>
+  unique(
+    steps.flatMap((step) => {
+      const target = getStepSelector(step.param)
+      return target?.selectorType === SelectorType.xpath
+        ? [target.selector]
+        : []
+    }),
+  )

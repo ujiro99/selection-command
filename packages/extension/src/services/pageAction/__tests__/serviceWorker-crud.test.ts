@@ -74,7 +74,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(3) // Start + Step + End
         expect(savedData.steps[0].param.type).toBe("start")
-        expect(savedData.steps[1]).toBe(mockStep)
+        expect(savedData.steps[1]).toEqual(mockStep)
         expect(savedData.steps[2].param.type).toBe("end")
       })
 
@@ -248,7 +248,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // doubleClick + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-08: Integration: Previous doubleClick is removed when doubleClick → doubleClick", async () => {
@@ -283,7 +283,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // newStep + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-09: Integration: Previous doubleClick is removed when doubleClick → tripleClick", async () => {
@@ -318,7 +318,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // tripleClick + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-10: Integration: Previous tripleClick is removed when tripleClick → tripleClick", async () => {
@@ -353,7 +353,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // newStep + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-11: Integration: Previous scroll is removed and delayMs inherited when scroll → scroll", async () => {
@@ -723,7 +723,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         const savedData = setCall![1]
         // click is removed; only input + End remain
         expect(savedData.steps).toHaveLength(2)
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
         expect(savedData.steps[1].param.type).toBe("end")
       })
 
@@ -761,7 +761,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         const savedData = setCall![1]
         // doubleClick is removed; only input + End remain
         expect(savedData.steps).toHaveLength(2)
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
         expect(savedData.steps[1].param.type).toBe("end")
       })
 
@@ -800,7 +800,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         // tripleClick is not removed;
         expect(savedData.steps).toHaveLength(3)
         expect(savedData.steps[0]).toBe(existingStep)
-        expect(savedData.steps[1]).toBe(newStep)
+        expect(savedData.steps[1]).toEqual(newStep)
         expect(savedData.steps[2].param.type).toBe("end")
       })
 
@@ -839,7 +839,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         // click is preserved because selectors differ; click + input + End
         expect(savedData.steps).toHaveLength(3)
         expect(savedData.steps[0]).toBe(existingStep)
-        expect(savedData.steps[1]).toBe(newStep)
+        expect(savedData.steps[1]).toEqual(newStep)
         expect(savedData.steps[2].param.type).toBe("end")
       })
 

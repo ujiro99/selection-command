@@ -147,5 +147,16 @@ describe("PageActionListener", () => {
       click(chip)
       expect(document.querySelector(sentStep().param.selector)).toBe(chip)
     })
+
+    it("PAL-10: records one click for a drag across paragraphs", () => {
+      editor().innerHTML = `<p>first</p><p>second</p>`
+      // The click goes to the element that holds both paragraphs
+      paragraph().dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, button: 0, detail: 1 }),
+      )
+      click(editor())
+      expect(send).toHaveBeenCalledTimes(1)
+      expect(sentStep().param.selector).toBe(`[role="textbox"]`)
+    })
   })
 })

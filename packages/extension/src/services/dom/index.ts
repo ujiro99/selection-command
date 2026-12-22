@@ -650,12 +650,15 @@ export const isEditable = (e: unknown): boolean => {
  * owns as a whole. The elements inside it (paragraphs, placeholders) are
  * rebuilt by the editor as the text changes.
  * The search stops at the body, which is the host in design mode.
+ * Unlike findContentEditableRoot, which looks for the nearest element with a
+ * contenteditable attribute to copy for measuring the caret, this returns the
+ * element that the whole editor is.
  * @param {unknown} node The node to get the editing host of.
  * @returns {HTMLElement | null} The editing host, or null if the node is not
  *   in editable content (including a contenteditable="false" part of it).
  */
 export const getEditingHost = (node: unknown): HTMLElement | null => {
-  const element = node instanceof Text ? node.parentElement : node
+  const element = isTextNode(node) ? node.parentElement : node
   if (!isEditable(element)) return null
   let host = element as HTMLElement
   while (host !== host.ownerDocument.body && isEditable(host.parentElement)) {

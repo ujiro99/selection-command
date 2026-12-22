@@ -2,16 +2,17 @@ import { generateSelector } from "@/lib/generateSelector"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { PageAction, convReadableKeysToSymbols } from "@/services/pageAction"
 import {
-  isTextNode,
   isSvgElement,
   isInput,
   isTextarea,
   isEditable,
   getEditingHost,
+  getElementByXPath,
+  isValidXPath,
+  type XPath,
 } from "@/services/dom"
 import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
-import { queryElement } from "@/services/pageAction/queryElement"
-import { getStepSelector, getXPaths } from "@/services/pageAction/stepSelector"
+import { getXPaths } from "@/services/pageAction/stepSelector"
 import type { PageActionStep, RecordedPageActionStep } from "@/types"
 import { isPopup, isEmpty, generateRandomID, truncate } from "@/lib/utils"
 
@@ -90,7 +91,6 @@ const getLabel = (e: Element): string => {
 }
 
 let focusElm: HTMLElement | null = null
-let focusSelector: string | null = null
 let lastMouseDownTarget: HTMLElement | null = null
 let rawMouseDownTarget: HTMLElement | null = null
 let lastInputTarget: HTMLElement | null = null
@@ -113,46 +113,28 @@ let lastInputTarget: HTMLElement | null = null
 let lockedInputSelector: string | null = null
 
 /**
- * Get a CSS selector that points only to the element.
- * @param {Element} e - The element to get the selector of.
- * @return {string} - The selector, or an empty string if there is none.
+ * Valid XPaths of the steps recorded so far. New steps have CSS selectors, so
+ * these come from commands saved by versions that recorded XPaths.
  */
-const getSelector = (e: Element | null): string =>
-  e == null ? "" : generateSelector(e)
-
-/**
- * XPaths of the steps recorded so far. New steps have CSS selectors, so these
- * come from commands saved by versions that recorded XPaths.
- */
-let recordedXPaths: string[] = []
-
-const findElement = (
-  selector: string,
-  selectorType: SelectorType,
-): Element | null => {
-  try {
-    return queryElement(selector, selectorType)
-  } catch {
-    // An invalid XPath points to nothing
-    return null
-  }
-}
+let recordedXPaths: XPath[] = []
 
 /**
  * Send a step to the service worker, with the recorded XPaths that point to
  * the same element.
+ * @param {PageAction.Parameter} param - The parameter of the step.
+ * @param {Element} element - The element the step is recorded on, if any.
  */
-const addStep = (step: PageActionStep): void => {
-  const target = getStepSelector(step.param)
-  const element =
-    target && recordedXPaths.length > 0
-      ? findElement(target.selector, target.selectorType)
-      : null
+const addStep = (param: PageAction.Parameter, element?: Element): void => {
   const sameXPaths = element
-    ? recordedXPaths.filter(
-        (xpath) => findElement(xpath, SelectorType.xpath) === element,
-      )
+    ? recordedXPaths.filter((xpath) => getElementByXPath(xpath) === element)
     : []
+  const step: PageActionStep = {
+    id: generateRandomID(),
+    timestamp: getTimeStamp(),
+    delayMs: 0,
+    skipRenderWait: false,
+    param,
+  }
   Ipc.send<RecordedPageActionStep>(
     ServiceWorkerCommand.addPageAction,
     sameXPaths.length > 0 ? { ...step, sameXPaths } : step,
@@ -183,16 +165,6 @@ const isInputting = (target: HTMLElement): boolean => {
 
 interface EventsFunctions {
   [PAGE_ACTION_EVENT.click]: (e: MouseEvent) => void
-  [PAGE_ACTION_EVENT.doubleClick]: (
-    selector: string,
-    label: string,
-    id: string,
-  ) => void
-  [PAGE_ACTION_EVENT.tripleClick]: (
-    selector: string,
-    label: string,
-    id: string,
-  ) => void
   [PAGE_ACTION_EVENT.keyboard]: (e: KeyboardEvent) => void
   [PAGE_ACTION_EVENT.input]: (e: Event) => void
   [PAGE_ACTION_EVENT.scroll]: (e: Event) => void
@@ -207,32 +179,31 @@ export const PageActionListener = (() => {
       lockedInputSelector = null
     }
     focusElm = newFocusElm
-    if (isPopup(focusElm)) return
-    focusSelector = getSelector(focusElm)
   }
 
   const func: EventsFunctions = {
     async click(e: MouseEvent) {
+      const rawTarget = e.target as HTMLElement
       // Track raw mousedown target for label-triggered click detection
       if (e.type === "mousedown") {
-        rawMouseDownTarget = e.target as HTMLElement
+        rawMouseDownTarget = rawTarget
       }
 
+      // A click inside an editor is a click on the editor itself, the same
+      // element as its input steps (see recordTarget).
+      const target = recordTarget(rawTarget)
+
       // Ignore click events that are triggered by mouse down event.
-      if (lastMouseDownTarget === e.target && e.type === "click") {
+      if (lastMouseDownTarget === target && e.type === "click") {
         lastMouseDownTarget = null
         return
       } else {
         // Update the last mouse down target
-        lastMouseDownTarget = e.target as HTMLElement
+        lastMouseDownTarget = target
       }
 
-      if (isPopup(e.target as HTMLElement)) return
+      if (isPopup(rawTarget)) return
       if (e.button !== 0) return // left click only
-
-      // A click inside an editor is a click on the editor itself, the same
-      // element as its input steps (see recordTarget).
-      const target = recordTarget(e.target as HTMLElement)
       if (isInputting(target)) return
 
       // Skip click events on checkbox/radio triggered by a parent label element.
@@ -257,63 +228,26 @@ export const PageActionListener = (() => {
         }
       }
 
-      let selector = getSelector(target)
-      let label = getLabel(target as Element)
-      if (isEmpty(selector)) {
-        const targetAtPoint = document.elementFromPoint(e.x, e.y)
-        selector = getSelector(targetAtPoint)
-        if (isEmpty(selector)) return
-        label = getLabel(targetAtPoint as Element)
-      }
+      // There is no selector for the root element, which gets the clicks on
+      // the scrollbar and the blank area of the page.
+      const selector = generateSelector(target)
+      if (isEmpty(selector)) return
 
-      const stepId = generateRandomID()
-      if (e.detail === 2) {
-        return func.doubleClick(selector, label, stepId)
-      }
-      if (e.detail === 3) {
-        return func.tripleClick(selector, label, stepId)
-      }
-
-      addStep({
-        id: stepId,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.click,
-          label,
+      const type =
+        e.detail === 2
+          ? PAGE_ACTION_EVENT.doubleClick
+          : e.detail === 3
+            ? PAGE_ACTION_EVENT.tripleClick
+            : PAGE_ACTION_EVENT.click
+      addStep(
+        {
+          type,
+          label: getLabel(target),
           selector,
           selectorType: SelectorType.css,
         } as PageAction.Click,
-      })
-    },
-    doubleClick(selector: string, label: string, id: string) {
-      addStep({
-        id,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.doubleClick,
-          label,
-          selector,
-          selectorType: SelectorType.css,
-        } as PageAction.Click,
-      })
-    },
-    tripleClick(selector: string, label: string, id: string) {
-      addStep({
-        id,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.tripleClick,
-          label,
-          selector,
-          selectorType: SelectorType.css,
-        } as PageAction.Click,
-      })
+        target,
+      )
     },
     async keyboard(e: KeyboardEvent) {
       const target = e.target as HTMLElement
@@ -326,24 +260,11 @@ export const PageActionListener = (() => {
         if (e.isComposing) return
       }
 
-      const stepId = generateRandomID()
-      let selector = getSelector(target)
-      if (
-        isEmpty(selector) &&
-        focusSelector &&
-        document.querySelector(focusSelector) != null
-      ) {
-        // The key may have removed its target, so use where the focus was
-        selector = focusSelector
-      }
+      const selector = generateSelector(target)
       // A step without a selector can never be replayed
       if (isEmpty(selector)) return
-      addStep({
-        id: stepId,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
+      addStep(
+        {
           type: PAGE_ACTION_EVENT.keyboard,
           label: getKeyLabel(e),
           key: e.key,
@@ -356,7 +277,8 @@ export const PageActionListener = (() => {
           targetSelector: selector,
           selectorType: SelectorType.css,
         } as PageAction.Keyboard,
-      })
+        target,
+      )
     },
     async input(e: Event) {
       if (isPopup(e.target as HTMLElement)) return
@@ -377,41 +299,33 @@ export const PageActionListener = (() => {
         value = target.value
       } else if (isEditable(target)) {
         value = target.innerText
-      } else if (isTextNode(target)) {
-        value = target.nodeValue
       }
 
       // For input state detection
       lastInputTarget = target
-
-      const stepId = generateRandomID()
 
       // For contenteditable elements, keep using the selector generated on the
       // first input event (see lockedInputSelector).
       let selector: string
       if (isEditable(target) && target === focusElm) {
         if (!lockedInputSelector) {
-          lockedInputSelector = getSelector(target)
+          lockedInputSelector = generateSelector(target)
         }
         selector = lockedInputSelector
       } else {
-        selector = getSelector(target)
+        selector = generateSelector(target)
       }
       if (value != null && !isEmpty(selector)) {
-        value = convReadableKeysToSymbols(value)
-        addStep({
-          id: stepId,
-          timestamp: getTimeStamp(),
-          delayMs: 0,
-          skipRenderWait: false,
-          param: {
+        addStep(
+          {
             type: PAGE_ACTION_EVENT.input,
             label: getLabel(target),
-            value,
+            value: convReadableKeysToSymbols(value),
             selector,
             selectorType: SelectorType.css,
           } as PageAction.Input,
-        })
+          target,
+        )
       }
     },
     scroll() {
@@ -422,20 +336,13 @@ export const PageActionListener = (() => {
       }
       const x = Math.trunc(window.scrollX)
       const y = Math.trunc(window.scrollY)
-      const stepId = generateRandomID()
       if (x < 10 && y < 10) return
       addStep({
-        id: stepId,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.scroll,
-          label: `x: ${x}, y: ${y}`,
-          x,
-          y,
-        } as PageAction.Scroll,
-      })
+        type: PAGE_ACTION_EVENT.scroll,
+        label: `x: ${x}, y: ${y}`,
+        x,
+        y,
+      } as PageAction.Scroll)
     },
   }
 
@@ -459,7 +366,6 @@ export const PageActionListener = (() => {
     window.removeEventListener("scroll", func.scroll, opt)
     // Reset all session state to ensure a clean slate for the next recording session.
     focusElm = null
-    focusSelector = null
     lastMouseDownTarget = null
     rawMouseDownTarget = null
     lastInputTarget = null
@@ -468,7 +374,7 @@ export const PageActionListener = (() => {
 
   /** Tell the steps recorded so far, including those of a saved command. */
   function setSteps(steps: PageActionStep[]): void {
-    recordedXPaths = getXPaths(steps)
+    recordedXPaths = getXPaths(steps).filter(isValidXPath)
   }
 
   return { start, stop, setSteps }

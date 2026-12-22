@@ -79,8 +79,7 @@ export const add = (
       response(false)
       return
     }
-    const { sameXPaths, ...rest } = message
-    const step: PageActionStep = sameXPaths ? rest : message
+    const { sameXPaths = [], ...step } = message
     const type = step.param.type
     const selector = getStepSelector(step.param)?.selector
     // Earlier steps keep their XPath even if it points to this element: it may
@@ -91,7 +90,7 @@ export const add = (
       return (
         other.selector === selector ||
         (other.selectorType === SelectorType.xpath &&
-          sameXPaths?.includes(other.selector) === true)
+          sameXPaths.includes(other.selector))
       )
     }
     const option = await Storage.get<PageActionRecordingData>(
