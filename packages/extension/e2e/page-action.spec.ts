@@ -338,7 +338,8 @@ test.describe("PageAction Commands", () => {
     const editor = recorderPage.locator("[contenteditable='true']").first()
     await editor.waitFor({ state: "visible", timeout: 10_000 })
 
-    // Click the editor (records a click step), then type text (records an input step)
+    // Click the editor, then type text. The click lands on a paragraph
+    // inside the editor, but is recorded on the editor itself.
     await editor.click()
     await editor.pressSequentially("hello")
 
@@ -349,19 +350,21 @@ test.describe("PageAction Commands", () => {
       ),
     ).toBeVisible({ timeout: 5_000 })
 
-    // Verify the recorded selectors point only to the editor
+    // The click is combined into the input step, whose selector points only
+    // to the editor itself, not to a paragraph that the editor rebuilds
     const params = await getRecordedParams(context, ["click", "input"])
-    expect(params.length).toBeGreaterThanOrEqual(2)
-    for (const { selector, selectorType } of params) {
-      expect(selectorType).toBe(SelectorType.css)
-      const matches = recorderPage.locator(`css=${selector}`)
-      await expect(matches).toHaveCount(1)
-      expect(
-        await matches.evaluate(
-          (el) => el.closest("[contenteditable='true']") != null,
-        ),
-      ).toBe(true)
-    }
+    expect(params).toEqual([expect.objectContaining({ type: "input" })])
+    const { selector, selectorType } = params[0]
+    expect(selectorType).toBe(SelectorType.css)
+    const matches = recorderPage.locator(`css=${selector}`)
+    await expect(matches).toHaveCount(1)
+    expect(
+      await matches.evaluate(
+        (el) =>
+          (el as HTMLElement).isContentEditable &&
+          !el.parentElement?.isContentEditable,
+      ),
+    ).toBe(true)
 
     await completeButton.click()
     await optionsPage.close()

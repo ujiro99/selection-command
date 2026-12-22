@@ -7,6 +7,7 @@ import {
   isInput,
   isTextarea,
   isEditable,
+  getEditingHost,
 } from "@/services/dom"
 import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
 import { queryElement } from "@/services/pageAction/queryElement"
@@ -158,6 +159,18 @@ const addStep = (step: PageActionStep): void => {
   )
 }
 
+/**
+ * The element to record an event on. An event inside editable content is
+ * recorded on its editing host: the paragraphs and placeholders inside are
+ * rebuilt by the editor as the text changes, so a selector for them stops
+ * working (e.g. ChatGPT's `p.placeholder`, which loses the class once text
+ * is entered), and clearing them before an input leaves the rest of the
+ * text. Inserting a variable from the InputPopup dispatches the input event
+ * from the node at the caret, not from the editing host.
+ */
+const recordTarget = (target: HTMLElement): HTMLElement =>
+  getEditingHost(target) ?? target
+
 const isInputting = (target: HTMLElement): boolean => {
   // Returns true if the target is an input element, matches the previous input event target,
   // and the focus hasn't moved
@@ -217,7 +230,9 @@ export const PageActionListener = (() => {
       if (isPopup(e.target as HTMLElement)) return
       if (e.button !== 0) return // left click only
 
-      const target = e.target as HTMLElement
+      // A click inside an editor is a click on the editor itself, the same
+      // element as its input steps (see recordTarget).
+      const target = recordTarget(e.target as HTMLElement)
       if (isInputting(target)) return
 
       // Skip click events on checkbox/radio triggered by a parent label element.
@@ -345,7 +360,7 @@ export const PageActionListener = (() => {
     },
     async input(e: Event) {
       if (isPopup(e.target as HTMLElement)) return
-      const target = e.target as HTMLElement
+      const target = recordTarget(e.target as HTMLElement)
 
       // Skip checkbox/radio - state changes are captured by click events only
       if (

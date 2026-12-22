@@ -176,7 +176,7 @@ Chrome拡張機能のService Workerとして動作し、ユーザーの操作を
 
 - ポップアップ要素の操作除外
 - ファンクションキー・修飾キーのフィルタリング
-- contentEditable要素対応
+- contentEditable要素対応: エディタ内の要素（段落・プレースホルダー等）への click / input は、エディタ本体（`getEditingHost` で求める contentEditable の最上位の要素）に対して記録する。内側の要素はエディタが作り直すため、そのセレクターは入力後に使えなくなり（例: ChatGPT の `p.placeholder`）、入力前のクリアも一部の段落にしか効かない。変数挿入（InputPopup）はカーソル位置の要素から input を発生させるため、この寄せが必要
 
 ### status.ts - 実行ステータス管理
 

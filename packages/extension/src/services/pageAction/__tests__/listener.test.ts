@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { SelectorType } from "@/const"
 import type { PageActionStep } from "@/types"
+import { emulateContentEditable } from "@/test/contentEditable"
 
 const { send } = vi.hoisted(() => ({ send: vi.fn() }))
 vi.mock("@/services/ipc", async (importOriginal) => ({
@@ -87,5 +88,64 @@ describe("PageActionListener", () => {
     input("outside", "x")
     root.remove()
     expect(send).not.toHaveBeenCalled()
+  })
+  describe("in an editor", () => {
+    let restore: () => void
+    beforeEach(() => {
+      restore = emulateContentEditable()
+      // ChatGPT's composer in the tablet layout, with no id
+      document.body.innerHTML = `
+        <div contenteditable="true" role="textbox" class="ProseMirror">
+          <p class="placeholder"><br></p>
+        </div>`
+    })
+    afterEach(() => restore())
+
+    const editor = () => document.querySelector(".ProseMirror")!
+    const paragraph = () => editor().querySelector("p")!
+    const click = (target: Element) =>
+      target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, button: 0, detail: 1 }),
+      )
+
+    it("PAL-06: records an input from a paragraph on the editor", () => {
+      // As the InputPopup inserts a variable at the caret
+      paragraph().textContent = "hello"
+      paragraph().dispatchEvent(new InputEvent("input", { bubbles: true }))
+      expect(sentStep().param).toMatchObject({
+        type: "input",
+        selector: `[role="textbox"]`,
+        value: "hello",
+      })
+    })
+
+    it("PAL-07: records an input from a text node with the whole text", () => {
+      editor().innerHTML = `<p>first</p><p>second</p>`
+      const text = editor().querySelector("p:last-child")!.firstChild as Text
+      text.data = "second line"
+      text.dispatchEvent(new InputEvent("input", { bubbles: true }))
+      expect(sentStep().param).toMatchObject({
+        selector: `[role="textbox"]`,
+        value: "first\nsecond line",
+      })
+    })
+
+    it("PAL-08: records a click on a paragraph on the editor", () => {
+      click(paragraph())
+      expect(sentStep().param).toMatchObject({
+        type: "click",
+        selector: `[role="textbox"]`,
+      })
+    })
+
+    it("PAL-09: records a click on a part that is not editable as is", () => {
+      editor().insertAdjacentHTML(
+        "beforeend",
+        `<button contenteditable="false" class="chip">@bob</button>`,
+      )
+      const chip = editor().querySelector(".chip")!
+      click(chip)
+      expect(document.querySelector(sentStep().param.selector)).toBe(chip)
+    })
   })
 })

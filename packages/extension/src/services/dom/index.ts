@@ -645,6 +645,26 @@ export const isEditable = (e: unknown): boolean => {
 }
 
 /**
+ * Get the editing host of a node: the outermost element of the editable
+ * region the node is in, which an editor (ProseMirror, Lexical, Quill, ...)
+ * owns as a whole. The elements inside it (paragraphs, placeholders) are
+ * rebuilt by the editor as the text changes.
+ * The search stops at the body, which is the host in design mode.
+ * @param {unknown} node The node to get the editing host of.
+ * @returns {HTMLElement | null} The editing host, or null if the node is not
+ *   in editable content (including a contenteditable="false" part of it).
+ */
+export const getEditingHost = (node: unknown): HTMLElement | null => {
+  const element = node instanceof Text ? node.parentElement : node
+  if (!isEditable(element)) return null
+  let host = element as HTMLElement
+  while (host !== host.ownerDocument.body && isEditable(host.parentElement)) {
+    host = host.parentElement as HTMLElement
+  }
+  return host
+}
+
+/**
  * Get the focus node of the event.
  * @param {Event} e The event to get the focus node.
  * @returns {HTMLElement | null} The focus node.
