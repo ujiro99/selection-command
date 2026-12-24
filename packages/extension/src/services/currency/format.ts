@@ -1,3 +1,5 @@
+import { CURRENCY_NATIVE_LOCALES, type TargetCurrency } from "./currencies"
+
 /** Format an amount with its currency in the locale, e.g. "£44.99", "¥8,712". */
 export function formatMoney(
   amount: number,
@@ -69,3 +71,15 @@ export function currencyName(currency: string, locale: string): string {
     return currency
   }
 }
+
+/** Names in the languages Chrome has no data for. */
+const NATIVE_NAMES: Partial<Record<TargetCurrency, string>> = {
+  ISK: "íslensk króna",
+  LKR: "ශ්‍රී ලංකා රුපියල",
+  NPR: "नेपाली रूपैयाँ",
+}
+
+/** Name of a target currency in its own language, e.g. "대한민국 원". */
+export const nativeCurrencyName = (currency: TargetCurrency): string =>
+  NATIVE_NAMES[currency] ??
+  currencyName(currency, CURRENCY_NATIVE_LOCALES[currency])

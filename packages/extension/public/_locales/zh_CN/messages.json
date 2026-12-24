@@ -1828,6 +1828,12 @@
   "Option_commandType_currency_desc": {
     "message": "将选中的金额换算为指定货币"
   },
+  "Option_targetSelect_search": {
+    "message": "搜索"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "没有匹配项"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "换算为"
   },

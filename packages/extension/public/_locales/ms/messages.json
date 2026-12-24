@@ -1831,6 +1831,12 @@
   "Option_commandType_currency_desc": {
     "message": "Tukar harga yang dipilih kepada mata wang anda"
   },
+  "Option_targetSelect_search": {
+    "message": "Cari"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Tiada padanan"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "Tukar kepada"
   },

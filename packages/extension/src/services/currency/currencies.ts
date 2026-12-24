@@ -70,15 +70,14 @@ export const TARGET_CURRENCIES = [
   "ZAR",
 ] as const
 
+export type TargetCurrency = (typeof TARGET_CURRENCIES)[number]
+
 /**
  * Locale whose language names each target currency natively in the settings.
  * Where several languages are used, the most widely spoken one; "Euro" is
  * written so in most of its languages.
  */
-export const CURRENCY_NATIVE_LOCALES: Record<
-  (typeof TARGET_CURRENCIES)[number],
-  string
-> = {
+export const CURRENCY_NATIVE_LOCALES: Record<TargetCurrency, string> = {
   AED: "ar-AE",
   ARS: "es-AR",
   AUD: "en-AU",

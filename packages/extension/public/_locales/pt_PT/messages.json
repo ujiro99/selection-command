@@ -1831,6 +1831,12 @@
   "Option_commandType_currency_desc": {
     "message": "Converta um preço selecionado para a sua moeda"
   },
+  "Option_targetSelect_search": {
+    "message": "Pesquisar"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Nenhum resultado"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "Converter para"
   },

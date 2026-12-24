@@ -1825,6 +1825,12 @@
   "Option_commandType_currency_desc": {
     "message": "選択した金額を、指定した通貨に換算して表示します"
   },
+  "Option_targetSelect_search": {
+    "message": "検索"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "一致する項目がありません"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "換算先の通貨"
   },

@@ -1828,6 +1828,12 @@
   "Option_commandType_currency_desc": {
     "message": "선택한 금액을 지정한 통화로 환산합니다"
   },
+  "Option_targetSelect_search": {
+    "message": "검색"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "일치하는 항목이 없습니다"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "환산할 통화"
   },

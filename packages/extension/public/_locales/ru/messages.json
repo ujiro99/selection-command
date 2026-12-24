@@ -1828,6 +1828,12 @@
   "Option_commandType_currency_desc": {
     "message": "Пересчитать выбранную сумму в вашу валюту"
   },
+  "Option_targetSelect_search": {
+    "message": "Поиск"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Ничего не найдено"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "Пересчитать в"
   },

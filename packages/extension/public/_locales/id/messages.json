@@ -1831,6 +1831,12 @@
   "Option_commandType_currency_desc": {
     "message": "Konversi harga yang dipilih ke mata uang Anda"
   },
+  "Option_targetSelect_search": {
+    "message": "Cari"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Tidak ada hasil"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "Konversi ke"
   },

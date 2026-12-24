@@ -1828,6 +1828,12 @@
   "Option_commandType_currency_desc": {
     "message": "Einen ausgewählten Betrag in Ihre Währung umrechnen"
   },
+  "Option_targetSelect_search": {
+    "message": "Suchen"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Keine Treffer"
+  },
   "Option_hoverCardTargetCurrency": {
     "message": "Umrechnen in"
   },
