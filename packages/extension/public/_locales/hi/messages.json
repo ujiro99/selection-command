@@ -1916,10 +1916,6 @@
   "HoverCard_currency_empty": {
     "message": "चयन में कोई राशि नहीं मिली"
   },
-  "HoverCard_textStyle_header": {
-    "message": "टेक्स्ट स्टाइल",
-    "description": "Header of the hover card of the Get Styles command."
-  },
   "HoverCard_textStyle_copy": {
     "message": "CSS कॉपी करें",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."

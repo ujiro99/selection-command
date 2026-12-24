@@ -1916,10 +1916,6 @@
   "HoverCard_currency_empty": {
     "message": "Kein Geldbetrag in der Auswahl gefunden"
   },
-  "HoverCard_textStyle_header": {
-    "message": "Textstile",
-    "description": "Header of the hover card of the Get Styles command."
-  },
   "HoverCard_textStyle_copy": {
     "message": "CSS kopieren",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."

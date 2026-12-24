@@ -1,7 +1,7 @@
 import { normalizeObject } from "@shared"
 import type { HoverCardBackend, HoverCardProvider } from "../types"
 import { TEXT_STYLE_PROVIDER_ID } from "../providerIds"
-import { TextStyleResult } from "@/components/hoverCard/TextStyleResult"
+import { TextStyle } from "@/components/result/TextStyle"
 
 /**
  * The styles are read on the page, with the selection (see readSelection):
@@ -29,7 +29,7 @@ export const textStyleProvider: HoverCardProvider<FontCSS, FontCSS> = {
   },
 
   render(output) {
-    return <TextStyleResult styles={output} />
+    return <TextStyle styles={output} />
   },
 
   messages: {

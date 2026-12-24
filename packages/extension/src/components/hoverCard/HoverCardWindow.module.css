@@ -30,6 +30,18 @@
   --text-base: calc(var(--sc-font-scale, 1) * 16px);
   --text-lg: calc(var(--sc-font-scale, 1) * 18px);
 
+  /* The result table shared with the result popup (ResultPopup.module.css). */
+  --result-header-color: hsl(var(--foreground));
+  --result-property-color: hsl(var(--muted-foreground));
+  --result-value-color: hsl(var(--foreground) / 0.8);
+  --result-button-color: hsl(var(--muted-foreground));
+  --result-button-hover-color: hsl(var(--foreground));
+  --result-button-hover-bg: hsl(var(--sc-hover));
+  --result-body-font-size: calc(var(--sc-font-scale, 1) * 13px);
+  /* No close button to leave room for. */
+  --result-table-padding-right: 0px;
+  --result-copy-right: 0px;
+
   @variant dark {
     --sc-bg-color-h: var(--sc-background-color-h, 222deg);
     --sc-bg-color-s: var(--sc-background-color-s, 14%);

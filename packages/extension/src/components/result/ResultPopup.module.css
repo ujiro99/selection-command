@@ -1,6 +1,11 @@
 @reference "../global.css";
 
-/* Lengths follow --sc-zoom-compensation to cancel the browser zoom. */
+/*
+ * Lengths follow --sc-zoom-compensation to cancel the browser zoom.
+ * The --result-* variables are set only by the hover card window (see
+ * HoverCardWindow.module.css), which shows the same table in the colors and
+ * the text size of the user styles.
+ */
 
 .resultPopup {
   padding: calc(10px * var(--sc-zoom-compensation, 1));
@@ -30,32 +35,32 @@
   height: calc(var(--icon-size) + var(--padding) * 2);
   padding: var(--padding);
   font-size: calc(10px * var(--sc-zoom-compensation, 1));
-  color: var(--color-gray-400);
+  color: var(--result-button-color, var(--color-gray-400));
 
   svg {
     width: var(--icon-size);
     height: var(--icon-size);
-    color: var(--color-gray-400);
+    color: var(--result-button-color, var(--color-gray-400));
 
     @variant dark {
-      color: var(--color-gray-500);
+      color: var(--result-button-color, var(--color-gray-500));
     }
   }
 
   &:hover {
-    color: var(--color-gray-600);
-    background: var(--color-gray-100);
+    color: var(--result-button-hover-color, var(--color-gray-600));
+    background: var(--result-button-hover-bg, var(--color-gray-100));
 
     @variant dark {
-      color: var(--color-gray-300);
-      background: var(--color-gray-800);
+      color: var(--result-button-hover-color, var(--color-gray-300));
+      background: var(--result-button-hover-bg, var(--color-gray-800));
     }
 
     svg {
-      color: var(--color-gray-600);
+      color: var(--result-button-hover-color, var(--color-gray-600));
 
       @variant dark {
-        color: var(--color-gray-300);
+        color: var(--result-button-hover-color, var(--color-gray-300));
       }
     }
 
@@ -78,7 +83,10 @@
 
 .resultTableContainer {
   position: relative;
-  padding-right: calc(10px * var(--sc-zoom-compensation, 1));
+  padding-right: var(
+    --result-table-padding-right,
+    calc(10px * var(--sc-zoom-compensation, 1))
+  );
 }
 
 .resultTable {
@@ -88,10 +96,10 @@
 }
 
 .resultTableHeader {
-  color: var(--color-gray-800);
+  color: var(--result-header-color, var(--color-gray-800));
 
   @variant dark {
-    color: var(--color-gray-200);
+    color: var(--result-header-color, var(--color-gray-200));
   }
 
   th {
@@ -102,37 +110,52 @@
 }
 
 .resultTableBody {
-  font-size: calc(13px * var(--sc-zoom-compensation, 1));
+  font-size: var(
+    --result-body-font-size,
+    calc(13px * var(--sc-zoom-compensation, 1))
+  );
   line-height: 1.4;
 
   td {
     padding: 0;
+    vertical-align: top;
   }
 }
 
 td.resultTableProperty {
   padding-right: calc(12px * var(--sc-zoom-compensation, 1));
-  color: var(--color-gray-500);
+  color: var(--result-property-color, var(--color-gray-500));
   text-wrap: nowrap;
 
   @variant dark {
-    color: var(--color-gray-400);
+    color: var(--result-property-color, var(--color-gray-400));
   }
 }
 
 .resultTableValue {
   font-family: var(--font-monospace);
-  color: var(--color-gray-600);
+  color: var(--result-value-color, var(--color-gray-600));
   font-weight: 600;
 
   @variant dark {
-    color: var(--color-gray-300);
+    color: var(--result-value-color, var(--color-gray-300));
   }
-  text-wrap: nowrap;
+  /* Wraps only when the window is narrower than the value. */
+  overflow-wrap: anywhere;
+}
+
+.resultTableSwatch {
+  display: inline-block;
+  width: 0.9em;
+  height: 0.9em;
+  margin-right: 0.4em;
+  border: 1px solid rgb(128 128 128 / 0.4);
+  border-radius: 0.2em;
+  vertical-align: -0.1em;
 }
 
 .resultTableCopy {
   position: absolute;
   top: calc(-5px * var(--sc-zoom-compensation, 1));
-  right: calc(16px * var(--sc-zoom-compensation, 1));
+  right: var(--result-copy-right, calc(16px * var(--sc-zoom-compensation, 1)));
 }

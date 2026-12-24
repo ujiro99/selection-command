@@ -1919,10 +1919,6 @@
   "HoverCard_currency_empty": {
     "message": "Tiada jumlah wang ditemui dalam pilihan"
   },
-  "HoverCard_textStyle_header": {
-    "message": "Gaya teks",
-    "description": "Header of the hover card of the Get Styles command."
-  },
   "HoverCard_textStyle_copy": {
     "message": "Salin CSS",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."

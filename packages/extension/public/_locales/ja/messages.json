@@ -1913,10 +1913,6 @@
   "HoverCard_currency_empty": {
     "message": "選択範囲に金額が見つかりません"
   },
-  "HoverCard_textStyle_header": {
-    "message": "テキストのスタイル",
-    "description": "Header of the hover card of the Get Styles command."
-  },
   "HoverCard_textStyle_copy": {
     "message": "CSSをコピー",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."

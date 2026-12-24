@@ -1,65 +1,96 @@
-import { useState } from "react"
-import { sleep } from "@/lib/utils"
-import { ExecState } from "@/const"
+import { useEffect, useRef, useState } from "react"
+import { AlertCircle, Check, Copy } from "lucide-react"
 import css from "@/components/result/ResultPopup.module.css"
-import { Copy, Check } from "lucide-react"
-import { Tooltip } from "@/components/Tooltip"
-import { fontPropertyName, toCssText } from "@/services/textStyle/fontStyle"
+import {
+  fontPropertyName,
+  fontStyleEntries,
+  toCssText,
+} from "@/services/textStyle/fontStyle"
+import { t } from "@/services/i18n"
+
+// How long the button tells that the styles were copied.
+const COPIED_MS = 1500
+
+type CopyState = "idle" | "copied" | "failed"
 
 type Props = {
   styles: FontCSS
 }
 
+/**
+ * The font styles of the selected text, with a button to copy them as CSS.
+ * Shown both in the hover card window and in the result popup.
+ */
 export function TextStyle({ styles }: Props) {
-  const [buttonElm, setButtonElm] = useState<HTMLButtonElement | null>(null)
-  const [status, setStatus] = useState(ExecState.NONE)
-  const message = status === ExecState.SUCCESS ? "Copied!" : "Copy"
-  const styleArr = Object.entries(styles).map(([key, value]) => ({
-    key,
-    value,
-  }))
+  const [copyState, setCopyState] = useState<CopyState>("idle")
+  const timer = useRef<number>()
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const cssCopy = async () => {
-    navigator.clipboard.writeText(toCssText(styles))
-    setStatus(ExecState.SUCCESS)
-    await sleep(1000)
-    setStatus(ExecState.NONE)
+  const copy = async (e: React.MouseEvent<HTMLButtonElement>) => {
+    // The clipboard of the window the button is in: in Picture-in-Picture,
+    // the window of this script has no focus and may not write.
+    const view = e.currentTarget.ownerDocument.defaultView ?? window
+    window.clearTimeout(timer.current)
+    try {
+      await view.navigator.clipboard.writeText(toCssText(styles))
+      setCopyState("copied")
+    } catch (err) {
+      console.warn("Failed to copy the text styles", err)
+      setCopyState("failed")
+    }
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setCopyState("idle"), COPIED_MS)
   }
+
+  const copyLabel =
+    copyState === "copied"
+      ? t("HoverCard_textStyle_copied")
+      : copyState === "failed"
+        ? t("HoverCard_textStyle_copyFailed")
+        : t("HoverCard_textStyle_copy")
 
   return (
     <div className={css.resultTableContainer}>
       <div className={css.resultTableCopy}>
         <button
+          type="button"
           className={css.resultPopupButton}
-          onClick={cssCopy}
-          disabled={status === ExecState.SUCCESS}
-          ref={setButtonElm}
+          onClick={(e) => void copy(e)}
+          aria-label={copyLabel}
+          title={copyLabel}
         >
-          {status === ExecState.NONE && <Copy />}
-          {status === ExecState.SUCCESS && (
-            <Check className={css.buttonSuccess} />
+          {copyState === "idle" && <Copy aria-hidden />}
+          {copyState === "copied" && (
+            <Check className={css.buttonSuccess} aria-hidden />
           )}
+          {copyState === "failed" && <AlertCircle aria-hidden />}
         </button>
-        <Tooltip positionElm={buttonElm} text={message} />
       </div>
       <table className={css.resultTable}>
         <thead className={css.resultTableHeader}>
-          <tr key="table-header">
+          <tr>
             <th>Property</th>
             <th>Value</th>
           </tr>
         </thead>
         <tbody className={css.resultTableBody}>
-          {styleArr.map((item) => {
-            return (
-              <tr key={item.key}>
-                <td className={css.resultTableProperty}>
-                  {fontPropertyName(item.key)}
-                </td>
-                <td className={css.resultTableValue}>{item.value}</td>
-              </tr>
-            )
-          })}
+          {fontStyleEntries(styles).map(([key, value]) => (
+            <tr key={key}>
+              <td className={css.resultTableProperty}>
+                {fontPropertyName(key)}
+              </td>
+              <td className={css.resultTableValue}>
+                {key === "color" && (
+                  <span
+                    className={css.resultTableSwatch}
+                    style={{ backgroundColor: value }}
+                    aria-hidden
+                  />
+                )}
+                {value}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

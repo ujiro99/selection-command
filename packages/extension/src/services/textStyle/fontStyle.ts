@@ -122,6 +122,24 @@ export function summarizeFontCSS(css: FontCSS): string {
   return [family, css.fontSize].filter(Boolean).join(" · ")
 }
 
+/** The styles, in the order to show and copy them. */
+const FONT_PROPERTIES = [
+  "fontFamily",
+  "fontWeight",
+  "fontStyle",
+  "fontSize",
+  "color",
+  "lineHeight",
+  "letterSpacing",
+] as const satisfies readonly (keyof FontCSS)[]
+
+/**
+ * The styles as pairs in a fixed order: the order of the object's keys is
+ * lost when the styles are passed to the hover card window.
+ */
+export const fontStyleEntries = (css: FontCSS) =>
+  FONT_PROPERTIES.map((key) => [key, css[key]] as const)
+
 /** "fontFamily" → "Font Family", the name shown in the table. */
 export const fontPropertyName = (key: string): string =>
   key.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase())
@@ -132,6 +150,6 @@ const toCssProperty = (key: string): string =>
 
 /** The styles as CSS declarations, one per line, to copy. */
 export const toCssText = (css: FontCSS): string =>
-  Object.entries(css)
+  fontStyleEntries(css)
     .map(([key, value]) => `${toCssProperty(key)}: ${value};`)
     .join("\n")
