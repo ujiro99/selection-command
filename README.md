@@ -30,16 +30,6 @@ The extension icon, brand marks and colors (`packages/pages`, built from `packag
 Chrome Web Store screenshots and promotional tiles, rendered with HTML / CSS for each language (`packages/pages`), can be previewed and exported as PNG here (replace `en` with another language code):  
 [https://ujiro99.github.io/selection-command/en/store-image](https://ujiro99.github.io/selection-command/en/store-image)
 
-## Dependencies
-
-- Selection Command relies on the Robula+ [1] algorithm for the generation of rubust selectors.
-  ```
-  [1] Maurizio Leotta, Andrea Stocco, Filippo Ricca, Paolo Tonella.
-  ROBULA+: An Algorithm for Generating Robust XPath Locators for Web Testing.
-  Journal of Software: Evolution and Process (JSEP), Volume 28, Issue 3, pp.177–204.
-  John Wiley & Sons, 2016. https://doi.org/10.1002/smr.1771
-  ```
-
 ## Donation
 
 Support the development with a donation if you’d like.

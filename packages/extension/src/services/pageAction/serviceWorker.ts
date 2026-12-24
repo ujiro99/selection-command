@@ -7,7 +7,13 @@ import {
 } from "@/services/ipc"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import type { PageAction } from "@/services/pageAction"
-import { RunningStatus, getStepTimeout } from "@/services/pageAction"
+import {
+  RunningStatus,
+  getStepTimeout,
+  withClearBeforeFirstInput,
+  withClearBeforeIfPossible,
+} from "@/services/pageAction"
+import { getStepSelector } from "@/services/pageAction/stepSelector"
 import { getScreenSize, ScreenSize } from "@/services/screen"
 import {
   openPopupWindow,
@@ -25,6 +31,7 @@ import {
   PAGE_ACTION_OPEN_MODE,
   PAGE_ACTION_EXEC_STATE as EXEC_STATE,
   PAGE_ACTION_EVENT as EVENT,
+  SelectorType,
 } from "@/const"
 import { generateRandomID, sleep } from "@/lib/utils"
 import {
@@ -36,6 +43,7 @@ import {
 import type {
   PageActionRecordingData,
   PageActionStep,
+  RecordedPageActionStep,
   PageActionContext,
   PopupOption,
   DeepPartial,
@@ -62,16 +70,29 @@ const DELAY_AFTER_URL_CHANGED = 100
 const RETRY_MAX = 10
 
 export const add = (
-  step: PageActionStep,
+  message: RecordedPageActionStep,
   _sender: Sender,
   response: (res: unknown) => void,
 ): boolean => {
   const add = async () => {
-    if (step == null || step.param == null) {
+    if (message == null || message.param == null) {
       response(false)
       return
     }
+    const { sameXPaths = [], ...step } = message
     const type = step.param.type
+    const selector = getStepSelector(step.param)?.selector
+    // Earlier steps keep their XPath even if it points to this element: it may
+    // have been recorded on another page, where the new selector does not work.
+    const isSameElement = (param: PageAction.Parameter): boolean => {
+      const other = getStepSelector(param)
+      if (other == null) return false
+      return (
+        other.selector === selector ||
+        (other.selectorType === SelectorType.xpath &&
+          sameXPaths.includes(other.selector))
+      )
+    }
     const option = await Storage.get<PageActionRecordingData>(
       SESSION_STORAGE_KEY.PA_RECORDING,
     )
@@ -106,9 +127,7 @@ export const add = (
 
     if (prev != null) {
       if (type === "click" && prevType === "input") {
-        const selector = (step.param as PageAction.Click).selector
-        const prevSelector = (prev.param as PageAction.Input).selector
-        if (selector === prevSelector) {
+        if (isSameElement(prev.param)) {
           // Skip adding click to combine operations on the same input element.
           response(true)
           return
@@ -139,17 +158,13 @@ export const add = (
         // the input step is sufficient for replay (the dispatcher applies focus if needed).
         // * Don't remove if the click is a tripleClick, as they may indicate special interactions (e.g. select all text).
         if (prevType === "click" || prevType === "doubleClick") {
-          const selector = (step.param as PageAction.Input).selector
-          const prevSelector = (prev.param as PageAction.Click).selector
-          if (selector === prevSelector) {
+          if (isSameElement(prev.param)) {
             steps.pop()
           }
         }
         // Combine operations on the same input element.
         if (prevType === "input") {
-          const selector = (step.param as PageAction.Input).selector
-          const prevSelector = (prev.param as PageAction.Input).selector
-          if (selector === prevSelector) {
+          if (isSameElement(prev.param)) {
             steps.pop()
             // Use same label.
             step.param.label = prev.param.label
@@ -160,7 +175,7 @@ export const add = (
         const prevInputs = steps.filter((a) => a.param.type === "input")
         for (const prevInput of prevInputs) {
           const prevParam = prevInput.param as PageAction.Input
-          if (param.selector === prevParam.selector) {
+          if (isSameElement(prevParam)) {
             // Check if the new value contains newlines
             if (param.value.includes("\n")) {
               // For multiline input, check if previous value also contains newlines
@@ -459,6 +474,11 @@ export const preview = (
     run(
       {
         ...param,
+        // Match the real execution, which clears the first input beforehand.
+        steps:
+          option?.clearFirstInput === false
+            ? param.steps
+            : withClearBeforeFirstInput(param.steps),
         userVariables: param.userVariables ?? option?.userVariables,
       },
       sender,
@@ -558,8 +578,13 @@ const run = (
         console.warn("Failed to update ServiceWorkerData, continuing execution")
       }
 
+      // Set when an input step could not take its clear (e.g. a select);
+      // the clear then moves to the next input step.
+      let clearPending = false
+
       // Run steps
-      for (const step of steps) {
+      for (const s of steps) {
+        const step = clearPending ? withClearBeforeIfPossible(s) : s
         await RunningStatus.updateTab(tabId, step.id, EXEC_STATE.Start)
 
         // Check stop flag
@@ -572,6 +597,9 @@ const run = (
 
         // Execute step
         const ret = await execute(step)
+        if (step.param.type === EVENT.input) {
+          clearPending = ret.clearDeferred === true
+        }
 
         if (ret.result) {
           if (step.param.type === PAGE_ACTION_CONTROL.end) {

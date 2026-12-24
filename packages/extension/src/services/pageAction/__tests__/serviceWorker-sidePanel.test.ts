@@ -439,6 +439,40 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
     })
   })
 
+  describe("deferred clear", () => {
+    it("SP-19: Moves the clear to the next input step when the step defers it", async () => {
+      const port = createMockPort(PENDING_URL)
+      mockStorage.get.mockResolvedValue({
+        ...createPendingAction(),
+        steps: [
+          {
+            id: "select",
+            param: { type: "input", value: "gpt", clearBeforeIfPossible: true },
+            delayMs: 0,
+          },
+          { id: "text", param: { type: "input", value: "hi" }, delayMs: 0 },
+          { id: "step-end", param: { type: "end" }, delayMs: 0 },
+        ],
+      })
+      registerSidePanelTab(TAB_ID, PENDING_URL)
+      await handleSidePanelConnect(port as any)
+      await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledTimes(1))
+      const first = port.postMessage.mock.calls[0][0]
+      const onMsg = port.onMessage.addListener.mock.calls[0][0]
+
+      onMsg({
+        command: PortReply.response,
+        id: first.id,
+        result: { result: true, clearDeferred: true },
+      })
+
+      await vi.waitFor(() => expect(port.postMessage).toHaveBeenCalledTimes(2))
+      const second = port.postMessage.mock.calls[1][0]
+      expect(second.param.step.id).toBe("text")
+      expect(second.param.step.param.clearBeforeIfPossible).toBe(true)
+    })
+  })
+
   describe("handleSidePanelOpened()", () => {
     it("SP-09: Does nothing when no side panel port is retained (after disconnect)", async () => {
       // Connect a port then simulate disconnect to ensure port is removed from map

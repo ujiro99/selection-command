@@ -13,6 +13,11 @@ import {
 
 const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
+// How long to wait for the prompt to show up on Gemini. Gemini can take well
+// over 5s to load on CI, and the prompt is only inserted once its input is
+// ready.
+const GEMINI_PROMPT_TIMEOUT = 15000
+
 const testSettings = JSON.parse(
   readFileSync(new URL("./data/test-settings.json", import.meta.url), "utf-8"),
 )
@@ -55,7 +60,7 @@ test.describe("AiPrompt Commands", () => {
     const locator = popupPage
       .locator("text=以下について解説してください。")
       .first()
-    await locator.waitFor({ state: "visible", timeout: 5000 })
+    await locator.waitFor({ state: "visible", timeout: GEMINI_PROMPT_TIMEOUT })
     expect(await locator.textContent()).toContain(
       "以下について解説してください。",
     )
@@ -91,7 +96,7 @@ test.describe("AiPrompt Commands", () => {
     // Gemini may show the prompt more than once (e.g. a hidden heading for
     // screen readers as well): any visible one will do.
     const locator = newPage.locator("text=Browser").first()
-    await locator.waitFor({ state: "visible", timeout: 5000 })
+    await locator.waitFor({ state: "visible", timeout: GEMINI_PROMPT_TIMEOUT })
     expect(await locator.textContent()).toContain("Browser")
   })
 
@@ -127,7 +132,7 @@ test.describe("AiPrompt Commands", () => {
     await popupPage.waitForLoadState("domcontentloaded")
 
     const locator = popupPage.locator("text=test clipboard content").first()
-    await locator.waitFor({ state: "visible", timeout: 5000 })
+    await locator.waitFor({ state: "visible", timeout: GEMINI_PROMPT_TIMEOUT })
     expect(await locator.textContent()).toContain("test clipboard content")
   })
 

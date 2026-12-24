@@ -1,6 +1,9 @@
 import {
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
+  isNonTextInput,
+  setChosenValue,
   setTextControlValue,
   isTextControl,
 } from "@/services/dom"
@@ -160,16 +163,31 @@ export const BackgroundTabPageActionDispatcher = {
         userVariables,
       })
 
+      // Nothing to clear in a select or date input, and nothing entered when
+      // the value is empty; clear the next input instead.
+      const clearDeferred =
+        param.clearBeforeIfPossible === true &&
+        (isNonTextInput(element) || isEmpty(value))
+
       // Discard text restored from a previous session (e.g. ChatGPT), even
       // when there is nothing to type: it would be submitted instead.
       if (
         param.clearBefore &&
         (isTextControl(element) || element.isContentEditable)
-      )
+      ) {
         clearInput(element)
+      } else if (param.clearBeforeIfPossible && !clearDeferred) {
+        clearLeftoverInput(element)
+      }
       if (!isEmpty(value)) {
         // Direct value assignment for background tabs
-        if (
+        if (isNonTextInput(element)) {
+          // Select and non-text inputs (date, color, ...) take a chosen value,
+          // which replaces the current one and has no text cursor to move.
+          if (!setChosenValue(element, value)) {
+            return [false, `Invalid value for: ${param.label}`]
+          }
+        } else if (
           element instanceof HTMLInputElement ||
           element instanceof HTMLTextAreaElement
         ) {
@@ -184,6 +202,7 @@ export const BackgroundTabPageActionDispatcher = {
           await inputContentEditable(element, value, 1, null)
         }
       }
+      if (clearDeferred) return [true, undefined, { clearDeferred }]
     } else {
       console.warn(`Element not found for: ${selector}`)
       return [false, `Element not found: ${param.label}`]

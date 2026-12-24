@@ -17,9 +17,12 @@ vi.mock("@/services/dom", async () => {
     isValidXPath: vi.fn(),
     inputContentEditable: vi.fn(),
     clearInput: vi.fn(),
+    clearLeftoverInput: vi.fn(),
+    isNonTextInput: actual.isNonTextInput,
     // Keep the real setter so that the value assignment is observable.
     setTextControlValue: actual.setTextControlValue,
     isTextControl: actual.isTextControl,
+    setChosenValue: actual.setChosenValue,
   }
 })
 
@@ -63,7 +66,7 @@ vi.mock("@/const", async () => {
 })
 
 // Import modules after mocking
-import { clearInput } from "@/services/dom"
+import { clearInput, clearLeftoverInput } from "@/services/dom"
 import { BackgroundTabPageActionDispatcher } from "../backgroundTabDispatcher"
 import {
   getElementByXPath,
@@ -100,6 +103,20 @@ function stubSize(element: HTMLElement, width = 10, height = 10) {
 
 // Mock DOM elements
 const mockElements = {
+  select: (() => {
+    const select = document.createElement("select")
+    for (const v of ["claude", "gpt"]) {
+      const option = document.createElement("option")
+      option.value = v
+      select.appendChild(option)
+    }
+    return select
+  })(),
+  date: (() => {
+    const date = document.createElement("input")
+    date.type = "date"
+    return date
+  })(),
   input: (() => {
     const input = document.createElement("input") as HTMLInputElement
     input.value = ""
@@ -1208,6 +1225,139 @@ describe("backgroundTabDispatcher", () => {
       expect(result).toEqual([true])
       expect(clearInput).toHaveBeenCalledWith(mockElement)
       expect(order).toEqual(["clear", "type"])
+    })
+
+    it("BDI-clear-best-effort: Should clear only leftover text when clearBeforeIfPossible is set", async () => {
+      const mockElement = mockElements.input
+      mockElement.value = ""
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.mocked(clearInput).mockClear()
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input-field",
+        selectorType: SelectorType.css,
+        label: "Input Field",
+        value: "test text",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(clearLeftoverInput).toHaveBeenCalledWith(mockElement)
+      expect(clearInput).not.toHaveBeenCalled()
+    })
+
+    it("BDI-clear-deferred: Should defer the clear when the element is a select", async () => {
+      mockDocument.querySelector.mockReturnValue(mockElements.select)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "gpt",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+    })
+
+    it("BDI-select: Should select the option of a select element", async () => {
+      const select = mockElements.select
+      select.value = "claude"
+      const onChange = vi.fn()
+      select.addEventListener("change", onChange)
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "gpt",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(select.value).toBe("gpt")
+      expect(onChange).toHaveBeenCalledTimes(1)
+    })
+
+    it("BDI-select-invalid: Should fail and keep the selection when no option matches", async () => {
+      const select = mockElements.select
+      select.value = "claude"
+      mockDocument.querySelector.mockReturnValue(select)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "select",
+        selectorType: SelectorType.css,
+        label: "Model",
+        value: "GPT-4",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([false, "Invalid value for: Model"])
+      expect(select.value).toBe("claude")
+    })
+
+    it("BDI-date: Should replace the value of a date input instead of appending", async () => {
+      const date = mockElements.date
+      date.value = "2026-01-01"
+      const onInput = vi.fn()
+      const onChange = vi.fn()
+      date.addEventListener("input", onInput)
+      date.addEventListener("change", onChange)
+      mockDocument.querySelector.mockReturnValue(date)
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: "input[type=date]",
+        selectorType: SelectorType.css,
+        label: "Date",
+        value: "2026-02-02",
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true])
+      expect(date.value).toBe("2026-02-02")
+      expect(onInput).toHaveBeenCalledTimes(1)
+      expect(onChange).toHaveBeenCalledTimes(1)
+    })
+
+    it("BDI-clear-deferred-empty: Should defer the clear when the value is empty", async () => {
+      const mockElement = mockElements.input
+      mockElement.value = ""
+      mockDocument.querySelector.mockReturnValue(mockElement)
+      vi.mocked(clearLeftoverInput).mockClear()
+
+      const result = await BackgroundTabPageActionDispatcher.input({
+        type: PAGE_ACTION_EVENT.input,
+        selector: ".input-field",
+        selectorType: SelectorType.css,
+        label: "Input Field",
+        value: "",
+        clearBeforeIfPossible: true,
+        srcUrl: "",
+        selectedText: "",
+        clipboardText: "",
+      } as any)
+
+      expect(result).toEqual([true, undefined, { clearDeferred: true }])
+      expect(clearLeftoverInput).not.toHaveBeenCalled()
     })
 
     it("BDI-no-clear: Should not clear when clearBefore is not set", async () => {

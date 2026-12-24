@@ -8,6 +8,7 @@ import {
   SESSION_STORAGE_KEY,
   CMD_PREFIX,
 } from "./const"
+import { DEFAULT_PRIVACY_SETTINGS } from "@/services/analyticsSetting"
 
 const SYNC_DEBOUNCE_DELAY = 10
 
@@ -83,11 +84,11 @@ const DEFAULTS = {
     shortcuts: [],
   },
   [STORAGE_KEY.SYNC_COMMAND_METADATA]: null,
+  [STORAGE_KEY.PRIVACY]: DEFAULT_PRIVACY_SETTINGS,
   [LOCAL_STORAGE_KEY.CACHES]: {
     images: {},
   },
   [LOCAL_STORAGE_KEY.CLIENT_ID]: "",
-  [LOCAL_STORAGE_KEY.STARS]: [],
   [LOCAL_STORAGE_KEY.MIGRATION_STATUS]: null,
   [LOCAL_STORAGE_KEY.COMMANDS_BACKUP]: null,
   [LOCAL_STORAGE_KEY.DAILY_COMMANDS_BACKUP]: null,
@@ -98,6 +99,7 @@ const DEFAULTS = {
   [LOCAL_STORAGE_KEY.HUB_REGISTERED]: false,
   [LOCAL_STORAGE_KEY.EXPERIMENTS]: {},
   [LOCAL_STORAGE_KEY.EXCHANGE_RATES]: null,
+  [LOCAL_STORAGE_KEY.INSTALLED_VERSION]: null,
   [SESSION_STORAGE_KEY.SERVICE_WORKER_DATA]: {},
   [SESSION_STORAGE_KEY.SESSION_DATA]: null,
   [SESSION_STORAGE_KEY.MESSAGE_QUEUE]: [],
@@ -116,6 +118,39 @@ const DEFAULTS = {
 const isContextInvalidated = (error: unknown): boolean =>
   error instanceof Error &&
   error.message.includes("Extension context invalidated")
+
+// chrome.storage.session rejects content scripts until the service worker
+// grants them access. Right after the browser starts, content scripts in
+// restored tabs can run before it does.
+const isSessionAccessDenied = (error: unknown): boolean =>
+  error instanceof Error &&
+  error.message.includes("Access to storage is not allowed from this context")
+
+// Delays between the attempts while waiting for the access to be granted.
+export const SESSION_ACCESS_RETRY_DELAYS_MS = [100, 300, 1000]
+
+// Retry an operation on the session storage until it becomes accessible.
+// Other areas are never restricted this way, so they run once.
+// A denied read must not fall back to the default value: callers that read,
+// modify and write back would then overwrite the saved value once the
+// access is granted. If it is still denied after the retries, the error is
+// thrown, so a grant that never comes is still reported.
+const withSessionAccessRetry = async <T>(
+  area: chrome.storage.StorageArea,
+  op: () => Promise<T>,
+): Promise<T> => {
+  if (area !== chrome.storage.session) return op()
+  for (const delay of SESSION_ACCESS_RETRY_DELAYS_MS) {
+    try {
+      return await op()
+    } catch (error) {
+      if (!isSessionAccessDenied(error)) throw error
+      console.debug("Session storage not accessible yet, retrying")
+      await new Promise((resolve) => setTimeout(resolve, delay))
+    }
+  }
+  return op()
+}
 
 const detectStorageArea = (key: KEY): chrome.storage.StorageArea => {
   if (Object.values(STORAGE_KEY).includes(key)) {
@@ -162,7 +197,9 @@ export const BaseStorage = {
         ? structuredClone(DEFAULTS[key as keyof typeof DEFAULTS])
         : undefined) as T
     try {
-      const result = await area.get(`${key}`)
+      const result = await withSessionAccessRetry(area, () =>
+        area.get(`${key}`),
+      )
       const value = result[key]
       // For dynamic keys (like command keys), return the raw value or undefined
       // For static keys, use the default value from DEFAULTS
@@ -195,7 +232,7 @@ export const BaseStorage = {
       if (area === chrome.storage.sync) {
         await debouncedSyncSet({ [key.toString()]: value })
       } else {
-        await area.set({ [key]: value })
+        await withSessionAccessRetry(area, () => area.set({ [key]: value }))
       }
       return true
     } catch (error) {

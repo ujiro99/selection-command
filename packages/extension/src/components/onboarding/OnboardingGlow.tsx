@@ -6,7 +6,7 @@ const GLOW_DELAY_MS = 100
 // Center of the glow, slightly above the middle of the screen. Also used as
 // the bloom animation's transform origin so the glow grows from its own
 // center instead of drifting upward while it scales.
-const GLOW_CENTER = "50% 48%"
+const GLOW_CENTER = "50% 46%"
 
 // Soft brand-blue glow radiating from just above the center of the screen,
 // fading to fully transparent well before the edges so it reads as light,
@@ -23,22 +23,15 @@ type Props = {
   // Positioning and stacking, which differ between the welcome overlay and
   // the page layout.
   className?: string
-  delay?: number // in milliseconds; optional delay before the fade-in starts
-  center?: string // CSS position of the glow's center
   "data-testid"?: string
 }
 
 // Brand-blue radial glow that blooms outward from the center of the screen
-// shortly after it mounts. Used by the welcome overlay, and by variant F's
-// layout as the background of every step. Both mount at the same time, so
-// when the overlay fades out the identical glow is already in place beneath
-// it.
-export function OnboardingGlow({
-  className,
-  delay = GLOW_DELAY_MS,
-  center = GLOW_CENTER,
-  ...rest
-}: Props) {
+// shortly after it mounts. Used by the welcome overlay, and by variant G's
+// layout as the background of every step. Both mount at the same time with
+// the same center and timing, so when the overlay fades out the identical
+// glow is already in place beneath it.
+export function OnboardingGlow({ className, ...rest }: Props) {
   return (
     <span
       aria-hidden
@@ -47,9 +40,9 @@ export function OnboardingGlow({
         className,
       )}
       style={{
-        backgroundImage: glowBackground(center),
-        transformOrigin: center,
-        animationDelay: `${delay}ms`,
+        backgroundImage: glowBackground(GLOW_CENTER),
+        transformOrigin: GLOW_CENTER,
+        animationDelay: `${GLOW_DELAY_MS}ms`,
       }}
       {...rest}
     />

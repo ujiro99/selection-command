@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Benutzerdefinierte Variablen für Eingabefelder definieren (max. 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Erste Eingabe vorher leeren"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Automatisches Löschen vorhandener Texte ein- oder ausschalten"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Vor der ersten Eingabe wird im Feld verbliebener Text gelöscht (z. B. eine von der Website wiederhergestellte, nicht gesendete Nachricht). Ausschalten, um an vorhandenen Text anzuhängen."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Definieren Sie eine benutzerdefinierte Variable für Eingabefelder."
   },
@@ -787,6 +796,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "Wenn aktiviert, wird das Pop-up-Menü mit dem Zoom der Seite vergrößert und verkleinert. Wenn Sie den Zoom pro Website festlegen, ist das Pop-up-Menü je nach Website unterschiedlich groß. Wenn deaktiviert, behält das Pop-up-Menü unabhängig vom Zoom immer dieselbe Größe."
+  },
+  "Option_privacy": {
+    "message": "Datenschutz"
+  },
+  "Option_privacy_desc": {
+    "message": "Legen Sie fest, welche Daten zur Verbesserung der Erweiterung gesendet werden."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Nutzungsdaten senden"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Um die Erweiterung zu verbessern, erfassen wir, wie häufig die einzelnen Funktionen genutzt werden."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Die Erweiterung sendet Angaben wie die genutzten Funktionen und die Version der Erweiterung zusammen mit einer Installations-ID an Google Analytics. Diese ID ist mit keinem Hub-Konto verknüpft. Dabei werden weder der ausgewählte Text noch URL, Titel oder Inhalt der aktuellen Seite gesendet. Die Übermittlung der Befehlsausführungen lässt sich separat einstellen."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Fehlerberichte senden"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Zur Fehlerbehebung sendet die Erweiterung Fehlerdetails und die Domain der Seite, auf der der Fehler aufgetreten ist."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Bei einem Fehler in der Erweiterung werden Fehlerdetails, Browserinformationen und die Domain der Seite (z. B. example.com) an Sentry gesendet. Der Rest der URL wird nicht gesendet."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Anzahl der Befehlsausführungen senden"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Wir zählen die Ausführungen jedes Befehls, um zu zeigen, welche Befehle beliebt sind."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Die Erweiterung sendet Angaben wie ID und Typ des ausgeführten Befehls zusammen mit einer Installations-ID an Google Analytics. Diese ID ist mit keinem Hub-Konto verknüpft. Dabei werden weder der ausgewählte Text noch URL, Titel oder Inhalt der aktuellen Seite gesendet."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Details finden Sie in der Datenschutzerklärung"
+  },
+  "Option_privacy_send_on": {
+    "message": "Senden"
+  },
+  "Option_privacy_send_off": {
+    "message": "Nicht senden"
   },
   "Option_userStyles_add": {
     "message": "Benutzerstil bearbeiten"
@@ -1213,7 +1264,7 @@
     "message": "Kein Backup verfügbar"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Befehle aus Backup wiederherstellen"
+    "message": "Befehle und Einstellungen aus Backup wiederherstellen"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Keine Backup-Daten gefunden."
@@ -1255,7 +1306,7 @@
     "message": "Warnung:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Dies ersetzt alle aktuellen Befehle durch die Backup-Daten."
+    "message": "Dies ersetzt alle aktuellen Befehle und Einstellungen durch die Backup-Daten."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Wiederherstellung aus Backup fehlgeschlagen."
@@ -1429,7 +1480,10 @@
     "message": "Entwickler unterstützen"
   },
   "developersupport_review": {
-    "message": "Im Chrome Web Store bewerten"
+    "message": "Im Store bewerten"
+  },
+  "developersupport_github": {
+    "message": "Stern auf GitHub geben"
   },
   "developersupport_coffee": {
     "message": "Ihre Unterstützung senden"
@@ -1442,9 +1496,6 @@
   },
   "usersupport_description": {
     "message": "Kontaktieren Sie uns bei Fragen oder Feature-Anfragen"
-  },
-  "prompthistory_banner_description": {
-    "message": "Ein neues Tool zum Wiederverwenden von Prompts für ChatGPT und mehr✨"
   },
   "Option_windowState": {
     "message": "Fenstergröße"
@@ -1540,14 +1591,8 @@
   "onboarding_step1TargetText": {
     "message": "Eine Erweiterung, mit der du markierten Text mit einem Klick durchsuchen kannst."
   },
-  "onboarding_step1TargetWord": {
-    "message": "Erweiterung"
-  },
   "onboarding_selectHint": {
     "message": "Text unten durch Ziehen markieren"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "Doppelklicke auf ein beliebiges Wort"
   },
   "onboarding_railSelect": {
     "message": "Auswählen"

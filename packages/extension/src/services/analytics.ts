@@ -1,4 +1,9 @@
-import { Storage, LOCAL_STORAGE_KEY, SESSION_STORAGE_KEY } from "./storage"
+import {
+  Storage,
+  STORAGE_KEY,
+  LOCAL_STORAGE_KEY,
+  SESSION_STORAGE_KEY,
+} from "./storage"
 import {
   isDebug,
   isE2E,
@@ -9,7 +14,8 @@ import {
   OPEN_MODE_TYPE_MAP,
   COMMAND_TYPE,
 } from "@/const"
-import { SessionData, HubUser } from "@/types"
+import { SessionData, HubUser, PrivacySettings } from "@/types"
+import { isAllowedIn, type PrivacySettingKey } from "./analyticsSetting"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -22,6 +28,12 @@ const SESSION_EXPIRATION_IN_MIN = 30
 const IS_CI =
   typeof process !== "undefined" && process.env && process.env.CI === "true"
 const DISABLE_ANALYTICS = IS_CI || isE2E
+// Events are only logged, not sent, when analytics is disabled or the build
+// has no GA credentials.
+const SENDING_DISABLED = DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET
+
+const logEvent = (name: AnalyticsEventName, params: unknown, screen: SCREEN) =>
+  console.debug(`[analytics] sendEvent: ${name}`, params, screen)
 
 export const ANALYTICS_EVENTS = {
   INSTALLED: "installed",
@@ -64,6 +76,11 @@ export const ANALYTICS_EVENTS = {
   // sample text from those who try and fail to select it (#573).
   ONBOARDING_WELCOME_DONE: "onboarding_welcome_done",
   ONBOARDING_TARGET_INTERACT: "onboarding_target_interact",
+  // Sent when the onboarding page is left before the flow is completed or
+  // skipped, with how long the current step was on screen, so users who
+  // looked at a step without acting can be told apart from those who left
+  // right away (#635).
+  ONBOARDING_LEAVE: "onboarding_leave",
   // Diagnostics for the menu's icon color lookup in the service worker, which
   // the menu waits for before it renders (#482). Sent only when the lookup
   // fails or is slow, at most once per page, to keep the volume low.
@@ -79,10 +96,18 @@ export const ANALYTICS_EVENTS = {
   INSTALL_INIT_ERROR: "install_init_error",
   // The Hub's What's New page opened after an update (#563).
   WHATS_NEW_TAB_OPENED: "whats_new_tab_opened",
+  // The settings removed from sync by uninstalling the extension on another
+  // device were saved back (#651). `key_count` is the number of keys.
+  SYNC_DATA_RESTORED: "sync_data_restored",
   // Hover card (#558): the outcome of each load (which backend was used, or
   // where it failed), and the actions on the card. Never the selected text.
   HOVER_CARD_RESULT: "hover_card_result",
   HOVER_CARD_ACTION: "hover_card_action",
+  // Banners delivered to the options page (#656). `event_label` is the
+  // banner id.
+  BANNER_IMPRESSION: "banner_impression",
+  BANNER_CLICK: "banner_click",
+  BANNER_DISMISS: "banner_dismiss",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const
@@ -145,6 +170,47 @@ export const getCommandCreateEvent = createCategoryEventGetter(
 
 export const getHubAddEvent = createCategoryEventGetter(HUB_ADD_EVENTS)
 
+// The setting that each event follows, where it is not the usage data
+// setting. Command executions, which the Hub counts per command, have their
+// own.
+const EVENT_SETTING: Partial<Record<AnalyticsEventName, PrivacySettingKey>> = {
+  [ANALYTICS_EVENTS.SELECTION_COMMAND]: "commandCountEnabled",
+}
+
+type AnalyticsFilter = (name?: AnalyticsEventName) => boolean
+
+const filterForSettings =
+  (settings: PrivacySettings): AnalyticsFilter =>
+  (name) =>
+    isAllowedIn(settings, (name && EVENT_SETTING[name]) ?? "analyticsEnabled")
+
+/**
+ * Read the privacy settings once and return a check of whether the user
+ * allows sending the given event, or usage data in general when no event is
+ * given.
+ */
+async function loadAnalyticsFilter(): Promise<AnalyticsFilter> {
+  try {
+    const settings = await Storage.get<PrivacySettings>(STORAGE_KEY.PRIVACY)
+    return filterForSettings(settings)
+  } catch (e) {
+    // Fail closed: send nothing unless the setting can be read.
+    console.warn("[analytics] Failed to read the analytics setting:", e)
+    return () => false
+  }
+}
+
+/**
+ * Whether the user allows sending the given event, or usage data in general
+ * when no event is given. Read on every call, so a change applies to the
+ * next event in any context.
+ */
+export async function isAnalyticsEnabled(
+  name?: AnalyticsEventName,
+): Promise<boolean> {
+  return (await loadAnalyticsFilter())(name)
+}
+
 // https://developer.chrome.com/docs/extensions/how-to/integrate/google-analytics-4
 
 export async function sendEvent(
@@ -152,52 +218,126 @@ export async function sendEvent(
   params: any,
   screen = SCREEN.CONTENT_SCRIPT,
 ) {
-  console.debug(`[analytics] sendEvent: ${name}`, params, screen)
+  logEvent(name, params, screen)
+  if (SENDING_DISABLED) return
 
-  // Do not send analytics data if running in CI or e2e build.
-  if (DISABLE_ANALYTICS || !MEASUREMENT_ID || !API_SECRET) {
+  // Respect the user's choice to stop sending this kind of data.
+  if (!(await isAnalyticsEnabled(name))) {
     return
   }
 
-  const endpoint = isDebug ? GA_DEBUG_ENDPOINT : GA_ENDPOINT
   try {
-    const [{ clientId, hubLoggedIn }, sessionId] = await Promise.all([
-      getClientIdAndHubLoggedIn(),
-      getOrCreateSessionId(),
-    ])
-    const res = await fetch(
-      `${endpoint}?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          // No `user_id`: usage data isn't linked to Hub accounts. Only
-          // whether the user is logged in is sent, as `hub_logged_in`.
-          client_id: clientId,
-          events: [
-            {
-              name: name,
-              params: {
-                // Spread first so that callers can't override the fixed
-                // fields below (e.g. `hub_logged_in`).
-                ...params,
-                page_title: APP_ID,
-                app_version: VERSION,
-                screen: screen,
-                session_id: sessionId,
-                engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
-                hub_logged_in: String(hubLoggedIn),
-              },
-            },
-          ],
-        }),
-        keepalive: true,
-      },
-    )
-    if (isDebug) {
-      console.log(await res.text())
-    }
+    const sender = await resolveSender()
+    await postEvent(sender, name, params, screen)
   } catch (e) {
     console.warn(e)
+  }
+}
+
+// Ids every event is sent with, resolved from storage.
+type SenderIds = {
+  clientId: string
+  hubLoggedIn: boolean
+  sessionId: string
+}
+
+async function resolveSender(): Promise<SenderIds> {
+  const [{ clientId, hubLoggedIn }, sessionId] = await Promise.all([
+    getClientIdAndHubLoggedIn(),
+    getOrCreateSessionId(),
+  ])
+  return { clientId, hubLoggedIn, sessionId }
+}
+
+// Posts one event. The request is started synchronously, before the first
+// await, and `keepalive` lets it outlive the page that sent it.
+async function postEvent(
+  { clientId, hubLoggedIn, sessionId }: SenderIds,
+  name: AnalyticsEventName,
+  params: Record<string, unknown>,
+  screen: SCREEN,
+) {
+  const endpoint = isDebug ? GA_DEBUG_ENDPOINT : GA_ENDPOINT
+  const res = await fetch(
+    `${endpoint}?measurement_id=${MEASUREMENT_ID}&api_secret=${API_SECRET}`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        // No `user_id`: usage data isn't linked to Hub accounts. Only
+        // whether the user is logged in is sent, as `hub_logged_in`.
+        client_id: clientId,
+        events: [
+          {
+            name: name,
+            params: {
+              // Spread first so that callers can't override the fixed
+              // fields below (e.g. `hub_logged_in`).
+              ...params,
+              page_title: APP_ID,
+              app_version: VERSION,
+              screen: screen,
+              session_id: sessionId,
+              engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
+              hub_logged_in: String(hubLoggedIn),
+            },
+          },
+        ],
+      }),
+      keepalive: true,
+    },
+  )
+  if (isDebug) {
+    console.log(await res.text())
+  }
+}
+
+type UnloadEventSender = (
+  name: AnalyticsEventName,
+  params: Record<string, unknown>,
+) => void
+
+/**
+ * Resolve the client and session ids now, and return a sender that starts
+ * the request synchronously. For events sent while the page is being
+ * unloaded (`pagehide`): sendEvent() first reads chrome.storage, which may
+ * never finish once the page is going away, while a request already started
+ * with `keepalive` is completed by the browser.
+ */
+export async function prepareUnloadEventSender(
+  screen: SCREEN,
+  signal: AbortSignal,
+): Promise<UnloadEventSender> {
+  const logOnly: UnloadEventSender = (name, params) =>
+    logEvent(name, params, screen)
+  if (SENDING_DISABLED || signal.aborted) return logOnly
+
+  // Listen before the initial read. If a change arrives while the read is
+  // pending, the read may be stale and must not overwrite that change.
+  let latestFilter: AnalyticsFilter | undefined
+  const unsubscribe = Storage.addListener<PrivacySettings | undefined>(
+    STORAGE_KEY.PRIVACY,
+    (settings) => {
+      // Sync can briefly remove this key. Don't treat that as opting in.
+      latestFilter =
+        settings == null ? () => false : filterForSettings(settings)
+    },
+  )
+  signal.addEventListener("abort", unsubscribe, { once: true })
+
+  try {
+    const [initialFilter, sender] = await Promise.all([
+      loadAnalyticsFilter(),
+      resolveSender(),
+    ])
+    return (name, params) => {
+      logOnly(name, params)
+      if (signal.aborted || !(latestFilter ?? initialFilter)(name)) return
+      postEvent(sender, name, params, screen).catch((e) => console.warn(e))
+    }
+  } catch (error) {
+    signal.removeEventListener("abort", unsubscribe)
+    unsubscribe()
+    throw error
   }
 }
 
@@ -318,7 +458,7 @@ async function getOrCreateSessionId() {
       sessionData = null
     } else {
       sessionData.timestamp = currentTimeInMs
-      await chrome.storage.session.set({ sessionData })
+      await Storage.set(SESSION_STORAGE_KEY.SESSION_DATA, sessionData)
     }
   }
   if (!sessionData) {

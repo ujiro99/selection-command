@@ -176,9 +176,10 @@ describe("Sentry Initialization Control Tests", () => {
 
       // Assert
       expect(TestUtils.isInitialized()).toBe(false)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
     })
 
     it("should initialize Sentry on pages that do not match pageRules", async () => {
@@ -207,9 +208,10 @@ describe("Sentry Initialization Control Tests", () => {
       // Assert
       expect(mockSentryClient.init).toHaveBeenCalled()
       expect(TestUtils.isInitialized()).toBe(true)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
     })
   })
 
@@ -229,21 +231,152 @@ describe("Sentry Initialization Control Tests", () => {
       // Assert
       expect(mockSentryClient.init).toHaveBeenCalled()
       expect(TestUtils.isInitialized()).toBe(true)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
     })
 
-    it("should initialize with default settings when configuration retrieval fails", async () => {
+    it("should not initialize Sentry when configuration retrieval fails", async () => {
       // Arrange
+      vi.spyOn(console, "warn").mockImplementation(() => {})
       mockChromeStorageSync.get.mockRejectedValue(new Error("Storage error"))
 
       // Act
       await initSentry()
 
-      // Assert
+      // Assert: without the settings, the user's choice is unknown.
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(false)
+    })
+  })
+
+  describe("ST-01-d: Sentry should follow the error report setting", () => {
+    type OnChanged = (
+      changes: Record<string, chrome.storage.StorageChange>,
+      areaName: string,
+    ) => void
+
+    // The listener registered by the latest initSentry call.
+    const lastOnChanged = (): OnChanged =>
+      mockChromeStorageOnChanged.addListener.mock.calls.at(-1)?.[0]
+
+    const changeSetting = (errorReportEnabled: boolean) =>
+      lastOnChanged()(
+        { [STORAGE_KEY.PRIVACY]: { newValue: { errorReportEnabled } } },
+        "sync",
+      )
+
+    beforeEach(() => {
+      mockChromeStorageOnChanged.addListener.mockClear()
+    })
+
+    it("should not initialize Sentry when the user turned error reports off", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: { errorReportEnabled: false },
+      })
+
+      await initSentry()
+
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(false)
+    })
+
+    it("should initialize Sentry while only usage data is turned off", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: {
+          analyticsEnabled: false,
+          commandCountEnabled: false,
+        },
+      })
+
+      await initSentry()
+
       expect(mockSentryClient.init).toHaveBeenCalled()
       expect(TestUtils.isInitialized()).toBe(true)
+    })
+
+    it("should initialize Sentry before any choice is saved", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [] },
+      })
+
+      await initSentry()
+
+      expect(mockSentryClient.init).toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(true)
+    })
+
+    it("should stop reporting once the setting is turned off, and resume when turned back on", async () => {
+      await initSentry()
+
+      changeSetting(false)
+      Sentry.captureException(new Error("while off"))
+      expect(mockSentryScope.captureException).not.toHaveBeenCalled()
+
+      changeSetting(true)
+      Sentry.captureException(new Error("while on"))
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
+    })
+
+    it("should initialize Sentry once the setting is turned back on", async () => {
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: { errorReportEnabled: false },
+      })
+      await initSentry()
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+
+      mockChromeStorageSync.get.mockResolvedValue({
+        [STORAGE_KEY.USER]: { pageRules: [] },
+        [STORAGE_KEY.PRIVACY]: { errorReportEnabled: true },
+      })
+      lastOnChanged()(
+        {
+          [STORAGE_KEY.PRIVACY]: {
+            oldValue: { errorReportEnabled: false },
+            newValue: { errorReportEnabled: true },
+          },
+        },
+        "sync",
+      )
+      await vi.waitFor(() => expect(TestUtils.isInitialized()).toBe(true))
+
+      Sentry.captureException(new Error("after turned on"))
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
+    })
+
+    it("should follow a change made while the settings are being read", async () => {
+      // The read returns the settings from before the user turned it off.
+      mockChromeStorageSync.get.mockImplementation(async () => {
+        changeSetting(false)
+        return { [STORAGE_KEY.USER]: { pageRules: [] } }
+      })
+
+      await initSentry()
+
+      expect(mockSentryClient.init).not.toHaveBeenCalled()
+      expect(TestUtils.isInitialized()).toBe(false)
+    })
+
+    it("should ignore changes of other keys and storage areas", async () => {
+      await initSentry()
+
+      lastOnChanged()(
+        { [STORAGE_KEY.PRIVACY]: { newValue: { errorReportEnabled: false } } },
+        "local",
+      )
+      // The user settings no longer hold the choice.
+      lastOnChanged()(
+        { [STORAGE_KEY.USER]: { newValue: { errorReportEnabled: false } } },
+        "sync",
+      )
+      lastOnChanged()({ other: { newValue: 1 } }, "sync")
+      Sentry.captureException(new Error("still on"))
+
+      expect(mockSentryScope.captureException).toHaveBeenCalledTimes(1)
     })
   })
 })
@@ -392,41 +525,164 @@ describe("Sentry Privacy Protection Tests", () => {
     vi.restoreAllMocks()
   })
 
-  describe("ST-03: Parameters should be removed from URL information", () => {
-    it("should remove query parameters from URLs", () => {
-      // Arrange
-      const originalUrl = "https://example.com/path?param1=value1&param2=value2"
-      const expectedUrl = "https://example.com/path"
-
-      // Act
-      const sanitizedUrl = TestUtils.sanitizeUrl(originalUrl)
-
-      // Assert
-      expect(sanitizedUrl).toBe(expectedUrl)
+  describe("ST-03: Page URLs should be reduced to their origin", () => {
+    it.each([
+      [
+        "https://example.com/path?param1=value1&param2=value2",
+        "https://example.com",
+      ],
+      ["https://example.com/path#section1", "https://example.com"],
+      ["https://example.com/search/selected%20text", "https://example.com"],
+      ["http://localhost:3000/a?b=c", "http://localhost:3000"],
+      ["file:///Users/name/selected.html", "file:"],
+      ["data:text/plain,selected", "data:"],
+    ])("should reduce %s to %s", (originalUrl, expectedUrl) => {
+      expect(TestUtils.sanitizeUrl(originalUrl)).toBe(expectedUrl)
     })
 
-    it("should remove hash values from URLs", () => {
-      // Arrange
-      const originalUrl = "https://example.com/path#section1"
-      const expectedUrl = "https://example.com/path"
-
-      // Act
-      const sanitizedUrl = TestUtils.sanitizeUrl(originalUrl)
-
-      // Assert
-      expect(sanitizedUrl).toBe(expectedUrl)
+    it("should keep the path of extension URLs but not their parameters", () => {
+      expect(
+        TestUtils.sanitizeUrl(
+          "chrome-extension://abc/src/options_page.html?q=1#x",
+        ),
+      ).toBe("chrome-extension://abc/src/options_page.html")
     })
 
-    it("should remove both parameters and hash from URLs simultaneously", () => {
-      // Arrange
-      const originalUrl = "https://example.com/path?param=value#section"
-      const expectedUrl = "https://example.com/path"
+    it("should reduce the Referer header to its origin", () => {
+      const event = {
+        request: {
+          url: "https://example.com/page",
+          headers: {
+            Referer: "https://example.com/search?q=secret",
+            "User-Agent": "UA",
+          },
+        },
+      } as any
 
-      // Act
-      const sanitizedUrl = TestUtils.sanitizeUrl(originalUrl)
+      const result = TestUtils.customBeforeSend(event)
 
-      // Assert
-      expect(sanitizedUrl).toBe(expectedUrl)
+      expect(result?.request?.headers).toEqual({
+        Referer: "https://example.com",
+        "User-Agent": "UA",
+      })
+    })
+
+    it("should drop a Referer header that is not a valid URL", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {})
+      const event = {
+        request: { headers: { Referer: "not a url" } },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.request?.headers).toEqual({})
+    })
+
+    it("should reduce URLs inside error messages", () => {
+      const event = {
+        message: "Request to https://example.com/search?q=secret failed",
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value:
+                "Failed to load (https://example.com/a/secret) and chrome-extension://abc/x.css?v=1",
+            },
+          ],
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.message).toBe("Request to https://example.com failed")
+      expect(result?.exception?.values?.[0].value).toBe(
+        "Failed to load (https://example.com) and chrome-extension://abc/x.css",
+      )
+    })
+
+    it("should not leave the parts of a URL after a quote or a parenthesis", () => {
+      // encodeURIComponent keeps ' ( ) as they are.
+      const event = {
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value:
+                "Failed to open https://www.google.com/search?q=what's+(this)+[x]{y}. Retry 'https://example.com/a?q=it's',",
+            },
+          ],
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.exception?.values?.[0].value).toBe(
+        "Failed to open https://www.google.com. Retry 'https://example.com',",
+      )
+    })
+
+    it("should reduce URLs inside the extra data and the exception type", () => {
+      const event = {
+        exception: {
+          values: [
+            {
+              type: "Failed https://example.com/search?q=secret",
+              value: "Object captured as exception with keys: message",
+            },
+          ],
+        },
+        extra: {
+          __serialized__: {
+            message: "Cannot open https://example.com/search?q=secret",
+            urls: ["https://example.com/a/secret"],
+            count: 1,
+          },
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.exception?.values?.[0].type).toBe(
+        "Failed https://example.com",
+      )
+      expect(result?.extra).toEqual({
+        __serialized__: {
+          message: "Cannot open https://example.com",
+          urls: ["https://example.com"],
+          count: 1,
+        },
+      })
+    })
+
+    it("should reduce the page URLs of stack frames", () => {
+      const event = {
+        exception: {
+          values: [
+            {
+              type: "Error",
+              value: "boom",
+              stacktrace: {
+                frames: [
+                  {
+                    filename: "https://example.com/search?q=secret",
+                    abs_path: "https://example.com/search?q=secret",
+                  },
+                  { filename: "chrome-extension://abc/assets/index.js" },
+                  { filename: "<anonymous>" },
+                ],
+              },
+            },
+          ],
+        },
+      } as any
+
+      const result = TestUtils.customBeforeSend(event)
+
+      expect(result?.exception?.values?.[0].stacktrace?.frames).toEqual([
+        { filename: "https://example.com", abs_path: "https://example.com" },
+        { filename: "chrome-extension://abc/assets/index.js" },
+        { filename: "<anonymous>" },
+      ])
     })
   })
 })
@@ -896,9 +1152,76 @@ describe("Sentry Page Error Filtering Tests", () => {
       } as any
       const result = TestUtils.customBeforeSend(event)
       expect(result).not.toBeNull()
-      expect(result?.request?.url).toBe("https://example.com/path")
-      expect(result?.extra?.url).toBe("https://example.com/other")
+      expect(result?.request?.url).toBe("https://example.com")
+      expect(result?.extra?.url).toBe("https://example.com")
       expect(result?.tags).toEqual({ other: "x" })
+    })
+  })
+
+  describe("ST-FILTER-02: customBeforeSend should drop known environment errors", () => {
+    const eventWithMessage = (value: string) => {
+      const event = eventWithFrames(["chrome-extension://abc/assets/index.js"])
+      event.exception.values[0].value = value
+      return event
+    }
+
+    // Linked errors: causes come first, the thrown error last.
+    const chainedEvent = (cause: string, thrown: string) => {
+      const event = eventWithMessage(thrown)
+      event.exception.values.unshift({ value: cause, type: "TypeError" })
+      return event
+    }
+
+    it.each([
+      "Could not establish connection. Receiving end does not exist.",
+      "The browser is shutting down.",
+      "Failed to fetch",
+      "Invalid XPath: //div[text()='selected text'",
+    ])("should return null for %s", (message) => {
+      expect(TestUtils.customBeforeSend(eventWithMessage(message))).toBeNull()
+    })
+
+    it("should return null for an invalid XPath wrapped by another error", () => {
+      const event = chainedEvent(
+        "Invalid XPath: //div[",
+        "Step execution failed",
+      )
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through wrapped fetch errors with context", () => {
+      const event = eventWithMessage(
+        "Failed to fetch AI services from https://example.com: HTTP 500",
+      )
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through unrelated errors", () => {
+      const event = eventWithMessage("Cannot read properties of null")
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should pass through a wrapped error whose cause is a bare fetch error", () => {
+      const event = chainedEvent(
+        "Failed to fetch",
+        "Failed to load CSS file: assets/index.css",
+      )
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
+    })
+
+    it("should drop a wrapped error whose cause is a known environment error", () => {
+      const event = chainedEvent(
+        "Extension context invalidated.",
+        "Failed to read settings",
+      )
+      expect(TestUtils.customBeforeSend(event)).toBeNull()
+    })
+
+    it("should pass through storage access errors so that their fix can be verified", () => {
+      const event = eventWithMessage(
+        "Access to storage is not allowed from this context.",
+      )
+      expect(TestUtils.customBeforeSend(event)).not.toBeNull()
     })
   })
 })
@@ -1041,9 +1364,10 @@ describe("Sentry Configuration Management Tests", () => {
 
       // Assert
       expect(mockChromeStorageSync.get).toHaveBeenCalledTimes(2)
-      expect(mockChromeStorageSync.get).toHaveBeenCalledWith(
+      expect(mockChromeStorageSync.get).toHaveBeenCalledWith([
         `${STORAGE_KEY.USER}`,
-      )
+        `${STORAGE_KEY.PRIVACY}`,
+      ])
       // Verify that second call respects the new pageRule
     })
 
@@ -1145,7 +1469,7 @@ describe("Sentry Configuration Management Tests", () => {
       expect(Array.isArray(normalized.pageRules)).toBe(true)
     })
 
-    it("should initialize Sentry with default behavior when storage error occurs", async () => {
+    it("should not throw when a storage error occurs", async () => {
       // Arrange
       mockChromeStorageSync.get.mockRejectedValue(new Error("Storage error"))
 

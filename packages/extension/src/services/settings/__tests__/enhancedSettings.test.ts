@@ -15,7 +15,6 @@ vi.mock("../../option/defaultSettings", () => ({
     folders: [],
     pageRules: [],
     commands: [],
-    stars: [],
     shortcuts: { shortcuts: [] },
     commandExecutionCount: 0,
     hasShownReviewRequest: false,
@@ -70,7 +69,6 @@ describe("EnhancedSettings", () => {
         folders: [],
         pageRules: [],
       }
-      const mockStars = [{ id: "1" }]
       const mockShortcuts = { shortcuts: [] }
       const mockUserStats = {
         commandExecutionCount: 5,
@@ -80,7 +78,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce(mockCommands)
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockStars)
         .mockResolvedValueOnce(mockShortcuts)
         .mockResolvedValueOnce(mockUserStats)
 
@@ -92,10 +89,6 @@ describe("EnhancedSettings", () => {
       )
       expect(mockSettingsCache.get).toHaveBeenCalledWith(
         CACHE_SECTIONS.USER_SETTINGS,
-        false,
-      )
-      expect(mockSettingsCache.get).toHaveBeenCalledWith(
-        CACHE_SECTIONS.STARS,
         false,
       )
       expect(mockSettingsCache.get).toHaveBeenCalledWith(
@@ -111,7 +104,6 @@ describe("EnhancedSettings", () => {
         expect.objectContaining({
           commands: [...mockCommands, ...mockOptionSettings.commands],
           folders: [mockOptionSettings.folder],
-          stars: mockStars,
           shortcuts: mockShortcuts,
           commandExecutionCount: mockUserStats.commandExecutionCount,
           hasShownReviewRequest: mockUserStats.hasShownReviewRequest,
@@ -141,7 +133,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce({ folders: [], pageRules: [] })
-        .mockResolvedValueOnce([])
         .mockResolvedValueOnce({ shortcuts: [] })
         .mockResolvedValueOnce({
           commandExecutionCount: 0,
@@ -156,10 +147,6 @@ describe("EnhancedSettings", () => {
       )
       expect(mockSettingsCache.get).toHaveBeenCalledWith(
         CACHE_SECTIONS.USER_SETTINGS,
-        true,
-      )
-      expect(mockSettingsCache.get).toHaveBeenCalledWith(
-        CACHE_SECTIONS.STARS,
         true,
       )
       expect(mockSettingsCache.get).toHaveBeenCalledWith(
@@ -191,7 +178,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce(mockCommands)
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce([])
         .mockResolvedValueOnce({ shortcuts: [] })
         .mockResolvedValueOnce({
           commandExecutionCount: 0,
@@ -242,7 +228,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce(mockCommands)
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce([])
         .mockResolvedValueOnce({ shortcuts: [] })
         .mockResolvedValueOnce({
           commandExecutionCount: 0,
@@ -271,7 +256,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce([])
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce([])
         .mockResolvedValueOnce({ shortcuts: [] })
         .mockResolvedValueOnce({
           commandExecutionCount: 0,
@@ -291,7 +275,6 @@ describe("EnhancedSettings", () => {
     it("ES-06: should handle parallel data fetching correctly", async () => {
       const mockCommands = [{ id: "1", title: "Command", iconUrl: "" }]
       const mockUserSettings = { folders: [], pageRules: [] }
-      const mockStars = [{ id: "1" }]
       const mockShortcuts = { shortcuts: [] }
       const mockUserStats = {
         commandExecutionCount: 10,
@@ -301,18 +284,16 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce(mockCommands)
         .mockResolvedValueOnce(mockUserSettings)
-        .mockResolvedValueOnce(mockStars)
         .mockResolvedValueOnce(mockShortcuts)
         .mockResolvedValueOnce(mockUserStats)
 
       const result = await enhancedSettings.get()
 
       // All calls should be made in parallel
-      expect(mockSettingsCache.get).toHaveBeenCalledTimes(5)
+      expect(mockSettingsCache.get).toHaveBeenCalledTimes(4)
       expect(result).toEqual(
         expect.objectContaining({
           commands: mockCommands,
-          stars: mockStars,
           shortcuts: mockShortcuts,
           commandExecutionCount: mockUserStats.commandExecutionCount,
           hasShownReviewRequest: mockUserStats.hasShownReviewRequest,
@@ -324,7 +305,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockRejectedValueOnce(new Error("Commands failed"))
         .mockRejectedValueOnce(new Error("User settings failed"))
-        .mockRejectedValueOnce(new Error("Stars failed"))
         .mockRejectedValueOnce(new Error("Shortcuts failed"))
         .mockRejectedValueOnce(new Error("User stats failed"))
 
@@ -334,7 +314,6 @@ describe("EnhancedSettings", () => {
         expect.objectContaining({
           commands: mockOptionSettings.commands,
           folders: [mockOptionSettings.folder],
-          stars: [],
           shortcuts: { shortcuts: [] },
           commandExecutionCount: 0,
           hasShownReviewRequest: false,
@@ -344,12 +323,10 @@ describe("EnhancedSettings", () => {
 
     it("ES-09-a: should handle mixed success and failure in parallel fetching", async () => {
       const mockCommands = [{ id: "1", title: "Command", iconUrl: "" }]
-      const mockStars = [{ id: "1" }]
 
       mockSettingsCache.get
         .mockResolvedValueOnce(mockCommands) // COMMANDS succeeds
         .mockRejectedValueOnce(new Error("User settings failed")) // USER_SETTINGS fails
-        .mockResolvedValueOnce(mockStars) // STARS succeeds
         .mockRejectedValueOnce(new Error("Shortcuts failed")) // SHORTCUTS fails
         .mockRejectedValueOnce(new Error("User stats failed")) // USER_STATS fails
 
@@ -359,7 +336,6 @@ describe("EnhancedSettings", () => {
         expect.objectContaining({
           commands: [...mockCommands, ...mockOptionSettings.commands],
           folders: [mockOptionSettings.folder],
-          stars: mockStars,
           shortcuts: { shortcuts: [] },
           commandExecutionCount: 0,
           hasShownReviewRequest: false,
@@ -408,19 +384,6 @@ describe("EnhancedSettings", () => {
       )
 
       expect(result).toEqual(mockUserSettings)
-    })
-
-    it("ES-13: should get stars section", async () => {
-      const mockStars = [{ id: "1" }, { id: "2" }]
-      mockSettingsCache.get.mockResolvedValue(mockStars)
-
-      const result = await enhancedSettings.getSection(CACHE_SECTIONS.STARS)
-
-      expect(mockSettingsCache.get).toHaveBeenCalledWith(
-        CACHE_SECTIONS.STARS,
-        false,
-      )
-      expect(result).toEqual(mockStars)
     })
 
     it("ES-14: should get shortcuts section", async () => {
@@ -494,7 +457,6 @@ describe("EnhancedSettings", () => {
       const mockStatus = {
         [CACHE_SECTIONS.COMMANDS]: { cached: true, age: 1000 },
         [CACHE_SECTIONS.USER_SETTINGS]: { cached: false, age: 0 },
-        [CACHE_SECTIONS.STARS]: { cached: false, age: 0 },
         [CACHE_SECTIONS.CACHES]: { cached: false, age: 0 },
         [CACHE_SECTIONS.SHORTCUTS]: { cached: false, age: 0 },
         [CACHE_SECTIONS.USER_STATS]: { cached: false, age: 0 },
@@ -517,7 +479,6 @@ describe("EnhancedSettings", () => {
           folders: [{ id: "1", title: "Folder", iconUrl: "" }],
           pageRules: [],
         }
-        const mockStars = [{ id: "1" }]
         const mockShortcuts = { shortcuts: [{ key: "Ctrl+S" }] }
         const mockUserStats = {
           commandExecutionCount: 15,
@@ -527,7 +488,6 @@ describe("EnhancedSettings", () => {
         mockSettingsCache.get
           .mockResolvedValueOnce(mockCommands)
           .mockResolvedValueOnce(mockUserSettings)
-          .mockResolvedValueOnce(mockStars)
           .mockResolvedValueOnce(mockShortcuts)
           .mockResolvedValueOnce(mockUserStats)
 
@@ -539,7 +499,6 @@ describe("EnhancedSettings", () => {
             commands: [...mockCommands, ...mockOptionSettings.commands],
             folders: [...mockUserSettings.folders, mockOptionSettings.folder],
             pageRules: mockUserSettings.pageRules,
-            stars: mockStars,
             shortcuts: mockShortcuts,
             commandExecutionCount: mockUserStats.commandExecutionCount,
             hasShownReviewRequest: mockUserStats.hasShownReviewRequest,
@@ -557,7 +516,6 @@ describe("EnhancedSettings", () => {
             sidePanelAutoHide: true,
           },
         }
-        const mockStars: { id: string }[] = []
         const mockShortcuts = { shortcuts: [] }
         const mockUserStats = {
           commandExecutionCount: 0,
@@ -567,7 +525,6 @@ describe("EnhancedSettings", () => {
         mockSettingsCache.get
           .mockResolvedValueOnce(mockCommands)
           .mockResolvedValueOnce(mockUserSettings)
-          .mockResolvedValueOnce(mockStars)
           .mockResolvedValueOnce(mockShortcuts)
           .mockResolvedValueOnce(mockUserStats)
 
@@ -601,7 +558,6 @@ describe("EnhancedSettings", () => {
         mockSettingsCache.get
           .mockResolvedValueOnce(mockCommands)
           .mockResolvedValueOnce(mockUserSettings)
-          .mockResolvedValueOnce([])
           .mockResolvedValueOnce({ shortcuts: [] })
           .mockResolvedValueOnce({
             commandExecutionCount: 0,
@@ -649,7 +605,6 @@ describe("EnhancedSettings", () => {
         expect.objectContaining({
           commands: mockOptionSettings.commands,
           folders: [mockOptionSettings.folder],
-          stars: [],
           shortcuts: { shortcuts: [] },
           commandExecutionCount: 0,
           hasShownReviewRequest: false,
@@ -663,7 +618,6 @@ describe("EnhancedSettings", () => {
       mockSettingsCache.get
         .mockResolvedValueOnce(mockCommands) // COMMANDS succeeds
         .mockRejectedValueOnce(new Error("Failed")) // USER_SETTINGS fails
-        .mockRejectedValueOnce(new Error("Failed")) // STARS fails
         .mockRejectedValueOnce(new Error("Failed")) // SHORTCUTS fails
         .mockRejectedValueOnce(new Error("Failed")) // USER_STATS fails
 
@@ -673,7 +627,6 @@ describe("EnhancedSettings", () => {
         ...mockCommands,
         ...mockOptionSettings.commands,
       ])
-      expect(result.stars).toEqual([])
       expect(result.shortcuts).toEqual({ shortcuts: [] })
       expect(result.commandExecutionCount).toBe(0)
       expect(result.hasShownReviewRequest).toBe(false)

@@ -67,14 +67,7 @@ export function App({ rootElm }: Props) {
   useEffect(() => {
     const handleShowReviewRequest = (_: any, __: any, response: any) => {
       showReviewRequestToast(() => {
-        // Icons are not cached here: a content script is bound by CORS.
-        // Unused caches are still removed, which does not change anything
-        // because this update does not change any icon URL.
-        Settings.update(
-          "hasShownReviewRequest",
-          () => true,
-          true /* serviceWorker: skip caching the icons */,
-        )
+        Settings.updateUserStats("hasShownReviewRequest", () => true)
       })
       response(true)
       return true

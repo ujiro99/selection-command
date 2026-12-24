@@ -1,16 +1,19 @@
-import getXPath from "get-xpath"
-import { RobulaPlus } from "@/lib/robula-plus"
+import { generateSelector } from "@/lib/generateSelector"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { PageAction, convReadableKeysToSymbols } from "@/services/pageAction"
 import {
-  isTextNode,
   isSvgElement,
   isInput,
   isTextarea,
   isEditable,
+  getEditingHost,
+  getElementByXPath,
+  isValidXPath,
+  type XPath,
 } from "@/services/dom"
 import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
-import type { PageActionStep } from "@/types"
+import { getXPaths } from "@/services/pageAction/stepSelector"
+import type { PageActionStep, RecordedPageActionStep } from "@/types"
 import { isPopup, isEmpty, generateRandomID, truncate } from "@/lib/utils"
 
 const isTargetKey = (e: KeyboardEvent): boolean => {
@@ -88,66 +91,71 @@ const getLabel = (e: Element): string => {
 }
 
 let focusElm: HTMLElement | null = null
-let focusXpath: string | null = null
 let lastMouseDownTarget: HTMLElement | null = null
 let rawMouseDownTarget: HTMLElement | null = null
 let lastInputTarget: HTMLElement | null = null
 
 /**
- * XPath locked at the time of the first `input` event on a contenteditable
+ * Selector locked at the time of the first `input` event on a contenteditable
  * element (e.g. Quill editor). Some WYSIWYG editors mutate the element's
- * class names when editing begins — for example, Quill adds `ql-blank` to the
- * editor div while it is empty and removes it on the first keystroke. Because
- * RobulaPlus includes class names in generated XPaths, consecutive `input`
- * events on the very same DOM element can produce different XPath strings,
- * which prevents serviceWorker.ts from recognising them as the same element and
- * combining them into a single step.
+ * class names or the elements around it while editing. generateSelector skips
+ * the class names known to change (e.g. Quill's `ql-blank`), but not every
+ * such change, so consecutive `input` events on the very same DOM element can
+ * still produce different selectors, which prevents serviceWorker.ts from
+ * recognising them as the same element and combining them into a single step.
  *
- * To solve this we compute the XPath once (on the first `input` event, after
- * the DOM has already been updated) and reuse it for every subsequent event on
- * the same focused element. The lock is cleared whenever focus moves to a
- * different element so that unrelated editable elements get their own fresh
- * XPath.
+ * To solve this we generate the selector once (on the first `input` event,
+ * after the DOM has already been updated) and reuse it for every subsequent
+ * event on the same focused element. The lock is cleared whenever focus moves
+ * to a different element so that unrelated editable elements get their own
+ * fresh selector.
  */
 let lockedInputSelector: string | null = null
 
 /**
- * Get the robust XPath of an element.
- * @param {Element} e - The element to get the XPath of.
- * @param {string} type - The type of event (optional).
- * @return {string} - The XPath of the element.
+ * Valid XPaths of the steps recorded so far. New steps have CSS selectors, so
+ * these come from commands saved by versions that recorded XPaths.
  */
-const getXPathM = (e: Element | null, type?: string): string => {
-  if (e == null) return ""
-  const rebula = new RobulaPlus()
-  const getXPathR = (e: Element): string => {
-    return rebula.getRobustXPath(e, document)
-  }
-  const getElement = (xpath: string): Element | null => {
-    try {
-      return rebula.getElementByXPath(xpath, document)
-    } catch (e) {
-      console.debug(e)
-      return null
-    }
-  }
+let recordedXPaths: XPath[] = []
 
-  let xpath
-  if (type === PAGE_ACTION_EVENT.keyboard) {
-    xpath = getXPathR(e)
-    if (getElement(xpath) == null && focusXpath != null) {
-      xpath = focusXpath
-    }
-  } else {
-    xpath = getXPathR(e)
+/**
+ * Send a step to the service worker, with the recorded XPaths that point to
+ * the same element.
+ * @param {PageAction.Parameter} param - The parameter of the step.
+ * @param {Element} element - The element the step is recorded on, if any.
+ */
+const addStep = (param: PageAction.Parameter, element?: Element): void => {
+  const sameXPaths = element
+    ? recordedXPaths.filter((xpath) => getElementByXPath(xpath) === element)
+    : []
+  const step: PageActionStep = {
+    id: generateRandomID(),
+    timestamp: getTimeStamp(),
+    delayMs: 0,
+    skipRenderWait: false,
+    param,
   }
-
-  if (getElement(xpath) == null) {
-    // Fallback to get-xpath
-    return getXPath(e)
-  }
-  return xpath
+  Ipc.send<RecordedPageActionStep>(
+    ServiceWorkerCommand.addPageAction,
+    sameXPaths.length > 0 ? { ...step, sameXPaths } : step,
+  )
 }
+
+/**
+ * The element to record an event on. An event inside editable content is
+ * recorded on its editing host: the paragraphs and placeholders inside are
+ * rebuilt by the editor as the text changes, so a selector for them stops
+ * working (e.g. ChatGPT's `p.placeholder`, which loses the class once text
+ * is entered), and clearing them before an input leaves the rest of the
+ * text. Inserting a variable from the InputPopup dispatches the input event
+ * from the node at the caret, not from the editing host.
+ * A form field keeps its own value even in editable content (e.g. a form in
+ * design mode), so it is recorded as is.
+ */
+const recordTarget = (target: HTMLElement): HTMLElement =>
+  isInput(target) || isTextarea(target) || target instanceof HTMLSelectElement
+    ? target
+    : (getEditingHost(target) ?? target)
 
 const isInputting = (target: HTMLElement): boolean => {
   // Returns true if the target is an input element, matches the previous input event target,
@@ -161,16 +169,6 @@ const isInputting = (target: HTMLElement): boolean => {
 
 interface EventsFunctions {
   [PAGE_ACTION_EVENT.click]: (e: MouseEvent) => void
-  [PAGE_ACTION_EVENT.doubleClick]: (
-    xpath: string,
-    label: string,
-    id: string,
-  ) => void
-  [PAGE_ACTION_EVENT.tripleClick]: (
-    xpath: string,
-    label: string,
-    id: string,
-  ) => void
   [PAGE_ACTION_EVENT.keyboard]: (e: KeyboardEvent) => void
   [PAGE_ACTION_EVENT.input]: (e: Event) => void
   [PAGE_ACTION_EVENT.scroll]: (e: Event) => void
@@ -180,35 +178,36 @@ export const PageActionListener = (() => {
   const onFocusIn = (event: FocusEvent) => {
     const newFocusElm = event.target as HTMLElement
     // Clear the locked selector whenever focus moves to a different element so
-    // that the next editable element gets its own fresh XPath.
+    // that the next editable element gets its own fresh selector.
     if (focusElm !== newFocusElm) {
       lockedInputSelector = null
     }
     focusElm = newFocusElm
-    if (isPopup(focusElm)) return
-    focusXpath = getXPathM(focusElm)
   }
 
   const func: EventsFunctions = {
     async click(e: MouseEvent) {
+      const rawTarget = e.target as HTMLElement
       // Track raw mousedown target for label-triggered click detection
       if (e.type === "mousedown") {
-        rawMouseDownTarget = e.target as HTMLElement
+        rawMouseDownTarget = rawTarget
       }
 
+      // A click inside an editor is a click on the editor itself, the same
+      // element as its input steps (see recordTarget).
+      const target = recordTarget(rawTarget)
+
       // Ignore click events that are triggered by mouse down event.
-      if (lastMouseDownTarget === e.target && e.type === "click") {
+      if (lastMouseDownTarget === target && e.type === "click") {
         lastMouseDownTarget = null
         return
       } else {
         // Update the last mouse down target
-        lastMouseDownTarget = e.target as HTMLElement
+        lastMouseDownTarget = target
       }
 
-      if (isPopup(e.target as HTMLElement)) return
+      if (isPopup(rawTarget)) return
       if (e.button !== 0) return // left click only
-
-      const target = e.target as HTMLElement
       if (isInputting(target)) return
 
       // Skip click events on checkbox/radio triggered by a parent label element.
@@ -233,62 +232,26 @@ export const PageActionListener = (() => {
         }
       }
 
-      let xpath = getXPathM(target)
-      let label = getLabel(target as Element)
-      if (isEmpty(xpath)) {
-        const targetAtPoint = document.elementFromPoint(e.x, e.y)
-        xpath = getXPathM(targetAtPoint)
-        label = getLabel(targetAtPoint as Element)
-      }
+      // There is no selector for the root element, which gets the clicks on
+      // the scrollbar and the blank area of the page.
+      const selector = generateSelector(target)
+      if (isEmpty(selector)) return
 
-      const stepId = generateRandomID()
-      if (e.detail === 2) {
-        return func.doubleClick(xpath, label, stepId)
-      }
-      if (e.detail === 3) {
-        return func.tripleClick(xpath, label, stepId)
-      }
-
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
-        id: stepId,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.click,
-          label,
-          selector: xpath,
-          selectorType: SelectorType.xpath,
+      const type =
+        e.detail === 2
+          ? PAGE_ACTION_EVENT.doubleClick
+          : e.detail === 3
+            ? PAGE_ACTION_EVENT.tripleClick
+            : PAGE_ACTION_EVENT.click
+      addStep(
+        {
+          type,
+          label: getLabel(target),
+          selector,
+          selectorType: SelectorType.css,
         } as PageAction.Click,
-      })
-    },
-    doubleClick(xpath: string, label: string, id: string) {
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
-        id,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.doubleClick,
-          label,
-          selector: xpath,
-          selectorType: SelectorType.xpath,
-        } as PageAction.Click,
-      })
-    },
-    tripleClick(xpath: string, label: string, id: string) {
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
-        id,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.tripleClick,
-          label,
-          selector: xpath,
-          selectorType: SelectorType.xpath,
-        } as PageAction.Click,
-      })
+        target,
+      )
     },
     async keyboard(e: KeyboardEvent) {
       const target = e.target as HTMLElement
@@ -301,14 +264,11 @@ export const PageActionListener = (() => {
         if (e.isComposing) return
       }
 
-      const stepId = generateRandomID()
-      const xpath = getXPathM(e.target as HTMLElement, e.type)
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
-        id: stepId,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
+      const selector = generateSelector(target)
+      // A step without a selector can never be replayed
+      if (isEmpty(selector)) return
+      addStep(
+        {
           type: PAGE_ACTION_EVENT.keyboard,
           label: getKeyLabel(e),
           key: e.key,
@@ -318,14 +278,15 @@ export const PageActionListener = (() => {
           ctrlKey: e.ctrlKey,
           altKey: e.altKey,
           metaKey: e.metaKey,
-          targetSelector: xpath,
-          selectorType: SelectorType.xpath,
+          targetSelector: selector,
+          selectorType: SelectorType.css,
         } as PageAction.Keyboard,
-      })
+        target,
+      )
     },
     async input(e: Event) {
       if (isPopup(e.target as HTMLElement)) return
-      const target = e.target as HTMLElement
+      const target = recordTarget(e.target as HTMLElement)
 
       // Skip checkbox/radio - state changes are captured by click events only
       if (
@@ -342,48 +303,33 @@ export const PageActionListener = (() => {
         value = target.value
       } else if (isEditable(target)) {
         value = target.innerText
-      } else if (isTextNode(target)) {
-        value = target.nodeValue
       }
 
       // For input state detection
       lastInputTarget = target
 
-      const stepId = generateRandomID()
-
-      // For contenteditable elements (e.g. Quill), use a locked XPath that was
-      // computed on the first input event. This prevents selector mismatches
-      // caused by WYSIWYG editors mutating class names (e.g. Quill's `ql-blank`)
-      // between the empty state and the editing state, which would otherwise
-      // make serviceWorker.ts treat consecutive events as different elements and
-      // skip combining them into a single step.
-      let xpath: string
+      // For contenteditable elements, keep using the selector generated on the
+      // first input event (see lockedInputSelector).
+      let selector: string
       if (isEditable(target) && target === focusElm) {
         if (!lockedInputSelector) {
-          // Compute and lock the XPath on the first input event. By this point
-          // the DOM has already been updated (e.g. `ql-blank` removed), so the
-          // resulting XPath is valid for both matching and later replay.
-          lockedInputSelector = getXPathM(target, e.type)
+          lockedInputSelector = generateSelector(target)
         }
-        xpath = lockedInputSelector
+        selector = lockedInputSelector
       } else {
-        xpath = getXPathM(target, e.type)
+        selector = generateSelector(target)
       }
-      if (value != null) {
-        value = convReadableKeysToSymbols(value)
-        Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
-          id: stepId,
-          timestamp: getTimeStamp(),
-          delayMs: 0,
-          skipRenderWait: false,
-          param: {
+      if (value != null && !isEmpty(selector)) {
+        addStep(
+          {
             type: PAGE_ACTION_EVENT.input,
             label: getLabel(target),
-            value,
-            selector: xpath,
-            selectorType: SelectorType.xpath,
+            value: convReadableKeysToSymbols(value),
+            selector,
+            selectorType: SelectorType.css,
           } as PageAction.Input,
-        })
+          target,
+        )
       }
     },
     scroll() {
@@ -394,20 +340,13 @@ export const PageActionListener = (() => {
       }
       const x = Math.trunc(window.scrollX)
       const y = Math.trunc(window.scrollY)
-      const stepId = generateRandomID()
       if (x < 10 && y < 10) return
-      Ipc.send<PageActionStep>(ServiceWorkerCommand.addPageAction, {
-        id: stepId,
-        timestamp: getTimeStamp(),
-        delayMs: 0,
-        skipRenderWait: false,
-        param: {
-          type: PAGE_ACTION_EVENT.scroll,
-          label: `x: ${x}, y: ${y}`,
-          x,
-          y,
-        } as PageAction.Scroll,
-      })
+      addStep({
+        type: PAGE_ACTION_EVENT.scroll,
+        label: `x: ${x}, y: ${y}`,
+        x,
+        y,
+      } as PageAction.Scroll)
     },
   }
 
@@ -431,12 +370,16 @@ export const PageActionListener = (() => {
     window.removeEventListener("scroll", func.scroll, opt)
     // Reset all session state to ensure a clean slate for the next recording session.
     focusElm = null
-    focusXpath = null
     lastMouseDownTarget = null
     rawMouseDownTarget = null
     lastInputTarget = null
     lockedInputSelector = null
   }
 
-  return { start, stop }
+  /** Tell the steps recorded so far, including those of a saved command. */
+  function setSteps(steps: PageActionStep[]): void {
+    recordedXPaths = getXPaths(steps).filter(isValidXPath)
+  }
+
+  return { start, stop, setSteps }
 })()

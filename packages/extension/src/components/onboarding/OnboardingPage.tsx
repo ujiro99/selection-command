@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { SelectContextProvider } from "@/providers/SelectContextProvider"
 import { SelectAnchor } from "@/components/SelectAnchor"
 import { Popup } from "@/components/Popup"
@@ -16,7 +16,10 @@ import { StepLinkPreview } from "./steps/StepLinkPreview"
 import { StepCustomize } from "./steps/StepCustomize"
 import { StepComplete } from "./steps/StepComplete"
 import { OnboardingStep, StepPhase } from "@/types/onboarding"
+import { getOnboardingAiPromptCommand } from "./onboardingCommand"
+import { getUILanguage } from "@/services/i18n"
 import type { ExperimentVariant } from "@/services/experiments"
+import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import "@/components/App.css"
 
@@ -48,6 +51,24 @@ function OnboardingFlow({ variant }: { variant: ExperimentVariant }) {
   // greeting is out of the way.
   const isWelcome = onboarding.phase === StepPhase.WELCOME
   const { setPhase, recordWelcomeDone } = onboarding
+
+  // The AiPrompt command Step2 asks users to run is not a default command:
+  // it joins the menu only while that step is shown, so it does not stay in
+  // the menu after onboarding. Its icon is the AI service's favicon, which
+  // keeps its own colors as it would in a saved command.
+  const isAiPromptStep = onboarding.step === OnboardingStep.AI_PROMPT
+  const extraCommands = useMemo<ResolvedCommand[]>(
+    () =>
+      isAiPromptStep
+        ? [
+            {
+              ...getOnboardingAiPromptCommand(getUILanguage()),
+              preserveOriginalColor: true,
+            },
+          ]
+        : [],
+    [isAiPromptStep],
+  )
   const goToExplain = useCallback(
     (trigger: WelcomeDoneTrigger) => {
       recordWelcomeDone(trigger)
@@ -93,7 +114,11 @@ function OnboardingFlow({ variant }: { variant: ExperimentVariant }) {
       )}
 
       <SelectAnchor ref={setPositionElm} />
-      <Popup positionElm={positionElm} inOnboarding={true} />
+      <Popup
+        positionElm={positionElm}
+        inOnboarding={true}
+        extraCommands={extraCommands}
+      />
       <LinkSelector />
     </SelectContextProvider>
   )

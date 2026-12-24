@@ -216,14 +216,6 @@ export type StartupMethod = {
   keepMenuOpenOnFocusChange?: boolean
 }
 
-export type Star = {
-  id: string
-}
-
-type UserStars = {
-  stars: Array<Star>
-}
-
 export type UserStats = {
   commandExecutionCount: number
   hasShownReviewRequest: boolean
@@ -260,7 +252,23 @@ export type UserSettings = {
   windowOption: WindowOption
 }
 
-export type SettingsType = UserSettings & UserStats & UserStars
+export type SettingsType = UserSettings & UserStats
+
+/**
+ * The user's choices on sending data, saved under their own storage key.
+ * A choice missing from storage counts as allowed.
+ */
+export type PrivacySettings = {
+  /**
+   * Send usage data (Google Analytics events other than command executions)
+   * and the install ID on the uninstall URL.
+   */
+  analyticsEnabled?: boolean
+  /** Send command executions, which the Hub counts per command. */
+  commandCountEnabled?: boolean
+  /** Send error reports to Sentry. */
+  errorReportEnabled?: boolean
+}
 
 export type SessionData = {
   session_id: string
@@ -322,12 +330,26 @@ export type PageActionStep = {
   param: PageAction.Parameter
 }
 
+/** A recorded step, sent from the page to the service worker. */
+export type RecordedPageActionStep = PageActionStep & {
+  /**
+   * XPaths of earlier steps that point to the element of this step. Only the
+   * page can tell, so it sends them for the service worker to combine them.
+   */
+  sameXPaths?: string[]
+}
+
 export type PageActionOption = {
   startUrl: string
   pageUrl?: string // URL pattern for command enablement (currentTab only)
   openMode: PAGE_ACTION_OPEN_MODE
   steps: Array<PageActionStep>
   userVariables?: Array<UserVariable>
+  /**
+   * Clear text left in the first input before typing (e.g. an unsent prompt
+   * restored by ChatGPT). Enabled unless explicitly set to false.
+   */
+  clearFirstInput?: boolean
 }
 
 export type PageActionRecorderOption = {

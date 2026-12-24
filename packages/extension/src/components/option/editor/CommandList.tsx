@@ -258,7 +258,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
               isHubShareable(data as SelectionCommand)
             ) {
               showHubShareToast(data as SelectionCommand, () => {
-                Settings.update("hasShownHubShareToast", () => true)
+                Settings.updateUserStats("hasShownHubShareToast", () => true)
               })
             }
           })

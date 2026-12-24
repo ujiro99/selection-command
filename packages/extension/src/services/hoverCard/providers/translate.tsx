@@ -10,6 +10,7 @@ import {
 } from "./translateTypes"
 import { headerClass, messageClass } from "@/components/hoverCard/styles"
 import { TranslateSiteLink } from "@/components/hoverCard/TranslateSiteLink"
+import { TranslatedBlocks } from "@/components/hoverCard/TranslatedBlocks"
 import { t } from "@/services/i18n"
 
 // Labels are looked up at render time, when the messages are available.
@@ -27,12 +28,12 @@ export const translateProvider: HoverCardProvider<
 > = {
   id: "translate",
 
-  match(selectionText) {
+  match(selectionText, ctx) {
     const text = selectionText.trim()
     if (text.length === 0) return null
     // Long text is matched too: the card says why it is not translated
     // (tooLong) instead of showing nothing.
-    return { text }
+    return ctx.blocks?.length ? { text, blocks: ctx.blocks } : { text }
   },
 
   // The site is the last resort, when the Translator API cannot translate.
@@ -41,7 +42,8 @@ export const translateProvider: HoverCardProvider<
   cacheKey(input, ctx) {
     // The page language affects source language detection; the kept window
     // shows selections from pages in different languages.
-    return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.text}`
+    // The same text may have another structure, e.g. a list or not.
+    return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.text}:${JSON.stringify(input.blocks ?? null)}`
   },
 
   render(output, meta) {
@@ -67,7 +69,7 @@ export const translateProvider: HoverCardProvider<
           {BACKEND_LABELS[meta.backendId]?.() ?? meta.backendId} ·{" "}
           {output.sourceLanguage} → {output.targetLanguage}
         </p>
-        <p className="whitespace-pre-wrap wrap-anywhere">{output.text}</p>
+        <TranslatedBlocks blocks={output.blocks} />
       </div>
     )
   },

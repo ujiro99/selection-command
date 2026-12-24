@@ -35,7 +35,6 @@ describe("Service Layer Migration", () => {
       commands: [],
       folders: [],
       pageRules: [],
-      stars: [],
       shortcuts: { shortcuts: [] },
       commandExecutionCount: 0,
       hasShownReviewRequest: false,

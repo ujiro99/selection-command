@@ -5,6 +5,7 @@ import {
   HoverCardWindowStore,
   type HoverCardWindowState,
 } from "@/services/hoverCard/window"
+import { readSelection } from "@/services/hoverCard/selectionBlocks"
 
 // Coalesce the selectionchange events fired while dragging.
 const SYNC_DELAY_MS = 100
@@ -45,10 +46,9 @@ export function HoverCardWindowSync() {
       // input when the window opens.
       if (!document.hasFocus()) return
       logHoverCard("sync selection to window:", text.slice(0, 60))
-      HoverCardWindowStore.updateInput(
-        text,
-        document.documentElement.lang,
-      ).catch((e) => console.error("Failed to update the hover card window", e))
+      HoverCardWindowStore.updateSelection(readSelection(text)).catch((e) =>
+        console.error("Failed to update the hover card window", e),
+      )
     }, SYNC_DELAY_MS)
     return () => window.clearTimeout(timer)
   }, [windowOpen, selectionText])

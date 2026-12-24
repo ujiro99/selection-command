@@ -7,6 +7,7 @@ import {
 } from "@/services/hoverCard"
 import { resolveTargetCurrency } from "@/services/currency/currencies"
 import type { HoverCardOption } from "@/types"
+import type { HoverCardSelection } from "@/services/hoverCard/selection"
 
 // Only for the hover card window: the content script does not load the
 // providers, which the menu item never runs.
@@ -44,7 +45,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
   const targetCurrency = option?.targetCurrency
 
   const load = useCallback(
-    async (text: string, pageLang?: string) => {
+    async ({ text, ...page }: HoverCardSelection) => {
       if (!provider) return
       const opt: HoverCardOption = {
         provider,
@@ -61,9 +62,9 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         const content = await loadHoverCard(opt, text, {
           signal: ac.signal,
           ctx: {
+            ...page,
             targetLanguage: resolveTargetLanguage(opt),
             targetCurrency: resolveTargetCurrency(opt.targetCurrency),
-            pageLang,
             onProgress: (progress) => {
               if (!ac.signal.aborted) setState({ status: "loading", progress })
             },

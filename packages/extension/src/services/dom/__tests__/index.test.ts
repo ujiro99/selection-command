@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { APP_ID, POPUP_DISABLED_ATTR } from "@/const"
+import { emulateContentEditable } from "@/test/contentEditable"
 import {
   getSelectionText,
   getInputSelectionEndPoint,
@@ -7,6 +8,7 @@ import {
   getPageHtml,
   isInputOrTextarea,
   isEditable,
+  getEditingHost,
   isSelectionInDisabledArea,
   urlsInSelection,
   findPressedAnchorElement,
@@ -369,6 +371,55 @@ describe("isEditable", () => {
   it("IE-03: returns false for non-HTMLElement", () => {
     expect(isEditable("string")).toBe(false)
     expect(isEditable(null)).toBe(false)
+  })
+})
+
+describe("getEditingHost", () => {
+  let restore: () => void
+  beforeEach(() => {
+    restore = emulateContentEditable()
+    document.body.innerHTML = `
+      <div id="outside"><div id="host" contenteditable="true">
+        <p id="para">hello<span id="mark">world</span></p>
+        <span id="chip" contenteditable="false"><b id="label">@bob</b></span>
+        <div id="inner" contenteditable="true"><p id="deep"></p></div>
+      </div></div>`
+  })
+  afterEach(() => {
+    restore()
+    document.body.innerHTML = ""
+  })
+
+  const byId = (id: string) => document.getElementById(id)
+
+  it("GEH-01: returns the host for the elements inside it", () => {
+    expect(getEditingHost(byId("para"))).toBe(byId("host"))
+    expect(getEditingHost(byId("mark"))).toBe(byId("host"))
+    expect(getEditingHost(byId("host"))).toBe(byId("host"))
+  })
+
+  it("GEH-02: returns the host for a text node inside it", () => {
+    expect(getEditingHost(byId("para")!.firstChild)).toBe(byId("host"))
+  })
+
+  it("GEH-03: returns the outermost host of nested editable regions", () => {
+    expect(getEditingHost(byId("deep"))).toBe(byId("host"))
+  })
+
+  it("GEH-04: returns null outside editable content", () => {
+    expect(getEditingHost(byId("outside"))).toBeNull()
+    expect(getEditingHost(byId("chip"))).toBeNull()
+    expect(getEditingHost(byId("label"))).toBeNull()
+    expect(getEditingHost(null)).toBeNull()
+  })
+
+  it("GEH-05: stops at the body in design mode", () => {
+    document.documentElement.setAttribute("contenteditable", "true")
+    try {
+      expect(getEditingHost(byId("outside"))).toBe(document.body)
+    } finally {
+      document.documentElement.removeAttribute("contenteditable")
+    }
   })
 })
 

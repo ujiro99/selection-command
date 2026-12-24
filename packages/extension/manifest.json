@@ -3,7 +3,7 @@
   "minimum_chrome_version": "116",
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "default_locale": "en",
   "icons": {
     "16": "icon16.png",
@@ -13,8 +13,13 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "js": ["src/content_script.tsx"]
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "src/content_script.tsx"
+      ]
     },
     {
       "matches": [
@@ -27,7 +32,9 @@
         "https://*selection-command-hub.siro-cola.workers.dev/*",
         "http://localhost:3000/*"
       ],
-      "js": ["src/new_command_hub.tsx"]
+      "js": [
+        "src/new_command_hub.tsx"
+      ]
     }
   ],
   "background": {
@@ -57,11 +64,20 @@
     "system.display",
     "sidePanel"
   ],
-  "host_permissions": ["http://*/*", "https://*/*"],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
   "web_accessible_resources": [
     {
-      "matches": ["http://*/*", "https://*/*"],
-      "resources": ["assets/*.css", "images/*"]
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "resources": [
+        "assets/*.css",
+        "images/*"
+      ]
     }
   ],
   "commands": {

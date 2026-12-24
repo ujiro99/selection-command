@@ -550,6 +550,15 @@
   "Option_userVariables_desc": {
     "message": "Define custom variables for input fields (max 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Clear the first input"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Turn automatic clearing of existing text on or off"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Before the first input, clear any text left in the field (e.g. an unsent message restored by the site). Turn off to add to the existing text."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Define a custom variable for input fields."
   },
@@ -793,6 +802,49 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "When on, the pop-up menu grows and shrinks with the zoom level of the page. If you set the zoom per site, the pop-up menu size differs from site to site. When off, the pop-up menu always keeps the same size regardless of the zoom."
+  },
+  "Option_privacy": {
+    "message": "Privacy"
+  },
+  "Option_privacy_desc": {
+    "message": "Choose which data to send to help improve the extension."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Send usage data"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "We compile usage statistics for each feature to improve the extension."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "The extension sends details such as the features used and the extension version to Google Analytics with an installation ID that isn’t linked to your Hub account. For these statistics, the extension doesn’t send selected text or the current page’s URL, title or content. You can control command execution reporting separately."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Send error reports"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "To help fix bugs, the extension sends error details and the domain of the page where the error occurred."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "When an extension error occurs, the extension sends error details, browser information and the page's domain (e.g. example.com) to Sentry. The rest of the URL is not sent.",
+    "description": "Only the domain of the page URL is sent (scheme and host). Its path, query and hash are not, because they may contain the selected text."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Send command execution counts"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "We count how often each command runs to show which commands are popular."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "The extension sends details such as the ID and type of the command you ran to Google Analytics with an installation ID that isn’t linked to your Hub account. For these statistics, the extension doesn’t send selected text or the current page’s URL, title or content."
+  },
+  "Option_privacy_policy_link": {
+    "message": "See the privacy policy for details"
+  },
+  "Option_privacy_send_on": {
+    "message": "Send"
+  },
+  "Option_privacy_send_off": {
+    "message": "Don't send"
   },
   "Option_userStyles_add": {
     "message": "Edit User Style"
@@ -1233,7 +1285,7 @@
     "message": "No backup available"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restore commands from backup"
+    "message": "Restore commands and settings from backup"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "No backup data found."
@@ -1275,7 +1327,7 @@
     "message": "Warning:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "This will replace all current commands with the backup data."
+    "message": "This will replace all current commands and settings with the backup data."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Failed to restore from backup."
@@ -1449,7 +1501,10 @@
     "message": "Support Developer"
   },
   "developersupport_review": {
-    "message": "Review on Chrome Web Store"
+    "message": "Review on Store"
+  },
+  "developersupport_github": {
+    "message": "Star on GitHub"
   },
   "developersupport_coffee": {
     "message": "Send your support"
@@ -1462,9 +1517,6 @@
   },
   "usersupport_description": {
     "message": "Contact us for questions or feature requests"
-  },
-  "prompthistory_banner_description": {
-    "message": "A new tool to reuse prompts for ChatGPT and more✨"
   },
   "Option_windowState": {
     "message": "Window Size"
@@ -1569,17 +1621,9 @@
     "message": "An extension that lets you search selected text in a single click.",
     "description": "Onboarding Step1 sample text the user is asked to select to trigger the real popup menu."
   },
-  "onboarding_step1TargetWord": {
-    "message": "extension",
-    "description": "One word of onboarding_step1TargetText, copied exactly, where Step1's double-click demo is shown. Must appear verbatim in that text, or the card falls back to the drag hint."
-  },
   "onboarding_selectHint": {
     "message": "Drag to select the text below",
     "description": "Onboarding Step1/2 caption instructing the user to drag-select the sample text, shown above the target text card during the selection demo."
-  },
-  "onboarding_doubleClickHint": {
-    "message": "Double-click any word",
-    "description": "Onboarding Step1 caption asking the user to double-click a word of the sample text, shown above the target text card instead of onboarding_selectHint in the double-click variant."
   },
   "onboarding_railSelect": {
     "message": "Select",
