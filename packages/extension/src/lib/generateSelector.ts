@@ -97,6 +97,94 @@ const createFilter = (): typeof isStable => {
 }
 
 /**
+ * A part of a selector that names no id, attribute or class. The parts the
+ * library makes are a tag, an id, classes, an attribute or `:nth-child(n)`,
+ * so `#`, `.` and `[` appear only in an id, a class or an attribute.
+ */
+const UNANCHORED_PART = /^[^#.[]*$/
+
+/**
+ * How many elements above a selector of tags and positions to look through
+ * for one with an id, an attribute or a class. The longer the selector, the
+ * more changes of the page break it.
+ */
+const MAX_ANCHOR_DISTANCE = 5
+
+type LibrarySelector = {
+  selector: string
+  /** The outermost element the selector names. */
+  top: Element
+  /** How many elements the selector names. */
+  length: number
+  /** Whether the selector starts with an id, an attribute or a class. */
+  anchored: boolean
+}
+
+/**
+ * Generate a selector with the library, which walks up from the element only
+ * until the selector points to one element on the page.
+ */
+const generateLibrarySelector = (element: Element): LibrarySelector | null => {
+  // Filled with the part of each element the library walks through
+  const parts = new Map<Element, string>()
+  const selector = unique(element, {
+    selectorTypes: SELECTOR_TYPES,
+    filter: createFilter(),
+    selectorCache: parts,
+  })
+  if (selector == null) return null
+  let top = element
+  while (top.parentElement && parts.has(top.parentElement)) {
+    top = top.parentElement
+  }
+  const topPart = parts.get(top)
+  return {
+    selector,
+    top,
+    length: parts.size,
+    // Without the parts, as if a later version of the library stopped
+    // filling them, the selector is kept as is
+    anchored: topPart == null || !UNANCHORED_PART.test(topPart),
+  }
+}
+
+const pointsOnlyTo = (selector: string, element: Element): boolean => {
+  try {
+    const found = element.ownerDocument.querySelectorAll(selector)
+    return found.length === 1 && found[0] === element
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Start a selector from the nearest ancestor with an id, an attribute or a
+ * class. A selector that starts with a tag or a position, such as
+ * `div > :nth-child(2)`, also points to elements elsewhere on a page that
+ * has more of them, as when it is loading or shows more content.
+ * The children of the body are not counted by position: scripts and
+ * extensions add elements there, which changes the positions on each visit.
+ * @param {LibrarySelector} from The selector to start from an ancestor.
+ * @param {number} distance How many elements above it to look through.
+ * @returns {string | null} The selector, or null if no such ancestor is
+ *   close enough.
+ */
+const anchorToAncestor = (
+  { selector, top }: LibrarySelector,
+  distance: number,
+): string | null => {
+  const body = top.ownerDocument.body
+  const parent = top.parentElement
+  if (!parent || parent === body || !body.contains(parent)) return null
+  const above = generateLibrarySelector(parent)
+  if (above == null || above.length > distance) return null
+  const anchor = above.anchored
+    ? above.selector
+    : anchorToAncestor(above, distance - above.length)
+  return anchor && `${anchor} > ${selector}`
+}
+
+/**
  * Generate a CSS selector that points only to the element, and that keeps
  * working when another user opens the page in another language.
  * @param {Element} element The element to point to.
@@ -110,12 +198,14 @@ export const generateSelector = (element: Element): string => {
   // checks the uniqueness only within the tree.
   if (!element.ownerDocument?.body?.contains(element)) return ""
   try {
-    return (
-      unique(element, {
-        selectorTypes: SELECTOR_TYPES,
-        filter: createFilter(),
-      }) ?? ""
-    )
+    const result = generateLibrarySelector(element)
+    if (result == null) return ""
+    if (result.anchored) return result.selector
+    const anchored = anchorToAncestor(result, MAX_ANCHOR_DISTANCE)
+    // An ancestor only narrows the selector down, but make sure of it
+    return anchored && pointsOnlyTo(anchored, element)
+      ? anchored
+      : result.selector
   } catch (e) {
     console.debug(e)
     return ""

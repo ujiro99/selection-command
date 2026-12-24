@@ -1,6 +1,8 @@
 import { describe, it, expect, afterEach, vi } from "vitest"
 import { SelectorType } from "@/const"
-import { queryElement, queryElements } from "../queryElement"
+import { queryElement, queryElements, __test } from "../queryElement"
+
+const { splitSelectorList } = __test
 
 describe("queryElement", () => {
   afterEach(() => {
@@ -62,6 +64,18 @@ describe("queryElement", () => {
       expect(el?.id).toBe("a")
     })
 
+    it("QE-12: does not split a comma inside a functional pseudo-class", () => {
+      document.body.innerHTML = `<button id="a" class="y">A</button>`
+      const el = queryElement("button:is(.x, .y)", SelectorType.css)
+      expect(el?.id).toBe("a")
+    })
+
+    it("QE-13: does not split a comma inside a quoted attribute value", () => {
+      document.body.innerHTML = `<div id="a" data-x="a,b"></div>`
+      const el = queryElement('#missing, [data-x="a,b"]', SelectorType.css)
+      expect(el?.id).toBe("a")
+    })
+
     it("QE-11: warns only once per distinct invalid selector", () => {
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
       try {
@@ -120,6 +134,14 @@ describe("queryElements", () => {
     expect(els.map((e) => e.id)).toEqual(["x"])
   })
 
+  it("QES-05: keeps a selector with commas inside :is() as one entry of the list", () => {
+    document.body.innerHTML = `<button id="b1" class="b"></button><button id="a1" class="a"></button><button id="c1" class="c"></button>`
+    const ids = queryElements(":is(.a, .c), .b", SelectorType.css).map(
+      (e) => e.id,
+    )
+    expect(ids).toEqual(["a1", "c1", "b1"])
+  })
+
   it("QES-04: skips an invalid CSS selector instead of throwing", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {})
     try {
@@ -130,5 +152,50 @@ describe("queryElements", () => {
     } finally {
       warn.mockRestore()
     }
+  })
+})
+
+describe("splitSelectorList", () => {
+  it("SSL-01: splits a selector list at top-level commas and trims each entry", () => {
+    expect(splitSelectorList("  #a ,.b,  div > p ")).toEqual([
+      "#a",
+      ".b",
+      "div > p",
+    ])
+  })
+
+  it("SSL-02: keeps commas inside parentheses, including nested ones", () => {
+    expect(
+      splitSelectorList(
+        "button:is(.a, .b), div:has(> p:not(.x, .y)), :where(a, b)",
+      ),
+    ).toEqual(["button:is(.a, .b)", "div:has(> p:not(.x, .y))", ":where(a, b)"])
+  })
+
+  it("SSL-03: keeps commas inside quoted attribute values", () => {
+    expect(
+      splitSelectorList(`[data-x="a,b"], [aria-label='c, d'], #e`),
+    ).toEqual([`[data-x="a,b"]`, `[aria-label='c, d']`, "#e"])
+  })
+
+  it("SSL-04: keeps a bracket or quote inside a quoted value from affecting the split", () => {
+    expect(splitSelectorList(`[title="(a"], [title='b]'], #c`)).toEqual([
+      `[title="(a"]`,
+      `[title='b]']`,
+      "#c",
+    ])
+  })
+
+  it("SSL-05: keeps a backslash-escaped comma", () => {
+    expect(splitSelectorList("#a\\,b, #c")).toEqual(["#a\\,b", "#c"])
+  })
+
+  it("SSL-06: drops empty entries", () => {
+    expect(splitSelectorList(" , #a,, ")).toEqual(["#a"])
+    expect(splitSelectorList("")).toEqual([])
+  })
+
+  it("SSL-07: leaves an unclosed parenthesis in a single entry instead of throwing", () => {
+    expect(splitSelectorList("#a, :is(.b, .c")).toEqual(["#a", ":is(.b, .c"])
   })
 })

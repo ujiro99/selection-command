@@ -162,4 +162,91 @@ describe("generateSelector", () => {
     expect(generateSelector(document.documentElement)).toBe("")
     expect(generateSelector(document as unknown as Element)).toBe("")
   })
+  it("GS-15: starts a selector of tags and positions from an ancestor with an id", () => {
+    const target = render(`
+      <div id="list"><div><p data-testid="x"></p><p data-testid="x" data-target></p></div></div>
+      <span></span>`)
+    const selector = generateFor(target)
+    expect(selector).toBe("#list > div > :nth-child(2)")
+    // Similar elements shown later in another part of the page
+    document.body.insertAdjacentHTML(
+      "afterbegin",
+      `<section><div><p></p><p></p></div></section>`,
+    )
+    expect([...document.querySelectorAll(selector)]).toEqual([target])
+  })
+
+  it("GS-16: starts a selector of tags and positions from an ancestor with a class", () => {
+    expect(
+      generate(`
+        <section class="list"><div><p></p><p data-target></p></div></section>
+        <span></span>`),
+    ).toBe(".list > div > :nth-child(2)")
+  })
+
+  it("GS-17: keeps a selector that starts with an id", () => {
+    expect(
+      generate(`<div id="list"><a></a><a data-target></a></div><a></a>`),
+    ).toBe("#list > :nth-child(2)")
+  })
+
+  /** Nest the HTML in the given number of divs. */
+  const nest = (depth: number, html: string): string =>
+    "<div>".repeat(depth) + html + "</div>".repeat(depth)
+
+  // The outer side of the limit of 5 elements; GS-19 is the inner side.
+  // The 6th element above the div the selector starts from is #far.
+  it.each([
+    [
+      "the body, whose children move as scripts add elements",
+      `<div><p></p><p data-target></p></div><span></span>`,
+    ],
+    [
+      "6 elements above it",
+      `<div id="far">${nest(5, `<div><p></p><p data-target></p></div>`)}</div><span></span>`,
+    ],
+  ])(
+    "GS-18: keeps the selector when the ancestor with an id is %s",
+    (_, html) => {
+      expect(generate(html)).toBe("div > :nth-child(2)")
+    },
+  )
+
+  it("GS-19: starts a selector from an ancestor 5 elements above it", () => {
+    expect(
+      generate(
+        `<div id="near">${nest(4, `<div><p></p><p data-target></p></div>`)}</div><span></span>`,
+      ),
+    ).toBe(
+      "#near > :nth-child(1) > :nth-child(1) > :nth-child(1) > :nth-child(1) > div > :nth-child(2)",
+    )
+  })
+
+  it("GS-20: starts a selector from an ancestor above another selector of tags", () => {
+    expect(
+      generate(`
+        <div class="app"><main><section><p></p><p data-target></p></section></main></div>
+        <span></span>`),
+    ).toBe(".app > main > section > :nth-child(2)")
+  })
+
+  it("GS-21: does not start a selector from an ancestor with a generated class", () => {
+    expect(
+      generate(`
+        <div class="list"><section class="css-1x2y3z"><div><p></p><p data-target></p></div></section></div>
+        <span></span>`),
+    ).toBe(".list > section > div > :nth-child(2)")
+  })
+
+  it("GS-22: starts a selector from an ancestor in the document of an iframe", () => {
+    document.body.innerHTML = `<div id="outer"><iframe></iframe></div>`
+    const inner = document.querySelector("iframe")!.contentDocument!
+    inner.body.innerHTML = `
+      <div id="list"><div><p></p><p data-target></p></div></div>
+      <span></span>`
+    const target = inner.querySelector("[data-target]")!
+    const selector = generateSelector(target)
+    expect(selector).toBe("#list > div > :nth-child(2)")
+    expect([...inner.querySelectorAll(selector)]).toEqual([target])
+  })
 })
