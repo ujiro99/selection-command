@@ -65,6 +65,32 @@ describe("loadExchangeRates", () => {
   })
 })
 
+describe("loadExchangeRates with a wrong clock or a slow network", () => {
+  beforeEach(() => {
+    __test.reset()
+    vi.useFakeTimers({ now: NOW })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it("CU-ST-07: 異常系: 未来の日時で保存された表は取り直す", async () => {
+    vi.spyOn(Storage, "get").mockResolvedValue(table(NOW + 1000))
+    vi.spyOn(Ipc, "send").mockResolvedValue({ status: "ok", data: table(NOW) })
+    expect(await loadExchangeRates()).toEqual(table(NOW))
+  })
+
+  it("CU-ST-08: 異常系: 取得が止まっていたら、待たずに古い表を使う", async () => {
+    const old = table(NOW - EXCHANGE_RATES_FRESH_MS - 1)
+    vi.spyOn(Storage, "get").mockResolvedValue(old)
+    vi.spyOn(Ipc, "send").mockReturnValue(new Promise(() => {}))
+    const loading = loadExchangeRates()
+    await vi.advanceTimersByTimeAsync(3_000)
+    expect(await loading).toEqual(old)
+  })
+})
+
 describe("refreshExchangeRates", () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -92,5 +118,24 @@ describe("refreshExchangeRates", () => {
     __test.reset()
     expect((await refreshExchangeRates()).status).toBe("error")
     expect(fetchMock.mock.calls.length).toBe(calls)
+  })
+
+  it("CU-ST-09: 異常系: 保存できなくても取得した表を返す", async () => {
+    vi.spyOn(Storage, "get").mockResolvedValue(null)
+    vi.spyOn(Storage, "set").mockRejectedValue(new Error("QUOTA_BYTES"))
+    vi.spyOn(console, "warn").mockImplementation(() => {})
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => [
+          { date: "2026-12-11", base: "USD", quote: "JPY", rate: 160 },
+        ],
+      }),
+    )
+    expect(await refreshExchangeRates()).toMatchObject({
+      status: "ok",
+      data: { rates: { JPY: 160 } },
+    })
   })
 })

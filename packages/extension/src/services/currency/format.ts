@@ -1,5 +1,25 @@
 import { CURRENCY_NATIVE_LOCALES, type TargetCurrency } from "./currencies"
 
+/**
+ * Options to format an amount of the currency. An amount below one unit gets
+ * enough decimals for two significant digits, so that a small price, e.g.
+ * "$0.002" per use, is not shown as zero.
+ */
+function moneyFormatOptions(
+  amount: number,
+  currency: string,
+  locale: string,
+): Intl.NumberFormatOptions {
+  const options = { style: "currency", currency } as const
+  const abs = Math.abs(amount)
+  if (abs === 0 || abs >= 1) return options
+  const usual =
+    new Intl.NumberFormat(locale, options).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  const needed = Math.min(Math.ceil(-Math.log10(abs)) + 1, 20)
+  return { ...options, maximumFractionDigits: Math.max(usual, needed) }
+}
+
 /** Format an amount with its currency in the locale, e.g. "£44.99", "¥8,712". */
 export function formatMoney(
   amount: number,
@@ -7,10 +27,10 @@ export function formatMoney(
   locale: string,
 ): string {
   try {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
-    }).format(amount)
+    return new Intl.NumberFormat(
+      locale,
+      moneyFormatOptions(amount, currency, locale),
+    ).format(amount)
   } catch {
     // An unknown code or locale: still show the number and the code.
     return `${amount.toLocaleString()} ${currency}`
@@ -29,8 +49,7 @@ export function formatPlainAmount(
 ): string {
   try {
     return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency,
+      ...moneyFormatOptions(amount, currency, locale),
       useGrouping: false,
       numberingSystem: "latn",
     })

@@ -174,7 +174,8 @@ function regionOf(
 ): string | null {
   if (!languageTag) return null
   try {
-    const locale = new Intl.Locale(languageTag)
+    // Some pages write "en_CA", which is not a valid tag.
+    const locale = new Intl.Locale(languageTag.replaceAll("_", "-"))
     return (maximize ? locale.maximize() : locale).region ?? null
   } catch {
     return null
@@ -229,13 +230,14 @@ export const CURRENCY_SYMBOLS: Record<string, readonly string[]> = {
   "¥": ["JPY", "CNY"],
   円: ["JPY"],
   "CN¥": ["CNY"],
-  元: ["CNY"],
+  // Also the Taiwan and Hong Kong dollars, on the pages of those regions.
+  元: ["CNY", "TWD", "HKD"],
   RMB: ["CNY"],
   "₩": ["KRW"],
   원: ["KRW"],
   "₹": ["INR"],
-  "Rs.": ["INR"],
-  Rs: ["INR"],
+  "Rs.": ["INR", "PKR", "LKR", "NPR"],
+  Rs: ["INR", "PKR", "LKR", "NPR"],
   "₽": ["RUB"],
   "₺": ["TRY"],
   "₫": ["VND"],
@@ -248,7 +250,8 @@ export const CURRENCY_SYMBOLS: Record<string, readonly string[]> = {
   Kč: ["CZK"],
   Ft: ["HUF"],
   kr: ["SEK", "NOK", "DKK", "ISK"],
-  "kr.": ["DKK", "ISK"],
+  // Usual in Danish. The others also write it, and a sentence may end so.
+  "kr.": ["DKK", "ISK", "NOK", "SEK"],
   RM: ["MYR"],
   Rp: ["IDR"],
   lei: ["RON"],

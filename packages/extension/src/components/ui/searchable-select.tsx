@@ -116,6 +116,10 @@ export const SearchableSelect = React.forwardRef<
               e.preventDefault()
               inputRef.current?.focus()
             }}
+            // Escape belongs to the input method while composing.
+            onEscapeKeyDown={(e) => {
+              if (e.isComposing) e.preventDefault()
+            }}
             // Back to the trigger, unlike the popups on web pages.
             onCloseAutoFocus={() => {}}
           >

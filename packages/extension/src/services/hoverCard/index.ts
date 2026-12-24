@@ -115,8 +115,9 @@ export async function loadHoverCard(
   const { provider, input } = resolved
   logHoverCard("provider:", provider.id)
 
-  const key = `${provider.id}:${provider.cacheKey(input, opts.ctx)}`
-  const cached = cache.get(key)
+  const inputKey = provider.cacheKey(input, opts.ctx)
+  const key = inputKey == null ? null : `${provider.id}:${inputKey}`
+  const cached = key == null ? undefined : cache.get(key)
   if (cached !== undefined) return cached
 
   // Measure the load: the time, and whether a model was downloaded.
@@ -147,7 +148,7 @@ export async function loadHoverCard(
       elapsedMs: performance.now() - started,
     })
     const node = provider.render(output, { backendId })
-    remember(key, node)
+    if (key != null) remember(key, node)
     return node
   } catch (e) {
     const attempts = (e as { attempts?: HoverCardAttempt[] }).attempts

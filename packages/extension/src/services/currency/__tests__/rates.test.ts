@@ -92,6 +92,16 @@ describe("fetchExchangeRates", () => {
     })
   })
 
+  it("CU-RT-05: 異常系: 使えるレートが1つもない表は次の取得元を使う", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json([row("JPY", null)]))
+      .mockResolvedValueOnce(json({ date: "2026-12-11", usd: { jpy: 160 } }))
+    expect(await run()).toMatchObject({
+      status: "ok",
+      data: { source: "exchangeApi" },
+    })
+  })
+
   it("CU-RT-03: 異常系: すべて失敗したら error を返す", async () => {
     fetchMock.mockResolvedValue(json({ unexpected: true }))
     const result = await run()

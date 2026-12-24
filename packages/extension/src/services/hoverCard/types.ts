@@ -106,7 +106,8 @@ export interface HoverCardProvider<I, O> {
   match(selectionText: string, ctx: HoverCardContext): I | null
   /** Backends tried in order until one succeeds. */
   backends: HoverCardBackend<I, O>[]
-  cacheKey(input: I, ctx: HoverCardContext): string
+  /** Key of the result in the page's cache; null not to cache it. */
+  cacheKey(input: I, ctx: HoverCardContext): string | null
   render(output: O, meta: HoverCardResultMeta): React.ReactNode
   messages?: HoverCardMessages
 }

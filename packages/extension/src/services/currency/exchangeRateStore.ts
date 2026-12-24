@@ -18,8 +18,12 @@ const readStored = async (): Promise<ExchangeRates | null> => {
   return isExchangeRates(stored) ? stored : null
 }
 
+// A time in the future was saved while the clock was wrong: not recent.
+const isWithin = (time: number, now: number, ms: number) =>
+  time <= now && now - time < ms
+
 const isFresh = (rates: ExchangeRates, now: number) =>
-  now - rates.fetchedAt < EXCHANGE_RATES_FRESH_MS
+  isWithin(rates.fetchedAt, now, EXCHANGE_RATES_FRESH_MS)
 
 // Concurrent requests share one fetch, e.g. when the menu and the window ask
 // at the same time.
@@ -46,12 +50,16 @@ export function refreshExchangeRates(): Promise<FetchExchangeRatesResult> {
     const failedAt = await Storage.get<number | null>(
       SESSION_STORAGE_KEY.EXCHANGE_RATES_FAILED_AT,
     )
-    if (failedAt != null && Date.now() - failedAt < RETRY_AFTER_MS) {
+    if (failedAt != null && isWithin(failedAt, Date.now(), RETRY_AFTER_MS)) {
       return { status: "error", message: "Failed recently; retrying later" }
     }
     const result = await fetchExchangeRates()
     if (result.status === "ok") {
-      await Storage.set(LOCAL_STORAGE_KEY.EXCHANGE_RATES, result.data)
+      // The rates are usable even when they cannot be kept, e.g. when the
+      // storage is full.
+      await Storage.set(LOCAL_STORAGE_KEY.EXCHANGE_RATES, result.data).catch(
+        (e) => console.warn("Failed to store the exchange rates", e),
+      )
     } else {
       await Storage.set(
         SESSION_STORAGE_KEY.EXCHANGE_RATES_FAILED_AT,
@@ -65,6 +73,13 @@ export function refreshExchangeRates(): Promise<FetchExchangeRatesResult> {
   return inFlight
 }
 
+/**
+ * With an older table to use, a new one is waited for only this long: a
+ * stalled network takes the timeout of every endpoint. The service worker
+ * still stores the new one for the next load.
+ */
+const REFRESH_WAIT_MS = 3_000
+
 // The menu items of one page share a load.
 let pageLoad: Promise<ExchangeRates> | null = null
 
@@ -76,20 +91,33 @@ async function load(): Promise<ExchangeRates> {
   if (loaded && isFresh(loaded, now)) return loaded
   const stored = await readStored()
   if (stored && isFresh(stored, now)) return (loaded = stored)
+  // Better a rate of a few days ago, which the card dates, than none.
+  const older =
+    stored && now - stored.fetchedAt < EXCHANGE_RATES_STALE_MAX_MS
+      ? stored
+      : null
   let message = "No exchange rates"
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const res = await Ipc.send<undefined, FetchExchangeRatesResult>(
+    const request = Ipc.send<undefined, FetchExchangeRatesResult>(
       ServiceWorkerCommand.fetchExchangeRates,
     )
+    const res = await (older
+      ? Promise.race([
+          request,
+          new Promise<null>((resolve) => {
+            timer = setTimeout(() => resolve(null), REFRESH_WAIT_MS)
+          }),
+        ])
+      : request)
     if (res?.status === "ok") return (loaded = res.data)
     if (res?.status === "error") message = res.message
   } catch (e) {
     message = String(e)
+  } finally {
+    clearTimeout(timer)
   }
-  // Better a rate of a few days ago, which the card dates, than none.
-  if (stored && now - stored.fetchedAt < EXCHANGE_RATES_STALE_MAX_MS) {
-    return stored
-  }
+  if (older) return older
   throw new Error(message)
 }
 

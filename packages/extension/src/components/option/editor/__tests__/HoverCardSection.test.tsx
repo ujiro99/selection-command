@@ -118,4 +118,12 @@ describe("HoverCardSection", () => {
     fireEvent.keyDown(input, { key: "Enter", isComposing: true })
     expect(screen.getByRole("listbox")).toBeInTheDocument()
   })
+
+  it("HCS-10: Escape while composing does not close the list", () => {
+    const input = openCurrencies("JPY")
+    fireEvent.keyDown(input, { key: "Escape", isComposing: true })
+    expect(screen.getByRole("listbox")).toBeInTheDocument()
+    fireEvent.keyDown(input, { key: "Escape" })
+    expect(screen.queryByRole("listbox")).toBeNull()
+  })
 })

@@ -167,11 +167,17 @@ export async function fetchExchangeRates(): Promise<FetchExchangeRatesResult> {
         errors.push(`${endpoint.url}: unexpected response`)
         continue
       }
+      const rates = normalizeRates(parsed.rates)
+      // USD is always there: a table with nothing else converts nothing.
+      if (Object.keys(rates).length < 2) {
+        errors.push(`${endpoint.url}: no rates`)
+        continue
+      }
       return {
         status: "ok",
         data: {
           ...parsed,
-          rates: normalizeRates(parsed.rates),
+          rates,
           fetchedAt: Date.now(),
           source: endpoint.source,
         },
