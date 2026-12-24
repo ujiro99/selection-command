@@ -248,23 +248,27 @@ export const documentLanguage = (): string | undefined =>
     ? undefined
     : document.documentElement.lang || undefined
 
+// Digits with optional comma grouping and decimals: "1,200", "1.5".
+const DIGITS = String.raw`(?:\d{1,3}(?:,\d{3})+(?!\d)|\d+)(?:\.\d+)?`
+
 /**
  * A number written with several kanji units, or with digits after one:
- * "1万2000", "1億2000万". A single unit alone ("1.2万") is left as it is.
+ * "1万2000", "1億2,000万". A single unit alone ("1.2万") is left as it is.
  */
-const KANJI_NUMBER_RE =
-  /(?<![\d.,])(?:\d+(?:\.\d+)?[千万億]){2,}\d*|(?<![\d.,])\d+(?:\.\d+)?[千万億]\d+/g
+const KANJI_NUMBER_RE = new RegExp(
+  String.raw`(?<![\d.,])(?:(?:${DIGITS}[千万億]){2,}(?:${DIGITS})?|${DIGITS}[千万億]${DIGITS})`,
+  "g",
+)
+const KANJI_PART_RE = new RegExp(`(${DIGITS})([千万億])?`, "g")
 
 /** Write the kanji numbers as plain digits: "1万2000円" becomes "12000円". */
 function joinKanjiNumbers(text: string): string {
   return text.replace(KANJI_NUMBER_RE, (written) => {
     let total = 0
-    let rest = written
-    for (const m of written.matchAll(/(\d+(?:\.\d+)?)([千万億])/g)) {
-      total += Number(m[1]) * MULTIPLIERS[m[2]]
-      rest = rest.slice(m[0].length)
+    for (const [, digits, unit] of written.matchAll(KANJI_PART_RE)) {
+      total +=
+        Number(digits.replaceAll(",", "")) * (unit ? MULTIPLIERS[unit] : 1)
     }
-    if (rest) total += Number(rest)
     return Number.isFinite(total)
       ? String(Math.round(total * 100) / 100)
       : written

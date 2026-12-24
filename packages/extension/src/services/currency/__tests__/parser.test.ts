@@ -126,6 +126,21 @@ describe("parseMoney", () => {
     expect(parseMoney("1億2000万円")?.amount).toBe(120_000_000)
   })
 
+  it.each([
+    ["1,200万5000円", 12_005_000],
+    ["1万2,000円", 12_000],
+    ["1億2,000万円", 120_000_000],
+    ["1億2,345万6,789円", 123_456_789],
+    ["1.5億2,000万円", 170_000_000],
+    ["1,200万円", 12_000_000],
+    ["1.2万円", 12_000],
+  ])(
+    "CU-PM-18-%#: 正常系: 漢数字の単位と桁区切りが混ざった %s を読む",
+    (text, amount) => {
+      expect(parseMoney(text)?.amount).toBe(amount)
+    },
+  )
+
   it("CU-PM-11: 正常系: 文末のピリオドが付いた kr をページの言語で選ぶ", () => {
     expect(parseMoney("100 kr.", "sv-SE")?.currency).toBe("SEK")
     expect(parseMoney("100 kr.", "nb")?.currency).toBe("NOK")
