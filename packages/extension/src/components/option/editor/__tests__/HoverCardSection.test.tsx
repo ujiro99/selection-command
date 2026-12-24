@@ -8,6 +8,19 @@ vi.mock("@/services/i18n", () => ({
   getUILanguage: () => "ja",
 }))
 
+function CurrencyWrapper({ targetCurrency }: { targetCurrency: string }) {
+  const form = useForm({
+    defaultValues: {
+      hoverCardOption: { provider: "currency", targetCurrency },
+    },
+  })
+  return (
+    <FormProvider {...form}>
+      <HoverCardSection form={form} />
+    </FormProvider>
+  )
+}
+
 function TestWrapper({ wordLookup }: { wordLookup?: boolean }) {
   const form = useForm({
     defaultValues: {
@@ -51,5 +64,17 @@ describe("HoverCardSection", () => {
     expect(
       screen.getByText("Option_hoverCardTargetLanguage_system"),
     ).toBeInTheDocument()
+  })
+
+  it("HCS-05: names a currency by code, in its own language and in the UI language", () => {
+    render(<CurrencyWrapper targetCurrency="SEK" />)
+    expect(screen.getByRole("combobox")).toHaveTextContent(
+      /^SEK · Svensk krona \(スウェーデン\s?クローナ\)$/,
+    )
+  })
+
+  it("HCS-06: names a currency once when both names are the same", () => {
+    render(<CurrencyWrapper targetCurrency="JPY" />)
+    expect(screen.getByRole("combobox")).toHaveTextContent(/^JPY · 日本円$/)
   })
 })

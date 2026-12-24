@@ -70,6 +70,67 @@ export const TARGET_CURRENCIES = [
   "ZAR",
 ] as const
 
+/**
+ * Locale whose language names each target currency natively in the settings.
+ * Where several languages are used, the most widely spoken one; "Euro" is
+ * written so in most of its languages.
+ */
+export const CURRENCY_NATIVE_LOCALES: Record<
+  (typeof TARGET_CURRENCIES)[number],
+  string
+> = {
+  AED: "ar-AE",
+  ARS: "es-AR",
+  AUD: "en-AU",
+  BDT: "bn-BD",
+  BRL: "pt-BR",
+  CAD: "en-CA",
+  CHF: "de-CH",
+  CLP: "es-CL",
+  CNY: "zh-CN",
+  COP: "es-CO",
+  CZK: "cs",
+  DKK: "da",
+  EGP: "ar-EG",
+  EUR: "de",
+  GBP: "en-GB",
+  HKD: "zh-HK",
+  HUF: "hu",
+  IDR: "id",
+  ILS: "he",
+  INR: "hi",
+  ISK: "is",
+  JPY: "ja",
+  KES: "sw-KE",
+  KRW: "ko",
+  KWD: "ar-KW",
+  LKR: "si",
+  MAD: "ar-MA",
+  MXN: "es-MX",
+  MYR: "ms",
+  NGN: "en-NG",
+  NOK: "nb",
+  NPR: "ne",
+  NZD: "en-NZ",
+  PEN: "es-PE",
+  PHP: "fil",
+  PKR: "ur",
+  PLN: "pl",
+  QAR: "ar-QA",
+  RON: "ro",
+  RUB: "ru",
+  SAR: "ar-SA",
+  SEK: "sv",
+  SGD: "en-SG",
+  THB: "th",
+  TRY: "tr",
+  TWD: "zh-TW",
+  UAH: "uk",
+  USD: "en-US",
+  VND: "vi",
+  ZAR: "en-ZA",
+}
+
 const EURO_REGIONS = [
   "AD",
   "AT",

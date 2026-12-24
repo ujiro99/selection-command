@@ -23,6 +23,7 @@ import {
   languageName,
 } from "@/services/hoverCard/language"
 import {
+  CURRENCY_NATIVE_LOCALES,
   CURRENCY_SYSTEM,
   TARGET_CURRENCIES,
   resolveTargetCurrency,
@@ -32,12 +33,17 @@ import { getUILanguage, t as _t } from "@/services/i18n"
 import { TEST_IDS } from "@/testIds"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
+/** Some languages write the names of languages and currencies in lowercase. */
+const capitalize = (name: string, locale: string): string =>
+  name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
+
+/** The native name with the one in the UI language, or one if the same. */
+const nativeAndLocal = (native: string, local: string): string =>
+  native === local ? native : `${native} (${local})`
+
 /** Name of the language in the given language, as a label: "Français". */
-const languageLabel = (code: string, locale: string): string => {
-  const name = languageName(code, locale)
-  // Some languages write their own name in lowercase.
-  return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1)
-}
+const languageLabel = (code: string, locale: string): string =>
+  capitalize(languageName(code, locale), locale)
 
 /** An option of the select of what to convert into. */
 type TargetOption = { value: string; label: string }
@@ -54,7 +60,7 @@ const buildLanguageOptions = (uiLanguage: string): LanguageOption[] =>
     const local = languageLabel(code, uiLanguage)
     return {
       value: code as string,
-      label: native === local ? native : `${native} (${local})`,
+      label: nativeAndLocal(native, local),
       sortKey: native,
     }
   }).sort((a, b) => a.sortKey.localeCompare(b.sortKey))
@@ -73,12 +79,20 @@ export const HoverCardSection = ({ form }: HoverCardSectionProps) => {
   )
 }
 
-/** Each currency as "JPY · Japanese Yen", in the UI language, by code. */
+/**
+ * Each currency by code, with its name in its own language and in the UI
+ * language, e.g. "KRW · 대한민국 원 (South Korean Won)".
+ */
 const buildCurrencyOptions = (uiLanguage: string): TargetOption[] =>
-  TARGET_CURRENCIES.map((code) => ({
-    value: code as string,
-    label: `${code} · ${currencyName(code, uiLanguage)}`,
-  }))
+  TARGET_CURRENCIES.map((code) => {
+    const nameIn = (locale: string) =>
+      capitalize(currencyName(code, locale), locale)
+    const native = nameIn(CURRENCY_NATIVE_LOCALES[code])
+    return {
+      value: code as string,
+      label: `${code} · ${nativeAndLocal(native, nameIn(uiLanguage))}`,
+    }
+  })
 
 type TargetSelectFieldProps = HoverCardSectionProps & {
   name: string
