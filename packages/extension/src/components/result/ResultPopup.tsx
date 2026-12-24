@@ -4,7 +4,6 @@ import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 
 import { useUserSettings } from "@/hooks/useSettings"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
-import { X } from "lucide-react"
 import popupCss from "@/components/Popup.module.css"
 import { SIDE } from "@/const"
 import css from "./ResultPopup.module.css"
@@ -18,7 +17,6 @@ type PopupProps = {
   positionRef: React.RefObject<Element>
   children: React.ReactNode
   className?: string
-  onClose: () => void
 }
 
 export function ResultPopup(props: PopupProps) {
@@ -51,14 +49,6 @@ export function ResultPopup(props: PopupProps) {
       >
         <div className={cn(popupCss.popup, css.resultPopup)}>
           {props.children}
-          {visible && (
-            <button
-              className={cn(css.closeButton, css.resultPopupButton)}
-              onClick={props.onClose}
-            >
-              <X />
-            </button>
-          )}
         </div>
       </PopoverContent>
     </Popover>

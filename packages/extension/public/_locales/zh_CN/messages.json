@@ -1917,7 +1917,7 @@
     "message": "所选内容中没有找到金额"
   },
   "HoverCard_textStyle_copy": {
-    "message": "复制 CSS",
+    "message": "复制",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

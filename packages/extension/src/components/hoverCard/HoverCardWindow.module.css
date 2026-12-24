@@ -38,9 +38,6 @@
   --result-button-hover-color: hsl(var(--foreground));
   --result-button-hover-bg: hsl(var(--sc-hover));
   --result-body-font-size: calc(var(--sc-font-scale, 1) * 13px);
-  /* No close button to leave room for. */
-  --result-table-padding-right: 0px;
-  --result-copy-margin-right: 0px;
   --result-copy-font-size: var(--text-xs);
 
   @variant dark {

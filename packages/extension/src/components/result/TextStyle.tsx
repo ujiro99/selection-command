@@ -51,50 +51,46 @@ export function TextStyle({ styles }: Props) {
         : t("HoverCard_textStyle_copy")
 
   return (
-    <div className={css.resultTableContainer}>
-      <table className={css.resultTable}>
-        <thead className={css.resultTableHeader}>
-          <tr>
-            <th>Property</th>
-            <th>
-              <div className={css.resultTableValueHeader}>
-                Value
-                <button
-                  type="button"
-                  className={clsx(css.resultPopupButton, css.resultTableCopy)}
-                  onClick={(e) => void copy(e)}
-                >
-                  {copyState === "idle" && <Copy aria-hidden />}
-                  {copyState === "copied" && (
-                    <Check className={css.buttonSuccess} aria-hidden />
-                  )}
-                  {copyState === "failed" && <AlertCircle aria-hidden />}
-                  <span aria-live="polite">{copyLabel}</span>
-                </button>
-              </div>
-            </th>
-          </tr>
-        </thead>
-        <tbody className={css.resultTableBody}>
-          {fontStyleEntries(styles).map(([key, value]) => (
-            <tr key={key}>
-              <td className={css.resultTableProperty}>
-                {fontPropertyName(key)}
-              </td>
-              <td className={css.resultTableValue}>
-                {key === "color" && (
-                  <span
-                    className={css.resultTableSwatch}
-                    style={{ backgroundColor: value }}
-                    aria-hidden
-                  />
+    <table className={css.resultTable}>
+      <thead className={css.resultTableHeader}>
+        <tr>
+          <th>Property</th>
+          <th>
+            <div className={css.resultTableValueHeader}>
+              Value
+              <button
+                type="button"
+                className={clsx(css.resultPopupButton, css.resultTableCopy)}
+                onClick={(e) => void copy(e)}
+              >
+                {copyState === "idle" && <Copy aria-hidden />}
+                {copyState === "copied" && (
+                  <Check className={css.buttonSuccess} aria-hidden />
                 )}
-                {value}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+                {copyState === "failed" && <AlertCircle aria-hidden />}
+                <span aria-live="polite">{copyLabel}</span>
+              </button>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody className={css.resultTableBody}>
+        {fontStyleEntries(styles).map(([key, value]) => (
+          <tr key={key}>
+            <td className={css.resultTableProperty}>{fontPropertyName(key)}</td>
+            <td className={css.resultTableValue}>
+              {key === "color" && (
+                <span
+                  className={css.resultTableSwatch}
+                  style={{ backgroundColor: value }}
+                  aria-hidden
+                />
+              )}
+              {value}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }

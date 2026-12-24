@@ -1920,7 +1920,7 @@
     "message": "Tidak ada jumlah uang dalam pilihan"
   },
   "HoverCard_textStyle_copy": {
-    "message": "Salin CSS",
+    "message": "Salin",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

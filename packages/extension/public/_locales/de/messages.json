@@ -1917,7 +1917,7 @@
     "message": "Kein Geldbetrag in der Auswahl gefunden"
   },
   "HoverCard_textStyle_copy": {
-    "message": "CSS kopieren",
+    "message": "Kopieren",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

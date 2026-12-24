@@ -13,11 +13,7 @@ const renderResult = (zoomCompensation?: number) => {
   const positionRef = createRef<Element>() as { current: Element | null }
   positionRef.current = document.body
   const popup = (
-    <ResultPopup
-      visible
-      positionRef={positionRef as React.RefObject<Element>}
-      onClose={() => {}}
-    >
+    <ResultPopup visible positionRef={positionRef as React.RefObject<Element>}>
       <span>result</span>
     </ResultPopup>
   )

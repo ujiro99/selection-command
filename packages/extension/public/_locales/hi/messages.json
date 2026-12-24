@@ -1917,7 +1917,7 @@
     "message": "चयन में कोई राशि नहीं मिली"
   },
   "HoverCard_textStyle_copy": {
-    "message": "CSS कॉपी करें",
+    "message": "कॉपी करें",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

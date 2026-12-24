@@ -91,7 +91,7 @@ test.describe("Get Styles as a hover card", () => {
     await expect(main.getByText("Font Size")).toBeVisible()
     await expect(main.getByText("32px", { exact: true })).toBeVisible()
     await expect(
-      main.getByRole("button", { name: /^(CSSをコピー|Copy CSS)$/ }),
+      main.getByRole("button", { name: /^(コピー|Copy)$/ }),
     ).toBeVisible()
 
     await hoverWindow

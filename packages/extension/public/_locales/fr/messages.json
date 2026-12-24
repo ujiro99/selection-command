@@ -1917,7 +1917,7 @@
     "message": "Aucun montant trouvé dans la sélection"
   },
   "HoverCard_textStyle_copy": {
-    "message": "Copier le CSS",
+    "message": "Copier",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

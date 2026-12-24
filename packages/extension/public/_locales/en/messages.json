@@ -2022,7 +2022,7 @@
     "description": "Shown in the kept window when the selection has no amount of money."
   },
   "HoverCard_textStyle_copy": {
-    "message": "Copy CSS",
+    "message": "Copy",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

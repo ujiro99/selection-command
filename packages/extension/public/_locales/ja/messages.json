@@ -1914,7 +1914,7 @@
     "message": "選択範囲に金額が見つかりません"
   },
   "HoverCard_textStyle_copy": {
-    "message": "CSSをコピー",
+    "message": "コピー",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {

@@ -75,21 +75,6 @@
   }
 }
 
-.closeButton {
-  position: absolute;
-  /* In line with the header of the table. */
-  top: calc(10px * var(--sc-zoom-compensation, 1));
-  right: calc(4px * var(--sc-zoom-compensation, 1));
-}
-
-.resultTableContainer {
-  position: relative;
-  padding-right: var(
-    --result-table-padding-right,
-    calc(10px * var(--sc-zoom-compensation, 1))
-  );
-}
-
 .resultTable {
   width: 100%;
   table-layout: auto;
@@ -170,11 +155,6 @@ td.resultTableProperty {
   align-items: center;
   gap: calc(4px * var(--sc-zoom-compensation, 1));
   width: auto;
-  /* Leaves room for the close button of the popup. */
-  margin-right: var(
-    --result-copy-margin-right,
-    calc(8px * var(--sc-zoom-compensation, 1))
-  );
   font-size: var(
     --result-copy-font-size,
     calc(12px * var(--sc-zoom-compensation, 1))

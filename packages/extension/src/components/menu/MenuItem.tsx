@@ -27,8 +27,7 @@ type MenuItemProps = {
 
 export function MenuItem(props: MenuItemProps): React.ReactNode {
   const buttonRef = useRef(null)
-  const { itemState, result, executeCommand, clearResult } =
-    useCommandExecutor()
+  const { itemState, result, executeCommand } = useCommandExecutor()
   const onlyIcon = props.onlyIcon
   const { iconUrl, title, preserveOriginalColor } = props.command
   const { isPreview, inOnboarding } = usePopupContext()
@@ -152,11 +151,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
         // Show beside a vertical item so as not to cover the adjacent items.
         side={onlyIcon ? undefined : SIDE.right}
       />
-      <ResultPopup
-        visible={result != null}
-        positionRef={buttonRef}
-        onClose={clearResult}
-      >
+      <ResultPopup visible={result != null} positionRef={buttonRef}>
         {result}
       </ResultPopup>
     </>

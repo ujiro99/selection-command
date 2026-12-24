@@ -1917,7 +1917,7 @@
     "message": "선택 영역에서 금액을 찾을 수 없습니다"
   },
   "HoverCard_textStyle_copy": {
-    "message": "CSS 복사",
+    "message": "복사",
     "description": "Button in the Get Styles hover card that copies the styles as CSS."
   },
   "HoverCard_textStyle_copied": {
