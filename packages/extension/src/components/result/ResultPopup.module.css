@@ -77,7 +77,8 @@
 
 .closeButton {
   position: absolute;
-  top: calc(6px * var(--sc-zoom-compensation, 1));
+  /* In line with the header of the table. */
+  top: calc(10px * var(--sc-zoom-compensation, 1));
   right: calc(4px * var(--sc-zoom-compensation, 1));
 }
 
@@ -90,6 +91,7 @@
 }
 
 .resultTable {
+  width: 100%;
   table-layout: auto;
   /* Quirks mode pages reset the font size of tables to medium. */
   font-size: inherit;
@@ -154,8 +156,29 @@ td.resultTableProperty {
   vertical-align: -0.1em;
 }
 
+.resultTableValueHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(16px * var(--sc-zoom-compensation, 1));
+}
+
+/* A .resultPopupButton with a label beside the icon. */
 .resultTableCopy {
-  position: absolute;
-  top: calc(-5px * var(--sc-zoom-compensation, 1));
-  right: var(--result-copy-right, calc(16px * var(--sc-zoom-compensation, 1)));
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: calc(4px * var(--sc-zoom-compensation, 1));
+  width: auto;
+  /* Leaves room for the close button of the popup. */
+  margin-right: var(
+    --result-copy-margin-right,
+    calc(8px * var(--sc-zoom-compensation, 1))
+  );
+  font-size: var(
+    --result-copy-font-size,
+    calc(12px * var(--sc-zoom-compensation, 1))
+  );
+  font-weight: 500;
+  white-space: nowrap;
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import clsx from "clsx"
 import { AlertCircle, Check, Copy } from "lucide-react"
 import css from "@/components/result/ResultPopup.module.css"
 import {
@@ -51,26 +52,27 @@ export function TextStyle({ styles }: Props) {
 
   return (
     <div className={css.resultTableContainer}>
-      <div className={css.resultTableCopy}>
-        <button
-          type="button"
-          className={css.resultPopupButton}
-          onClick={(e) => void copy(e)}
-          aria-label={copyLabel}
-          title={copyLabel}
-        >
-          {copyState === "idle" && <Copy aria-hidden />}
-          {copyState === "copied" && (
-            <Check className={css.buttonSuccess} aria-hidden />
-          )}
-          {copyState === "failed" && <AlertCircle aria-hidden />}
-        </button>
-      </div>
       <table className={css.resultTable}>
         <thead className={css.resultTableHeader}>
           <tr>
             <th>Property</th>
-            <th>Value</th>
+            <th>
+              <div className={css.resultTableValueHeader}>
+                Value
+                <button
+                  type="button"
+                  className={clsx(css.resultPopupButton, css.resultTableCopy)}
+                  onClick={(e) => void copy(e)}
+                >
+                  {copyState === "idle" && <Copy aria-hidden />}
+                  {copyState === "copied" && (
+                    <Check className={css.buttonSuccess} aria-hidden />
+                  )}
+                  {copyState === "failed" && <AlertCircle aria-hidden />}
+                  <span aria-live="polite">{copyLabel}</span>
+                </button>
+              </div>
+            </th>
           </tr>
         </thead>
         <tbody className={css.resultTableBody}>
