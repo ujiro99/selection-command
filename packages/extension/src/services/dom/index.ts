@@ -157,6 +157,18 @@ export function getSelectionText(): string {
   return ""
 }
 
+/**
+ * The element the selection is in: the focused text field, or the parent of
+ * where the selection starts. null without a selection.
+ */
+export function getSelectionElement(): Element | null {
+  const active = document.activeElement
+  if (isInputOrTextarea(active)) return active
+  const s = document.getSelection()
+  if (s == null || s.rangeCount === 0) return null
+  return s.getRangeAt(0).startContainer.parentElement
+}
+
 export function getSelectionHtml(): string {
   const s = window.getSelection()
   if (s == null || s.rangeCount === 0) return ""

@@ -1,5 +1,3 @@
-import { useEffect, useRef, useState } from "react"
-import clsx from "clsx"
 import { AlertCircle, Check, Copy } from "lucide-react"
 import css from "@/components/result/ResultPopup.module.css"
 import {
@@ -7,12 +5,8 @@ import {
   fontStyleEntries,
   toCssText,
 } from "@/services/textStyle/fontStyle"
+import { useCopy } from "@/hooks/useCopy"
 import { t } from "@/services/i18n"
-
-// How long the button tells that the styles were copied.
-const COPIED_MS = 1500
-
-type CopyState = "idle" | "copied" | "failed"
 
 type Props = {
   styles: FontCSS
@@ -23,26 +17,7 @@ type Props = {
  * Shown both in the hover card window and in the result popup.
  */
 export function TextStyle({ styles }: Props) {
-  const [copyState, setCopyState] = useState<CopyState>("idle")
-  const timer = useRef<number>()
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
-  const copy = async (e: React.MouseEvent<HTMLButtonElement>) => {
-    // The clipboard of the window the button is in: in Picture-in-Picture,
-    // the window of this script has no focus and may not write.
-    const view = e.currentTarget.ownerDocument.defaultView ?? window
-    window.clearTimeout(timer.current)
-    try {
-      await view.navigator.clipboard.writeText(toCssText(styles))
-      setCopyState("copied")
-    } catch (err) {
-      console.warn("Failed to copy the text styles", err)
-      setCopyState("failed")
-    }
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setCopyState("idle"), COPIED_MS)
-  }
-
+  const { state: copyState, copy } = useCopy()
   const copyLabel =
     copyState === "copied"
       ? t("HoverCard_textStyle_copied")
@@ -60,8 +35,8 @@ export function TextStyle({ styles }: Props) {
               Value
               <button
                 type="button"
-                className={clsx(css.resultPopupButton, css.resultTableCopy)}
-                onClick={(e) => void copy(e)}
+                className={css.resultTableCopy}
+                onClick={(e) => void copy(e, toCssText(styles))}
               >
                 {copyState === "idle" && <Copy aria-hidden />}
                 {copyState === "copied" && (

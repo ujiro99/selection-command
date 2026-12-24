@@ -1,11 +1,11 @@
-import type { BrowserContext, Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage, TEXT_STYLE_SETTINGS_PATH } from "./pages/OptionsPage"
+import { pipText, waitForHoverWindow } from "./utils/hoverWindow"
 
 /** The "Get Styles" command defined in text-style-settings.json. */
 const TEXT_STYLE_COMMAND_ID = "hc-text-style"
-const HOVER_WINDOW_URL = "hover_card_window.html"
 
 /**
  * A page with text in two styles, served by the test itself. A generic
@@ -22,25 +22,6 @@ const STYLE_PAGE_HTML = `<!DOCTYPE html>
     <p style="font-family: serif; font-size: 14px; color: rgb(255, 0, 0)">Body text</p>
   </body>
 </html>`
-
-const waitForHoverWindow = (context: BrowserContext): Promise<Page> =>
-  context.waitForEvent("page", {
-    predicate: (p) => p.url().includes(HOVER_WINDOW_URL),
-    timeout: 5_000,
-  })
-
-/** Text shown in the Picture-in-Picture window of the hover window. */
-const pipText = (hoverWindow: Page) =>
-  hoverWindow
-    .evaluate(
-      () =>
-        (
-          globalThis as typeof globalThis & {
-            documentPictureInPicture?: { window: Window | null }
-          }
-        ).documentPictureInPicture?.window?.document.body.innerText ?? "",
-    )
-    .catch(() => "")
 
 test.describe("Get Styles as a hover card", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {

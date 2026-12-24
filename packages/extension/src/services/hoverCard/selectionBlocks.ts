@@ -1,6 +1,10 @@
-import { getFontCSS, getSelectionElement } from "@/services/textStyle/fontStyle"
+import { getFontCSS } from "@/services/textStyle/fontStyle"
 import { TEXT_STYLE_PROVIDER_ID, type HoverCardProviderId } from "./providerIds"
-import { getSelectionText, isInputOrTextarea } from "@/services/dom"
+import {
+  getSelectionElement,
+  getSelectionText,
+  isInputOrTextarea,
+} from "@/services/dom"
 import { computedStyle, hasBox } from "./computedStyle"
 import { listDepth, listMarker } from "./listMarker"
 import { TRANSLATE_MAX_LENGTH } from "./providers/translateTypes"
@@ -337,8 +341,8 @@ function readTextStyle(): FontCSS | undefined {
 
 /**
  * The given text, selected on this page, with what else the card needs.
- * @param provider - The provider the card runs: the font styles are read
- *   only for the text style provider, as drawing on a canvas takes time.
+ * @param provider - The provider the card runs: the text style provider
+ *   needs the font styles, which take time to read, in place of the blocks.
  */
 export const readSelection = (
   text: string,
@@ -346,8 +350,7 @@ export const readSelection = (
 ): HoverCardSelection => ({
   text,
   pageLang: document.documentElement.lang,
-  blocks: getSelectionBlocks(text),
   ...(provider === TEXT_STYLE_PROVIDER_ID
     ? { textStyle: readTextStyle() }
-    : {}),
+    : { blocks: getSelectionBlocks(text) }),
 })

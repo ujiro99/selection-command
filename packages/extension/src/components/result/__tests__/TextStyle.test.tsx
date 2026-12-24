@@ -40,7 +40,7 @@ describe("TextStyle", () => {
     ["TSR-02: 正常系: コピーできたことをボタンで伝える", true, "copied"],
     ["TSR-03: 異常系: コピーの失敗をボタンで伝える", false, "copyFailed"],
   ])("%s", async (_, succeeds, label) => {
-    vi.spyOn(console, "warn").mockImplementation(() => {})
+    vi.spyOn(console, "error").mockImplementation(() => {})
     const writeText = vi.fn(async (_text: string) => {
       if (!succeeds) throw new Error("denied")
     })

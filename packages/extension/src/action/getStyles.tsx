@@ -1,8 +1,7 @@
 import type { ExecuteCommandParams } from "@/types"
 import { TextStyle } from "@/components/result/TextStyle"
-import { asHoverCardCommand } from "@/lib/commandGuards"
 import { isIncognito } from "@/lib/commandEnabled"
-import { openHoverCardWindow } from "@/services/hoverCard/openWindow"
+import { HoverCard } from "./hoverCard"
 import { getFontCSS } from "@/services/textStyle/fontStyle"
 
 /**
@@ -13,24 +12,9 @@ import { getFontCSS } from "@/services/textStyle/fontStyle"
  * shown in the result popup by the menu item, as before.
  */
 export const GetStyles = {
-  async execute({
-    command,
-    selectionText,
-    position,
-    target,
-  }: ExecuteCommandParams) {
-    const hoverCardCommand = asHoverCardCommand(command)
-    if (hoverCardCommand != null && !isIncognito()) {
-      await openHoverCardWindow(hoverCardCommand, selectionText, {
-        x: position?.x ?? 0,
-        y: position?.y ?? 0,
-      })
-      return
-    }
-
-    if (!target) {
-      return
-    }
-    return <TextStyle styles={getFontCSS(target)} />
+  async execute(params: ExecuteCommandParams) {
+    if (!isIncognito()) return HoverCard.execute(params)
+    if (!params.target) return
+    return <TextStyle styles={getFontCSS(params.target)} />
   },
 }

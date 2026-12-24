@@ -1,113 +1,81 @@
-import { isInputOrTextarea } from "@/services/dom"
-
 /*
  * The font styles of an element, as the "Get Text Styles" command shows them.
  * Runs on the page the element is in: the active font is found by drawing
  * text on a canvas.
  */
 
-const CANVAS_OPTIONS = {
-  fillStyle: "rgb(0,0,0)",
-  height: 50,
-  size: "40px",
-  textBaseline: "top",
-  width: 600,
-}
+const CANVAS = { width: 600, height: 50 }
+const FONT_SIZE = "40px"
+const SAMPLE_TEXT = "abcdefghijklmnopqrstuvwxyz"
 
-function getFontOption(css: FontCSS) {
-  return `${css.fontStyle} ${css.fontWeight} ${CANVAS_OPTIONS.size} ${css.fontFamily}`
-}
+/** The styles that decide which font the text is drawn in. */
+type FontStyles = Pick<FontCSS, "fontFamily" | "fontStyle" | "fontWeight">
 
-function getCanvasData(css: FontCSS, text = "abcdefghijklmnopqrstuvwxyz") {
+/**
+ * Returns a function that draws the sample text in a font family and reads
+ * its pixels. One canvas is used for all of them. null without a canvas.
+ */
+function createFontDrawer({ fontStyle, fontWeight }: FontStyles) {
   const canvas = document.createElement("canvas")
-  canvas.width = CANVAS_OPTIONS.width
-  canvas.height = CANVAS_OPTIONS.height
-
-  const ctx = canvas.getContext("2d")
+  canvas.width = CANVAS.width
+  canvas.height = CANVAS.height
+  // The pixels are read back after each drawing.
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })
   if (!ctx) return null
+  ctx.fillStyle = "rgb(0,0,0)"
+  ctx.textBaseline = "top"
 
-  Object.assign(ctx, CANVAS_OPTIONS)
-
-  ctx.font = getFontOption(css)
-  ctx.fillText(text, 0, 0)
-
-  return canvas
-    .getContext("2d")
-    ?.getImageData(0, 0, CANVAS_OPTIONS.width, CANVAS_OPTIONS.height).data
+  return (fontFamily: string): Uint8ClampedArray => {
+    ctx.clearRect(0, 0, CANVAS.width, CANVAS.height)
+    ctx.font = `${fontStyle} ${fontWeight} ${FONT_SIZE} ${fontFamily}`
+    ctx.fillText(SAMPLE_TEXT, 0, 0)
+    return ctx.getImageData(0, 0, CANVAS.width, CANVAS.height).data
+  }
 }
 
-function isFontEqual(leftCss: FontCSS, rightCss: FontCSS) {
-  const left = getCanvasData(leftCss)
-  const right = getCanvasData(rightCss)
-
-  if (!left || !right) return false
-
-  if (left.length !== right.length) {
-    return false
-  }
-
-  for (let i = 0; i < left.length; i++) {
-    if (left[i] !== right[i]) {
-      return false
-    }
-  }
-
-  return true
-}
+const isSamePixels = (a: Uint8ClampedArray, b: Uint8ClampedArray) =>
+  a.length === b.length && a.every((v, i) => v === b[i])
 
 /**
  * The family of the stack that the text is drawn in: the first one that
  * draws the same with either generic fallback, i.e. that is installed.
  * The whole stack when none is found.
  */
-const getActiveFont = (css: FontCSS) => {
-  const stack = css.fontFamily.split(/,\s*/)
+function getActiveFont(styles: FontStyles): string {
+  const draw = createFontDrawer(styles)
+  if (draw == null) return styles.fontFamily
 
-  for (let f = 0; f < stack.length; f++) {
-    const serifStyle = {
-      ...css,
-      fontFamily: stack[f] + ", serif",
-    }
-    const sansSerifStyle = {
-      ...css,
-      fontFamily: stack[f] + ", sans-serif",
-    }
-
-    if (
-      isFontEqual(serifStyle, sansSerifStyle) &&
-      isFontEqual(serifStyle, css)
-    ) {
-      return stack[f]
-    }
+  // Drawn only once a family is found to be installed.
+  let whole: Uint8ClampedArray | undefined
+  for (const family of styles.fontFamily.split(/,\s*/)) {
+    const serif = draw(`${family}, serif`)
+    if (!isSamePixels(serif, draw(`${family}, sans-serif`))) continue
+    whole ??= draw(styles.fontFamily)
+    if (isSamePixels(serif, whole)) return family
   }
-  return css.fontFamily
+  return styles.fontFamily
 }
 
 /** The font styles the element is shown in. */
 export function getFontCSS(element: Element): FontCSS {
   const computed = getComputedStyle(element)
 
+  const fontWeight = computed.getPropertyValue("font-weight") || "normal"
+  const fontStyle = computed.getPropertyValue("font-style") || "normal"
+
   return {
-    fontFamily: getActiveFont(computed),
-    fontWeight: computed.getPropertyValue("font-weight") || "normal",
-    fontStyle: computed.getPropertyValue("font-style") || "normal",
+    fontFamily: getActiveFont({
+      fontFamily: computed.fontFamily,
+      fontWeight,
+      fontStyle,
+    }),
+    fontWeight,
+    fontStyle,
     fontSize: computed.getPropertyValue("font-size"),
     color: computed.getPropertyValue("color"),
     lineHeight: computed.getPropertyValue("line-height"),
     letterSpacing: computed.getPropertyValue("letter-spacing"),
   }
-}
-
-/**
- * The element the selection is in, as the menu takes it (see SelectAnchor):
- * the parent of where the selection starts, or the focused text field.
- */
-export function getSelectionElement(): Element | null {
-  const active = document.activeElement
-  if (isInputOrTextarea(active)) return active
-  const s = document.getSelection()
-  if (s == null || s.rangeCount === 0) return null
-  return s.getRangeAt(0).startContainer.parentElement
 }
 
 /**

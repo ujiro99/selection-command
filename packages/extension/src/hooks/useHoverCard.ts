@@ -13,7 +13,7 @@ import {
   type WindowBounds,
 } from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
-import { asHoverCardCommand, isTextStyleCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import { isIncognito } from "@/lib/commandEnabled"
 import { generateId, isMac } from "@/lib/utils"
 import type { Command, SelectionCommand } from "@/types"
@@ -55,14 +55,11 @@ type Params = {
  * (HoverWindowStore), which names the item that shows it.
  */
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
-  // A "Get Text Styles" command runs as a hover card too, but not in
-  // incognito, where the window cannot open: it then shows its result popup
-  // on click, as before (#629). Memoized, as it is a new object for it.
+  // None in incognito, where the window cannot open: a "Get Text Styles"
+  // command then shows its result popup on click (#629), and the others are
+  // disabled. Memoized, as it may be a new object.
   const hoverCardCommand = useMemo(
-    () =>
-      isTextStyleCommand(command) && isIncognito()
-        ? null
-        : asHoverCardCommand(command),
+    () => (isIncognito() ? null : asHoverCardCommand(command)),
     [command],
   )
   const enabled = hoverCardCommand != null

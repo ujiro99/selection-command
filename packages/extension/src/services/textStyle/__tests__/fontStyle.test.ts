@@ -2,10 +2,10 @@ import { describe, it, expect, afterEach, vi } from "vitest"
 import {
   fontPropertyName,
   getFontCSS,
-  getSelectionElement,
   summarizeFontCSS,
   toCssText,
 } from "../fontStyle"
+import { getSelectionElement } from "@/services/dom"
 
 const styles: FontCSS = {
   fontFamily: '"Noto Sans JP"',

@@ -1,5 +1,5 @@
 import type { ExecuteCommandParams } from "@/types"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import { isIncognito } from "@/lib/commandEnabled"
 import { openHoverCardWindow } from "@/services/hoverCard/openWindow"
 
@@ -11,11 +11,12 @@ import { openHoverCardWindow } from "@/services/hoverCard/openWindow"
  */
 export const HoverCard = {
   async execute({ command, selectionText, position }: ExecuteCommandParams) {
-    if (!isHoverCardCommand(command)) return
+    const hoverCardCommand = asHoverCardCommand(command)
+    if (hoverCardCommand == null) return
     // Not in incognito, where the window would show the selection in a
     // normal window (see getCommandEnabled).
     if (isIncognito()) return
-    await openHoverCardWindow(command, selectionText, {
+    await openHoverCardWindow(hoverCardCommand, selectionText, {
       x: position?.x ?? 0,
       y: position?.y ?? 0,
     })

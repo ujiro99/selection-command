@@ -6,6 +6,7 @@ import {
   type HoverCardWindowState,
 } from "@/services/hoverCard/window"
 import { readSelection } from "@/services/hoverCard/selectionBlocks"
+import { TEXT_STYLE_PROVIDER_ID } from "@/services/hoverCard/providerIds"
 import type { HoverCardProviderId } from "@/types"
 
 // Coalesce the selectionchange events fired while dragging.
@@ -17,23 +18,20 @@ const SYNC_DELAY_MS = 100
  */
 export function HoverCardWindowSync() {
   const { selectionText, target } = useSelectContext()
-  const [windowOpen, setWindowOpen] = useState(false)
   // The provider of the open window, which tells what to read on the page.
+  // undefined while no window is open.
   const [provider, setProvider] = useState<HoverCardProviderId>()
 
   useEffect(() => {
     let alive = true
     HoverCardWindowStore.get()
       .then((s) => {
-        if (!alive) return
-        setWindowOpen(s != null)
-        setProvider(s?.option.provider)
+        if (alive) setProvider(s?.option.provider)
       })
       .catch(() => {})
     const unsubscribe = HoverCardWindowStore.subscribe(
       (s: HoverCardWindowState | null) => {
         logHoverCard("window state changed:", s != null)
-        setWindowOpen(s != null)
         setProvider(s?.option.provider)
       },
     )
@@ -43,8 +41,11 @@ export function HoverCardWindowSync() {
     }
   }, [])
 
+  // The same text in another element has other styles to show.
+  const styleTarget = provider === TEXT_STYLE_PROVIDER_ID ? target : null
+
   useEffect(() => {
-    if (!windowOpen) return
+    if (provider == null) return
     const text = selectionText.trim()
     // Keep the last input when the selection is cleared.
     if (!text) return
@@ -59,8 +60,7 @@ export function HoverCardWindowSync() {
       )
     }, SYNC_DELAY_MS)
     return () => window.clearTimeout(timer)
-    // The same text in another element has other styles to show.
-  }, [windowOpen, selectionText, provider, target])
+  }, [selectionText, provider, styleTarget])
 
   return null
 }

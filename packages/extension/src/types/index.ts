@@ -65,6 +65,11 @@ export type SearchCommand = {
   searchUrl?: string
   parentFolderId?: string
   popupOption?: PopupOption
+  /**
+   * Size of the content in Picture-in-Picture, last set by the user. For the
+   * commands that run as a hover card (see asHoverCardCommand).
+   */
+  pictureInPictureOption?: PopupOption
   spaceEncoding?: SPACE_ENCODING
   windowState?: WINDOW_STATE
 }
@@ -125,8 +130,6 @@ export type HoverCardOption = {
 
 export type HoverCardCommand = SearchCommand & {
   hoverCardOption: HoverCardOption
-  /** Size of the content in Picture-in-Picture, last set by the user. */
-  pictureInPictureOption?: PopupOption
 }
 
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {
