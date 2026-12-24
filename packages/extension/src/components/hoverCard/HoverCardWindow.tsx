@@ -29,7 +29,11 @@ import { HoverCardBody } from "./HoverCardBody"
 import { WordLookupHint } from "./WordLookupHint"
 import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
-import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
+import {
+  hoverCardMessages,
+  resolveTargetLanguage,
+  suggestsWordLookup,
+} from "@/services/hoverCard"
 import { messageClass } from "./styles"
 import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
@@ -279,6 +283,8 @@ export function HoverCardWindow() {
     }
   }
 
+  const messages = hoverCardMessages(option?.provider)
+
   const content = (
     <>
       {/*
@@ -299,9 +305,15 @@ export function HoverCardWindow() {
            */}
           {state.status === "empty" ||
           (selection != null && !selection.text) ? (
-            <p className={messageClass}>{t("HoverCard_empty")}</p>
+            <p className={messageClass}>
+              {t(messages.empty ?? "HoverCard_empty")}
+            </p>
           ) : (
-            <HoverCardBody state={state} onActivate={activate} />
+            <HoverCardBody
+              state={state}
+              onActivate={activate}
+              messages={messages}
+            />
           )}
           {wordLookupHint && commandId && (
             <div className="mt-3">

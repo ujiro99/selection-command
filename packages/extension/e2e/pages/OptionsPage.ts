@@ -21,6 +21,10 @@ export const HOVER_CARD_SETTINGS_PATH = path.join(
   __dirname,
   "../data/hover-card-settings.json",
 )
+export const CURRENCY_SETTINGS_PATH = path.join(
+  __dirname,
+  "../data/currency-settings.json",
+)
 export const COMMAND_SEARCH_SETTINGS_PATH = path.join(
   __dirname,
   "../data/command-search-settings.json",

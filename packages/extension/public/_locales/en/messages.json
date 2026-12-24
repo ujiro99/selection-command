@@ -1906,5 +1906,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Currency",
+    "description": "Command type, in the hover card group, that converts a selected amount of money into another currency."
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Convert a selected price into your currency",
+    "description": "Description of the currency conversion command type."
+  },
+  "Option_targetSelect_search": {
+    "message": "Search",
+    "description": "Label of the field that searches the list of languages or currencies to convert into."
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "No matches",
+    "description": "Shown when no language or currency matches the search."
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Convert to",
+    "description": "Label of the setting for the currency to convert into."
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Your region's currency ($currency$)",
+    "description": "Option that follows the region of the browser's UI language. $1 is the currency code.",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "No amount of money found in the selection",
+    "description": "Tooltip of the disabled currency command when the selection has no amount of money."
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "The amount is already in $currency$",
+    "description": "Tooltip of the disabled currency command when the amount is already in the target currency. $1 is the currency code.",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Not available in this version. Update the extension.",
+    "description": "Tooltip of a hover card command that an older version of the extension cannot run, e.g. synced from a newer one."
+  },
+  "HoverCard_currency_header": {
+    "message": "Reference rate · $date$",
+    "description": "Line below the rate, under the converted amount. $1 is the date of the exchange rate.",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" is taken as $currency$.",
+    "description": "Shown when a symbol such as $ may mean several currencies. $1 is the symbol, $2 the currency picked from the page's language.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Rates: $name$",
+    "description": "Link to the source of the exchange rates. $1 is its name.",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Copy the converted amount",
+    "description": "Label of the button that copies the number of the converted amount."
+  },
+  "HoverCard_currency_copied": {
+    "message": "Copied",
+    "description": "Label of the copy button right after copying."
+  },
+  "HoverCard_currency_loading": {
+    "message": "Converting…",
+    "description": "Shown while the amount is converted."
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Couldn't get exchange rates. Check your connection.",
+    "description": "Shown when no exchange rates could be fetched."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "This currency isn't supported",
+    "description": "Shown when the currency is not in the exchange rate table."
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "The amount is already in the currency to convert to",
+    "description": "Shown when the amount is already in the target currency."
+  },
+  "HoverCard_currency_failed": {
+    "message": "Couldn't convert. Please try again",
+    "description": "Shown when the conversion failed unexpectedly."
+  },
+  "HoverCard_currency_empty": {
+    "message": "No amount of money found in the selection",
+    "description": "Shown in the kept window when the selection has no amount of money."
   }
 }

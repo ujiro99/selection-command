@@ -1818,5 +1818,99 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "通貨換算"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "選択した金額を、指定した通貨に換算して表示します"
+  },
+  "Option_targetSelect_search": {
+    "message": "検索"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "一致する項目がありません"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "換算先の通貨"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "ブラウザの地域の通貨（$currency$）",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "選択範囲に金額が見つかりません"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "すでに換算先の通貨（$currency$）です",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "このバージョンでは使えません。拡張機能を更新してください"
+  },
+  "HoverCard_currency_header": {
+    "message": "参考レート · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "「$symbol$」を$currency$とみなしています。",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "レートの出典: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "換算後の金額をコピー"
+  },
+  "HoverCard_currency_copied": {
+    "message": "コピーしました"
+  },
+  "HoverCard_currency_loading": {
+    "message": "換算中…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "為替レートを取得できませんでした。接続を確認してください"
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "この通貨には対応していません"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "すでに換算先の通貨です"
+  },
+  "HoverCard_currency_failed": {
+    "message": "換算できませんでした。もう一度お試しください"
+  },
+  "HoverCard_currency_empty": {
+    "message": "選択範囲に金額が見つかりません"
   }
 }

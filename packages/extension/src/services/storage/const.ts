@@ -28,6 +28,7 @@ export enum LOCAL_STORAGE_KEY {
   HUB_REGISTERED = "hubRegistered",
   EXPERIMENTS = "experiments",
   SIDE_PANEL_DIRECT_URL = "sidePanelDirectUrl",
+  EXCHANGE_RATES = "exchangeRates",
   // The version the extension was installed with on this device. Tells an
   // install of the version that stopped saving the defaults on install from
   // the installs before settings were saved on install at all (#542, #619).
@@ -48,6 +49,7 @@ export enum SESSION_STORAGE_KEY {
   DEV_TOOLS_ENABLED = "devToolsEnabled",
   HOVER_CARD_WINDOW = "hoverCardWindow",
   HOVER_CARD_HOVER_WINDOW = "hoverCardHoverWindow",
+  EXCHANGE_RATES_FAILED_AT = "exchangeRatesFailedAt",
 }
 
 export type KEY =

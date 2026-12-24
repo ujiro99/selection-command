@@ -53,6 +53,11 @@ export type HoverCardContext = Omit<HoverCardSelection, "text"> & {
    * The command's setting, or the user's language by default.
    */
   targetLanguage: string
+  /**
+   * The command's setting of the currency to convert into, which only the
+   * currency provider reads and resolves.
+   */
+  targetCurrency?: string
   /** Reports model download progress as a fraction between 0 and 1. */
   onProgress?: (fraction: number) => void
 }
@@ -79,6 +84,17 @@ export type HoverCardResultMeta = {
   backendId: string
 }
 
+/**
+ * Message keys of a provider that replace the default ones, which are
+ * written for the translation.
+ */
+export type HoverCardMessages = {
+  loading?: string
+  /** For a selection that the provider does not apply to. */
+  empty?: string
+  errors?: Partial<Record<HoverCardErrorKind, string>>
+}
+
 /** One feature shown in a hover card (translate, currency, ...). */
 export interface HoverCardProvider<I, O> {
   /**
@@ -90,8 +106,10 @@ export interface HoverCardProvider<I, O> {
   match(selectionText: string, ctx: HoverCardContext): I | null
   /** Backends tried in order until one succeeds. */
   backends: HoverCardBackend<I, O>[]
-  cacheKey(input: I, ctx: HoverCardContext): string
+  /** Key of the result in the page's cache; null not to cache it. */
+  cacheKey(input: I, ctx: HoverCardContext): string | null
   render(output: O, meta: HoverCardResultMeta): React.ReactNode
+  messages?: HoverCardMessages
 }
 
 export type HoverCardAttempt = {

@@ -1821,5 +1821,99 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Валюта"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Пересчитать выбранную сумму в вашу валюту"
+  },
+  "Option_targetSelect_search": {
+    "message": "Поиск"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Ничего не найдено"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Пересчитать в"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Валюта вашего региона ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "В выделенном тексте не найдена сумма"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Сумма уже в $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Недоступно в этой версии. Обновите расширение."
+  },
+  "HoverCard_currency_header": {
+    "message": "Справочный курс · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "«$symbol$» считается как $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Курсы: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Скопировать сумму после конвертации"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Скопировано"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Пересчёт…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Не удалось получить курсы валют. Проверьте подключение."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Эта валюта не поддерживается"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Сумма уже в целевой валюте"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Не удалось пересчитать. Попробуйте ещё раз"
+  },
+  "HoverCard_currency_empty": {
+    "message": "В выделенном тексте не найдена сумма"
   }
 }

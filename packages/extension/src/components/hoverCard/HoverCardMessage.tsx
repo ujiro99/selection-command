@@ -2,7 +2,10 @@ import { Download, LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { t, getUILanguage } from "@/services/i18n"
-import type { HoverCardErrorKind } from "@/services/hoverCard"
+import type {
+  HoverCardErrorKind,
+  HoverCardMessages,
+} from "@/services/hoverCard"
 import { languageName } from "@/services/hoverCard/language"
 import { messageClass } from "./styles"
 
@@ -26,6 +29,8 @@ type ErrorProps = {
   targetLanguage?: string
   /** Loads again with the click as a user activation, e.g. to download. */
   onActivate?: () => void
+  /** Messages of the command's provider, which replace the default ones. */
+  messages?: HoverCardMessages
 }
 
 export function HoverCardError({
@@ -33,7 +38,12 @@ export function HoverCardError({
   sourceLanguage,
   targetLanguage,
   onActivate,
+  messages,
 }: ErrorProps) {
+  const providerKey = messages?.errors?.[kind]
+  if (providerKey) {
+    return <p className={messageClass}>{t(providerKey)}</p>
+  }
   if (kind === "needsActivation") {
     const languages =
       sourceLanguage && targetLanguage
@@ -124,7 +134,14 @@ function LanguageBadge({ children }: { children: React.ReactNode }) {
   )
 }
 
-export function HoverCardLoading({ progress }: { progress?: number }) {
+export function HoverCardLoading({
+  progress,
+  messages,
+}: {
+  progress?: number
+  messages?: HoverCardMessages
+}) {
+  const loadingKey = messages?.loading ?? "HoverCard_loading"
   // Progress is only reported while the model is being downloaded.
   const downloading = progress != null && progress < 1
   return (
@@ -136,10 +153,10 @@ export function HoverCardLoading({ progress }: { progress?: number }) {
           <span aria-hidden>
             {t("HoverCard_downloading", [String(Math.round(progress * 100))])}
           </span>
-          <span className="sr-only">{t("HoverCard_loading")}</span>
+          <span className="sr-only">{t(loadingKey)}</span>
         </>
       ) : (
-        t("HoverCard_loading")
+        t(loadingKey)
       )}
     </p>
   )

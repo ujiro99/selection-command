@@ -12,6 +12,10 @@ const SelectGroup = SelectPrimitive.Group
 
 const SelectValue = SelectPrimitive.Value
 
+/** Look of the trigger, shared with the searchable select. */
+export const selectTriggerClass =
+  "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background dark:bg-(--sc-input-bg,hsl(var(--background))) px-3 py-2 text-sm focus:outline-hidden focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+
 const SelectTrigger = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Trigger>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
@@ -19,7 +23,8 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-md border border-input bg-background dark:bg-(--sc-input-bg,hsl(var(--background))) px-3 py-2 text-sm data-placeholder:text-muted-foreground focus:outline-hidden focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+      selectTriggerClass,
+      "data-placeholder:text-muted-foreground [&>span]:line-clamp-1",
       className,
     )}
     {...props}

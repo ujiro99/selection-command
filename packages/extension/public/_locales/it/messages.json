@@ -1821,5 +1821,99 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Valuta"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Converti un prezzo selezionato nella tua valuta"
+  },
+  "Option_targetSelect_search": {
+    "message": "Cerca"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Nessun risultato"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Converti in"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Valuta della tua regione ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Nessun importo trovato nella selezione"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "L'importo è già in $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Non disponibile in questa versione. Aggiorna l'estensione."
+  },
+  "HoverCard_currency_header": {
+    "message": "Tasso di riferimento · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "«$symbol$» è interpretato come $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Tassi: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Copia l'importo convertito"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Copiato"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Conversione…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Impossibile ottenere i tassi di cambio. Controlla la connessione."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Questa valuta non è supportata"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "L'importo è già nella valuta di destinazione"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Conversione non riuscita. Riprova"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Nessun importo trovato nella selezione"
   }
 }

@@ -37,15 +37,13 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
 
   useEffect(() => () => controller.current?.abort(), [])
 
-  // Depend on the values, as the option object is recreated on every read.
-  const provider = option?.provider
-  const targetLanguage = option?.targetLanguage
-  const wordLookup = option?.wordLookup
+  // Depend on the value, as the option object is recreated on every read.
+  const optionKey = option && JSON.stringify(option)
 
   const load = useCallback(
     async ({ text, ...page }: HoverCardSelection) => {
-      if (!provider) return
-      const opt: HoverCardOption = { provider, targetLanguage, wordLookup }
+      if (optionKey == null) return
+      const opt = JSON.parse(optionKey) as HoverCardOption
       controller.current?.abort()
       const ac = new AbortController()
       controller.current = ac
@@ -57,6 +55,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
           ctx: {
             ...page,
             targetLanguage: resolveTargetLanguage(opt),
+            targetCurrency: opt.targetCurrency,
             onProgress: (progress) => {
               if (!ac.signal.aborted) setState({ status: "loading", progress })
             },
@@ -78,7 +77,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         setState({ status: "error", kind, sourceLanguage, targetLanguage })
       }
     },
-    [provider, targetLanguage, wordLookup],
+    [optionKey],
   )
 
   return { state, load }
