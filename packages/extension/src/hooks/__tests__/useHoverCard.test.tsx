@@ -49,6 +49,12 @@ vi.mock("@/lib/utils", async (importOriginal) => ({
   isMac: () => isMac(),
 }))
 
+const isIncognito = vi.fn(() => false)
+vi.mock("@/lib/commandEnabled", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  isIncognito: () => isIncognito(),
+}))
+
 import { useHoverCard, __test } from "../useHoverCard"
 
 const { HOVER_CARD_SHOW_DELAY_MS } = __test
@@ -396,6 +402,51 @@ describe("useHoverCard", () => {
       isMac.mockReturnValue(false)
       shownAndLeft()
       expect(reportHoverWindowPointer).toHaveBeenCalledWith("anchor", false)
+    })
+  })
+
+  describe("Get Text Styles commands (#629)", () => {
+    const textStyleCommand = {
+      id: "cmd-styles",
+      title: "Get Styles",
+      openMode: OPEN_MODE.GET_TEXT_STYLES,
+    }
+
+    afterEach(() => isIncognito.mockReturnValue(false))
+
+    it("HC-HWH-21: 正常系: ホバーするとテキストスタイルのプロバイダーでウィンドウを表示する", () => {
+      const { result } = render(textStyleCommand)
+      expect(result.current.enabled).toBe(true)
+      act(() => result.current.triggerProps.onMouseEnter())
+      act(() => {
+        vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
+      })
+      const shown = showHoverWindow.mock.calls.at(-1)?.[0] as {
+        id: string
+        hoverCardOption: { provider: string }
+      }
+      expect(shown.id).toBe("cmd-styles")
+      expect(shown.hoverCardOption).toEqual({ provider: "textStyle" })
+    })
+
+    it("HC-HWH-22: 正常系: シークレットではホバーせず、クリックで従来の結果を出すよう無効になる", () => {
+      isIncognito.mockReturnValue(true)
+      const { result } = render(textStyleCommand)
+      expect(result.current.enabled).toBe(false)
+      act(() => result.current.triggerProps.onMouseEnter())
+      act(() => {
+        vi.advanceTimersByTime(HOVER_CARD_SHOW_DELAY_MS)
+      })
+      expect(showHoverWindow).not.toHaveBeenCalled()
+    })
+
+    it("HC-HWH-23: 正常系: 同じコマンドなら再描画してもウィンドウを閉じない", () => {
+      const { result, rerender } = render(textStyleCommand)
+      act(() => result.current.onClick())
+      act(() => publish({ ownerId: ownerOf(), commandId: "cmd-styles" }))
+      rerender({ text: "Bonjour" })
+      expect(hideHoverWindow).not.toHaveBeenCalled()
+      expect(result.current.windowOpen).toBe(true)
     })
   })
 })

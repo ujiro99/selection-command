@@ -25,6 +25,10 @@ export const CURRENCY_SETTINGS_PATH = path.join(
   __dirname,
   "../data/currency-settings.json",
 )
+export const TEXT_STYLE_SETTINGS_PATH = path.join(
+  __dirname,
+  "../data/text-style-settings.json",
+)
 export const COMMAND_SEARCH_SETTINGS_PATH = path.join(
   __dirname,
   "../data/command-search-settings.json",
