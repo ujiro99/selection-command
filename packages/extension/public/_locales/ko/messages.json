@@ -1886,6 +1886,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "환산된 금액 복사"
+  },
+  "HoverCard_currency_copied": {
+    "message": "복사했습니다"
+  },
   "HoverCard_currency_loading": {
     "message": "환산 중…"
   },

@@ -1886,6 +1886,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "Скопировать сумму после конвертации"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Скопировано"
+  },
   "HoverCard_currency_loading": {
     "message": "Пересчёт…"
   },

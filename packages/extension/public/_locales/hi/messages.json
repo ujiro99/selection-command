@@ -1886,6 +1886,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "बदली गई राशि कॉपी करें"
+  },
+  "HoverCard_currency_copied": {
+    "message": "कॉपी किया गया"
+  },
   "HoverCard_currency_loading": {
     "message": "बदला जा रहा है…"
   },

@@ -1949,7 +1949,7 @@
   },
   "HoverCard_currency_header": {
     "message": "Reference rate · $date$",
-    "description": "Line above the converted amount. $1 is the date of the exchange rates.",
+    "description": "Line below the rate, under the converted amount. $1 is the date of the exchange rate.",
     "placeholders": {
       "date": {
         "content": "$1",
@@ -1980,6 +1980,14 @@
         "example": "fawazahmed0/exchange-api"
       }
     }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Copy the converted amount",
+    "description": "Label of the button that copies the number of the converted amount."
+  },
+  "HoverCard_currency_copied": {
+    "message": "Copied",
+    "description": "Label of the copy button right after copying."
   },
   "HoverCard_currency_loading": {
     "message": "Converting…",

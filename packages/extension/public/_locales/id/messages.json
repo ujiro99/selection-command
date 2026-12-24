@@ -1889,6 +1889,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "Salin jumlah hasil konversi"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Disalin"
+  },
   "HoverCard_currency_loading": {
     "message": "Mengonversi…"
   },

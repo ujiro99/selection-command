@@ -1883,6 +1883,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "換算後の金額をコピー"
+  },
+  "HoverCard_currency_copied": {
+    "message": "コピーしました"
+  },
   "HoverCard_currency_loading": {
     "message": "換算中…"
   },

@@ -1886,6 +1886,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "Umgerechneten Betrag kopieren"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Kopiert"
+  },
   "HoverCard_currency_loading": {
     "message": "Wird umgerechnet…"
   },

@@ -91,8 +91,8 @@ test.describe("Currency conversion", () => {
   })
 
   /**
-   * E2E-154: The hover window shows the conversion and its rate, and in
-   * Picture-in-Picture it converts each amount selected later.
+   * E2E-154: The hover window shows the conversion and its rate, and copies
+   * the amount. In Picture-in-Picture it converts each amount selected later.
    */
   test("E2E-154: the hover window and picture-in-picture show the conversion", async ({
     context,
@@ -108,6 +108,16 @@ test.describe("Currency conversion", () => {
       timeout: RESULT_TIMEOUT,
     })
     await expect(main.getByText(CONVERTED_YEN)).toBeVisible()
+
+    // The button tells "copied" only once the clipboard is written.
+    await main
+      .getByRole("button", {
+        name: /^(換算後の金額をコピー|Copy the converted amount)$/,
+      })
+      .click()
+    await expect(
+      main.getByRole("button", { name: /^(コピーしました|Copied)$/ }),
+    ).toBeVisible()
 
     await hoverWindow
       .getByRole("button", { name: /^(最前面に表示|Keep on top)$/ })

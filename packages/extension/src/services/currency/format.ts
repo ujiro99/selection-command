@@ -16,6 +16,34 @@ export function formatMoney(
 }
 
 /**
+ * The number of an amount alone, to paste elsewhere: with the digits and the
+ * decimal separator as formatMoney shows it, without the symbol and the
+ * grouping, e.g. "8712" and "44.99".
+ */
+export function formatPlainAmount(
+  amount: number,
+  currency: string,
+  locale: string,
+): string {
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      useGrouping: false,
+      numberingSystem: "latn",
+    })
+      .formatToParts(amount)
+      .filter((p) =>
+        ["minusSign", "integer", "decimal", "fraction"].includes(p.type),
+      )
+      .map((p) => p.value)
+      .join("")
+  } catch {
+    return String(amount)
+  }
+}
+
+/**
  * Format a rate with enough significant digits to be useful for any size,
  * e.g. "193.66" and "0.0052".
  */

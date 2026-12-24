@@ -1886,6 +1886,12 @@
       }
     }
   },
+  "HoverCard_currency_copy": {
+    "message": "复制换算后的金额"
+  },
+  "HoverCard_currency_copied": {
+    "message": "已复制"
+  },
   "HoverCard_currency_loading": {
     "message": "正在换算…"
   },
