@@ -20,6 +20,10 @@ const STYLE_PAGE_HTML = `<!DOCTYPE html>
   <body>
     <h1 style="font-family: monospace; font-size: 32px">Big title</h1>
     <p style="font-family: serif; font-size: 14px; color: rgb(255, 0, 0)">Body text</p>
+    <div>
+      <p>Before the field</p>
+      <textarea style="font-family: monospace; font-size: 20px">Field text</textarea>
+    </div>
   </body>
 </html>`
 
@@ -86,5 +90,31 @@ test.describe("Get Styles as a hover card", () => {
     await new TestPage(page).selectText("p")
     await expect.poll(() => pipText(hoverWindow)).toContain("14px")
     expect(await pipText(hoverWindow)).toContain("rgb(255, 0, 0)")
+  })
+
+  /**
+   * E2E-157: The styles of a text field are shown when its text is selected
+   * and the menu item is clicked. The click moves the focus to the menu, and
+   * the selection then starts between the children of the field's parent.
+   */
+  test("E2E-157: clicking the item shows the styles of the text field", async ({
+    context,
+    page,
+  }) => {
+    const testPage = new TestPage(page)
+    await testPage.open(STYLE_PAGE_URL)
+    // A real double click selects a word in the field and shows the menu.
+    await page.locator("textarea").dblclick({ position: { x: 10, y: 10 } })
+    const menubar = await testPage.getMenuBar()
+    await expect(menubar).toBeVisible()
+    const item = menubar.locator(`[data-command-id="${TEXT_STYLE_COMMAND_ID}"]`)
+    await expect(item).toHaveText("monospace · 20px")
+
+    const opened = waitForHoverWindow(context)
+    await item.click()
+    const main = (await opened).locator("main")
+    await expect(main.getByText("Font Size")).toBeVisible()
+    // Not the 16px of the body, which is outside the field.
+    await expect(main.getByText("20px", { exact: true })).toBeVisible()
   })
 })
