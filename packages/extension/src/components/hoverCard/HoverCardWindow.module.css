@@ -31,12 +31,6 @@
   --text-lg: calc(var(--sc-font-scale, 1) * 18px);
 
   /* The result table shared with the result popup (ResultPopup.module.css). */
-  --result-header-color: hsl(var(--foreground));
-  --result-property-color: hsl(var(--muted-foreground));
-  --result-value-color: hsl(var(--foreground) / 0.8);
-  --result-button-color: hsl(var(--muted-foreground));
-  --result-button-hover-color: hsl(var(--foreground));
-  --result-button-hover-bg: hsl(var(--sc-hover));
   --result-body-font-size: calc(var(--sc-font-scale, 1) * 13px);
   --result-copy-font-size: var(--text-xs);
 

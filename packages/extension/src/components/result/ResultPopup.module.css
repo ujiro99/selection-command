@@ -2,20 +2,16 @@
 
 /*
  * Lengths follow --sc-zoom-compensation to cancel the browser zoom.
- * The --result-* variables are set only by the hover card window (see
- * HoverCardWindow.module.css), which shows the same table in the colors and
- * the text size of the user styles.
+ * The texts are all in the text color set in the options, which the popup
+ * and the hover card window set. The --result-* variables are set only by
+ * the latter (see HoverCardWindow.module.css), for its text size.
  */
 
 .resultPopup {
   padding: calc(10px * var(--sc-zoom-compensation, 1));
   font-size: calc(14px * var(--sc-zoom-compensation, 1));
-  color: var(--color-gray-600);
   font-family: var(--font-family);
-
-  @variant dark {
-    color: var(--color-gray-300);
-  }
+  border-radius: inherit;
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
 }
@@ -35,42 +31,22 @@
   height: calc(var(--icon-size) + var(--padding) * 2);
   padding: var(--padding);
   font-size: calc(10px * var(--sc-zoom-compensation, 1));
-  color: var(--result-button-color, var(--color-gray-400));
+  color: inherit;
 
   svg {
     width: var(--icon-size);
     height: var(--icon-size);
-    color: var(--result-button-color, var(--color-gray-400));
-
-    @variant dark {
-      color: var(--result-button-color, var(--color-gray-500));
-    }
   }
 
   &:hover {
-    color: var(--result-button-hover-color, var(--color-gray-600));
-    background: var(--result-button-hover-bg, var(--color-gray-100));
+    background: hsl(var(--accent));
+  }
+
+  svg.buttonSuccess {
+    color: var(--color-blue-500);
 
     @variant dark {
-      color: var(--result-button-hover-color, var(--color-gray-300));
-      background: var(--result-button-hover-bg, var(--color-gray-800));
-    }
-
-    svg {
-      color: var(--result-button-hover-color, var(--color-gray-600));
-
-      @variant dark {
-        color: var(--result-button-hover-color, var(--color-gray-300));
-      }
-    }
-
-    svg.buttonSuccess {
-      color: var(--color-blue-500);
-
-      /* Restate it so the dark svg color above does not win on specificity. */
-      @variant dark {
-        color: var(--color-blue-400);
-      }
+      color: var(--color-blue-400);
     }
   }
 }
@@ -78,17 +54,12 @@
 .resultTable {
   width: 100%;
   table-layout: auto;
-  /* Quirks mode pages reset the font size of tables to medium. */
+  /* Quirks mode pages reset the font size and the color of tables. */
+  color: inherit;
   font-size: inherit;
 }
 
 .resultTableHeader {
-  color: var(--result-header-color, var(--color-gray-800));
-
-  @variant dark {
-    color: var(--result-header-color, var(--color-gray-200));
-  }
-
   th {
     padding: 0 0 calc(6px * var(--sc-zoom-compensation, 1));
     font-weight: 500;
@@ -111,22 +82,13 @@
 
 td.resultTableProperty {
   padding-right: calc(12px * var(--sc-zoom-compensation, 1));
-  color: var(--result-property-color, var(--color-gray-500));
   text-wrap: nowrap;
-
-  @variant dark {
-    color: var(--result-property-color, var(--color-gray-400));
-  }
 }
 
 .resultTableValue {
   font-family: var(--font-monospace);
-  color: var(--result-value-color, var(--color-gray-600));
   font-weight: 600;
 
-  @variant dark {
-    color: var(--result-value-color, var(--color-gray-300));
-  }
   /* Wraps only when the window is narrower than the value. */
   overflow-wrap: anywhere;
 }
