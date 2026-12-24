@@ -128,6 +128,8 @@ describe("useOnboardingState", () => {
       phase: StepPhase.EXPLAIN,
       elapsed_sec: 9.5,
       step_elapsed_sec: 7.5,
+      step_visible_sec: 7.5,
+      hidden_before_interact: "false",
       target_interacted: "true",
       text_selected: "false",
     })
@@ -141,6 +143,7 @@ describe("useOnboardingState", () => {
     const params = unloadSend.mock.calls[0][1]
     expect(params.phase).toBe(StepPhase.WELCOME)
     expect(params).not.toHaveProperty("step_elapsed_sec")
+    expect(params).not.toHaveProperty("step_visible_sec")
   })
 
   it("UOS-13: restarts the step time when moving to the next step", async () => {
@@ -159,6 +162,56 @@ describe("useOnboardingState", () => {
       elapsed_sec: 13,
       step_elapsed_sec: 3,
     })
+  })
+
+  const setVisibility = (state: DocumentVisibilityState) =>
+    act(() => {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        get: () => state,
+      })
+      document.dispatchEvent(new Event("visibilitychange"))
+    })
+
+  it("UOS-19: counts only the time the step was visible, and notes going to the background first", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] })
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+
+    act(() => result.current.setPhase(StepPhase.EXPLAIN))
+    vi.setSystemTime(4_000)
+    setVisibility("hidden")
+    vi.setSystemTime(60_000)
+    setVisibility("visible")
+    vi.setSystemTime(62_500)
+    pageHide()
+
+    expect(unloadSend.mock.calls[0][1]).toMatchObject({
+      step_elapsed_sec: 62.5,
+      step_visible_sec: 6.5,
+      hidden_before_interact: "true",
+    })
+    setVisibility("visible")
+  })
+
+  it("UOS-20: does not note going to the background after the card was touched", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] })
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+
+    act(() => result.current.setPhase(StepPhase.EXPLAIN))
+    result.current.recordTargetInteract(OnboardingStep.SEARCH)
+    vi.setSystemTime(3_000)
+    setVisibility("hidden")
+    vi.setSystemTime(10_000)
+    pageHide()
+
+    expect(unloadSend.mock.calls[0][1]).toMatchObject({
+      step_elapsed_sec: 10,
+      step_visible_sec: 3,
+      hidden_before_interact: "false",
+    })
+    setVisibility("visible")
   })
 
   it("UOS-14: sends onboarding_leave only once", async () => {
