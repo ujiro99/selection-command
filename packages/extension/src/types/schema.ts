@@ -168,7 +168,8 @@ const textStyleSchema = z.object({
     ),
 })
 
-// A "文" glyph in a speech bubble, filled with a translucent gray so that
+// Hugeicons "chat-translate" (MIT, see public/third-party): a "文" glyph in a
+// speech bubble, modified. The bubble is filled with a translucent gray so that
 // it still reads when recolored through a mask. The viewBox is cropped to the
 // bubble so the icon has no margin. URL-encoded rather than base64 to stay
 // within the 1000-character limit of iconUrl.
