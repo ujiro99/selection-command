@@ -82,6 +82,25 @@ describe("getSelectionElement", () => {
   it("TS-08: 異常系: 選択がなければ null を返す", () => {
     expect(getSelectionElement()).toBeNull()
   })
+
+  it.each([
+    // e.g. a text field that lost the focus to a menu item.
+    [
+      "TS-10: 境界値: 要素の子の間から始まる選択では、始まりの直後の子要素を返す",
+      1,
+      "t",
+    ],
+    ["TS-11: 境界値: 直後に子要素がなければ、その要素を返す", 2, "wrap"],
+  ])("%s", (_, offset, id) => {
+    document.body.innerHTML =
+      "<div id='wrap'><p>before</p><textarea id='t'>Hello</textarea></div>"
+    const wrap = document.getElementById("wrap")!
+    const range = document.createRange()
+    range.setStart(wrap, offset)
+    range.setEnd(wrap, offset)
+    document.getSelection()!.addRange(range)
+    expect(getSelectionElement()).toBe(document.getElementById(id))
+  })
 })
 
 describe("getFontCSS", () => {
