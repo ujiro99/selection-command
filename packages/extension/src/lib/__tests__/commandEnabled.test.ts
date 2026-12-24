@@ -364,5 +364,17 @@ describe("getCommandEnabled", () => {
         "Menu_disabled_unknownProvider",
       )
     })
+
+    it("GCE-30: disabled for the text style provider, which is never saved", () => {
+      // It is given only at runtime to a "Get Text Styles" command (#629).
+      const command = {
+        ...baseCommand,
+        openMode: OPEN_MODE.HOVER_CARD,
+        hoverCardOption: { provider: "textStyle" },
+      } as unknown as SearchCommand
+      expect(getCommandEnabled(command).detail).toBe(
+        "Menu_disabled_unknownProvider",
+      )
+    })
   })
 })

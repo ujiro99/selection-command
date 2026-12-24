@@ -18,11 +18,23 @@ export const TEXT_STYLE_PROVIDER_ID = "textStyle"
 export type HoverCardProviderId =
   (typeof HOVER_CARD_PROVIDER_IDS)[number] | typeof TEXT_STYLE_PROVIDER_ID
 
-/** Whether this version knows the provider, e.g. of a synced command. */
-export const isKnownHoverCardProvider = (
+/**
+ * Whether a HOVER_CARD command may save the provider and this version knows
+ * it, e.g. of a synced command. The text style provider is not one of them,
+ * as it is never saved.
+ */
+export const isSavedHoverCardProvider = (
   id: unknown,
-): id is HoverCardProviderId =>
-  id === TEXT_STYLE_PROVIDER_ID ||
+): id is (typeof HOVER_CARD_PROVIDER_IDS)[number] =>
   HOVER_CARD_PROVIDER_IDS.includes(
     id as (typeof HOVER_CARD_PROVIDER_IDS)[number],
   )
+
+/**
+ * Whether this version has the provider to run, including the text style
+ * provider given at runtime (see asHoverCardCommand).
+ */
+export const isKnownHoverCardProvider = (
+  id: unknown,
+): id is HoverCardProviderId =>
+  id === TEXT_STYLE_PROVIDER_ID || isSavedHoverCardProvider(id)

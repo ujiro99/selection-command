@@ -7,7 +7,7 @@ import {
   isCurrencyCommand,
 } from "@/lib/commandGuards"
 import { parseMoney, documentLanguage } from "@/services/currency/parser"
-import { isKnownHoverCardProvider } from "@/services/hoverCard/providerIds"
+import { isSavedHoverCardProvider } from "@/services/hoverCard/providerIds"
 import { resolveTargetCurrency } from "@/services/currency/currencies"
 import { truncateMiddle } from "@/lib/utils"
 import { t } from "@/services/i18n"
@@ -133,7 +133,7 @@ export function getCommandEnabled(
 
   if (
     isHoverCardCommand(command) &&
-    !isKnownHoverCardProvider(command.hoverCardOption.provider)
+    !isSavedHoverCardProvider(command.hoverCardOption.provider)
   ) {
     // A provider of a newer version, e.g. from synced settings.
     return { enabled: false, detail: t("Menu_disabled_unknownProvider") }
