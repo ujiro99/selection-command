@@ -13,7 +13,7 @@ import { toCssVariables } from "@/services/option/userStyles"
 import { cn, isMac } from "@/lib/utils"
 import css from "./HoverCardWindow.module.css"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import type { HoverCardOption } from "@/types"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
@@ -57,7 +57,7 @@ function useLiveCommand(input: HoverCardWindowInput | null): {
   const commandId = input?.commandId
   const command = useMemo(() => {
     const c = commands?.find((c) => c.id === commandId)
-    return c && isHoverCardCommand(c) ? c : null
+    return c ? asHoverCardCommand(c) : null
   }, [commands, commandId])
   const width = command?.pictureInPictureOption?.width
   const height = command?.pictureInPictureOption?.height

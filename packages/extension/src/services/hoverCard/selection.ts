@@ -14,6 +14,11 @@ export type HoverCardSelection = {
    * one.
    */
   blocks?: TextBlock[]
+  /**
+   * Font styles of the element the selection is in, for the text style
+   * provider only: they are read on the page, as the window cannot.
+   */
+  textStyle?: FontCSS
 }
 
 /**

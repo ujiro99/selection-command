@@ -1918,5 +1918,29 @@
   },
   "HoverCard_currency_empty": {
     "message": "Tidak ada jumlah uang dalam pilihan"
+  },
+  "HoverCard_textStyle_header": {
+    "message": "Gaya teks",
+    "description": "Header of the hover card of the Get Styles command."
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Salin CSS",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Disalin",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Tidak dapat menyalin",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Tidak ada teks yang dipilih",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Membaca gaya…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

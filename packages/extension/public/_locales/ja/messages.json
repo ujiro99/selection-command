@@ -1912,5 +1912,29 @@
   },
   "HoverCard_currency_empty": {
     "message": "選択範囲に金額が見つかりません"
+  },
+  "HoverCard_textStyle_header": {
+    "message": "テキストのスタイル",
+    "description": "Header of the hover card of the Get Styles command."
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "CSSをコピー",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "コピーしました",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "コピーできませんでした",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "テキストが選択されていません",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "スタイルを取得しています…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

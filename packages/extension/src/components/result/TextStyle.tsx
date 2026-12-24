@@ -4,14 +4,7 @@ import { ExecState } from "@/const"
 import css from "@/components/result/ResultPopup.module.css"
 import { Copy, Check } from "lucide-react"
 import { Tooltip } from "@/components/Tooltip"
-
-const toName = (str: string) => {
-  return str.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase())
-}
-
-const toProp = (str: string) => {
-  return str.replace(/([A-Z])/g, "-$1").replace(/^./, (s) => s.toLowerCase())
-}
+import { fontPropertyName, toCssText } from "@/services/textStyle/fontStyle"
 
 type Props = {
   styles: FontCSS
@@ -27,10 +20,7 @@ export function TextStyle({ styles }: Props) {
   }))
 
   const cssCopy = async () => {
-    const copyText = styleArr
-      .map((item) => `${toProp(item.key)}: ${item.value};`)
-      .join("\n")
-    navigator.clipboard.writeText(copyText)
+    navigator.clipboard.writeText(toCssText(styles))
     setStatus(ExecState.SUCCESS)
     await sleep(1000)
     setStatus(ExecState.NONE)
@@ -63,7 +53,9 @@ export function TextStyle({ styles }: Props) {
           {styleArr.map((item) => {
             return (
               <tr key={item.key}>
-                <td className={css.resultTableProperty}>{toName(item.key)}</td>
+                <td className={css.resultTableProperty}>
+                  {fontPropertyName(item.key)}
+                </td>
                 <td className={css.resultTableValue}>{item.value}</td>
               </tr>
             )

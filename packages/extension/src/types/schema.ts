@@ -166,6 +166,10 @@ const textStyleSchema = z.object({
     .default(
       "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
     ),
+  // It runs as a hover card (#629) and keeps the sizes of its windows, as a
+  // HOVER_CARD command does.
+  popupOption: windowSizeSchema.optional(),
+  pictureInPictureOption: windowSizeSchema.optional(),
 })
 
 // Hugeicons "chat-translate" (MIT, see public/third-party): a "文" glyph in a

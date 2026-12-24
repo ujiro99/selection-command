@@ -1915,5 +1915,29 @@
   },
   "HoverCard_currency_empty": {
     "message": "Kein Geldbetrag in der Auswahl gefunden"
+  },
+  "HoverCard_textStyle_header": {
+    "message": "Textstile",
+    "description": "Header of the hover card of the Get Styles command."
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "CSS kopieren",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Kopiert",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Kopieren fehlgeschlagen",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Kein Text ausgewählt",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Stile werden gelesen…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

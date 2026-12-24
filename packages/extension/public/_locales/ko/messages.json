@@ -1915,5 +1915,29 @@
   },
   "HoverCard_currency_empty": {
     "message": "선택 영역에서 금액을 찾을 수 없습니다"
+  },
+  "HoverCard_textStyle_header": {
+    "message": "텍스트 스타일",
+    "description": "Header of the hover card of the Get Styles command."
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "CSS 복사",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "복사했습니다",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "복사하지 못했습니다",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "선택한 텍스트가 없습니다",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "스타일을 읽는 중…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

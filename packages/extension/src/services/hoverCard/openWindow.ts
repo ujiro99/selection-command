@@ -64,7 +64,7 @@ const toWindowInput = (command: HoverCardCommand, text: string) => ({
   commandId: command.id,
   option: command.hoverCardOption,
   title: command.title,
-  selection: readSelection(text),
+  selection: readSelection(text, command.hoverCardOption.provider),
 })
 
 /**

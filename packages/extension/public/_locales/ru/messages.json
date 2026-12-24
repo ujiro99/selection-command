@@ -1915,5 +1915,29 @@
   },
   "HoverCard_currency_empty": {
     "message": "В выделенном тексте не найдена сумма"
+  },
+  "HoverCard_textStyle_header": {
+    "message": "Стили текста",
+    "description": "Header of the hover card of the Get Styles command."
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Копировать CSS",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Скопировано",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Не удалось скопировать",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Текст не выделен",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Чтение стилей…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

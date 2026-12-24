@@ -6,6 +6,7 @@ import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
 import { useHoverCard } from "@/hooks/useHoverCard"
 import { useCurrencyLabel } from "@/hooks/useCurrencyLabel"
+import { useTextStyleLabel } from "@/hooks/useTextStyleLabel"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
 import { getCommandEnabled } from "@/lib/commandEnabled"
@@ -50,7 +51,14 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
     selectionText,
     enabled && !isPreview,
   )
-  const label = currencyLabel ?? (onlyIcon ? null : title)
+  // A "Get Text Styles" command shows the font in the same way.
+  const textStyleLabel = useTextStyleLabel(
+    props.command,
+    target,
+    enabled && !isPreview,
+  )
+  const valueLabel = currencyLabel ?? textStyleLabel
+  const label = valueLabel ?? (onlyIcon ? null : title)
   const hoverCard = useHoverCard({
     command: props.command,
     selectionText,
@@ -111,7 +119,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           zc.roundedSm,
         )}
         role="menuitem"
-        aria-label={currencyLabel ? `${title}: ${currencyLabel}` : title}
+        aria-label={valueLabel ? `${title}: ${valueLabel}` : title}
         data-command-id={props.command.id}
         ref={buttonRef}
         onClick={handleClick}
@@ -128,7 +136,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           <span
             className={clsx(
               css.itemTitle,
-              currencyLabel != null && "whitespace-nowrap tabular-nums",
+              valueLabel != null && "whitespace-nowrap tabular-nums",
             )}
           >
             {label}
