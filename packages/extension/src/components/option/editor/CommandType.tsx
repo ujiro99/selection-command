@@ -9,8 +9,8 @@ import {
   EllipsisVertical,
   BotMessageSquare,
   Languages,
-  Coins,
 } from "lucide-react"
+import { ExchangeDollar } from "@/components/icon/ExchangeDollar"
 import { cn } from "@/lib/utils"
 
 import { COMMAND_TYPE, COMMAND_TYPE_METADATA } from "@/const"
@@ -19,7 +19,7 @@ import { TEST_IDS } from "@/testIds"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
-// Map icon names to actual Lucide React components
+// Map icon names to the icon components: Lucide, and one of Hugeicons
 const IconMap = {
   Search,
   Code,
@@ -30,7 +30,7 @@ const IconMap = {
   EllipsisVertical,
   BotMessageSquare,
   Languages,
-  Coins,
+  ExchangeDollar,
 } as const
 
 interface CommandTypeProps {

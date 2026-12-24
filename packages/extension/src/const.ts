@@ -115,7 +115,7 @@ export const COMMAND_TYPE_METADATA = {
     descKey: "commandType_hoverCard_desc",
   },
   [COMMAND_TYPE.CURRENCY]: {
-    iconName: "Coins",
+    iconName: "ExchangeDollar",
     titleKey: "commandType_currency_title",
     descKey: "commandType_currency_desc",
   },
