@@ -148,9 +148,7 @@ const FETCH_TIMEOUT_MS = 8_000
  * Runs in the service worker, which can fetch regardless of the page's CORS
  * and CSP.
  */
-export async function fetchExchangeRates(
-  now: () => number = Date.now,
-): Promise<FetchExchangeRatesResult> {
+export async function fetchExchangeRates(): Promise<FetchExchangeRatesResult> {
   const errors: string[] = []
   for (const endpoint of ENDPOINTS) {
     try {
@@ -172,11 +170,10 @@ export async function fetchExchangeRates(
       return {
         status: "ok",
         data: {
-          date: parsed.date,
-          ...(parsed.dates && { dates: parsed.dates }),
-          fetchedAt: now(),
-          source: endpoint.source,
+          ...parsed,
           rates: normalizeRates(parsed.rates),
+          fetchedAt: Date.now(),
+          source: endpoint.source,
         },
       }
     } catch (e) {
@@ -187,19 +184,17 @@ export async function fetchExchangeRates(
 }
 
 /**
- * The amount in another currency, or null when either currency is not in
+ * Units of a currency per unit of another, or null when either is not in
  * the table.
  */
-export function convertAmount(
+export function rateBetween(
   rates: ExchangeRates,
-  amount: number,
   from: string,
   to: string,
 ): number | null {
   const fromRate = rates.rates[from]
   const toRate = rates.rates[to]
-  if (fromRate == null || toRate == null) return null
-  return (amount / fromRate) * toRate
+  return fromRate == null || toRate == null ? null : toRate / fromRate
 }
 
 /**

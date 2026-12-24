@@ -8,12 +8,9 @@ import { convertMoney, type Conversion } from "@/services/currency/conversion"
 import { resolveTargetCurrency } from "@/services/currency/currencies"
 import type { Money } from "@/services/currency/parser"
 
-/**
- * The currency to convert into. The loader always sets it; the setting's
- * default applies when called without it.
- */
+/** The currency to convert into, as an ISO 4217 code (e.g. "JPY"). */
 export const targetCurrencyOf = (ctx: HoverCardContext): string =>
-  ctx.targetCurrency ?? resolveTargetCurrency(undefined)
+  resolveTargetCurrency(ctx.targetCurrency)
 
 /**
  * Converts the amount with the stored rate table, which the service worker

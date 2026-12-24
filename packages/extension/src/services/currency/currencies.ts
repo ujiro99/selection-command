@@ -12,72 +12,15 @@ import { getUILanguage } from "@/services/i18n"
 export const CURRENCY_SYSTEM = "system"
 
 /**
- * Currencies to convert into, offered in the command's settings.
+ * Currencies to convert into, offered in the command's settings, with the
+ * locale whose language names each natively there. Where several languages
+ * are used, the most widely spoken one; "Euro" is written so in most of its
+ * languages.
  * All of them are in the exchange rate tables of both sources (see rates.ts).
  * Parsed amounts are not limited to these: any ISO code in the rate table
  * converts.
  */
-export const TARGET_CURRENCIES = [
-  "AED",
-  "ARS",
-  "AUD",
-  "BDT",
-  "BRL",
-  "CAD",
-  "CHF",
-  "CLP",
-  "CNY",
-  "COP",
-  "CZK",
-  "DKK",
-  "EGP",
-  "EUR",
-  "GBP",
-  "HKD",
-  "HUF",
-  "IDR",
-  "ILS",
-  "INR",
-  "ISK",
-  "JPY",
-  "KES",
-  "KRW",
-  "KWD",
-  "LKR",
-  "MAD",
-  "MXN",
-  "MYR",
-  "NGN",
-  "NOK",
-  "NPR",
-  "NZD",
-  "PEN",
-  "PHP",
-  "PKR",
-  "PLN",
-  "QAR",
-  "RON",
-  "RUB",
-  "SAR",
-  "SEK",
-  "SGD",
-  "THB",
-  "TRY",
-  "TWD",
-  "UAH",
-  "USD",
-  "VND",
-  "ZAR",
-] as const
-
-export type TargetCurrency = (typeof TARGET_CURRENCIES)[number]
-
-/**
- * Locale whose language names each target currency natively in the settings.
- * Where several languages are used, the most widely spoken one; "Euro" is
- * written so in most of its languages.
- */
-export const CURRENCY_NATIVE_LOCALES: Record<TargetCurrency, string> = {
+export const CURRENCY_NATIVE_LOCALES = {
   AED: "ar-AE",
   ARS: "es-AR",
   AUD: "en-AU",
@@ -128,7 +71,13 @@ export const CURRENCY_NATIVE_LOCALES: Record<TargetCurrency, string> = {
   USD: "en-US",
   VND: "vi",
   ZAR: "en-ZA",
-}
+} as const
+
+export type TargetCurrency = keyof typeof CURRENCY_NATIVE_LOCALES
+
+export const TARGET_CURRENCIES = Object.keys(
+  CURRENCY_NATIVE_LOCALES,
+) as TargetCurrency[]
 
 const EURO_REGIONS = [
   "AD",

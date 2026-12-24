@@ -1,4 +1,8 @@
-import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
+import {
+  Storage,
+  LOCAL_STORAGE_KEY,
+  SESSION_STORAGE_KEY,
+} from "@/services/storage"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   EXCHANGE_RATES_FRESH_MS,
@@ -24,10 +28,10 @@ let inFlight: Promise<FetchExchangeRatesResult> | null = null
 /**
  * After a failed fetch, e.g. offline, the next one waits this long: each
  * fetch may try every endpoint with its timeout. An older table is used
- * meanwhile.
+ * meanwhile. The time of the failure is in the session storage, as the
+ * service worker is stopped sooner than this.
  */
 const RETRY_AFTER_MS = 5 * 60 * 1000
-let lastFailureAt = -Infinity
 
 /**
  * Service worker: fetch the rate table unless a fresh one is stored, and
@@ -39,14 +43,20 @@ export function refreshExchangeRates(): Promise<FetchExchangeRatesResult> {
     if (stored && isFresh(stored, Date.now())) {
       return { status: "ok", data: stored }
     }
-    if (Date.now() - lastFailureAt < RETRY_AFTER_MS) {
+    const failedAt = await Storage.get<number | null>(
+      SESSION_STORAGE_KEY.EXCHANGE_RATES_FAILED_AT,
+    )
+    if (failedAt != null && Date.now() - failedAt < RETRY_AFTER_MS) {
       return { status: "error", message: "Failed recently; retrying later" }
     }
     const result = await fetchExchangeRates()
     if (result.status === "ok") {
       await Storage.set(LOCAL_STORAGE_KEY.EXCHANGE_RATES, result.data)
     } else {
-      lastFailureAt = Date.now()
+      await Storage.set(
+        SESSION_STORAGE_KEY.EXCHANGE_RATES_FAILED_AT,
+        Date.now(),
+      )
     }
     return result
   })().finally(() => {
@@ -99,7 +109,6 @@ export function loadExchangeRates(): Promise<ExchangeRates> {
 export const __test = {
   reset() {
     inFlight = null
-    lastFailureAt = -Infinity
     pageLoad = null
     loaded = null
   },

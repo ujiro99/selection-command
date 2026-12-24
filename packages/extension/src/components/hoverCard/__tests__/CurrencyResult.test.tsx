@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { CurrencyResult } from "../CurrencyResult"
 import { HoverCardBody } from "../HoverCardBody"
+import { currencyProvider } from "@/services/hoverCard/providers/currency"
 import type { Conversion } from "@/services/currency/conversion"
 
 const conversion = (ambiguous: boolean): Conversion => ({
@@ -67,7 +68,7 @@ describe("HoverCardBody with the currency provider", () => {
     render(
       <HoverCardBody
         state={{ status: "error", kind: "unavailable" }}
-        provider="currency"
+        messages={currencyProvider.messages}
       />,
     )
     expect(
@@ -76,7 +77,12 @@ describe("HoverCardBody with the currency provider", () => {
   })
 
   it("CR-04: 正常系: 通貨換算の読み込み中の文言を表示する", () => {
-    render(<HoverCardBody state={{ status: "loading" }} provider="currency" />)
+    render(
+      <HoverCardBody
+        state={{ status: "loading" }}
+        messages={currencyProvider.messages}
+      />,
+    )
     expect(screen.getByText("HoverCard_currency_loading")).toBeInTheDocument()
   })
 })

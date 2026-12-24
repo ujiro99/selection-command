@@ -49,6 +49,7 @@ export enum SESSION_STORAGE_KEY {
   DEV_TOOLS_ENABLED = "devToolsEnabled",
   HOVER_CARD_WINDOW = "hoverCardWindow",
   HOVER_CARD_HOVER_WINDOW = "hoverCardHoverWindow",
+  EXCHANGE_RATES_FAILED_AT = "exchangeRatesFailedAt",
 }
 
 export type KEY =

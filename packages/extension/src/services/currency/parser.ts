@@ -248,8 +248,6 @@ export const documentLanguage = (): string | undefined =>
     ? undefined
     : document.documentElement.lang || undefined
 
-const KANJI_UNITS: Record<string, number> = { 千: 1e3, 万: 1e4, 億: 1e8 }
-
 /**
  * A number written with several kanji units, or with digits after one:
  * "1万2000", "1億2000万". A single unit alone ("1.2万") is left as it is.
@@ -263,7 +261,7 @@ function joinKanjiNumbers(text: string): string {
     let total = 0
     let rest = written
     for (const m of written.matchAll(/(\d+(?:\.\d+)?)([千万億])/g)) {
-      total += Number(m[1]) * KANJI_UNITS[m[2]]
+      total += Number(m[1]) * MULTIPLIERS[m[2]]
       rest = rest.slice(m[0].length)
     }
     if (rest) total += Number(rest)

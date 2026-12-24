@@ -2,13 +2,12 @@ import { Download, LoaderCircle } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { t, getUILanguage } from "@/services/i18n"
-import {
-  hoverCardMessages,
-  type HoverCardErrorKind,
+import type {
+  HoverCardErrorKind,
+  HoverCardMessages,
 } from "@/services/hoverCard"
 import { languageName } from "@/services/hoverCard/language"
 import { messageClass } from "./styles"
-import type { HoverCardProviderId } from "@/types"
 
 const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   needsActivation: "HoverCard_needsActivation",
@@ -20,7 +19,6 @@ const ERROR_KEYS: Record<HoverCardErrorKind, string> = {
   failed: "HoverCard_failed",
 }
 
-
 type ErrorProps = {
   kind: HoverCardErrorKind
   /**
@@ -31,8 +29,8 @@ type ErrorProps = {
   targetLanguage?: string
   /** Loads again with the click as a user activation, e.g. to download. */
   onActivate?: () => void
-  /** The command's provider, whose messages are shown. */
-  provider?: HoverCardProviderId
+  /** Messages of the command's provider, which replace the default ones. */
+  messages?: HoverCardMessages
 }
 
 export function HoverCardError({
@@ -40,9 +38,9 @@ export function HoverCardError({
   sourceLanguage,
   targetLanguage,
   onActivate,
-  provider,
+  messages,
 }: ErrorProps) {
-  const providerKey = hoverCardMessages(provider).errors?.[kind]
+  const providerKey = messages?.errors?.[kind]
   if (providerKey) {
     return <p className={messageClass}>{t(providerKey)}</p>
   }
@@ -138,12 +136,12 @@ function LanguageBadge({ children }: { children: React.ReactNode }) {
 
 export function HoverCardLoading({
   progress,
-  provider,
+  messages,
 }: {
   progress?: number
-  provider?: HoverCardProviderId
+  messages?: HoverCardMessages
 }) {
-  const loadingKey = hoverCardMessages(provider).loading ?? "HoverCard_loading"
+  const loadingKey = messages?.loading ?? "HoverCard_loading"
   // Progress is only reported while the model is being downloaded.
   const downloading = progress != null && progress < 1
   return (

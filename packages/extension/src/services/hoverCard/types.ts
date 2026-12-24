@@ -54,9 +54,8 @@ export type HoverCardContext = Omit<HoverCardSelection, "text"> & {
    */
   targetLanguage: string
   /**
-   * Currency to convert into, as an ISO 4217 code (e.g. "JPY").
-   * The command's setting, or the currency of the user's region by default.
-   * Only the currency provider reads it.
+   * The command's setting of the currency to convert into, which only the
+   * currency provider reads and resolves.
    */
   targetCurrency?: string
   /** Reports model download progress as a fraction between 0 and 1. */

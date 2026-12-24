@@ -76,11 +76,20 @@ describe("refreshExchangeRates", () => {
   })
 
   it("CU-ST-06: 異常系: 取得に失敗した直後は取得し直さない", async () => {
-    vi.spyOn(Storage, "get").mockResolvedValue(null as never)
+    const stored = new Map<unknown, unknown>()
+    vi.spyOn(Storage, "get").mockImplementation(
+      (async (key: unknown) => stored.get(key) ?? null) as never,
+    )
+    vi.spyOn(Storage, "set").mockImplementation((async (
+      key: unknown,
+      value: unknown,
+    ) => stored.set(key, value)) as never)
     const fetchMock = vi.fn().mockRejectedValue(new TypeError("offline"))
     vi.stubGlobal("fetch", fetchMock)
     expect((await refreshExchangeRates()).status).toBe("error")
     const calls = fetchMock.mock.calls.length
+    // Also after the service worker was stopped and started again.
+    __test.reset()
     expect((await refreshExchangeRates()).status).toBe("error")
     expect(fetchMock.mock.calls.length).toBe(calls)
   })

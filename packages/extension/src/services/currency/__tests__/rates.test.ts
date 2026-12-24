@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest"
-import { convertAmount, fetchExchangeRates, isExchangeRates } from "../rates"
+import { rateBetween, fetchExchangeRates, isExchangeRates } from "../rates"
 import { convertMoney } from "../conversion"
 
 const json = (body: unknown, status = 200) => ({
@@ -12,11 +12,13 @@ describe("fetchExchangeRates", () => {
   const fetchMock = vi.fn()
   afterEach(() => {
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     fetchMock.mockReset()
   })
   const run = () => {
     vi.stubGlobal("fetch", fetchMock)
-    return fetchExchangeRates(() => 1000)
+    vi.spyOn(Date, "now").mockReturnValue(1000)
+    return fetchExchangeRates()
   }
 
   const row = (quote: string, rate: unknown, date = "2026-12-12") => ({
@@ -105,12 +107,12 @@ describe("convert", () => {
     rates: { USD: 1, JPY: 160, GBP: 0.8 },
   }
 
-  it("CU-CV-01: 正常系: USD 基準の表で2通貨間を換算する", () => {
-    expect(convertAmount(rates, 10, "GBP", "JPY")).toBeCloseTo(2000)
+  it("CU-CV-01: 正常系: USD 基準の表から2通貨間のレートを求める", () => {
+    expect(rateBetween(rates, "GBP", "JPY")).toBeCloseTo(200)
   })
 
   it("CU-CV-02: 異常系: 表にない通貨は null", () => {
-    expect(convertAmount(rates, 10, "XXX", "JPY")).toBeNull()
+    expect(rateBetween(rates, "XXX", "JPY")).toBeNull()
   })
 
   it("CU-CV-03: 正常系: 換算結果にレートと日付を含める", () => {

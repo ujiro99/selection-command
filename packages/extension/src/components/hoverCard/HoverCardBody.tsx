@@ -1,18 +1,18 @@
 import type { HoverCardState } from "@/hooks/useHoverCardLoader"
 import { HoverCardError, HoverCardLoading } from "./HoverCardMessage"
-import type { HoverCardProviderId } from "@/types"
+import type { HoverCardMessages } from "@/services/hoverCard"
 
 /**
  * The result, in a live region so that screen readers announce it once it
  * replaces the loading message.
  */
-export function HoverCardBody({ state, onActivate, provider }: BodyProps) {
+export function HoverCardBody({ state, onActivate, messages }: BodyProps) {
   return (
     <div role="status" aria-live="polite">
       <HoverCardContent
         state={state}
         onActivate={onActivate}
-        provider={provider}
+        messages={messages}
       />
     </div>
   )
@@ -22,11 +22,11 @@ type BodyProps = {
   state: HoverCardState
   /** Loads again with a click, when it needs a user activation. */
   onActivate?: () => void
-  /** The command's provider, whose messages are shown. */
-  provider?: HoverCardProviderId
+  /** Messages of the command's provider, which replace the default ones. */
+  messages?: HoverCardMessages
 }
 
-function HoverCardContent({ state, onActivate, provider }: BodyProps) {
+function HoverCardContent({ state, onActivate, messages }: BodyProps) {
   switch (state.status) {
     case "success":
       return <>{state.content}</>
@@ -37,12 +37,12 @@ function HoverCardContent({ state, onActivate, provider }: BodyProps) {
           sourceLanguage={state.sourceLanguage}
           targetLanguage={state.targetLanguage}
           onActivate={onActivate}
-          provider={provider}
+          messages={messages}
         />
       )
     case "loading":
-      return <HoverCardLoading progress={state.progress} provider={provider} />
+      return <HoverCardLoading progress={state.progress} messages={messages} />
     default:
-      return <HoverCardLoading provider={provider} />
+      return <HoverCardLoading messages={messages} />
   }
 }

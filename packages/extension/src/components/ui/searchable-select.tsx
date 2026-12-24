@@ -6,6 +6,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { selectTriggerClass } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
 export type SearchableOption = {
@@ -23,7 +24,7 @@ type Props = {
   value: string
   onValueChange: (value: string) => void
   /** Shown first, apart from the others, e.g. one that follows the browser. */
-  leadingOption?: SearchableOption
+  leadingOption: SearchableOption
   options: SearchableOption[]
   searchLabel: string
   emptyLabel: string
@@ -74,7 +75,7 @@ export const SearchableSelect = React.forwardRef<
   ) => {
     const [open, setOpen] = React.useState(false)
     const inputRef = React.useRef<HTMLInputElement>(null)
-    const selected = [leadingOption, ...options].find((o) => o?.value === value)
+    const selected = [leadingOption, ...options].find((o) => o.value === value)
     return (
       // Modal, so that the list scrolls also inside a modal dialog.
       <Popover open={open} onOpenChange={setOpen} modal>
@@ -85,10 +86,7 @@ export const SearchableSelect = React.forwardRef<
             role="combobox"
             aria-haspopup="listbox"
             aria-expanded={open}
-            className={cn(
-              "border-input bg-background ring-offset-background focus:ring-ring flex h-10 w-full items-center justify-between gap-2 rounded-md border px-3 py-2 text-left text-sm focus:ring-2 focus:ring-offset-2 focus:outline-hidden",
-              className,
-            )}
+            className={cn(selectTriggerClass, "gap-2 text-left", className)}
             {...props}
           >
             <span className="flex min-w-0 items-baseline gap-4">
@@ -161,11 +159,8 @@ function OptionList({
   const id = React.useId()
   const listRef = React.useRef<HTMLDivElement>(null)
   const [query, setQuery] = React.useState("")
-  const all = React.useMemo(
-    () => (leadingOption ? [leadingOption, ...options] : options),
-    [leadingOption, options],
-  )
-  const shown = React.useMemo(() => filterOptions(all, query), [all, query])
+  const all = [leadingOption, ...options]
+  const shown = filterOptions(all, query)
   const [active, setActive] = React.useState(() =>
     Math.max(
       0,
@@ -173,6 +168,9 @@ function OptionList({
     ),
   )
   const hasCode = options.some((o) => o.code)
+  const columns = hasCode
+    ? "grid-cols-[16px_36px_1fr_1fr]"
+    : "grid-cols-[16px_1fr_1fr]"
 
   // Follow the keyboard; on opening, this shows the selected option.
   React.useEffect(() => {
@@ -237,11 +235,7 @@ function OptionList({
             data-testid={itemTestId?.(o.value)}
             className={cn(
               "grid cursor-default items-baseline gap-x-3 rounded-sm px-2 py-2 text-sm leading-snug select-none",
-              o === leadingOption
-                ? "grid-cols-[16px_1fr]"
-                : hasCode
-                  ? "grid-cols-[16px_36px_1fr_1fr]"
-                  : "grid-cols-[16px_1fr_1fr]",
+              o === leadingOption ? "grid-cols-[16px_1fr]" : columns,
               i === active && "bg-hover",
             )}
             // Not on enter: the list also moves under a still pointer.

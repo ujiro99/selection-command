@@ -50,6 +50,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
     selectionText,
     enabled && !isPreview,
   )
+  const label = currencyLabel ?? (onlyIcon ? null : title)
   const hoverCard = useHoverCard({
     command: props.command,
     selectionText,
@@ -123,14 +124,15 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           excludeFromGlobalIconColor={props.command.excludeFromGlobalIconColor}
           preserveOriginalColor={preserveOriginalColor}
         />
-        {currencyLabel != null ? (
+        {label != null && (
           <span
-            className={clsx(css.itemTitle, "whitespace-nowrap tabular-nums")}
+            className={clsx(
+              css.itemTitle,
+              currencyLabel != null && "whitespace-nowrap tabular-nums",
+            )}
           >
-            {currencyLabel}
+            {label}
           </span>
-        ) : (
-          !onlyIcon && <span className={css.itemTitle}>{title}</span>
         )}
       </button>
       <Tooltip

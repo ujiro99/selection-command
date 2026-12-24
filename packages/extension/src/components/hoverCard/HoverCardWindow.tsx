@@ -283,6 +283,8 @@ export function HoverCardWindow() {
     }
   }
 
+  const messages = hoverCardMessages(option?.provider)
+
   const content = (
     <>
       {/*
@@ -304,15 +306,13 @@ export function HoverCardWindow() {
           {state.status === "empty" ||
           (selection != null && !selection.text) ? (
             <p className={messageClass}>
-              {t(
-                hoverCardMessages(option?.provider).empty ?? "HoverCard_empty",
-              )}
+              {t(messages.empty ?? "HoverCard_empty")}
             </p>
           ) : (
             <HoverCardBody
               state={state}
               onActivate={activate}
-              provider={option?.provider}
+              messages={messages}
             />
           )}
           {wordLookupHint && commandId && (

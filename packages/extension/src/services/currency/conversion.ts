@@ -1,6 +1,6 @@
 import type { Money } from "./parser"
 import {
-  convertAmount,
+  rateBetween,
   rateDate,
   type ExchangeRates,
   type ExchangeRateSource,
@@ -32,7 +32,7 @@ export function convertMoney(
   rates: ExchangeRates,
 ): Conversion | ConversionFailure {
   if (money.currency === to) return "sameCurrency"
-  const rate = convertAmount(rates, 1, money.currency, to)
+  const rate = rateBetween(rates, money.currency, to)
   if (rate == null) return "unsupported"
   return {
     from: money,
