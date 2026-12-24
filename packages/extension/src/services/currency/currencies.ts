@@ -13,7 +13,7 @@ export const CURRENCY_SYSTEM = "system"
 
 /**
  * Currencies to convert into, offered in the command's settings.
- * All of them are in the exchange rate table (fawazahmed0/exchange-api).
+ * All of them are in the exchange rate tables of both sources (see rates.ts).
  * Parsed amounts are not limited to these: any ISO code in the rate table
  * converts.
  */

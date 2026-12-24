@@ -7,11 +7,16 @@
  */
 
 /** Where a rate table came from, shown in the card. */
-export type ExchangeRateSource = "exchangeApi" | "frankfurter"
+export type ExchangeRateSource = "frankfurter" | "exchangeApi"
 
 export type ExchangeRates = {
   /** Date the rates are for, as the source tells it: "2026-12-11". */
   date: string
+  /**
+   * Date of each currency's rate, when the source tells them one by one:
+   * Frankfurter updates each currency as its central banks publish.
+   */
+  dates?: Record<string, string>
   /** When it was fetched, in ms since the epoch. */
   fetchedAt: number
   source: ExchangeRateSource
@@ -33,11 +38,11 @@ export const EXCHANGE_RATE_SOURCES: Record<
   ExchangeRateSource,
   { name: string; url: string }
 > = {
+  frankfurter: { name: "Frankfurter", url: "https://frankfurter.dev/" },
   exchangeApi: {
     name: "fawazahmed0/exchange-api",
     url: "https://github.com/fawazahmed0/exchange-api",
   },
-  frankfurter: { name: "Frankfurter", url: "https://frankfurter.dev/" },
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
@@ -64,30 +69,65 @@ export function isExchangeRates(v: unknown): v is ExchangeRates {
     typeof v.fetchedAt === "number" &&
     typeof v.source === "string" &&
     Object.hasOwn(EXCHANGE_RATE_SOURCES, v.source) &&
-    isRecord(v.rates)
+    isRecord(v.rates) &&
+    (v.dates === undefined || isRecord(v.dates))
   )
+}
+
+type ParsedRates = {
+  date: string
+  dates?: Record<string, string>
+  rates: Record<string, unknown>
 }
 
 type Endpoint = {
   source: ExchangeRateSource
   url: string
   /** The date and the rates per US dollar, or null if unexpected. */
-  parse: (
-    json: unknown,
-  ) => { date: string; rates: Record<string, unknown> } | null
+  parse: (json: unknown) => ParsedRates | null
 }
 
-const parseExchangeApi = (json: unknown) =>
+/** Frankfurter v2 answers a list with one row, and one date, per currency. */
+const parseFrankfurter = (json: unknown): ParsedRates | null => {
+  if (!Array.isArray(json)) return null
+  const dates: Record<string, string> = {}
+  const rates: Record<string, unknown> = {}
+  let latest = ""
+  for (const row of json) {
+    if (
+      !isRecord(row) ||
+      row.base !== "USD" ||
+      typeof row.quote !== "string" ||
+      typeof row.date !== "string"
+    )
+      continue
+    // The base is always 1: its date says nothing about a rate.
+    if (row.quote === "USD") continue
+    rates[row.quote] = row.rate
+    dates[row.quote] = row.date
+    if (row.date > latest) latest = row.date
+  }
+  return latest ? { date: latest, dates, rates } : null
+}
+
+const parseExchangeApi = (json: unknown): ParsedRates | null =>
   isRecord(json) && typeof json.date === "string" && isRecord(json.usd)
     ? { date: json.date, rates: json.usd }
     : null
 
 /**
- * Tried in order. fawazahmed0/exchange-api needs no key and covers about
- * 200 currencies; its Cloudflare mirror serves the same files when jsDelivr
- * fails. Frankfurter (European Central Bank rates) covers about 30.
+ * Tried in order. None needs a key, and each covers about 200 currencies.
+ * Frankfurter blends the rates of central banks and updates during the day,
+ * so it is often a day ahead of fawazahmed0/exchange-api, which publishes
+ * once a day. The Cloudflare mirror of the latter serves the same files when
+ * jsDelivr fails.
  */
 const ENDPOINTS: Endpoint[] = [
+  {
+    source: "frankfurter",
+    url: "https://api.frankfurter.dev/v2/rates?base=USD",
+    parse: parseFrankfurter,
+  },
   {
     source: "exchangeApi",
     url: "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json",
@@ -97,14 +137,6 @@ const ENDPOINTS: Endpoint[] = [
     source: "exchangeApi",
     url: "https://latest.currency-api.pages.dev/v1/currencies/usd.min.json",
     parse: parseExchangeApi,
-  },
-  {
-    source: "frankfurter",
-    url: "https://api.frankfurter.dev/v1/latest?base=USD",
-    parse: (json) =>
-      isRecord(json) && typeof json.date === "string" && isRecord(json.rates)
-        ? { date: json.date, rates: json.rates }
-        : null,
   },
 ]
 
@@ -123,6 +155,9 @@ export async function fetchExchangeRates(
   for (const endpoint of ENDPOINTS) {
     try {
       const res = await fetch(endpoint.url, {
+        // The responses may be cached for up to a day (Frankfurter) or a week
+        // (jsDelivr): ask the server whether there is a newer table.
+        cache: "no-cache",
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       })
       if (!res.ok) {
@@ -138,6 +173,7 @@ export async function fetchExchangeRates(
         status: "ok",
         data: {
           date: parsed.date,
+          ...(parsed.dates && { dates: parsed.dates }),
           fetchedAt: now(),
           source: endpoint.source,
           rates: normalizeRates(parsed.rates),
@@ -164,4 +200,19 @@ export function convertAmount(
   const toRate = rates.rates[to]
   if (fromRate == null || toRate == null) return null
   return (amount / fromRate) * toRate
+}
+
+/**
+ * Date of the rate between two currencies: the older of the two when the
+ * source dates each currency.
+ */
+export function rateDate(
+  rates: ExchangeRates,
+  from: string,
+  to: string,
+): string {
+  const dates = [rates.dates?.[from], rates.dates?.[to]].filter(
+    (d): d is string => d != null,
+  )
+  return dates.length > 0 ? dates.sort()[0] : rates.date
 }

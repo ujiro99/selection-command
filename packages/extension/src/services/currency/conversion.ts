@@ -1,6 +1,7 @@
 import type { Money } from "./parser"
 import {
   convertAmount,
+  rateDate,
   type ExchangeRates,
   type ExchangeRateSource,
 } from "./rates"
@@ -13,7 +14,7 @@ export type Conversion = {
   converted: number
   /** Units of the target currency per unit of the source currency. */
   rate: number
-  /** Date of the rates, e.g. "2026-12-11". */
+  /** Date of the rate, e.g. "2026-12-11". */
   date: string
   source: ExchangeRateSource
 }
@@ -38,7 +39,7 @@ export function convertMoney(
     to,
     converted: money.amount * rate,
     rate,
-    date: rates.date,
+    date: rateDate(rates, money.currency, to),
     source: rates.source,
   }
 }
