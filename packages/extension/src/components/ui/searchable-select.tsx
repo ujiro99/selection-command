@@ -13,7 +13,7 @@ export type SearchableOption = {
   /** Short code in a column of its own, e.g. "JPY". */
   code?: string
   name: string
-  /** Second name, shown fainter. */
+  /** Second name, shown in the same color as the name but fainter. */
   subName?: string
   /** Other words that find the option, not shown. */
   keywords?: string[]
@@ -99,7 +99,7 @@ export const SearchableSelect = React.forwardRef<
               )}
               <span className="truncate">{selected?.name ?? value}</span>
               {selected?.subName && (
-                <span className="text-muted-foreground truncate text-xs">
+                <span className="text-foreground/70 truncate text-xs">
                   <bdi>{selected.subName}</bdi>
                 </span>
               )}
@@ -260,7 +260,7 @@ function OptionList({
             )}
             <span>{o.name}</span>
             {o.subName && (
-              <span className="text-muted-foreground text-xs">
+              <span className="text-popover-foreground/70 text-xs">
                 <bdi>{o.subName}</bdi>
               </span>
             )}
