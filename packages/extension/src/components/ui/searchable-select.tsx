@@ -91,7 +91,7 @@ export const SearchableSelect = React.forwardRef<
             )}
             {...props}
           >
-            <span className="flex min-w-0 items-baseline gap-2">
+            <span className="flex min-w-0 items-baseline gap-4">
               {selected?.code && (
                 <span className="shrink-0 font-mono font-medium">
                   {selected.code}
@@ -99,7 +99,7 @@ export const SearchableSelect = React.forwardRef<
               )}
               <span className="truncate">{selected?.name ?? value}</span>
               {selected?.subName && (
-                <span className="text-foreground/70 truncate text-xs">
+                <span className="text-foreground/70 truncate">
                   <bdi>{selected.subName}</bdi>
                 </span>
               )}
