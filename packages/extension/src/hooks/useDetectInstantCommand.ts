@@ -40,7 +40,7 @@ export type InstantCommandFeedback = {
   position: Point
 }
 
-/** What a command shows in a popup, e.g. the text styles in incognito. */
+/** What a command shows in a popup, e.g. a hover card in incognito. */
 export type InstantCommandResult = {
   content: ReactNode
   position: Point

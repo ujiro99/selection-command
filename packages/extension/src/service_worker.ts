@@ -519,11 +519,10 @@ const commandFuncs = {
     sender: Sender,
     response: (res: unknown) => void,
   ): boolean => {
-    // Words selected in incognito are kept from Wikimedia by not opening the
-    // hover card windows, the only callers, from incognito (hoverCardHandler):
-    // they are extension pages in normal windows, so this sender is never
-    // incognito. This only rejects a direct call from an incognito tab's
-    // content script.
+    // Words selected in incognito are kept from Wikimedia: the hover card
+    // windows do not open from incognito (hoverCardHandler), and the result
+    // shown on the page instead does not look words up. This rejects any
+    // other call from an incognito tab's content script.
     if (sender.tab?.incognito) {
       response({ status: "error", message: "Not in incognito" })
       return false

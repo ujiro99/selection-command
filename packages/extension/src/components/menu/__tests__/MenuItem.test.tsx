@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import css from "../Menu.module.css"
 import { MenuItem } from "../MenuItem"
 import { popupContext, ContextType } from "@/hooks/usePopupContext"
@@ -7,13 +7,22 @@ import { SIDE, ALIGN, OPEN_MODE, ExecState } from "@/const"
 import { ONBOARDING_AI_PROMPT_COMMAND_ID } from "@/components/onboarding/onboardingCommand"
 import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
+const executor = vi.hoisted(() => ({
+  result: null as string | null,
+  clearResult: vi.fn(),
+}))
 vi.mock("@/hooks/useCommandExecutor", () => ({
   useCommandExecutor: () => ({
     itemState: { state: ExecState.NONE, message: "" },
-    result: null,
+    result: executor.result,
     executeCommand: vi.fn(),
-    clearResult: vi.fn(),
+    clearResult: executor.clearResult,
   }),
+}))
+
+vi.mock("@/components/result/ResultPopup", () => ({
+  ResultPopup: (props: { visible: boolean; children: React.ReactNode }) =>
+    props.visible ? <div data-testid="result">{props.children}</div> : null,
 }))
 
 vi.mock("@/hooks/useSelectContext", () => ({
@@ -185,5 +194,43 @@ describe("MenuItem - Tooltip", () => {
   it("MIT-05: hides the tooltip for a vertical item without a detail", () => {
     renderMenuItem(command, true, false)
     expect(tooltip()).toBeNull()
+  })
+})
+
+describe("MenuItem - result popup", () => {
+  const command = {
+    id: "cmd-1",
+    title: "Translate",
+    openMode: OPEN_MODE.HOVER_CARD,
+    iconUrl: "",
+  } as unknown as ResolvedCommand
+
+  beforeEach(() => {
+    executor.result = "translated"
+    executor.clearResult.mockClear()
+    return () => {
+      executor.result = null
+    }
+  })
+
+  it("closes the result when another item is clicked", () => {
+    renderMenuItem(command)
+    const other = document.createElement("button")
+    other.setAttribute("role", "menuitem")
+    document.body.appendChild(other)
+
+    fireEvent.click(other)
+
+    expect(executor.clearResult).toHaveBeenCalledTimes(1)
+    other.remove()
+  })
+
+  it("keeps the result on a click in it or on its own item", () => {
+    renderMenuItem(command)
+
+    fireEvent.click(screen.getByTestId("result"))
+    fireEvent.click(screen.getByRole("menuitem"))
+
+    expect(executor.clearResult).not.toHaveBeenCalled()
   })
 })

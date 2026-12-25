@@ -65,10 +65,8 @@ export type CommandEnabled = {
  *   only one is found when the side panel is used by both the click and the
  *   Ctrl + click
  * - PAGE_ACTION (CURRENT_TAB): checks if the current page URL matches the command's pageUrl pattern
- * - HOVER_CARD: not in incognito, where its window, an extension page,
- *   cannot open: it would open as a normal window showing the selection.
- *   The currency conversion needs one amount of money in the selection,
- *   in a currency other than the one to convert into.
+ * - HOVER_CARD: the currency conversion needs one amount of money in the
+ *   selection, in a currency other than the one to convert into.
  */
 export function getCommandEnabled(
   command: Command,
@@ -124,13 +122,6 @@ export function getCommandEnabled(
         enabled: false,
         detail: t("Menu_disabled_urlNotMatch"),
       }
-    }
-  }
-
-  if (openMode === OPEN_MODE.HOVER_CARD && isIncognito()) {
-    return {
-      enabled: false,
-      detail: t("Menu_disabled_incognito"),
     }
   }
 

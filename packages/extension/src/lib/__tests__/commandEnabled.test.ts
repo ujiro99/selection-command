@@ -308,11 +308,9 @@ describe("getCommandEnabled", () => {
       expect(getCommandEnabled(command).enabled).toBe(true)
     })
 
-    it("GCE-24: 異常系: シークレット ウィンドウでは理由とともに無効", () => {
+    it("GCE-24: 正常系: シークレット ウィンドウでも、結果をページ内に出すため有効", () => {
       setIncognito(true)
-      const result = getCommandEnabled(command)
-      expect(result.enabled).toBe(false)
-      expect(result.detail).toBe("Menu_disabled_incognito")
+      expect(getCommandEnabled(command).enabled).toBe(true)
     })
   })
 
