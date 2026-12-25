@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "मूल (कोई माता-पिता नहीं)"
   },
+  "Option_showCopiedMessage": {
+    "message": "\"Copied!\" सूचना दिखाएं"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "दिखाएं"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "न दिखाएं"
+  },
   "Option_copyOption": {
     "message": "कॉपी प्रारूप"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "तत्काल आदेश"
+  },
+  "Option_instantCommand_desc": {
+    "message": "पाठ चुनते ही आदेश निष्पादित करता है।"
+  },
+  "Option_instantCommandEnabled": {
+    "message": "तत्काल आदेश सक्षम करें"
+  },
+  "Option_instantCommand_on": {
+    "message": "सक्षम"
+  },
+  "Option_instantCommand_off": {
+    "message": "अक्षम"
+  },
+  "Option_instantCommandId": {
+    "message": "निष्पादित करने के लिए आदेश"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "एक आदेश चुनें..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "संशोधक कुंजी"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "मेनू दिखाने के बजाय आदेश निष्पादित करने के लिए यह कुंजी दबाए रखकर पाठ चुनें।\n\nकोई नहीं: माउस से हर बार चुनने पर निष्पादित होता है और मेनू भी दिखता है। यह आपके काम में बाधा डाल सकता है।"
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "कोई नहीं"
   },
   "Option_linkCommand": {
     "message": "लिंक प्रीव्यू"

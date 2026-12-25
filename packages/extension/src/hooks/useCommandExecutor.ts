@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { ExecState } from "@/const"
-import type { Command, SelectionCommand } from "@/types"
+import type { Command, CommandTrigger, SelectionCommand } from "@/types"
 import { execute } from "@/action"
 
 type ItemState = {
@@ -15,6 +15,7 @@ type ExecuteCommandParams = {
   target: Element | null
   useSecondary?: boolean
   selectionFromClipboard?: boolean
+  trigger: CommandTrigger
 }
 
 export function useCommandExecutor() {
@@ -34,6 +35,7 @@ export function useCommandExecutor() {
     target,
     useSecondary = false,
     selectionFromClipboard = false,
+    trigger,
   }: ExecuteCommandParams) => {
     if (itemState.state !== ExecState.NONE) {
       return
@@ -47,6 +49,7 @@ export function useCommandExecutor() {
       useSecondary,
       selectionFromClipboard,
       changeState: onChangeState,
+      trigger,
     })
 
     if (res) {

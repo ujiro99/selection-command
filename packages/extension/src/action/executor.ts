@@ -1,4 +1,4 @@
-import type { ExecuteCommandParams } from "@/types"
+import type { RunCommandParams } from "@/types"
 import { OPEN_MODE } from "@/const"
 import { sendEvent, ANALYTICS_EVENTS } from "@/services/analytics"
 import { resolveCommandSource } from "@/services/commandSource"
@@ -17,7 +17,8 @@ export async function executeAction({
   selectionFromClipboard = false,
   changeState,
   pageUrl,
-}: ExecuteCommandParams & { actions: Record<string, any> }) {
+  trigger,
+}: RunCommandParams & { actions: Record<string, any> }) {
   let mode = command.openMode as OPEN_MODE
   if (
     useSecondary &&
@@ -47,6 +48,7 @@ export async function executeAction({
       command_id: command.id,
       source_type: sourceType,
       source_id: sourceId,
+      trigger,
     })
   }
 

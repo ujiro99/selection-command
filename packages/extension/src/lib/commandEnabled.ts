@@ -52,6 +52,8 @@ const formatUrls = (urls: string[]): string => {
 
 export type CommandEnabled = {
   enabled: boolean
+  // Set when only the Ctrl + click can run the command, not a plain click.
+  secondaryOnly?: boolean
   // Additional information shown with the command title in the tooltip,
   // e.g. the URLs to open or the reason why the command is disabled.
   detail?: string
@@ -106,6 +108,7 @@ export function getCommandEnabled(
     }
     return {
       enabled: true,
+      secondaryOnly: !canOpen(primary),
       detail: [formatUrls(urls), ...notes].join("\n"),
     }
   }

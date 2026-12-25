@@ -58,6 +58,7 @@ type SwitchFieldType = {
   /** Shown on the right of the switch to tell its current state. */
   stateLabels?: SwitchStateLabels
   variant?: VariantType
+  className?: string
 }
 
 export const SwitchField = ({
@@ -70,6 +71,7 @@ export const SwitchField = ({
   addon,
   stateLabels,
   variant = "default",
+  className,
 }: SwitchFieldType) => {
   const isListVariant = variant === "list"
   const labelId = useId()
@@ -81,7 +83,7 @@ export const SwitchField = ({
       render={({ field }) => {
         const checked = Boolean(field.value ?? fallbackValue)
         return (
-          <FormItem className="flex items-center gap-2">
+          <FormItem className={cn("flex items-center gap-2", className)}>
             {/* The list variant gives the control only the width it needs, so
               that a state label fits in any language. */}
             <div className={cn("w-2/6", isListVariant && "w-auto flex-1")}>

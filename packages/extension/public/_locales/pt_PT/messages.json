@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Raiz (sem pai)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Mostrar a mensagem \"Copied!\""
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Mostrar"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Não mostrar"
+  },
   "Option_copyOption": {
     "message": "Formato de cópia"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Comando Instantâneo"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Executa um comando assim que seleciona texto."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Ativar Comando Instantâneo"
+  },
+  "Option_instantCommand_on": {
+    "message": "Ativado"
+  },
+  "Option_instantCommand_off": {
+    "message": "Desativado"
+  },
+  "Option_instantCommandId": {
+    "message": "Comando a Executar"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Seleccione um comando..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Tecla Modificadora"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Mantenha esta tecla premida ao selecionar texto para executar o comando em vez de mostrar o menu.\n\nNenhuma: executa a cada seleção com o rato, e o menu também é mostrado. Isto pode atrapalhar o seu trabalho."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Nenhuma"
   },
   "Option_linkCommand": {
     "message": "Visualização de Link"

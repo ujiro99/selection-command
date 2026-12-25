@@ -90,7 +90,7 @@ describe("openHoverCardWindow", () => {
     })
   })
 
-  it("HC-W-02: reuses the open window and replaces its input", async () => {
+  it("HC-W-02: reuses the open window, moves it to the given place and replaces its input", async () => {
     stored = { ...props, windowId: 7, selection: { text: "old" } }
     chrome.windows.get = vi.fn(async () => ({
       id: 7,
@@ -99,10 +99,31 @@ describe("openHoverCardWindow", () => {
     await openHoverCardWindow(props)
 
     expect(chrome.windows.create).not.toHaveBeenCalled()
-    expect(chrome.windows.update).toHaveBeenCalledWith(7, { focused: true })
+    expect(chrome.windows.update).toHaveBeenCalledWith(7, {
+      top: 100,
+      left: 200,
+      focused: true,
+    })
     expect(stored).toMatchObject({
       windowId: 7,
       selection: { text: "Bonjour" },
+    })
+  })
+
+  it("HC-W-15: keeps the moved window within the screen by its current size", async () => {
+    stored = { ...props, windowId: 7 }
+    chrome.windows.get = vi.fn(async () => ({
+      id: 7,
+      width: 600,
+      height: 500,
+    })) as unknown as typeof chrome.windows.get
+
+    await openHoverCardWindow({ ...props, top: 1000, left: 1900 })
+
+    expect(chrome.windows.update).toHaveBeenCalledWith(7, {
+      top: 1080 - 500,
+      left: 1920 - 600,
+      focused: true,
     })
   })
 

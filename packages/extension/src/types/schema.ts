@@ -19,6 +19,8 @@ import {
   FOLDER_STYLE,
   COMMAND_SOURCE_TYPE,
   LINK_POPUP_ICON_URL,
+  KEYBOARD,
+  NO_MODIFIER_KEY,
 } from "@/const"
 
 import { t } from "@/services/i18n"
@@ -137,6 +139,12 @@ const linkPopupSchema = z.object({
     .optional(),
 })
 
+// Lucide "clipboard" (ISC, see public/third-party), modified like the other
+// default icons below: a thinner stroke (1.75), and a translucent fill on the
+// board, but not on its clip.
+export const COPY_DEFAULT_ICON_URL =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%236b7280' fill-opacity='.08' stroke='none' d='M8 6h8V4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2z'/%3E%3Crect width='8' height='4' x='8' y='2' rx='1' ry='1'/%3E%3Cpath d='M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'/%3E%3C/svg%3E"
+
 const copySchema = z.object({
   openMode: z.enum([OPEN_MODE.COPY]),
   id: z.string(),
@@ -147,10 +155,9 @@ const copySchema = z.object({
     .string()
     .url({ message: t("Option_zod_url") })
     .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
-    .default(
-      "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-2/256/copy-light-1024.png",
-    ),
+    .default(COPY_DEFAULT_ICON_URL),
   copyOption: z.nativeEnum(COPY_OPTION).default(COPY_OPTION.DEFAULT),
+  showCopiedMessage: z.boolean().optional(),
 })
 
 // Lucide "paintbrush" (ISC, see public/third-party), modified like the hover
@@ -479,6 +486,12 @@ export const ShortcutCommandSchema = z.object({
 
 export const shortcutSettingsSchema = z.object({
   shortcuts: z.array(ShortcutCommandSchema),
+})
+
+export const instantCommandSettingsSchema = z.object({
+  enabled: z.boolean(),
+  commandId: z.string().optional(),
+  modifierKey: z.nativeEnum(KEYBOARD).or(z.literal(NO_MODIFIER_KEY)).optional(),
 })
 
 export const userStyleSchema = z.object({

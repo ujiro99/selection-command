@@ -95,7 +95,7 @@ export const COMMAND_TYPE_METADATA = {
     descKey: "commandType_aiPrompt_desc",
   },
   [COMMAND_TYPE.COPY]: {
-    iconName: "Copy",
+    iconName: "Clipboard",
     titleKey: "commandType_copy_title",
     descKey: "commandType_copy_desc",
   },
@@ -225,6 +225,12 @@ export enum KEYBOARD {
   ALT = "Alt",
   META = "Meta",
 }
+
+/** Modifier key of the instant command that runs without holding any key. */
+export const NO_MODIFIER_KEY = "None"
+
+/** Modifier key of the instant command until the user chooses one. */
+export const INSTANT_COMMAND_DEFAULT_KEY = KEYBOARD.SHIFT
 
 export enum MOUSE {
   LEFT = 0,

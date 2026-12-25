@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Корень (нет родителя)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Показывать сообщение «Copied!»"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Показывать"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Не показывать"
+  },
   "Option_copyOption": {
     "message": "Формат копирования"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Мгновенная команда"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Выполняет команду сразу при выделении текста."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Включить мгновенную команду"
+  },
+  "Option_instantCommand_on": {
+    "message": "Включено"
+  },
+  "Option_instantCommand_off": {
+    "message": "Отключено"
+  },
+  "Option_instantCommandId": {
+    "message": "Команда для выполнения"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Выберите команду..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Клавиша-модификатор"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Удерживайте эту клавишу при выделении текста, чтобы выполнить команду вместо показа меню.\n\nНет: выполняется при каждом выделении мышью, меню тоже показывается. Это может мешать работе."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Нет"
   },
   "Option_linkCommand": {
     "message": "Предпросмотр ссылки"

@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Racine (sans parent)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Afficher le message « Copied! »"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Afficher"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Ne pas afficher"
+  },
   "Option_copyOption": {
     "message": "Format de copie"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Commande Instantanée"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Exécute une commande dès que du texte est sélectionné."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Activer la Commande Instantanée"
+  },
+  "Option_instantCommand_on": {
+    "message": "Activé"
+  },
+  "Option_instantCommand_off": {
+    "message": "Désactivé"
+  },
+  "Option_instantCommandId": {
+    "message": "Commande à Exécuter"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Sélectionner une commande..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Touche de Modification"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Maintenez cette touche enfoncée en sélectionnant du texte pour exécuter la commande au lieu d'afficher le menu.\n\nAucune : s'exécute à chaque sélection à la souris, et le menu s'affiche aussi. Cela peut gêner votre travail."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Aucune"
   },
   "Option_linkCommand": {
     "message": "Aperçu du Lien"

@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Root (tidak ada induk)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Tampilkan pesan \"Copied!\""
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Tampilkan"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Jangan tampilkan"
+  },
   "Option_copyOption": {
     "message": "Format salinan"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Perintah Instan"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Menjalankan perintah segera setelah teks dipilih."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Aktifkan Perintah Instan"
+  },
+  "Option_instantCommand_on": {
+    "message": "Aktif"
+  },
+  "Option_instantCommand_off": {
+    "message": "Nonaktif"
+  },
+  "Option_instantCommandId": {
+    "message": "Perintah untuk Dijalankan"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Pilih perintah..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Tombol Pengubah"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Tahan tombol ini saat memilih teks untuk menjalankan perintah alih-alih menampilkan menu.\n\nTidak ada: dijalankan setiap kali memilih dengan mouse, dan menu juga ditampilkan. Ini dapat mengganggu pekerjaan Anda."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Tidak ada"
   },
   "Option_linkCommand": {
     "message": "Pratinjau Tautan"

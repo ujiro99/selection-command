@@ -31,6 +31,7 @@ import {
 } from "@/components/option/editor/PageRuleList"
 import { UserStyleList } from "@/components/option/editor/UserStyleList"
 import { ShortcutList } from "@/components/option/editor/ShortcutList"
+import { InstantCommandSection } from "@/components/option/editor/InstantCommandSection"
 import { PrivacySection } from "@/components/option/PrivacySection"
 
 import { t as _t } from "@/services/i18n"
@@ -68,6 +69,7 @@ import {
   popupPlacementSchema,
   shortcutSettingsSchema,
   userStyleSchema,
+  instantCommandSettingsSchema,
 } from "@/types/schema"
 
 // Side panel is an optional capability (e.g. not available on Opera).
@@ -140,6 +142,7 @@ const formSchema = z
     pageRules: z.array(pageRuleSchema),
     userStyles: z.array(userStyleSchema),
     shortcuts: shortcutSettingsSchema,
+    instantCommand: instantCommandSettingsSchema.optional(),
   })
   .strict()
 
@@ -183,6 +186,12 @@ export function SettingForm({ className }: { className?: string }) {
   const reloadAfterSaveRef = useRef(false)
   const loadingRef = useRef<HTMLDivElement>(null)
   const os = isMac() ? "mac" : "windows"
+  const keyboardOptions = e2a(KEYBOARD)
+    .filter((k) => k !== KEYBOARD.META)
+    .map((key) => ({
+      name: t(`keyboardParam_${key}_${os}`),
+      value: key,
+    }))
 
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
@@ -200,6 +209,7 @@ export function SettingForm({ className }: { className?: string }) {
       pageRules: emptySettings.pageRules,
       userStyles: emptySettings.userStyles,
       shortcuts: emptySettings.shortcuts,
+      instantCommand: emptySettings.instantCommand,
     },
   })
   const { reset, getValues, setValue, register, subscribe } = form
@@ -513,12 +523,7 @@ export function SettingForm({ className }: { className?: string }) {
               name="startupMethod.keyboardParam"
               formLabel={t("startupMethod_param_keyboard")}
               placeholder={t("startupMethod_keyboard_placeholder")}
-              options={e2a(KEYBOARD)
-                .filter((k) => k != KEYBOARD.META)
-                .map((key) => ({
-                  name: t(`keyboardParam_${key}_${os}`),
-                  value: key,
-                }))}
+              options={keyboardOptions}
             />
           )}
           {startupMethod === STARTUP_METHOD.LEFT_CLICK_HOLD && (
@@ -582,6 +587,14 @@ export function SettingForm({ className }: { className?: string }) {
         </section>
         <hr />
 
+        <section id="instantCommand" className="space-y-3">
+          <InstantCommandSection
+            control={form.control}
+            keyboardOptions={keyboardOptions}
+          />
+        </section>
+        <hr />
+
         <section id="linkCommand" className="space-y-3">
           <h3 className="text-xl font-semibold flex items-center">
             <Eye
@@ -633,12 +646,7 @@ export function SettingForm({ className }: { className?: string }) {
               control={form.control}
               name="linkCommand.startupMethod.keyboardParam"
               formLabel={t("linkCommandStartupMethod_keyboard")}
-              options={e2a(KEYBOARD)
-                .filter((k) => k != KEYBOARD.META)
-                .map((key) => ({
-                  name: t(`keyboardParam_${key}_${os}`),
-                  value: key,
-                }))}
+              options={keyboardOptions}
             />
           )}
           {linkCommandMethod === LINK_COMMAND_STARTUP_METHOD.DRAG && (

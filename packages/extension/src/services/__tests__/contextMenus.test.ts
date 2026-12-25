@@ -627,6 +627,7 @@ describe("Context Menu Multi-level Hierarchy", () => {
           command: "executeAction",
           param: {
             command: commands[0],
+            trigger: "context_menu",
           },
         }),
       )

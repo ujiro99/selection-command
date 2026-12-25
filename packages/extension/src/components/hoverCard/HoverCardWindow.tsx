@@ -184,7 +184,13 @@ export function HoverCardWindow() {
   })
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
-  const { state, load } = useHoverCardLoader(option)
+  // Depend on the value, as the object is recreated on every read.
+  const key = input && selectionKey(input.selection)
+  const selection = useMemo(
+    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
+    [key],
+  )
+  const { state, load } = useHoverCardLoader(option, selection)
   const loadedOnce = useRef(false)
 
   useHoverWindowPointer(mode === "hover")
@@ -224,12 +230,6 @@ export function HoverCardWindow() {
     if (input?.title) document.title = input.title
   }, [input?.title])
 
-  // Depend on the value, as the object is recreated on every read.
-  const key = input && selectionKey(input.selection)
-  const selection = useMemo(
-    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
-    [key],
-  )
   const hasOption = option != null
 
   useEffect(() => {
@@ -238,7 +238,7 @@ export function HoverCardWindow() {
     // to settle.
     const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
     loadedOnce.current = true
-    const timer = window.setTimeout(() => load(selection), delay)
+    const timer = window.setTimeout(load, delay)
     return () => window.clearTimeout(timer)
   }, [hasOption, selection, load])
 
@@ -250,11 +250,6 @@ export function HoverCardWindow() {
       targetLanguage: resolveTargetLanguage(option),
       pageLang: selection.pageLang,
     })
-
-  // A click in this window is a user activation, which allows a model download.
-  const activate = () => {
-    if (selection != null) load(selection)
-  }
 
   /**
    * "Keep on top", shown only where Picture-in-Picture is supported. The
@@ -311,7 +306,9 @@ export function HoverCardWindow() {
           ) : (
             <HoverCardBody
               state={state}
-              onActivate={activate}
+              // A click in this window is a user activation, which allows a
+              // model download.
+              onActivate={load}
               messages={messages}
             />
           )}

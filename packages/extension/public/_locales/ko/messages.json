@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "루트 (상위 없음)"
   },
+  "Option_showCopiedMessage": {
+    "message": "\"Copied!\" 알림 표시"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "표시함"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "표시 안 함"
+  },
   "Option_copyOption": {
     "message": "복사 형식"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "즉시 명령어"
+  },
+  "Option_instantCommand_desc": {
+    "message": "텍스트를 선택하면 명령어를 즉시 실행합니다."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "즉시 명령어 활성화"
+  },
+  "Option_instantCommand_on": {
+    "message": "활성화됨"
+  },
+  "Option_instantCommand_off": {
+    "message": "비활성화됨"
+  },
+  "Option_instantCommandId": {
+    "message": "실행할 명령어"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "명령어를 선택하세요..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "한정자 키"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "이 키를 누른 채 텍스트를 선택하면 메뉴 대신 명령어를 실행합니다.\n\n없음: 마우스로 선택할 때마다 실행하고 메뉴도 표시합니다. 작업에 방해가 될 수 있습니다."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "없음"
   },
   "Option_linkCommand": {
     "message": "링크 미리보기"

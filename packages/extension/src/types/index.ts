@@ -9,6 +9,7 @@ import type {
   FOLDER_STYLE,
   THEME,
   KEYBOARD,
+  NO_MODIFIER_KEY,
   STARTUP_METHOD,
   SPACE_ENCODING,
   STYLE_VARIABLE,
@@ -76,6 +77,8 @@ export type SearchCommand = {
 
 export type CopyCommand = SearchCommand & {
   copyOption: CopyOption
+  /** Commands saved before this option existed lack it (= true). */
+  showCopiedMessage?: boolean
 }
 
 export type ApiCommand = SearchCommand & {
@@ -237,6 +240,13 @@ export type ShortcutSettings = {
   shortcuts: Array<ShortcutCommand>
 }
 
+export type InstantCommandSettings = {
+  enabled: boolean
+  commandId?: string
+  /** Unset until the user chooses (= INSTANT_COMMAND_DEFAULT_KEY). */
+  modifierKey?: KEYBOARD | typeof NO_MODIFIER_KEY
+}
+
 export type UserSettings = {
   settingVersion: Version
   startupMethod: StartupMethod
@@ -253,6 +263,7 @@ export type UserSettings = {
   userStyles: Array<StyleVariable>
   shortcuts: ShortcutSettings
   windowOption: WindowOption
+  instantCommand?: InstantCommandSettings
 }
 
 export type SettingsType = UserSettings & UserStats
@@ -302,6 +313,10 @@ export interface CommandFromHub {
   deletedAt: Date | null
 }
 
+/** What ran a command, sent as `trigger` of the selection_command event. */
+export type CommandTrigger =
+  "menu" | "context_menu" | "shortcut" | "instant_command"
+
 export type ExecuteCommandParams = {
   command: Command | SelectionCommand
   position: { x: number; y: number } | null
@@ -317,6 +332,12 @@ export type ExecuteCommandParams = {
   selectionFromClipboard?: boolean
   changeState?: (state: ExecState, message?: string) => void
   pageUrl?: string
+}
+
+/** Parameters to run a command, which the caller gives. */
+export type RunCommandParams = ExecuteCommandParams & {
+  /** What ran the command, for analytics. */
+  trigger: CommandTrigger
 }
 
 /** Parameters each action receives. The executor fills in the defaults. */

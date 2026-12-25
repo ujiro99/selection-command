@@ -13,6 +13,7 @@ import type {
   AiPromptCommand,
   LinkPopupCommand,
   CopyCommand,
+  ApiCommand,
   HoverCardCommand,
 } from "@/types"
 import { TEXT_STYLE_PROVIDER_ID } from "@/services/hoverCard/providerIds"
@@ -82,6 +83,12 @@ export function isCopyCommand(
   data: unknown,
 ): data is WithOpenMode<CopyCommand, OPEN_MODE.COPY> {
   return hasOpenMode(data) && data.openMode === OPEN_MODE.COPY
+}
+
+export function isApiCommand(
+  data: unknown,
+): data is WithOpenMode<ApiCommand, OPEN_MODE.API> {
+  return hasOpenMode(data) && data.openMode === OPEN_MODE.API
 }
 
 export function isHoverCardCommand(

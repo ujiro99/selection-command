@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "ルート（親なし）"
   },
+  "Option_showCopiedMessage": {
+    "message": "「Copied!」の通知を表示"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "表示する"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "表示しない"
+  },
   "Option_copyOption": {
     "message": "コピーフォーマット"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "インスタントコマンド"
+  },
+  "Option_instantCommand_desc": {
+    "message": "テキストを選択すると、コマンドを即座に実行します。"
+  },
+  "Option_instantCommandEnabled": {
+    "message": "インスタントコマンドを有効化"
+  },
+  "Option_instantCommand_on": {
+    "message": "有効"
+  },
+  "Option_instantCommand_off": {
+    "message": "無効"
+  },
+  "Option_instantCommandId": {
+    "message": "実行するコマンド"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "コマンドを選択..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "モディファイアキー"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "このキーを押しながらテキストを選択すると、メニューの代わりに実行します。\n\n「なし」：マウスで選択するたびに実行し、メニューも表示します。操作の邪魔になる場合があります。"
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "なし"
   },
   "Option_linkCommand": {
     "message": "リンクプレビュー"

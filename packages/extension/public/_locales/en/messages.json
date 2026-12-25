@@ -469,6 +469,15 @@
   "Option_rootFolder": {
     "message": "Root (no parent)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Show \"Copied!\" message"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Show"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Don't show"
+  },
   "Option_copyOption": {
     "message": "Copy format"
   },
@@ -630,6 +639,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Instant Command"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Run a command as soon as you select text."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Enable Instant Command"
+  },
+  "Option_instantCommand_on": {
+    "message": "Enabled"
+  },
+  "Option_instantCommand_off": {
+    "message": "Disabled"
+  },
+  "Option_instantCommandId": {
+    "message": "Command to Execute"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Select a command..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Modifier Key"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Hold this key while selecting text to run the command instead of showing the menu.\n\nNone: runs on every selection made with the mouse, and the menu is shown too. This may get in the way of your work."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "None"
   },
   "Option_linkCommand": {
     "message": "Link Preview"
