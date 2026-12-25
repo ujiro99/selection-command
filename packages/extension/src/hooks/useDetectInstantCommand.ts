@@ -10,10 +10,10 @@ import { isEmpty, isModifierPressed, isPopup } from "@/lib/utils"
 import type { Point } from "@/types"
 
 /** Delay before the feedback of a finished command shows. */
-const FEEDBACK_DELAY_MS = 100
+export const FEEDBACK_DELAY_MS = 100
 
 /** How long the feedback stays once shown. */
-const FEEDBACK_MS = 700
+export const FEEDBACK_MS = 700
 
 export type InstantCommandFeedback = {
   message: string
@@ -24,8 +24,11 @@ export type InstantCommandFeedback = {
  * Hook to detect a text selection made with the mouse, while holding the
  * modifier key if one is set, and execute the instant command on it.
  * Returns the feedback to show near the mouse, or null.
+ * @param feedbackDelay - Delay before the feedback shows, in milliseconds.
  */
-export function useDetectInstantCommand(): InstantCommandFeedback | null {
+export function useDetectInstantCommand(
+  feedbackDelay: number = FEEDBACK_DELAY_MS,
+): InstantCommandFeedback | null {
   const { userSettings: settings, pageRule } = useUserSettings()
   // Commands are stored apart from the user settings.
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
@@ -115,19 +118,16 @@ export function useDetectInstantCommand(): InstantCommandFeedback | null {
 
   useEffect(() => {
     if (feedback == null) return
-    const showTimer = window.setTimeout(
-      () => setShown(feedback),
-      FEEDBACK_DELAY_MS,
-    )
+    const showTimer = window.setTimeout(() => setShown(feedback), feedbackDelay)
     const hideTimer = window.setTimeout(
       () => setShown(null),
-      FEEDBACK_DELAY_MS + FEEDBACK_MS,
+      feedbackDelay + FEEDBACK_MS,
     )
     return () => {
       window.clearTimeout(showTimer)
       window.clearTimeout(hideTimer)
     }
-  }, [feedback])
+  }, [feedback, feedbackDelay])
 
   return shown
 }

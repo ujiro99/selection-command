@@ -32,6 +32,7 @@ type Props = {
 
 export function App({ rootElm }: Props) {
   const [positionElm, setPositionElm] = useState<Element | null>(null)
+  const [menuElm, setMenuElm] = useState<HTMLElement | null>(null)
 
   // rootElm is the shadow root; useTheme puts the theme attribute on its host.
   const theme = useTheme(rootElm)
@@ -87,11 +88,13 @@ export function App({ rootElm }: Props) {
           <SelectContextProvider>
             <SelectAnchor ref={setPositionElm} />
             <zoomCompensationContext.Provider value={1 / zoomFactor}>
-              <Popup positionElm={positionElm} />
+              <Popup positionElm={positionElm} ref={setMenuElm} />
               <InvisibleItem positionElm={positionElm} />
             </zoomCompensationContext.Provider>
             <LinkSelector />
-            {userSettings.instantCommand?.enabled && <InstantCommandDetector />}
+            {userSettings.instantCommand?.enabled && (
+              <InstantCommandDetector menuElm={menuElm} />
+            )}
             <PopupControls />
             <PageActionRunner />
             <PageActionRecorder />
