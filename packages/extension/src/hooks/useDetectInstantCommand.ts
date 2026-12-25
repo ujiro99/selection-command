@@ -9,7 +9,10 @@ import { isCopyCommand } from "@/lib/commandGuards"
 import { isEmpty, isModifierPressed, isPopup } from "@/lib/utils"
 import type { Point } from "@/types"
 
-/** How long the feedback of a finished command stays. */
+/** Delay before the feedback of a finished command shows. */
+const FEEDBACK_DELAY_MS = 100
+
+/** How long the feedback stays once shown. */
 const FEEDBACK_MS = 700
 
 export type InstantCommandFeedback = {
@@ -28,6 +31,8 @@ export function useDetectInstantCommand(): InstantCommandFeedback | null {
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
   const { target, suppressMenu } = useSelectContext()
   const [feedback, setFeedback] = useState<InstantCommandFeedback | null>(null)
+  // The feedback on the screen, which follows the one above after the delay.
+  const [shown, setShown] = useState<InstantCommandFeedback | null>(null)
 
   const {
     enabled = false,
@@ -110,9 +115,19 @@ export function useDetectInstantCommand(): InstantCommandFeedback | null {
 
   useEffect(() => {
     if (feedback == null) return
-    const timer = window.setTimeout(() => setFeedback(null), FEEDBACK_MS)
-    return () => window.clearTimeout(timer)
+    const showTimer = window.setTimeout(
+      () => setShown(feedback),
+      FEEDBACK_DELAY_MS,
+    )
+    const hideTimer = window.setTimeout(
+      () => setShown(null),
+      FEEDBACK_DELAY_MS + FEEDBACK_MS,
+    )
+    return () => {
+      window.clearTimeout(showTimer)
+      window.clearTimeout(hideTimer)
+    }
   }, [feedback])
 
-  return feedback
+  return shown
 }

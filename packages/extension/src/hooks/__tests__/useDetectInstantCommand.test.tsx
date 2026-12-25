@@ -201,12 +201,16 @@ describe("useDetectInstantCommand", () => {
       vi.useRealTimers()
     })
 
-    it("DIC-13: tells a copy at the mouse position for a while", () => {
+    it("DIC-13: tells a copy at the mouse position for a while, after a delay", () => {
       mocks.commands = [{ ...command, openMode: OPEN_MODE.COPY } as Command]
       const { result } = renderHook(() => useDetectInstantCommand())
       expect(result.current).toBeNull()
 
       act(() => mouseUp({ shiftKey: true }))
+      act(() => vi.advanceTimersByTime(99))
+      expect(result.current).toBeNull()
+
+      act(() => vi.advanceTimersByTime(1))
       expect(result.current).toEqual({
         message: "Copied!",
         position: { x: 10, y: 20 },
@@ -220,6 +224,7 @@ describe("useDetectInstantCommand", () => {
       mocks.commands = [{ ...command, openMode: OPEN_MODE.API } as Command]
       const { result } = renderHook(() => useDetectInstantCommand())
       act(() => mouseUp({ shiftKey: true }))
+      act(() => vi.advanceTimersByTime(200))
 
       expect(result.current).toBeNull()
     })
