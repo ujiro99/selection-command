@@ -3,9 +3,9 @@ import type { PopupProps } from "@/components/Popup"
 import { useUserSettings } from "@/hooks/useSettings"
 import { useLeftClickHold } from "@/hooks/useLeftClickHold"
 import { useSelectContext } from "@/hooks/useSelectContext"
-import { POPUP_ENABLED, STARTUP_METHOD, KEYBOARD } from "@/const"
+import { STARTUP_METHOD, KEYBOARD } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
-import { isEmpty } from "@/lib/utils"
+import { isEmpty, isPopupAllowed } from "@/lib/utils"
 
 type Props = PopupProps & {
   isHover?: boolean
@@ -19,9 +19,7 @@ export function useDetectStartup(props: Props) {
   const { method, leftClickHoldParam } = settings.startupMethod || {}
 
   let visible = !isEmpty(selectionText) && positionElm != null
-  if (pageRule != null) {
-    visible = visible && pageRule.popupEnabled === POPUP_ENABLED.ENABLE
-  }
+  visible = visible && isPopupAllowed(pageRule)
   visible = visible && !hide
   visible = visible && selectionText !== menuSuppressedText
   visible = visible || isPreview === true

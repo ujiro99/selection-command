@@ -38,6 +38,9 @@ export function App({ rootElm }: Props) {
   const theme = useTheme(rootElm)
 
   const { userSettings } = useUserSettings()
+  // Track the menu element only for the instant command: each change renders
+  // the whole tree again.
+  const instantCommandEnabled = userSettings.instantCommand?.enabled === true
   const zoomFactor = usePageZoom(userSettings.followBrowserZoom === false)
 
   useEffect(() => {
@@ -88,11 +91,14 @@ export function App({ rootElm }: Props) {
           <SelectContextProvider>
             <SelectAnchor ref={setPositionElm} />
             <zoomCompensationContext.Provider value={1 / zoomFactor}>
-              <Popup positionElm={positionElm} ref={setMenuElm} />
+              <Popup
+                positionElm={positionElm}
+                ref={instantCommandEnabled ? setMenuElm : undefined}
+              />
               <InvisibleItem positionElm={positionElm} />
             </zoomCompensationContext.Provider>
             <LinkSelector />
-            {userSettings.instantCommand?.enabled && (
+            {instantCommandEnabled && (
               <InstantCommandDetector menuElm={menuElm} />
             )}
             <PopupControls />

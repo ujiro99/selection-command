@@ -5,11 +5,11 @@ import { cn, capitalize, isEmpty, sleep } from "@shared"
 
 // Re-export for other files to use
 export { cn, capitalize, isEmpty, sleep }
-import { APP_ID, KEYBOARD } from "@/const"
+import { APP_ID, KEYBOARD, POPUP_ENABLED } from "@/const"
 // Imported from the standalone module (not the barrel) to avoid a cycle back
 // into this file through @/services/pageAction.
 import { InsertSymbol } from "@/services/pageAction/insertSymbols"
-import type { Version, Command } from "@/types"
+import type { Version, Command, PageRule } from "@/types"
 import { isPageActionCommand } from "@/lib/commandGuards"
 
 // cn function is now imported from shared package
@@ -129,9 +129,20 @@ export function hexToHsl(hex: string): [number, number, number] {
 // capitalize function is now imported from shared package
 
 /**
+ * Whether the page rule, if any, lets the menu show on the page.
+ */
+export function isPopupAllowed(pageRule: PageRule | undefined): boolean {
+  return pageRule == null || pageRule.popupEnabled === POPUP_ENABLED.ENABLE
+}
+
+/**
  * Check if the user is using a Mac.
  * @returns {boolean} True if the user is using a Mac.
  */
+export function isMac(): boolean {
+  return navigator.userAgent.indexOf("Mac") !== -1
+}
+
 /**
  * Check whether the modifier key of the setting is pressed in the event.
  * On Mac, CTRL also matches the Command (meta) key.
@@ -152,10 +163,6 @@ export function isModifierPressed(
     default:
       return false
   }
-}
-
-export function isMac(): boolean {
-  return navigator.userAgent.indexOf("Mac") !== -1
 }
 
 export enum VersionDiff {

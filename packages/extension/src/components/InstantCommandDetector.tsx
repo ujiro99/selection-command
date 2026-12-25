@@ -51,7 +51,7 @@ export function InstantCommandDetector({ menuElm }: Props) {
 
   // The side where the menu actually is, which may differ from the setting
   // when there is no room.
-  const belowMenu = feedback != null && menuElm?.dataset.side === SIDE.right
+  const belowMenu = menuElm?.dataset.side === SIDE.right
 
   const anchorRef = useMemo(() => {
     const { x, y } = feedback?.position ?? { x: 0, y: 0 }

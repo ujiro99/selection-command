@@ -4,9 +4,14 @@ import { useSelectContext } from "@/hooks/useSelectContext"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { getSelectionText } from "@/services/dom"
 import { execute } from "@/action"
-import { ExecState, MOUSE, NO_MODIFIER_KEY, POPUP_ENABLED } from "@/const"
+import { ExecState, MOUSE, NO_MODIFIER_KEY } from "@/const"
 import { isCopyCommand } from "@/lib/commandGuards"
-import { isEmpty, isModifierPressed, isPopup } from "@/lib/utils"
+import {
+  isEmpty,
+  isModifierPressed,
+  isPopup,
+  isPopupAllowed,
+} from "@/lib/utils"
 import type { Point } from "@/types"
 
 /** Delay before the feedback of a finished command shows. */
@@ -23,6 +28,7 @@ export type InstantCommandFeedback = {
 /**
  * Hook to detect a text selection made with the mouse, while holding the
  * modifier key if one is set, and execute the instant command on it.
+ * Must be used only while the instant command is enabled.
  * Returns the feedback to show near the mouse, or null.
  * @param feedbackDelay - Delay before the feedback shows, in milliseconds.
  */
@@ -37,23 +43,20 @@ export function useDetectInstantCommand(
   // The feedback on the screen, which follows the one above after the delay.
   const [shown, setShown] = useState<InstantCommandFeedback | null>(null)
 
-  const {
-    enabled = false,
-    commandId,
-    modifierKey,
-  } = settings.instantCommand ?? {}
+  const { commandId, modifierKey } = settings.instantCommand ?? {}
   const command = commands?.find((cmd) => cmd.id === commandId)
   // Follow the page rule that disables the menu on this page.
-  const allowed =
-    pageRule == null || pageRule.popupEnabled === POPUP_ENABLED.ENABLE
+  const allowed = isPopupAllowed(pageRule)
 
-  // Keep the latest values in a ref so the listener is registered only when
-  // the settings change, not on every render.
-  const latestRef = useRef({ target, suppressMenu })
-  latestRef.current = { target, suppressMenu }
+  // Keep the latest target in a ref so the listeners are registered only when
+  // the settings change, not on every selection.
+  const targetRef = useRef(target)
+  targetRef.current = target
 
   useEffect(() => {
-    if (!enabled || !allowed || !command || !modifierKey) return
+    if (!allowed || !command || !modifierKey) return
+
+    const withoutModifier = modifierKey === NO_MODIFIER_KEY
 
     // Whether the selection changed since the button was pressed. Without a
     // modifier key, a mere click while text is selected must not run the
@@ -73,23 +76,25 @@ export function useDetectInstantCommand(
     const handleMouseUp = (event: MouseEvent) => {
       if (event.button !== MOUSE.LEFT) return
       if (isPopup(event.target as Element)) return
+      if (!withoutModifier && !isModifierPressed(modifierKey, event)) return
 
       // Read the selection now: the context state follows selectionchange
       // and may still hold an earlier selection.
       const selectionText = getSelectionText()
       if (isEmpty(selectionText)) return
 
-      if (modifierKey === NO_MODIFIER_KEY) {
-        if (!selectionChanged && selectionText === textOnMouseDown) return
-      } else if (!isModifierPressed(modifierKey, event)) {
+      if (
+        withoutModifier &&
+        !selectionChanged &&
+        selectionText === textOnMouseDown
+      ) {
         return
       }
 
-      const { target, suppressMenu } = latestRef.current
       const position = { x: event.clientX, y: event.clientY }
       // With a modifier key, the command runs instead of the menu. Without
       // one it runs on every selection, so the menu must stay available.
-      if (modifierKey !== NO_MODIFIER_KEY) suppressMenu(selectionText)
+      if (!withoutModifier) suppressMenu(selectionText)
       // Call the action directly: useCommandExecutor ignores a command while
       // the last one runs, which would drop the paragraph of a triple click
       // after the word of its double click.
@@ -97,7 +102,7 @@ export function useDetectInstantCommand(
         command,
         position,
         selectionText,
-        target,
+        target: targetRef.current,
         changeState: (state, message) => {
           if (state !== ExecState.SUCCESS || !message) return
           if (isCopyCommand(command)) setFeedback({ message, position })
@@ -105,8 +110,10 @@ export function useDetectInstantCommand(
       }).catch((e) => console.error("Failed to run the instant command", e))
     }
 
-    window.addEventListener("mousedown", handleMouseDown, true)
-    document.addEventListener("selectionchange", handleSelectionChange)
+    if (withoutModifier) {
+      window.addEventListener("mousedown", handleMouseDown, true)
+      document.addEventListener("selectionchange", handleSelectionChange)
+    }
     // Listen to mouseup to detect selection completion
     window.addEventListener("mouseup", handleMouseUp)
     return () => {
@@ -114,7 +121,7 @@ export function useDetectInstantCommand(
       document.removeEventListener("selectionchange", handleSelectionChange)
       window.removeEventListener("mouseup", handleMouseUp)
     }
-  }, [enabled, allowed, command, modifierKey])
+  }, [allowed, command, modifierKey, suppressMenu])
 
   useEffect(() => {
     if (feedback == null) return

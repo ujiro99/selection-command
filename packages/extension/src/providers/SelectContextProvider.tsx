@@ -35,12 +35,13 @@ export const SelectContextProvider = ({
 
   // A new press starts a new selection, so the menu may open again.
   useEffect(() => {
+    if (menuSuppressedText == null) return
     const onMouseDown = () => setMenuSuppressedText(null)
     window.addEventListener("mousedown", onMouseDown)
     return () => {
       window.removeEventListener("mousedown", onMouseDown)
     }
-  }, [])
+  }, [menuSuppressedText])
 
   useEffect(() => {
     return Ipc.addListener(

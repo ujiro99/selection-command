@@ -56,7 +56,6 @@ describe("useDetectInstantCommand", () => {
     mocks.executeCommand.mockResolvedValue(undefined)
     mocks.settings = {
       instantCommand: {
-        enabled: true,
         commandId: command.id,
         modifierKey: KEYBOARD.SHIFT,
       },
@@ -90,14 +89,6 @@ describe("useDetectInstantCommand", () => {
 
   it("DIC-03: does nothing when no text is selected at mouseup", () => {
     mocks.selectionText = ""
-    renderHook(() => useDetectInstantCommand())
-    mouseUp({ shiftKey: true })
-
-    expect(mocks.executeCommand).not.toHaveBeenCalled()
-  })
-
-  it("DIC-04: does nothing when the feature is disabled", () => {
-    mocks.settings.instantCommand.enabled = false
     renderHook(() => useDetectInstantCommand())
     mouseUp({ shiftKey: true })
 

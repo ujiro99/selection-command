@@ -33,7 +33,13 @@ export const openHoverCardWindow = (
 async function openOrReuseWindow(
   param: OpenHoverCardWindowProps,
 ): Promise<void> {
-  const { top, left, width: savedWidth, height: savedHeight, ...input } = param
+  const {
+    top,
+    left,
+    width = HOVER_CARD_WINDOW_WIDTH,
+    height = HOVER_CARD_WINDOW_HEIGHT,
+    ...input
+  } = param
   const current = await HoverCardWindowStore.get()
 
   const windowId = current?.windowId
@@ -47,8 +53,8 @@ async function openOrReuseWindow(
       const position = await placeWithinScreen(
         top,
         left,
-        found.window.width ?? savedWidth ?? HOVER_CARD_WINDOW_WIDTH,
-        found.window.height ?? savedHeight ?? HOVER_CARD_WINDOW_HEIGHT,
+        found.window.width ?? width,
+        found.window.height ?? height,
       )
       await chrome.windows.update(windowId, { ...position, focused: true })
     }
@@ -62,8 +68,8 @@ async function openOrReuseWindow(
       url: chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH),
       top,
       left,
-      width: savedWidth ?? HOVER_CARD_WINDOW_WIDTH,
-      height: savedHeight ?? HOVER_CARD_WINDOW_HEIGHT,
+      width,
+      height,
     },
   )
 }
