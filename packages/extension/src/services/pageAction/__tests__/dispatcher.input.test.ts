@@ -41,4 +41,25 @@ describe("PageActionDispatcher literal text input", () => {
       })
     }
   }
+
+  it("PDI-NUMBER: 正常系: 数値の入力欄では受け付けない文字を除いて入力する", async () => {
+    const element = document.createElement("input")
+    element.type = "number"
+    element.id = "target"
+    document.body.append(element)
+
+    const result = await PageActionDispatcher.input({
+      type: PAGE_ACTION_EVENT.input,
+      label: "Target",
+      selector: "#target",
+      selectorType: SelectorType.css,
+      value: "$1,200",
+      clipboardText: "",
+      selectedText: "",
+      srcUrl: "https://example.com/",
+    })
+
+    expect(result).toEqual([true])
+    expect(element.value).toBe("1200")
+  })
 })

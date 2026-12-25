@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import {
   inputContentEditable,
+  inputTextControl,
+  PACED_INPUT_MAX_LINES,
   clearInput,
   clearLeftoverInput,
   hasEnteredText,
@@ -189,6 +191,119 @@ describe("inputContentEditable", () => {
     const result = await inputContentEditable(div, "hello", 0, null)
     expect(result).toBe(true)
     expect(div.textContent).toBe("hello")
+  })
+})
+
+const textOfLines = (count: number) =>
+  Array.from({ length: count }, (_, i) => `line ${i}`).join("\n")
+
+describe("inputContentEditable (pace)", () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ""
+  })
+
+  it("ICE-13: 正常系: 長いテキストは行間の待ち時間なしで入力する", async () => {
+    // The timers never fire, so waiting for one would time the test out.
+    vi.useFakeTimers({ toFake: ["setTimeout"] })
+    const div = createEditableDiv()
+    const lineBreaks = vi.fn()
+    div.addEventListener("keydown", lineBreaks)
+
+    await inputContentEditable(div, textOfLines(PACED_INPUT_MAX_LINES + 1), 10)
+
+    expect(lineBreaks).toHaveBeenCalledTimes(PACED_INPUT_MAX_LINES)
+    expect(div.textContent).toContain(`line ${PACED_INPUT_MAX_LINES}`)
+  })
+})
+
+describe("inputTextControl", () => {
+  const create = <T extends "input" | "textarea">(tag: T, value = "") => {
+    const el = document.createElement(tag)
+    el.value = value
+    document.body.appendChild(el)
+    const inputs: (string | null)[] = []
+    el.addEventListener("input", (e) => inputs.push((e as InputEvent).data))
+    return { el, inputs }
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = ""
+  })
+
+  it("ITC-01: 正常系: 1行ずつ入力する", async () => {
+    const { el, inputs } = create("textarea")
+    await inputTextControl(el, "first\n\nlast", 0)
+    expect(el.value).toBe("first\n\nlast")
+    expect(inputs).toEqual(["first\n", "\n", "last"])
+  })
+
+  it("ITC-02: 境界値: 上限の行数までは1行ずつ、超えると一度に入力する", async () => {
+    const paced = create("textarea")
+    await inputTextControl(paced.el, textOfLines(PACED_INPUT_MAX_LINES), 0)
+    expect(paced.inputs).toHaveLength(PACED_INPUT_MAX_LINES)
+
+    const long = create("textarea")
+    const text = textOfLines(PACED_INPUT_MAX_LINES + 1)
+    await inputTextControl(long.el, text, 0)
+    expect(long.inputs).toEqual([text])
+    expect(long.el.value).toBe(text)
+  })
+
+  it("ITC-03: 正常系: カーソル位置に入力し、選択範囲は置き換える", async () => {
+    const { el } = create("textarea", "Hello old world")
+    el.setSelectionRange(6, 9)
+    await inputTextControl(el, "a\nb", 0)
+    expect(el.value).toBe("Hello a\nb world")
+    expect(el.selectionStart).toBe(9)
+  })
+
+  it("ITC-04: 正常系: カーソル位置を持たない入力欄では末尾に入力する", async () => {
+    const { el } = create("input")
+    el.type = "email"
+    el.value = "me@"
+    await inputTextControl(el, "example.com", 0)
+    expect(el.value).toBe("me@example.com")
+  })
+
+  it("ITC-05: 正常系: 1行の入力欄では改行を除く", async () => {
+    const { el, inputs } = create("input")
+    await inputTextControl(el, "a\r\nb", 0)
+    expect(el.value).toBe("ab")
+    expect(inputs).toEqual(["ab"])
+  })
+
+  it("ITC-06: 境界値: maxLength を超える分は入力しない", async () => {
+    const { el } = create("input", "abc")
+    el.maxLength = 5
+    el.setSelectionRange(3, 3)
+    await inputTextControl(el, "defg", 0)
+    expect(el.value).toBe("abcde")
+  })
+
+  it("ITC-07: 異常系: 読み取り専用の入力欄には入力しない", async () => {
+    const { el, inputs } = create("input", "abc")
+    el.readOnly = true
+    await inputTextControl(el, "d", 0)
+    expect(el.value).toBe("abc")
+    expect(inputs).toEqual([])
+  })
+
+  it("ITC-08: 正常系: Enter を含まないキーイベントと change を通知する", async () => {
+    const { el } = create("textarea")
+    const events: string[] = []
+    for (const type of ["keydown", "keyup"] as const) {
+      el.addEventListener(type, (e) => events.push(`${type}:${e.key}`))
+    }
+    el.addEventListener("change", () => events.push("change"))
+    await inputTextControl(el, "a\nb", 0)
+    expect(events).toEqual([
+      "keydown:\n",
+      "keyup:\n",
+      "keydown:b",
+      "keyup:b",
+      "change",
+    ])
   })
 })
 

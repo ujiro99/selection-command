@@ -3,6 +3,8 @@ import {
   isEditable,
   isTextControl,
   inputContentEditable,
+  inputTextControl,
+  isFreeTextControl,
   clearInput,
   clearLeftoverInput,
   isNonTextInput,
@@ -11,6 +13,9 @@ import {
 import { isMac, isEmpty } from "@/lib/utils"
 import { waitForElement, resolveClickTarget } from "./elementWait"
 import { resolveActionVariables, runFilePaste } from "./helper"
+
+// Delay between the lines of a text to input, in milliseconds.
+const LINE_INTERVAL_MS = 10
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -98,11 +103,10 @@ export const PageActionDispatcher = {
       clipboardText,
       userVariables,
     } = param
-    const user = userEvent.setup()
 
     const element = await waitForElement(selector, selectorType)
     if (element) {
-      let value = resolveActionVariables({
+      const value = resolveActionVariables({
         value: param.value,
         selectedText,
         srcUrl,
@@ -137,10 +141,8 @@ export const PageActionDispatcher = {
         }
 
         if (isEditable(element)) {
-          await inputContentEditable(element, value, 10, null)
+          await inputContentEditable(element, value, LINE_INTERVAL_MS, null)
         } else {
-          // Treat input text literally instead of user-event keyboard descriptors.
-          value = value.replaceAll("{", "{{").replaceAll("[", "[[")
           if (param.clearBefore && !isTextControl(element)) {
             // Fail rather than send the new text appended to a stale input.
             return [false, `Cannot clear the input: ${param.label}`]
@@ -148,7 +150,15 @@ export const PageActionDispatcher = {
           // Ensure focus before typing, since preceding click may have been
           // removed by recording optimization in serviceWorker.ts.
           element.focus()
-          await user.type(element, value, { skipClick: true })
+          if (isFreeTextControl(element)) {
+            await inputTextControl(element, value, LINE_INTERVAL_MS)
+          } else {
+            // Typed by the character: a number input drops the characters it
+            // does not accept, and others may pass the focus to an input.
+            // Escaped to be literal, not user-event keyboard descriptors.
+            const keys = value.replaceAll("{", "{{").replaceAll("[", "[[")
+            await userEvent.setup().type(element, keys, { skipClick: true })
+          }
         }
       } else if (param.clearBeforeIfPossible) {
         // Nothing was entered; clear before the next input that enters text.
