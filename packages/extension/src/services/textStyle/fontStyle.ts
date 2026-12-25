@@ -12,6 +12,15 @@ const SAMPLE_TEXT = "abcdefghijklmnopqrstuvwxyz"
 type FontStyles = Pick<FontCSS, "fontFamily" | "fontStyle" | "fontWeight">
 
 /**
+ * The families of a font-family value, as written. A quoted name may contain
+ * commas, e.g. "Calibri,Bold".
+ */
+const splitFontFamilies = (fontFamily: string): string[] =>
+  (
+    fontFamily.match(/(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|[^,"'])+/g) ?? []
+  ).map((family) => family.trim())
+
+/**
  * Returns a function that draws the sample text in a font family and reads
  * its pixels. One canvas is used for all of them. null without a canvas.
  */
@@ -27,6 +36,8 @@ function createFontDrawer({ fontStyle, fontWeight }: FontStyles) {
 
   return (fontFamily: string): Uint8ClampedArray => {
     ctx.clearRect(0, 0, CANVAS.width, CANVAS.height)
+    // An invalid font is ignored: do not draw in the previous one instead.
+    ctx.font = "10px sans-serif"
     ctx.font = `${fontStyle} ${fontWeight} ${FONT_SIZE} ${fontFamily}`
     ctx.fillText(SAMPLE_TEXT, 0, 0)
     return ctx.getImageData(0, 0, CANVAS.width, CANVAS.height).data
@@ -47,7 +58,7 @@ function getActiveFont(styles: FontStyles): string {
 
   // Drawn only once a family is found to be installed.
   let whole: Uint8ClampedArray | undefined
-  for (const family of styles.fontFamily.split(/,\s*/)) {
+  for (const family of splitFontFamilies(styles.fontFamily)) {
     const serif = draw(`${family}, serif`)
     if (!isSamePixels(serif, draw(`${family}, sans-serif`))) continue
     whole ??= draw(styles.fontFamily)
@@ -83,10 +94,10 @@ export function getFontCSS(element: Element): FontCSS {
  * the first family without quotes, and the size.
  */
 export function summarizeFontCSS(css: FontCSS): string {
-  const family = css.fontFamily
-    .split(",")[0]
-    .trim()
-    .replace(/^(["'])(.*)\1$/, "$2")
+  const family = splitFontFamilies(css.fontFamily)[0]?.replace(
+    /^(["'])(.*)\1$/,
+    "$2",
+  )
   return [family, css.fontSize].filter(Boolean).join(" · ")
 }
 

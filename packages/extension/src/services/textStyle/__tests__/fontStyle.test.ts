@@ -28,6 +28,12 @@ describe("summarizeFontCSS", () => {
     ).toBe("Inter · 16px")
   })
 
+  it("TS-02-a: 境界値: 引用符の中のカンマではフォント名を分けない", () => {
+    expect(
+      summarizeFontCSS({ ...styles, fontFamily: '"Calibri,Bold", Arial' }),
+    ).toBe("Calibri,Bold · 16px")
+  })
+
   it("TS-03: 境界値: サイズが空ならフォント名だけを出す", () => {
     expect(summarizeFontCSS({ ...styles, fontSize: "" })).toBe("Noto Sans JP")
   })
