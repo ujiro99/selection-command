@@ -630,7 +630,7 @@
     "message": "Perintah Segera"
   },
   "Option_instantCommand_desc": {
-    "message": "Melaksanakan perintah yang ditentukan dengan segera apabila teks dipilih sambil memegang kunci pengubah."
+    "message": "Melaksanakan perintah yang ditentukan dengan segera apabila teks dipilih."
   },
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Segera"
@@ -642,7 +642,7 @@
     "message": "Perintah untuk Dilaksanakan"
   },
   "Option_instantCommandId_desc": {
-    "message": "Pilih perintah untuk dilaksanakan apabila digabungkan dengan kunci pengubah."
+    "message": "Pilih perintah untuk dilaksanakan apabila teks dipilih."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Pilih perintah..."
@@ -651,7 +651,10 @@
     "message": "Kunci Pengubah"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "Pilih kunci yang akan dipegang apabila memilih teks."
+    "message": "Pilih kunci yang akan dipegang apabila memilih teks. Dengan \"Tiada\", perintah dilaksanakan setiap kali teks dipilih dengan tetikus, dan bukannya memaparkan menu."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Tiada"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "Pilih kunci..."

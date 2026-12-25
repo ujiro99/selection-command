@@ -635,7 +635,7 @@
     "message": "Instant Command"
   },
   "Option_instantCommand_desc": {
-    "message": "Execute a specified command instantly when selecting text while holding a modifier key."
+    "message": "Execute a specified command instantly when selecting text."
   },
   "Option_instantCommandEnabled": {
     "message": "Enable Instant Command"
@@ -647,7 +647,7 @@
     "message": "Command to Execute"
   },
   "Option_instantCommandId_desc": {
-    "message": "Select the command to execute when combined with the modifier key."
+    "message": "Select the command to execute when text is selected."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Select a command..."
@@ -656,7 +656,10 @@
     "message": "Modifier Key"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "Select the key to hold when selecting text."
+    "message": "Select the key to hold when selecting text. With \"None\", the command runs on every text selection made with the mouse, instead of showing the menu."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "None"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "Select a key..."

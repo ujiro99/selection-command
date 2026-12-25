@@ -630,7 +630,7 @@
     "message": "즉시 명령어"
   },
   "Option_instantCommand_desc": {
-    "message": "한정자 키를 누르면서 텍스트를 선택할 때 지정된 명령어를 즉시 실행합니다."
+    "message": "텍스트를 선택할 때 지정된 명령어를 즉시 실행합니다."
   },
   "Option_instantCommandEnabled": {
     "message": "즉시 명령어 활성화"
@@ -642,7 +642,7 @@
     "message": "실행할 명령어"
   },
   "Option_instantCommandId_desc": {
-    "message": "한정자 키와 함께 실행할 명령어를 선택합니다."
+    "message": "텍스트를 선택할 때 실행할 명령어를 선택합니다."
   },
   "Option_instantCommandId_placeholder": {
     "message": "명령어를 선택하세요..."
@@ -651,7 +651,10 @@
     "message": "한정자 키"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "텍스트를 선택할 때 누를 키를 선택합니다."
+    "message": "텍스트를 선택할 때 누를 키를 선택합니다. \"없음\"이면 마우스로 텍스트를 선택할 때마다 메뉴 대신 명령어를 실행합니다."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "없음"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "키를 선택하세요..."

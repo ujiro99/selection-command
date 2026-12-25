@@ -1,6 +1,13 @@
-import { describe, it, expect, beforeEach, vi } from "vitest"
-import { renderHook } from "@testing-library/react"
-import { KEYBOARD, POPUP_ENABLED } from "@/const"
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
+import { act, renderHook } from "@testing-library/react"
+import {
+  APP_ID,
+  ExecState,
+  KEYBOARD,
+  NO_MODIFIER_KEY,
+  OPEN_MODE,
+  POPUP_ENABLED,
+} from "@/const"
 import type { Command, PageRule } from "@/types"
 
 const command = { id: "cmd-1", title: "Search" } as Command
@@ -29,9 +36,7 @@ vi.mock("@/hooks/useSelectContext", () => ({
   }),
 }))
 
-vi.mock("@/hooks/useCommandExecutor", () => ({
-  useCommandExecutor: () => ({ executeCommand: mocks.executeCommand }),
-}))
+vi.mock("@/action", () => ({ execute: mocks.executeCommand }))
 
 vi.mock("@/services/dom", () => ({
   getSelectionText: () => mocks.selectionText,
@@ -48,6 +53,7 @@ const mouseUp = (init: MouseEventInit = {}) => {
 describe("useDetectInstantCommand", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    mocks.executeCommand.mockResolvedValue(undefined)
     mocks.settings = {
       instantCommand: {
         enabled: true,
@@ -70,6 +76,7 @@ describe("useDetectInstantCommand", () => {
       position: { x: 10, y: 20 },
       selectionText: "hello",
       target: null,
+      changeState: expect.any(Function),
     })
   })
 
@@ -119,5 +126,102 @@ describe("useDetectInstantCommand", () => {
     mouseUp({ shiftKey: true })
 
     expect(mocks.executeCommand).not.toHaveBeenCalled()
+  })
+
+  it("DIC-08: ignores the right button and the UI of the extension", () => {
+    renderHook(() => useDetectInstantCommand())
+    mouseUp({ shiftKey: true, button: 2 })
+
+    const host = document.createElement("div")
+    host.id = APP_ID
+    document.body.appendChild(host)
+    host.dispatchEvent(
+      new MouseEvent("mouseup", { shiftKey: true, bubbles: true }),
+    )
+    host.remove()
+
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+  })
+
+  describe("without a modifier key", () => {
+    beforeEach(() => {
+      mocks.settings.instantCommand.modifierKey = NO_MODIFIER_KEY
+    })
+
+    it("DIC-09: runs the command when the press selected a text", () => {
+      mocks.selectionText = ""
+      renderHook(() => useDetectInstantCommand())
+      window.dispatchEvent(new MouseEvent("mousedown"))
+      mocks.selectionText = "hello"
+      mouseUp()
+
+      expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
+      expect(mocks.suppressMenu).toHaveBeenCalledWith("hello")
+    })
+
+    it("DIC-10: runs the command when the same text is selected again", () => {
+      renderHook(() => useDetectInstantCommand())
+      window.dispatchEvent(new MouseEvent("mousedown"))
+      document.dispatchEvent(new Event("selectionchange"))
+      mouseUp()
+
+      expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
+    })
+
+    it("DIC-11: does nothing on a click while a text is selected", () => {
+      renderHook(() => useDetectInstantCommand())
+      window.dispatchEvent(new MouseEvent("mousedown"))
+      mouseUp()
+
+      expect(mocks.executeCommand).not.toHaveBeenCalled()
+    })
+
+    it("DIC-12: does nothing while the modifier key is not chosen", () => {
+      mocks.settings.instantCommand.modifierKey = undefined
+      mocks.selectionText = ""
+      renderHook(() => useDetectInstantCommand())
+      window.dispatchEvent(new MouseEvent("mousedown"))
+      mocks.selectionText = "hello"
+      mouseUp()
+
+      expect(mocks.executeCommand).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("feedback", () => {
+    beforeEach(() => {
+      vi.useFakeTimers()
+      mocks.executeCommand.mockImplementation(async ({ changeState }) => {
+        changeState(ExecState.EXECUTING)
+        changeState(ExecState.SUCCESS, "Copied!")
+        changeState(ExecState.NONE)
+      })
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+    })
+
+    it("DIC-13: tells a copy at the mouse position for a while", () => {
+      mocks.commands = [{ ...command, openMode: OPEN_MODE.COPY } as Command]
+      const { result } = renderHook(() => useDetectInstantCommand())
+      expect(result.current).toBeNull()
+
+      act(() => mouseUp({ shiftKey: true }))
+      expect(result.current).toEqual({
+        message: "Copied!",
+        position: { x: 10, y: 20 },
+      })
+
+      act(() => vi.advanceTimersByTime(2000))
+      expect(result.current).toBeNull()
+    })
+
+    it("DIC-14: tells nothing for the other commands", () => {
+      mocks.commands = [{ ...command, openMode: OPEN_MODE.API } as Command]
+      const { result } = renderHook(() => useDetectInstantCommand())
+      act(() => mouseUp({ shiftKey: true }))
+
+      expect(result.current).toBeNull()
+    })
   })
 })

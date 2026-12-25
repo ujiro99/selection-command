@@ -630,7 +630,7 @@
     "message": "तत्काल आदेश"
   },
   "Option_instantCommand_desc": {
-    "message": "संशोधक कुंजी दबाए रखते हुए पाठ का चयन करते समय निर्दिष्ट आदेश को तुरंत निष्पादित करता है।"
+    "message": "पाठ का चयन करते समय निर्दिष्ट आदेश को तुरंत निष्पादित करता है।"
   },
   "Option_instantCommandEnabled": {
     "message": "तत्काल आदेश सक्षम करें"
@@ -642,7 +642,7 @@
     "message": "निष्पादित करने के लिए आदेश"
   },
   "Option_instantCommandId_desc": {
-    "message": "संशोधक कुंजी के साथ संयुक्त निष्पादित करने के लिए आदेश चुनें।"
+    "message": "पाठ का चयन करने पर निष्पादित करने के लिए आदेश चुनें।"
   },
   "Option_instantCommandId_placeholder": {
     "message": "एक आदेश चुनें..."
@@ -651,7 +651,10 @@
     "message": "संशोधक कुंजी"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "पाठ का चयन करते समय दबाई जाने वाली कुंजी चुनें।"
+    "message": "पाठ का चयन करते समय दबाई जाने वाली कुंजी चुनें। \"कोई नहीं\" होने पर, माउस से हर बार पाठ चुनने पर मेनू के बजाय आदेश निष्पादित होता है।"
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "कोई नहीं"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "एक कुंजी चुनें..."

@@ -20,6 +20,7 @@ import {
   COMMAND_SOURCE_TYPE,
   LINK_POPUP_ICON_URL,
   KEYBOARD,
+  NO_MODIFIER_KEY,
 } from "@/const"
 
 import { t } from "@/services/i18n"
@@ -485,7 +486,7 @@ export const shortcutSettingsSchema = z.object({
 export const instantCommandSettingsSchema = z.object({
   enabled: z.boolean(),
   commandId: z.string().optional(),
-  modifierKey: z.nativeEnum(KEYBOARD).optional(),
+  modifierKey: z.nativeEnum(KEYBOARD).or(z.literal(NO_MODIFIER_KEY)).optional(),
 })
 
 export const userStyleSchema = z.object({

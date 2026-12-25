@@ -9,6 +9,7 @@ import type {
   FOLDER_STYLE,
   THEME,
   KEYBOARD,
+  NO_MODIFIER_KEY,
   STARTUP_METHOD,
   SPACE_ENCODING,
   STYLE_VARIABLE,
@@ -240,7 +241,8 @@ export type ShortcutSettings = {
 export type InstantCommandSettings = {
   enabled: boolean
   commandId?: string
-  modifierKey?: KEYBOARD
+  /** Unset until the user chooses; the command does not run then. */
+  modifierKey?: KEYBOARD | typeof NO_MODIFIER_KEY
 }
 
 export type UserSettings = {

@@ -630,7 +630,7 @@
     "message": "インスタントコマンド"
   },
   "Option_instantCommand_desc": {
-    "message": "モディファイアキーを押しながらテキスト選択すると、指定したコマンドを即座に実行します。"
+    "message": "テキストを選択すると、指定したコマンドを即座に実行します。"
   },
   "Option_instantCommandEnabled": {
     "message": "インスタントコマンドを有効化"
@@ -642,7 +642,7 @@
     "message": "実行するコマンド"
   },
   "Option_instantCommandId_desc": {
-    "message": "モディファイアキーと組み合わせて実行するコマンドを選択してください。"
+    "message": "テキスト選択時に実行するコマンドを選択してください。"
   },
   "Option_instantCommandId_placeholder": {
     "message": "コマンドを選択..."
@@ -651,7 +651,10 @@
     "message": "モディファイアキー"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "テキスト選択時に押すキーを選択してください。"
+    "message": "テキスト選択時に押すキーを選択してください。「なし」の場合、マウスでテキストを選択するたびに、メニューの代わりにコマンドを実行します。"
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "なし"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "キーを選択..."

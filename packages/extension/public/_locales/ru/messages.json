@@ -630,7 +630,7 @@
     "message": "Мгновенная команда"
   },
   "Option_instantCommand_desc": {
-    "message": "Выполняет указанную команду мгновенно при выборе текста с нажатой клавишей-модификатором."
+    "message": "Выполняет указанную команду мгновенно при выборе текста."
   },
   "Option_instantCommandEnabled": {
     "message": "Включить мгновенную команду"
@@ -642,7 +642,7 @@
     "message": "Команда для выполнения"
   },
   "Option_instantCommandId_desc": {
-    "message": "Выберите команду для выполнения в сочетании с клавишей-модификатором."
+    "message": "Выберите команду для выполнения при выборе текста."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Выберите команду..."
@@ -651,7 +651,10 @@
     "message": "Клавиша-модификатор"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "Выберите клавишу для нажатия при выборе текста."
+    "message": "Выберите клавишу для нажатия при выборе текста. Если выбрано «Нет», команда выполняется при каждом выделении текста мышью вместо показа меню."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Нет"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "Выберите клавишу..."

@@ -226,6 +226,9 @@ export enum KEYBOARD {
   META = "Meta",
 }
 
+/** Modifier key of the instant command that runs without holding any key. */
+export const NO_MODIFIER_KEY = "None"
+
 export enum MOUSE {
   LEFT = 0,
   MIDDLE = 1,

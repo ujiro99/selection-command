@@ -39,7 +39,8 @@ export const Copy = {
       if (isEmpty(currentText)) {
         await setClipboard(selectionText)
       } else {
-        document.execCommand("copy")
+        // Do not report "Copied!" when the browser refused the command.
+        if (!document.execCommand("copy")) await setClipboard(selectionText)
       }
     } else if (mode === "text") {
       await setClipboard(selectionText)

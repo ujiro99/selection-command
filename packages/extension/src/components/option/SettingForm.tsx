@@ -10,7 +10,6 @@ import {
   BookOpen,
   Paintbrush,
   AppWindow,
-  Zap,
 } from "lucide-react"
 
 import { Form } from "@/components/ui/form"
@@ -32,6 +31,7 @@ import {
 } from "@/components/option/editor/PageRuleList"
 import { UserStyleList } from "@/components/option/editor/UserStyleList"
 import { ShortcutList } from "@/components/option/editor/ShortcutList"
+import { InstantCommandSection } from "@/components/option/editor/InstantCommandSection"
 import { PrivacySection } from "@/components/option/PrivacySection"
 
 import { t as _t } from "@/services/i18n"
@@ -230,12 +230,6 @@ export function SettingForm({ className }: { className?: string }) {
   const linkCommandSidePanelUnsupported =
     !sidePanelSupported &&
     linkCommandOpenMode === DRAG_OPEN_MODE.PREVIEW_SIDE_PANEL
-
-  const instantCommandEnabled = useWatch({
-    control: form.control,
-    name: "instantCommand.enabled",
-    defaultValue: false,
-  })
 
   // Common function to load and transform settings data
   const loadSettingsData = async () => {
@@ -565,42 +559,10 @@ export function SettingForm({ className }: { className?: string }) {
         <hr />
 
         <section id="instantCommand" className="space-y-3">
-          <h3 className="text-xl font-semibold flex items-center">
-            <Zap size={22} className="mr-2 stroke-gray-600" />
-            {t("instantCommand")}
-          </h3>
-          <p className="text-base">{t("instantCommand_desc")}</p>
-          <SwitchField
+          <InstantCommandSection
             control={form.control}
-            name="instantCommand.enabled"
-            formLabel={t("instantCommandEnabled")}
-            description={t("instantCommandEnabled_desc")}
+            keyboardOptions={keyboardOptions}
           />
-          {instantCommandEnabled && (
-            <>
-              <SelectField
-                control={form.control}
-                name="instantCommand.commandId"
-                formLabel={t("instantCommandId")}
-                description={t("instantCommandId_desc")}
-                placeholder={t("instantCommandId_placeholder")}
-                options={getValues("commands")
-                  .filter(isSelectionCommand)
-                  .map((cmd) => ({
-                    name: cmd.title,
-                    value: cmd.id,
-                  }))}
-              />
-              <SelectField
-                control={form.control}
-                name="instantCommand.modifierKey"
-                formLabel={t("instantCommandModifierKey")}
-                description={t("instantCommandModifierKey_desc")}
-                placeholder={t("instantCommandModifierKey_placeholder")}
-                options={keyboardOptions}
-              />
-            </>
-          )}
         </section>
         <hr />
 

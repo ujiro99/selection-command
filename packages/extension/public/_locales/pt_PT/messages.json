@@ -630,7 +630,7 @@
     "message": "Comando Instantâneo"
   },
   "Option_instantCommand_desc": {
-    "message": "Executa um comando especificado instantaneamente ao selecionar texto enquanto segura uma tecla modificadora."
+    "message": "Executa um comando especificado instantaneamente ao selecionar texto."
   },
   "Option_instantCommandEnabled": {
     "message": "Ativar Comando Instantâneo"
@@ -642,7 +642,7 @@
     "message": "Comando a Executar"
   },
   "Option_instantCommandId_desc": {
-    "message": "Seleccione o comando a executar quando combinado com a tecla modificadora."
+    "message": "Seleccione o comando a executar ao selecionar texto."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Seleccione um comando..."
@@ -651,7 +651,10 @@
     "message": "Tecla Modificadora"
   },
   "Option_instantCommandModifierKey_desc": {
-    "message": "Seleccione a tecla a ser premida ao selecionar texto."
+    "message": "Seleccione a tecla a ser premida ao selecionar texto. Com \"Nenhuma\", o comando é executado a cada seleção de texto com o rato, em vez de mostrar o menu."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Nenhuma"
   },
   "Option_instantCommandModifierKey_placeholder": {
     "message": "Seleccione uma tecla..."
