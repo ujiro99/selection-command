@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "Tiada"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "Pilih kunci..."
-  },
   "Option_linkCommand": {
     "message": "Pratonton Pautan"
   },

@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "Nenhuma"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "Seleccione uma tecla..."
-  },
   "Option_linkCommand": {
     "message": "Visualização de Link"
   },

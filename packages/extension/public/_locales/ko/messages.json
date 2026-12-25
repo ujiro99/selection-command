@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "없음"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "키를 선택하세요..."
-  },
   "Option_linkCommand": {
     "message": "링크 미리보기"
   },

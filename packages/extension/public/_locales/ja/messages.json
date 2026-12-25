@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "なし"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "キーを選択..."
-  },
   "Option_linkCommand": {
     "message": "リンクプレビュー"
   },

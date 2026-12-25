@@ -8,7 +8,7 @@ import {
 import { SwitchField } from "@/components/option/field/SwitchField"
 import { toCommandOptions } from "@/components/option/field/commandOptions"
 import { t as _t } from "@/services/i18n"
-import { NO_MODIFIER_KEY } from "@/const"
+import { INSTANT_COMMAND_DEFAULT_KEY, NO_MODIFIER_KEY } from "@/const"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
@@ -34,8 +34,8 @@ export function InstantCommandSection({
     [commands, folders],
   )
   const modifierKeyOptions = [
-    { name: t("instantCommandModifierKey_none"), value: NO_MODIFIER_KEY },
     ...keyboardOptions,
+    { name: t("instantCommandModifierKey_none"), value: NO_MODIFIER_KEY },
   ]
 
   return (
@@ -71,8 +71,8 @@ export function InstantCommandSection({
             name="instantCommand.modifierKey"
             formLabel={t("instantCommandModifierKey")}
             tooltip={t("instantCommandModifierKey_tooltip")}
-            placeholder={t("instantCommandModifierKey_placeholder")}
             options={modifierKeyOptions}
+            fallbackValue={INSTANT_COMMAND_DEFAULT_KEY}
           />
         </>
       )}

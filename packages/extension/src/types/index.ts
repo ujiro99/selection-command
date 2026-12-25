@@ -243,7 +243,7 @@ export type ShortcutSettings = {
 export type InstantCommandSettings = {
   enabled: boolean
   commandId?: string
-  /** Unset until the user chooses; the command does not run then. */
+  /** Unset until the user chooses (= INSTANT_COMMAND_DEFAULT_KEY). */
   modifierKey?: KEYBOARD | typeof NO_MODIFIER_KEY
 }
 

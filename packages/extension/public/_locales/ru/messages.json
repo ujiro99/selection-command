@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "Нет"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "Выберите клавишу..."
-  },
   "Option_linkCommand": {
     "message": "Предпросмотр ссылки"
   },

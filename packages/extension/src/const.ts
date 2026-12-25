@@ -229,6 +229,9 @@ export enum KEYBOARD {
 /** Modifier key of the instant command that runs without holding any key. */
 export const NO_MODIFIER_KEY = "None"
 
+/** Modifier key of the instant command until the user chooses one. */
+export const INSTANT_COMMAND_DEFAULT_KEY = KEYBOARD.SHIFT
+
 export enum MOUSE {
   LEFT = 0,
   MIDDLE = 1,

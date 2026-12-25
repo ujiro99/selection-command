@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "Tidak ada"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "Pilih tombol..."
-  },
   "Option_linkCommand": {
     "message": "Pratinjau Tautan"
   },

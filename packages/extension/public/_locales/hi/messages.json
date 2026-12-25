@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "कोई नहीं"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "एक कुंजी चुनें..."
-  },
   "Option_linkCommand": {
     "message": "लिंक प्रीव्यू"
   },

@@ -670,9 +670,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "None"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "Select a key..."
-  },
   "Option_linkCommand": {
     "message": "Link Preview"
   },

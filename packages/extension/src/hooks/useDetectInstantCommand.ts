@@ -4,7 +4,12 @@ import { useSelectContext } from "@/hooks/useSelectContext"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { getSelectionText, isSelectionInDisabledArea } from "@/services/dom"
 import { execute } from "@/action"
-import { ExecState, MOUSE, NO_MODIFIER_KEY } from "@/const"
+import {
+  ExecState,
+  INSTANT_COMMAND_DEFAULT_KEY,
+  MOUSE,
+  NO_MODIFIER_KEY,
+} from "@/const"
 import { isCopyCommand } from "@/lib/commandGuards"
 import {
   isEmpty,
@@ -43,7 +48,8 @@ export function useDetectInstantCommand(
   // The feedback on the screen, which follows the one above after the delay.
   const [shown, setShown] = useState<InstantCommandFeedback | null>(null)
 
-  const { commandId, modifierKey } = settings.instantCommand ?? {}
+  const { commandId, modifierKey = INSTANT_COMMAND_DEFAULT_KEY } =
+    settings.instantCommand ?? {}
   const command = commands?.find((cmd) => cmd.id === commandId)
   // Follow the page rule that disables the menu on this page.
   const allowed = isPopupAllowed(pageRule)
@@ -54,7 +60,7 @@ export function useDetectInstantCommand(
   targetRef.current = target
 
   useEffect(() => {
-    if (!allowed || !command || !modifierKey) return
+    if (!allowed || !command) return
 
     const withoutModifier = modifierKey === NO_MODIFIER_KEY
 

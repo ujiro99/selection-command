@@ -146,6 +146,16 @@ describe("useDetectInstantCommand", () => {
     expect(mocks.executeCommand).not.toHaveBeenCalled()
   })
 
+  it("DIC-12: uses Shift until the modifier key is chosen", () => {
+    mocks.settings.instantCommand.modifierKey = undefined
+    renderHook(() => useDetectInstantCommand())
+    mouseUp()
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+
+    mouseUp({ shiftKey: true })
+    expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
+  })
+
   describe("without a modifier key", () => {
     beforeEach(() => {
       mocks.settings.instantCommand.modifierKey = NO_MODIFIER_KEY
@@ -174,17 +184,6 @@ describe("useDetectInstantCommand", () => {
     it("DIC-11: does nothing on a click while a text is selected", () => {
       renderHook(() => useDetectInstantCommand())
       window.dispatchEvent(new MouseEvent("mousedown"))
-      mouseUp()
-
-      expect(mocks.executeCommand).not.toHaveBeenCalled()
-    })
-
-    it("DIC-12: does nothing while the modifier key is not chosen", () => {
-      mocks.settings.instantCommand.modifierKey = undefined
-      mocks.selectionText = ""
-      renderHook(() => useDetectInstantCommand())
-      window.dispatchEvent(new MouseEvent("mousedown"))
-      mocks.selectionText = "hello"
       mouseUp()
 
       expect(mocks.executeCommand).not.toHaveBeenCalled()

@@ -665,9 +665,6 @@
   "Option_instantCommandModifierKey_none": {
     "message": "无"
   },
-  "Option_instantCommandModifierKey_placeholder": {
-    "message": "选择一个键..."
-  },
   "Option_linkCommand": {
     "message": "链接预览"
   },
