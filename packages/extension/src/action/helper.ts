@@ -384,7 +384,8 @@ function bindVariables(
   let res = str
   for (const v of arr) {
     const re = new RegExp(`\\$\\{${v.name}\\}`, "g")
-    res = res.replace(re, v.value)
+    // As a function, so that `$` in the value has no special meaning.
+    res = res.replace(re, () => v.value)
   }
   return res
 }
@@ -399,7 +400,7 @@ export const execApi = (
   try {
     const str = bindVariables(fetchOptions, variables, {
       pageUrl,
-      pageTitle,
+      pageTitle: escapeJson(escapeJson(pageTitle)),
       text: escapeJson(escapeJson(selectionText)),
     })
     const opt = JSON.parse(str)

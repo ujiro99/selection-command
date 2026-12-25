@@ -1017,6 +1017,36 @@ describe("helper", () => {
       warnSpy.mockRestore()
     })
 
+    it("HE-API-05: 記号を含むタイトルと選択テキストも、そのまま本文に入れる", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(null),
+      } as Response)
+      const pageTitle = `"A" $& \\ B`
+      const selectionText = `it's "$1"`
+
+      execApi(
+        {
+          ...param,
+          pageTitle,
+          selectionText,
+          fetchOptions: JSON.stringify({
+            method: "POST",
+            body: '{"title":"${pageTitle}","text":"${text}"}',
+          }),
+        },
+        {} as any,
+        vi.fn(),
+      )
+
+      const body = fetchSpy.mock.calls[0][1]?.body as string
+      expect(JSON.parse(body)).toEqual({
+        title: pageTitle,
+        text: selectionText,
+      })
+      fetchSpy.mockRestore()
+    })
+
     it("HE-API-02: 成功時はレスポンスのJSONを応答する", async () => {
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
         ok: true,
