@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "Root (tidak ada induk)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Tampilkan pesan \"Copied!\""
+  },
   "Option_copyOption": {
     "message": "Format salinan"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Instan"
   },
+  "Option_instantCommand_on": {
+    "message": "Aktif"
+  },
+  "Option_instantCommand_off": {
+    "message": "Nonaktif"
+  },
   "Option_instantCommandId": {
     "message": "Perintah untuk Dijalankan"
   },
@@ -645,7 +654,7 @@
     "message": "Tombol Pengubah"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Tahan tombol ini saat memilih teks untuk menjalankan perintah.\n\nTidak ada: dijalankan setiap kali memilih dengan mouse."
+    "message": "Tahan tombol ini saat memilih teks untuk menjalankan perintah.\n\nTidak ada: dijalankan setiap kali memilih dengan mouse. Ini dapat mengganggu pekerjaan Anda."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Tidak ada"

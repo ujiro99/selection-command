@@ -77,6 +77,8 @@ export type SearchCommand = {
 
 export type CopyCommand = SearchCommand & {
   copyOption: CopyOption
+  /** Commands saved before this option existed lack it (= true). */
+  showCopiedMessage?: boolean
 }
 
 export type ApiCommand = SearchCommand & {

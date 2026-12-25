@@ -95,7 +95,7 @@ export const COMMAND_TYPE_METADATA = {
     descKey: "commandType_aiPrompt_desc",
   },
   [COMMAND_TYPE.COPY]: {
-    iconName: "Copy",
+    iconName: "Clipboard",
     titleKey: "commandType_copy_title",
     descKey: "commandType_copy_desc",
   },

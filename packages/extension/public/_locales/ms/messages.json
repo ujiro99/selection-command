@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "Akar (tiada induk)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Paparkan mesej \"Copied!\""
+  },
   "Option_copyOption": {
     "message": "Format salinan"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Segera"
   },
+  "Option_instantCommand_on": {
+    "message": "Diaktifkan"
+  },
+  "Option_instantCommand_off": {
+    "message": "Dinyahaktifkan"
+  },
   "Option_instantCommandId": {
     "message": "Perintah untuk Dilaksanakan"
   },
@@ -645,7 +654,7 @@
     "message": "Kunci Pengubah"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Tahan kunci ini semasa memilih teks untuk melaksanakan perintah.\n\nTiada: dilaksanakan setiap kali memilih dengan tetikus."
+    "message": "Tahan kunci ini semasa memilih teks untuk melaksanakan perintah.\n\nTiada: dilaksanakan setiap kali memilih dengan tetikus. Ini mungkin mengganggu kerja anda."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Tiada"

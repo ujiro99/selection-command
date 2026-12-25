@@ -46,7 +46,10 @@ export const Copy = {
       await setClipboard(selectionText)
     }
 
-    changeState(ExecState.SUCCESS, "Copied!")
+    changeState(
+      ExecState.SUCCESS,
+      command.showCopiedMessage === false ? undefined : "Copied!",
+    )
     await sleep(500)
     changeState(ExecState.NONE)
   },

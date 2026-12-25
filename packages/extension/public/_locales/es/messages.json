@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "Raíz (sin padre)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Mostrar el aviso «Copied!»"
+  },
   "Option_copyOption": {
     "message": "Formato de copia"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "Habilitar Comando Instantáneo"
   },
+  "Option_instantCommand_on": {
+    "message": "Habilitado"
+  },
+  "Option_instantCommand_off": {
+    "message": "Deshabilitado"
+  },
   "Option_instantCommandId": {
     "message": "Comando a Ejecutar"
   },
@@ -645,7 +654,7 @@
     "message": "Tecla Modificadora"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Mantenga presionada esta tecla al seleccionar texto para ejecutar el comando.\n\nNinguna: se ejecuta en cada selección con el ratón."
+    "message": "Mantenga presionada esta tecla al seleccionar texto para ejecutar el comando.\n\nNinguna: se ejecuta en cada selección con el ratón. Puede interferir con su trabajo."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Ninguna"

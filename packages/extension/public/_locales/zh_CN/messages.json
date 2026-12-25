@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "根目录（无父级）"
   },
+  "Option_showCopiedMessage": {
+    "message": "显示“Copied!”提示"
+  },
   "Option_copyOption": {
     "message": "复制格式"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "启用即时命令"
   },
+  "Option_instantCommand_on": {
+    "message": "已启用"
+  },
+  "Option_instantCommand_off": {
+    "message": "已禁用"
+  },
   "Option_instantCommandId": {
     "message": "要执行的命令"
   },
@@ -645,7 +654,7 @@
     "message": "修饰键"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "按住此键并选中文本即可执行命令。\n\n无：每次用鼠标选中文本时都会执行。"
+    "message": "按住此键并选中文本即可执行命令。\n\n无：每次用鼠标选中文本时都会执行。这可能会妨碍您的操作。"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "无"

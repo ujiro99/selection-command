@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "Radice (nessun genitore)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Mostra il messaggio \"Copied!\""
+  },
   "Option_copyOption": {
     "message": "Formato copia"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "Abilita Comando Istantaneo"
   },
+  "Option_instantCommand_on": {
+    "message": "Attivato"
+  },
+  "Option_instantCommand_off": {
+    "message": "Disattivato"
+  },
   "Option_instantCommandId": {
     "message": "Comando da Eseguire"
   },
@@ -645,7 +654,7 @@
     "message": "Tasto Modificatore"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Tieni premuto questo tasto mentre selezioni il testo per eseguire il comando.\n\nNessuno: viene eseguito a ogni selezione con il mouse."
+    "message": "Tieni premuto questo tasto mentre selezioni il testo per eseguire il comando.\n\nNessuno: viene eseguito a ogni selezione con il mouse. Potrebbe intralciare il lavoro."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Nessuno"

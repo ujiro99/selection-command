@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "ルート（親なし）"
   },
+  "Option_showCopiedMessage": {
+    "message": "「Copied!」の通知を表示"
+  },
   "Option_copyOption": {
     "message": "コピーフォーマット"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "インスタントコマンドを有効化"
   },
+  "Option_instantCommand_on": {
+    "message": "有効"
+  },
+  "Option_instantCommand_off": {
+    "message": "無効"
+  },
   "Option_instantCommandId": {
     "message": "実行するコマンド"
   },
@@ -645,7 +654,7 @@
     "message": "モディファイアキー"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "このキーを押しながらテキストを選択すると実行します。\n\n「なし」：マウスで選択するたびに実行します。"
+    "message": "このキーを押しながらテキストを選択すると実行します。\n\n「なし」：マウスで選択するたびに実行します。操作の邪魔になる場合があります。"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "なし"

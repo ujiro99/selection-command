@@ -109,6 +109,7 @@ import {
   HOVER_CARD_DEFAULT_ICON_URL,
   CURRENCY_DEFAULT_ICON_URL,
   TEXT_STYLE_DEFAULT_ICON_URL,
+  COPY_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
   SelectionCommand,
@@ -268,10 +269,10 @@ const getDefault = (
       ...base,
       ...sourceDefaults,
       title: "Copy text",
-      iconUrl:
-        "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-2/256/copy-light-1024.png",
+      iconUrl: COPY_DEFAULT_ICON_URL,
       openMode: OPEN_MODE.COPY as const,
       copyOption: COPY_OPTION.DEFAULT,
+      showCopiedMessage: true,
       parentFolderId: ROOT_FOLDER,
     }
   }
@@ -890,15 +891,23 @@ const CommandEditDialogInner = ({
                 )}
 
                 {openMode === OPEN_MODE.COPY && (
-                  <SelectField
-                    control={form.control}
-                    name="copyOption"
-                    formLabel={t("copyOption")}
-                    options={e2a(COPY_OPTION).map((opt) => ({
-                      name: t(`copyOption_${opt}`),
-                      value: opt,
-                    }))}
-                  />
+                  <>
+                    <SelectField
+                      control={form.control}
+                      name="copyOption"
+                      formLabel={t("copyOption")}
+                      options={e2a(COPY_OPTION).map((opt) => ({
+                        name: t(`copyOption_${opt}`),
+                        value: opt,
+                      }))}
+                    />
+                    <SwitchField
+                      control={form.control}
+                      name="showCopiedMessage"
+                      formLabel={t("showCopiedMessage")}
+                      fallbackValue
+                    />
+                  </>
                 )}
 
                 {/* details */}

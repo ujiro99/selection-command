@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "मूल (कोई माता-पिता नहीं)"
   },
+  "Option_showCopiedMessage": {
+    "message": "\"Copied!\" सूचना दिखाएं"
+  },
   "Option_copyOption": {
     "message": "कॉपी प्रारूप"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "तत्काल आदेश सक्षम करें"
   },
+  "Option_instantCommand_on": {
+    "message": "सक्षम"
+  },
+  "Option_instantCommand_off": {
+    "message": "अक्षम"
+  },
   "Option_instantCommandId": {
     "message": "निष्पादित करने के लिए आदेश"
   },
@@ -645,7 +654,7 @@
     "message": "संशोधक कुंजी"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "आदेश निष्पादित करने के लिए यह कुंजी दबाए रखकर पाठ चुनें।\n\nकोई नहीं: माउस से हर बार चुनने पर निष्पादित होता है।"
+    "message": "आदेश निष्पादित करने के लिए यह कुंजी दबाए रखकर पाठ चुनें।\n\nकोई नहीं: माउस से हर बार चुनने पर निष्पादित होता है। यह आपके काम में बाधा डाल सकता है।"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "कोई नहीं"

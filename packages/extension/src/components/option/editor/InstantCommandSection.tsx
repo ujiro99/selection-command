@@ -52,6 +52,10 @@ export function InstantCommandSection({
         control={control}
         name="instantCommand.enabled"
         formLabel={t("instantCommandEnabled")}
+        stateLabels={{
+          on: t("instantCommand_on"),
+          off: t("instantCommand_off"),
+        }}
       />
       {enabled && (
         <>

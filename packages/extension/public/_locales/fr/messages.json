@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "Racine (sans parent)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Afficher le message « Copied! »"
+  },
   "Option_copyOption": {
     "message": "Format de copie"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "Activer la Commande Instantanée"
   },
+  "Option_instantCommand_on": {
+    "message": "Activé"
+  },
+  "Option_instantCommand_off": {
+    "message": "Désactivé"
+  },
   "Option_instantCommandId": {
     "message": "Commande à Exécuter"
   },
@@ -645,7 +654,7 @@
     "message": "Touche de Modification"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Maintenez cette touche enfoncée en sélectionnant du texte pour exécuter la commande.\n\nAucune : s'exécute à chaque sélection à la souris."
+    "message": "Maintenez cette touche enfoncée en sélectionnant du texte pour exécuter la commande.\n\nAucune : s'exécute à chaque sélection à la souris. Cela peut gêner votre travail."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Aucune"

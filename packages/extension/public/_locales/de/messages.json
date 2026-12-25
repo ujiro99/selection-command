@@ -464,6 +464,9 @@
   "Option_rootFolder": {
     "message": "Stamm (kein Übergeordnet)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Meldung „Copied!“ anzeigen"
+  },
   "Option_copyOption": {
     "message": "Kopierformat"
   },
@@ -635,6 +638,12 @@
   "Option_instantCommandEnabled": {
     "message": "Sofortbefehl aktivieren"
   },
+  "Option_instantCommand_on": {
+    "message": "Aktiviert"
+  },
+  "Option_instantCommand_off": {
+    "message": "Deaktiviert"
+  },
   "Option_instantCommandId": {
     "message": "Auszuführender Befehl"
   },
@@ -645,7 +654,7 @@
     "message": "Modifizierertaste"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Halten Sie diese Taste beim Auswählen von Text gedrückt, um den Befehl auszuführen.\n\nKeine: Wird bei jeder Auswahl mit der Maus ausgeführt."
+    "message": "Halten Sie diese Taste beim Auswählen von Text gedrückt, um den Befehl auszuführen.\n\nKeine: Wird bei jeder Auswahl mit der Maus ausgeführt. Dies kann beim Arbeiten stören."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Keine"

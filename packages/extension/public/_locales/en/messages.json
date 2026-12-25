@@ -469,6 +469,9 @@
   "Option_rootFolder": {
     "message": "Root (no parent)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Show \"Copied!\" message"
+  },
   "Option_copyOption": {
     "message": "Copy format"
   },
@@ -640,6 +643,12 @@
   "Option_instantCommandEnabled": {
     "message": "Enable Instant Command"
   },
+  "Option_instantCommand_on": {
+    "message": "Enabled"
+  },
+  "Option_instantCommand_off": {
+    "message": "Disabled"
+  },
   "Option_instantCommandId": {
     "message": "Command to Execute"
   },
@@ -650,7 +659,7 @@
     "message": "Modifier Key"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Hold this key while selecting text to run the command.\n\nNone: runs on every selection made with the mouse."
+    "message": "Hold this key while selecting text to run the command.\n\nNone: runs on every selection made with the mouse. This may get in the way of your work."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "None"
