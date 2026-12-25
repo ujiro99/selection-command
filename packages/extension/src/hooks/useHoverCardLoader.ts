@@ -6,7 +6,10 @@ import {
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
 import type { HoverCardOption } from "@/types"
-import type { HoverCardSelection } from "@/services/hoverCard/selection"
+import {
+  selectionKey,
+  type HoverCardSelection,
+} from "@/services/hoverCard/selection"
 
 // Only for the hover card window: the content script does not load the
 // providers, which the menu item never runs.
@@ -27,12 +30,24 @@ export type HoverCardState =
       targetLanguage?: string
     }
 
+const IDLE: HoverCardState = { status: "idle" }
+
+/** Identifies what a result is for. */
+const inputKey = (optionKey: string, selection: HoverCardSelection) =>
+  optionKey + selectionKey(selection)
+
 /**
  * Runs a hover card provider and tracks its state.
  * Starting a new load cancels the previous one.
+ * The state is that of the given option and selection: it is idle once they
+ * change, until they are loaded, so that the result of the previous command
+ * is never shown for the new one.
  */
-export function useHoverCardLoader(option: HoverCardOption | null) {
-  const [state, setState] = useState<HoverCardState>({ status: "idle" })
+export function useHoverCardLoader(
+  option: HoverCardOption | null,
+  selection: HoverCardSelection | null,
+) {
+  const [loaded, setLoaded] = useState<{ key: string; state: HoverCardState }>()
   const controller = useRef<AbortController>()
 
   useEffect(() => () => controller.current?.abort(), [])
@@ -41,8 +56,11 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
   const optionKey = option && JSON.stringify(option)
 
   const load = useCallback(
-    async ({ text, ...page }: HoverCardSelection) => {
+    async (selection: HoverCardSelection) => {
       if (optionKey == null) return
+      const { text, ...page } = selection
+      const key = inputKey(optionKey, selection)
+      const setState = (state: HoverCardState) => setLoaded({ key, state })
       const opt = JSON.parse(optionKey) as HoverCardOption
       controller.current?.abort()
       const ac = new AbortController()
@@ -80,5 +98,9 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
     [optionKey],
   )
 
-  return { state, load }
+  const isCurrent =
+    optionKey != null &&
+    selection != null &&
+    loaded?.key === inputKey(optionKey, selection)
+  return { state: isCurrent ? loaded.state : IDLE, load }
 }

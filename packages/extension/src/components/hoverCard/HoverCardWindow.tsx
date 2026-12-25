@@ -184,7 +184,13 @@ export function HoverCardWindow() {
   })
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
-  const { state, load } = useHoverCardLoader(option)
+  // Depend on the value, as the object is recreated on every read.
+  const key = input && selectionKey(input.selection)
+  const selection = useMemo(
+    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
+    [key],
+  )
+  const { state, load } = useHoverCardLoader(option, selection)
   const loadedOnce = useRef(false)
 
   useHoverWindowPointer(mode === "hover")
@@ -224,12 +230,6 @@ export function HoverCardWindow() {
     if (input?.title) document.title = input.title
   }, [input?.title])
 
-  // Depend on the value, as the object is recreated on every read.
-  const key = input && selectionKey(input.selection)
-  const selection = useMemo(
-    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
-    [key],
-  )
   const hasOption = option != null
 
   useEffect(() => {
