@@ -639,7 +639,7 @@
     "message": "Commande Instantanée"
   },
   "Option_instantCommand_desc": {
-    "message": "Exécute une commande dès que du texte est sélectionné, sans afficher le menu."
+    "message": "Exécute une commande dès que du texte est sélectionné."
   },
   "Option_instantCommandEnabled": {
     "message": "Activer la Commande Instantanée"
@@ -660,7 +660,7 @@
     "message": "Touche de Modification"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Maintenez cette touche enfoncée en sélectionnant du texte pour exécuter la commande.\n\nAucune : s'exécute à chaque sélection à la souris. Cela peut gêner votre travail."
+    "message": "Maintenez cette touche enfoncée en sélectionnant du texte pour exécuter la commande au lieu d'afficher le menu.\n\nAucune : s'exécute à chaque sélection à la souris, et le menu s'affiche aussi. Cela peut gêner votre travail."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Aucune"

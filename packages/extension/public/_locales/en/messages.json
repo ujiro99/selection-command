@@ -644,7 +644,7 @@
     "message": "Instant Command"
   },
   "Option_instantCommand_desc": {
-    "message": "Run a command as soon as you select text, without showing the menu."
+    "message": "Run a command as soon as you select text."
   },
   "Option_instantCommandEnabled": {
     "message": "Enable Instant Command"
@@ -665,7 +665,7 @@
     "message": "Modifier Key"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Hold this key while selecting text to run the command.\n\nNone: runs on every selection made with the mouse. This may get in the way of your work."
+    "message": "Hold this key while selecting text to run the command instead of showing the menu.\n\nNone: runs on every selection made with the mouse, and the menu is shown too. This may get in the way of your work."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "None"

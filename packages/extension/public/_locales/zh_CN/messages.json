@@ -639,7 +639,7 @@
     "message": "即时命令"
   },
   "Option_instantCommand_desc": {
-    "message": "选中文本后立即执行命令，不显示菜单。"
+    "message": "选中文本后立即执行命令。"
   },
   "Option_instantCommandEnabled": {
     "message": "启用即时命令"
@@ -660,7 +660,7 @@
     "message": "修饰键"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "按住此键并选中文本即可执行命令。\n\n无：每次用鼠标选中文本时都会执行。这可能会妨碍您的操作。"
+    "message": "按住此键并选中文本时，将执行命令而不显示菜单。\n\n无：每次用鼠标选中文本时都会执行，同时也会显示菜单。这可能会妨碍您的操作。"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "无"

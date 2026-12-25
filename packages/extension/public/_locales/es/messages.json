@@ -639,7 +639,7 @@
     "message": "Comando Instantáneo"
   },
   "Option_instantCommand_desc": {
-    "message": "Ejecuta un comando en cuanto seleccionas texto, sin mostrar el menú."
+    "message": "Ejecuta un comando en cuanto seleccionas texto."
   },
   "Option_instantCommandEnabled": {
     "message": "Habilitar Comando Instantáneo"
@@ -660,7 +660,7 @@
     "message": "Tecla Modificadora"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Mantenga presionada esta tecla al seleccionar texto para ejecutar el comando.\n\nNinguna: se ejecuta en cada selección con el ratón. Puede interferir con su trabajo."
+    "message": "Mantenga presionada esta tecla al seleccionar texto para ejecutar el comando en lugar de mostrar el menú.\n\nNinguna: se ejecuta en cada selección con el ratón y también se muestra el menú. Puede interferir con su trabajo."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Ninguna"

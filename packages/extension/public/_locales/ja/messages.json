@@ -639,7 +639,7 @@
     "message": "インスタントコマンド"
   },
   "Option_instantCommand_desc": {
-    "message": "テキストを選択すると、メニューを表示せずにコマンドを即座に実行します。"
+    "message": "テキストを選択すると、コマンドを即座に実行します。"
   },
   "Option_instantCommandEnabled": {
     "message": "インスタントコマンドを有効化"
@@ -660,7 +660,7 @@
     "message": "モディファイアキー"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "このキーを押しながらテキストを選択すると実行します。\n\n「なし」：マウスで選択するたびに実行します。操作の邪魔になる場合があります。"
+    "message": "このキーを押しながらテキストを選択すると、メニューの代わりに実行します。\n\n「なし」：マウスで選択するたびに実行し、メニューも表示します。操作の邪魔になる場合があります。"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "なし"

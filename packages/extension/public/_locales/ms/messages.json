@@ -639,7 +639,7 @@
     "message": "Perintah Segera"
   },
   "Option_instantCommand_desc": {
-    "message": "Melaksanakan perintah sebaik sahaja teks dipilih, tanpa memaparkan menu."
+    "message": "Melaksanakan perintah sebaik sahaja teks dipilih."
   },
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Segera"
@@ -660,7 +660,7 @@
     "message": "Kunci Pengubah"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Tahan kunci ini semasa memilih teks untuk melaksanakan perintah.\n\nTiada: dilaksanakan setiap kali memilih dengan tetikus. Ini mungkin mengganggu kerja anda."
+    "message": "Tahan kunci ini semasa memilih teks untuk melaksanakan perintah dan bukannya memaparkan menu.\n\nTiada: dilaksanakan setiap kali memilih dengan tetikus, dan menu turut dipaparkan. Ini mungkin mengganggu kerja anda."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Tiada"

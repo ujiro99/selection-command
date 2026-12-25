@@ -639,7 +639,7 @@
     "message": "Perintah Instan"
   },
   "Option_instantCommand_desc": {
-    "message": "Menjalankan perintah segera setelah teks dipilih, tanpa menampilkan menu."
+    "message": "Menjalankan perintah segera setelah teks dipilih."
   },
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Instan"
@@ -660,7 +660,7 @@
     "message": "Tombol Pengubah"
   },
   "Option_instantCommandModifierKey_tooltip": {
-    "message": "Tahan tombol ini saat memilih teks untuk menjalankan perintah.\n\nTidak ada: dijalankan setiap kali memilih dengan mouse. Ini dapat mengganggu pekerjaan Anda."
+    "message": "Tahan tombol ini saat memilih teks untuk menjalankan perintah alih-alih menampilkan menu.\n\nTidak ada: dijalankan setiap kali memilih dengan mouse, dan menu juga ditampilkan. Ini dapat mengganggu pekerjaan Anda."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Tidak ada"

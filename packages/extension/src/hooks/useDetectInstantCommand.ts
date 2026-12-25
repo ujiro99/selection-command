@@ -79,8 +79,9 @@ export function useDetectInstantCommand(): InstantCommandFeedback | null {
 
       const { target, suppressMenu } = latestRef.current
       const position = { x: event.clientX, y: event.clientY }
-      // The command runs instead of the menu.
-      suppressMenu(selectionText)
+      // With a modifier key, the command runs instead of the menu. Without
+      // one it runs on every selection, so the menu must stay available.
+      if (modifierKey !== NO_MODIFIER_KEY) suppressMenu(selectionText)
       // Call the action directly: useCommandExecutor ignores a command while
       // the last one runs, which would drop the paragraph of a triple click
       // after the word of its double click.

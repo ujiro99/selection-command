@@ -148,7 +148,7 @@ describe("useDetectInstantCommand", () => {
       mocks.settings.instantCommand.modifierKey = NO_MODIFIER_KEY
     })
 
-    it("DIC-09: runs the command when the press selected a text", () => {
+    it("DIC-09: runs the command and keeps the menu when the press selected a text", () => {
       mocks.selectionText = ""
       renderHook(() => useDetectInstantCommand())
       window.dispatchEvent(new MouseEvent("mousedown"))
@@ -156,7 +156,7 @@ describe("useDetectInstantCommand", () => {
       mouseUp()
 
       expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
-      expect(mocks.suppressMenu).toHaveBeenCalledWith("hello")
+      expect(mocks.suppressMenu).not.toHaveBeenCalled()
     })
 
     it("DIC-10: runs the command when the same text is selected again", () => {
