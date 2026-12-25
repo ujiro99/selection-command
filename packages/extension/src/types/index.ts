@@ -332,12 +332,11 @@ export type ExecuteCommandParams = {
   selectionFromClipboard?: boolean
   changeState?: (state: ExecState, message?: string) => void
   pageUrl?: string
-  /** What ran the command, for analytics. */
-  trigger?: CommandTrigger
 }
 
-/** Parameters to run a command. The caller must tell what ran it. */
+/** Parameters to run a command, which the caller gives. */
 export type RunCommandParams = ExecuteCommandParams & {
+  /** What ran the command, for analytics. */
   trigger: CommandTrigger
 }
 

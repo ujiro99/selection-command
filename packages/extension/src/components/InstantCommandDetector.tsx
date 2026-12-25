@@ -25,9 +25,9 @@ const MENU_RENDER_MS = 50
  * feedback waits for it, as its place is below the menu. It does not wait for
  * a menu so late that the feedback is gone before it opens.
  */
-function getFeedbackDelay(settings: UserSettings): number {
+function getFeedbackDelay(settings: UserSettings, withMenu: boolean): number {
   const menuOpensOnRight =
-    settings.instantCommand?.modifierKey === NO_MODIFIER_KEY &&
+    withMenu &&
     settings.startupMethod?.method === STARTUP_METHOD.TEXT_SELECTION &&
     settings.popupPlacement?.side === SIDE.right
   if (!menuOpensOnRight) return FEEDBACK_DELAY_MS
@@ -58,13 +58,15 @@ function useAnchor(
   }, [position, elm])
 }
 
+const BELOW_MENU = { side: SIDE.bottom, sideOffset: MENU_OFFSET }
+const RIGHT_OF_CURSOR = { side: SIDE.right, sideOffset: CURSOR_OFFSET }
+
 /** Where the result goes, by the side of the menu shown along with it. */
 const RESULT_PLACEMENT: Record<SIDE, { side: SIDE; sideOffset: number }> = {
   [SIDE.top]: { side: SIDE.bottom, sideOffset: CURSOR_OFFSET_BELOW },
   [SIDE.bottom]: { side: SIDE.top, sideOffset: CURSOR_OFFSET },
-  [SIDE.left]: { side: SIDE.right, sideOffset: CURSOR_OFFSET },
-  // Below the menu.
-  [SIDE.right]: { side: SIDE.bottom, sideOffset: MENU_OFFSET },
+  [SIDE.left]: RIGHT_OF_CURSOR,
+  [SIDE.right]: BELOW_MENU,
 }
 
 /**
@@ -75,8 +77,10 @@ const RESULT_PLACEMENT: Record<SIDE, { side: SIDE; sideOffset: number }> = {
  */
 export function InstantCommandDetector({ menuElm }: Props) {
   const { userSettings } = useUserSettings()
+  // With a modifier key, the menu does not open along with the command.
+  const withMenu = userSettings.instantCommand?.modifierKey === NO_MODIFIER_KEY
   const { feedback, result } = useDetectInstantCommand(
-    getFeedbackDelay(userSettings),
+    getFeedbackDelay(userSettings, withMenu),
   )
 
   // The side where the menu actually is, which may differ from the setting
@@ -91,17 +95,17 @@ export function InstantCommandDetector({ menuElm }: Props) {
 
   // The popover moves to the other side by itself when it has no room.
   const feedbackPlacement = belowMenu
-    ? { side: SIDE.bottom, align: ALIGN.start, sideOffset: MENU_OFFSET }
-    : { side: SIDE.right, align: ALIGN.center, sideOffset: CURSOR_OFFSET }
+    ? { ...BELOW_MENU, align: ALIGN.start }
+    : { ...RIGHT_OF_CURSOR, align: ALIGN.center }
 
-  // The menu opens after the result: go by its setting until then.
-  const withMenu = userSettings.instantCommand?.modifierKey === NO_MODIFIER_KEY
-  const settingSide = userSettings.popupPlacement?.side ?? SIDE.top
-  const avoidedSide =
-    menuSide ?? (settingSide === SIDE.right ? SIDE.left : settingSide)
-  const resultPlacement = withMenu
-    ? RESULT_PLACEMENT[avoidedSide]
-    : { sideOffset: CURSOR_OFFSET }
+  const getResultPlacement = () => {
+    if (!withMenu) return { sideOffset: CURSOR_OFFSET }
+    if (menuSide) return RESULT_PLACEMENT[menuSide]
+    // The menu may open after the result: go by its setting until then.
+    const side = userSettings.popupPlacement?.side ?? SIDE.top
+    // There is no menu to go below yet.
+    return side === SIDE.right ? RIGHT_OF_CURSOR : RESULT_PLACEMENT[side]
+  }
 
   return (
     <>
@@ -121,7 +125,7 @@ export function InstantCommandDetector({ menuElm }: Props) {
       <ResultPopup
         visible={result != null}
         positionRef={resultAnchor}
-        {...resultPlacement}
+        {...getResultPlacement()}
       >
         {result?.content}
       </ResultPopup>
