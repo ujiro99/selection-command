@@ -10,7 +10,11 @@ import {
   type OpenHoverCardWindowProps,
   type SavePictureInPictureSizeProps,
 } from "./window"
-import { createStoredWindow, createSerialQueue } from "./storedWindow"
+import {
+  createStoredWindow,
+  createSerialQueue,
+  placeWithinScreen,
+} from "./storedWindow"
 import { HoverWindowStore } from "./hoverWindow"
 
 /*
@@ -39,7 +43,14 @@ async function openOrReuseWindow(
     // A minimized window is in Picture-in-Picture, which shows the content
     // on top already: restoring it would only show an empty page.
     if (found.window.state !== "minimized") {
-      await chrome.windows.update(windowId, { focused: true })
+      // Move it to where the command was run, keeping its current size.
+      const position = await placeWithinScreen(
+        top,
+        left,
+        found.window.width ?? savedWidth ?? HOVER_CARD_WINDOW_WIDTH,
+        found.window.height ?? savedHeight ?? HOVER_CARD_WINDOW_HEIGHT,
+      )
+      await chrome.windows.update(windowId, { ...position, focused: true })
     }
     return
   }
