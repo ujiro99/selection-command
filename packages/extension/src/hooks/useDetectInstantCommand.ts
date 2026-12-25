@@ -10,7 +10,7 @@ import { isEmpty, isModifierPressed, isPopup } from "@/lib/utils"
 import type { Point } from "@/types"
 
 /** How long the feedback of a finished command stays. */
-const FEEDBACK_MS = 900
+const FEEDBACK_MS = 600
 
 export type InstantCommandFeedback = {
   message: string
