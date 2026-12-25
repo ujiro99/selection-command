@@ -76,6 +76,7 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
       selectionText: action.selectionText ?? selectionText,
       target,
       selectionFromClipboard: action.selectionFromClipboard,
+      trigger: action.trigger,
     })
     clearAction()
   }

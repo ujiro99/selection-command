@@ -14,7 +14,7 @@ import { GetStyles as GetTextStyles } from "./getStyles"
 import { AddPageRule } from "./addPageRule"
 import { HoverCard } from "./hoverCard"
 import { executeAction } from "./executor"
-import type { ExecuteCommandParams } from "@/types"
+import type { RunCommandParams } from "@/types"
 
 export const actions = {
   [OPEN_MODE.POPUP]: Popup,
@@ -42,7 +42,7 @@ export async function execute({
   selectionFromClipboard = false,
   changeState,
   trigger,
-}: ExecuteCommandParams) {
+}: RunCommandParams) {
   return executeAction({
     command,
     position,

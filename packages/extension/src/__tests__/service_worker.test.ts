@@ -524,6 +524,7 @@ describe("Service Worker Migration", () => {
         selectionText: "",
         selectionFromClipboard: true,
         pageUrl: "chrome://settings/",
+        trigger: "shortcut",
       }),
     )
   })
@@ -562,6 +563,7 @@ describe("Service Worker Migration", () => {
       command: expect.objectContaining({ id: "test-command-123" }),
       selectionText: "selected",
       selectionFromClipboard: false,
+      trigger: "shortcut",
     })
     expect(mockExecute).not.toHaveBeenCalled()
   })
@@ -601,6 +603,7 @@ describe("Service Worker Migration", () => {
       command: expect.objectContaining({ id: "test-command-123" }),
       selectionText: "",
       selectionFromClipboard: true,
+      trigger: "shortcut",
     })
   })
 })

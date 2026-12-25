@@ -314,7 +314,8 @@ export interface CommandFromHub {
 }
 
 /** What ran a command, sent as `trigger` of the selection_command event. */
-export type CommandTrigger = "instant_command"
+export type CommandTrigger =
+  "menu" | "context_menu" | "shortcut" | "instant_command"
 
 export type ExecuteCommandParams = {
   command: Command | SelectionCommand
@@ -331,8 +332,13 @@ export type ExecuteCommandParams = {
   selectionFromClipboard?: boolean
   changeState?: (state: ExecState, message?: string) => void
   pageUrl?: string
-  /** What ran the command, for analytics. Omitted for the other ways. */
+  /** What ran the command, for analytics. */
   trigger?: CommandTrigger
+}
+
+/** Parameters to run a command. The caller must tell what ran it. */
+export type RunCommandParams = ExecuteCommandParams & {
+  trigger: CommandTrigger
 }
 
 /** Parameters each action receives. The executor fills in the defaults. */

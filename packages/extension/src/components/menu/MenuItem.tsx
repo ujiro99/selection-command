@@ -97,6 +97,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       selectionText,
       target,
       useSecondary,
+      trigger: "menu",
     })
 
     e.stopPropagation()
