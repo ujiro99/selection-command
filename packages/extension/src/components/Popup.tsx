@@ -133,6 +133,10 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // where the pointer is. Off the menu, dismiss the menu too.
     // Selection tracking is paused while the hover window holds the menu
     // open. Clear the cached selection to dismiss it.
+    // With "Keep Menu Open on Focus Change", the menu stays to run another
+    // command, until the selection is cleared as usual.
+    const keepMenuOpen =
+      userSettings?.startupMethod?.keepMenuOpenOnFocusChange === true
     useEffect(() => {
       if (isPreview) return
       return Ipc.addListener(TabCommand.hoverWindowDismissed, () => {
@@ -140,11 +144,11 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         const onMenu = document.getElementById(APP_ID)?.matches(":hover")
         if (!onMenu) {
           setIsHover(false)
-          setSelectionText("")
+          if (!keepMenuOpen) setSelectionText("")
         }
         return false
       })
-    }, [isPreview, setSelectionText])
+    }, [isPreview, keepMenuOpen, setSelectionText])
 
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they

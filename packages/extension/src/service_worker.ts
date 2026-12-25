@@ -628,6 +628,7 @@ const handleWindowFocusChanged = async (windowId: number) => {
   // The hover window closes once another window takes the focus. The page
   // of its menu is told, to close the menu too unless the pointer is on it:
   // on macOS, the page gets no event of the click that took the focus.
+  // The page keeps the menu with "Keep Menu Open on Focus Change".
   onHoverWindowFocusChanged(windowId, ({ ownerTabId }) => {
     if (ownerTabId == null) return
     chrome.tabs
