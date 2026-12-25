@@ -14,6 +14,7 @@ import {
   closeSidePanel as _closeSidePanel,
   updateSidePanelUrl,
   setSidePanelUrlDirectly,
+  readClipboard,
 } from "@/services/chrome"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { incrementCommandExecutionCount } from "@/services/commandMetrics"
@@ -43,6 +44,7 @@ vi.mock("@/services/chrome", () => ({
   closeSidePanel: vi.fn(),
   updateSidePanelUrl: vi.fn(),
   setSidePanelUrlDirectly: vi.fn(),
+  readClipboard: vi.fn(),
 }))
 
 vi.mock("@/services/settings/enhancedSettings", () => ({
@@ -990,10 +992,12 @@ describe("helper", () => {
 
   describe("execApi", () => {
     const param = {
-      url: "https://api.example.com",
+      url: {
+        searchUrl: "https://api.example.com/?q=%s",
+        selectionText: "text",
+      },
       pageUrl: "",
       pageTitle: "",
-      selectionText: "text",
       fetchOptions: "{}",
       variables: [],
     }
@@ -1029,7 +1033,7 @@ describe("helper", () => {
         {
           ...param,
           pageTitle,
-          selectionText,
+          url: { ...param.url, selectionText },
           fetchOptions: JSON.stringify({
             method: "POST",
             body: '{"title":"${pageTitle}","text":"${text}"}',
@@ -1045,6 +1049,110 @@ describe("helper", () => {
         text: selectionText,
       })
       fetchSpy.mockRestore()
+    })
+
+    it.each([
+      ["バックスラッシュを含むURL", { pageUrl: "https://a.com/?q=\\d" }],
+      ["制御文字を含むタイトル", { pageTitle: "inter\u0002national" }],
+    ])("HE-API-08: 境界値: %sも本文に入れて送信する", async (_, value) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(null),
+      } as Response)
+
+      execApi(
+        {
+          ...param,
+          ...value,
+          fetchOptions: JSON.stringify({
+            method: "POST",
+            body: '{"pageUrl":"${pageUrl}","pageTitle":"${pageTitle}"}',
+          }),
+        },
+        {} as any,
+        vi.fn(),
+      )
+
+      const body = fetchSpy.mock.calls[0][1]?.body as string
+      expect(JSON.parse(body)).toEqual({ pageUrl: "", pageTitle: "", ...value })
+      fetchSpy.mockRestore()
+    })
+
+    it("HE-API-09: 正常系: JSONでない本文でもスラッシュをそのまま送り、記号を含む変数名も置き換える", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(null),
+      } as Response)
+
+      execApi(
+        {
+          ...param,
+          url: { ...param.url, selectionText: "https://a.com/b" },
+          fetchOptions: '{"method":"POST","body":"${text} ${$key} ${c++}"}',
+          variables: [
+            { name: "$key", value: "1" },
+            { name: "c++", value: "2" },
+          ],
+        },
+        {} as any,
+        vi.fn(),
+      )
+
+      expect(fetchSpy.mock.calls[0][1]?.body).toBe("https://a.com/b 1 2")
+      fetchSpy.mockRestore()
+    })
+
+    it("HE-API-06: 正常系: クリップボードを使う指定なら、その内容をURLと本文に入れる", async () => {
+      vi.mocked(readClipboard).mockResolvedValue({ clipboardText: "copied" })
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve(null),
+      } as Response)
+      const response = vi.fn()
+
+      execApi(
+        {
+          ...param,
+          url: {
+            ...param.url,
+            selectionText: "",
+            selectionFromClipboard: true,
+          },
+          fetchOptions: '{"method":"POST","body":"${text}"}',
+        },
+        {} as any,
+        response,
+      )
+
+      await vi.waitFor(() => expect(response).toHaveBeenCalled())
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "https://api.example.com/?q=copied",
+        { method: "POST", body: "copied" },
+      )
+      fetchSpy.mockRestore()
+    })
+
+    it("HE-API-07: 異常系: クリップボードを読めなければリクエストせず失敗を応答する", async () => {
+      vi.mocked(readClipboard).mockResolvedValue({
+        clipboardText: "",
+        err: "denied",
+      })
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {})
+      const fetchSpy = vi.spyOn(globalThis, "fetch")
+      const response = vi.fn()
+
+      execApi(
+        { ...param, url: { ...param.url, selectionFromClipboard: true } },
+        {} as any,
+        response,
+      )
+
+      await vi.waitFor(() =>
+        expect(response).toHaveBeenCalledWith({ ok: false, res: "denied" }),
+      )
+      expect(fetchSpy).not.toHaveBeenCalled()
+      fetchSpy.mockRestore()
+      warnSpy.mockRestore()
     })
 
     it("HE-API-02: 成功時はレスポンスのJSONを応答する", async () => {

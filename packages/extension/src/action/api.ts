@@ -1,7 +1,6 @@
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { getCurrentTab } from "@/services/chrome"
 import { sleep, isServiceWorker, isValidString } from "@/lib/utils"
-import { toUrl } from "@/lib/url"
 import { isApiCommand } from "@/lib/commandGuards"
 import type { ExecuteCommandParams } from "@/types"
 import { ExecState, SPACE_ENCODING } from "@/const"
@@ -21,6 +20,7 @@ export const Api = {
   async execute({
     command,
     selectionText,
+    selectionFromClipboard = false,
     changeState = () => {},
     pageUrl = "",
   }: ExecuteCommandParams) {
@@ -42,14 +42,17 @@ export const Api = {
 
     // Not awaited: the caller does not wait for the response.
     Ipc.send(ServiceWorkerCommand.execApi, {
-      url: toUrl({
+      // The URL is built in the service worker, which reads the clipboard
+      // when needed.
+      url: {
         searchUrl: command.searchUrl,
-        selectionText: selectionText,
+        selectionText,
+        selectionFromClipboard,
         spaceEncoding: command.spaceEncoding ?? SPACE_ENCODING.PLUS,
-      }),
+        pageUrl,
+      },
       pageUrl,
       pageTitle,
-      selectionText: selectionText,
       // Both are optional in the settings.
       fetchOptions: command.fetchOptions?.trim() || "{}",
       variables: command.variables ?? [],

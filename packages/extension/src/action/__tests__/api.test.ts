@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
-import { ExecState, OPEN_MODE } from "@/const"
+import { ExecState, OPEN_MODE, SPACE_ENCODING } from "@/const"
 import type { ApiCommand } from "@/types"
 
 const send = vi.hoisted(() => vi.fn())
@@ -46,10 +46,15 @@ describe("Api", () => {
   it("API-01: 正常系: ページの情報とともにリクエストし、成功を通知して状態を戻す", async () => {
     await run()
     expect(send).toHaveBeenCalledWith("execApi", {
-      url: "https://api.example.com/?q=hello",
+      url: {
+        searchUrl: "https://api.example.com/?q=%s",
+        selectionText: "hello",
+        selectionFromClipboard: false,
+        spaceEncoding: SPACE_ENCODING.PLUS,
+        pageUrl: "https://example.com/page",
+      },
       pageUrl: "https://example.com/page",
       pageTitle: "Page",
-      selectionText: "hello",
       fetchOptions: '{"method":"POST"}',
       variables: [{ name: "key", value: "1" }],
     })

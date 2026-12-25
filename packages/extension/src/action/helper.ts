@@ -1,4 +1,5 @@
 import { escapeJson } from "@/lib/utils"
+import { needsClipboard, toUrl } from "@/lib/url"
 import {
   openPopupWindow,
   openPopupWindowMultiple,
@@ -8,6 +9,7 @@ import {
   closeSidePanel as _closeSidePanel,
   updateSidePanelUrl as _updateSidePanelUrl,
   setSidePanelUrlDirectly,
+  readClipboard,
   SidePanelRelayFallbackProps,
   OpenPopupsProps,
   OpenPopupProps,
@@ -31,15 +33,14 @@ import {
   isRelayableUrl,
   isValidTabId,
 } from "@/services/sidePanelUrl"
-import type { CommandVariable } from "@/types"
+import type { CommandVariable, UrlParam } from "@/types"
 
 type Sender = chrome.runtime.MessageSender
 
 type execApiProps = {
-  url: string
+  url: UrlParam
   pageUrl: string
   pageTitle: string
-  selectionText: string
   fetchOptions: string
   variables: CommandVariable[]
 }
@@ -383,9 +384,8 @@ function bindVariables(
   }
   let res = str
   for (const v of arr) {
-    const re = new RegExp(`\\$\\{${v.name}\\}`, "g")
     // As a function, so that `$` in the value has no special meaning.
-    res = res.replace(re, () => v.value)
+    res = res.replaceAll(`\${${v.name}}`, () => v.value)
   }
   return res
 }
@@ -395,39 +395,59 @@ export const execApi = (
   _: Sender,
   response: (res: unknown) => void,
 ): boolean => {
-  const { url, pageUrl, pageTitle, selectionText, fetchOptions, variables } =
-    param
-  try {
-    const str = bindVariables(fetchOptions, variables, {
-      pageUrl,
-      pageTitle: escapeJson(escapeJson(pageTitle)),
-      text: escapeJson(escapeJson(selectionText)),
-    })
-    const opt = JSON.parse(str)
-    const exec = async () => {
-      try {
-        const res = await fetch(url, opt)
-        // A successful API may answer with an empty or non-JSON body (e.g.
-        // 204 No Content), so judge the result by the status, not the body.
-        let json: unknown = null
-        try {
-          json = await res.json()
-        } catch {
-          // Not JSON: keep null
-        }
-        response({ ok: res.ok, res: json })
-      } catch (e) {
-        // Always respond, or the caller waits forever. An Error does not
-        // survive the message passing, so send its message instead.
-        console.warn("execApi failed:", e)
-        response({ ok: false, res: e instanceof Error ? e.message : String(e) })
-      }
-    }
-    void exec()
-  } catch (e) {
-    // e.g. fetchOptions that are not valid JSON after binding the variables.
-    console.error(e)
+  const { url, pageUrl, pageTitle, fetchOptions, variables } = param
+  // Always respond, or the caller waits forever. An Error does not survive
+  // the message passing, so send its message instead.
+  const fail = (e: unknown) =>
     response({ ok: false, res: e instanceof Error ? e.message : String(e) })
+
+  const run = async (clipboardText?: string) => {
+    let opt: RequestInit
+    try {
+      const text = clipboardText ?? url.selectionText
+      const str = bindVariables(fetchOptions, variables, {
+        // A URL may have a backslash, e.g. in its query.
+        pageUrl: escapeJson(escapeJson(pageUrl)),
+        pageTitle: escapeJson(escapeJson(pageTitle)),
+        text: escapeJson(escapeJson(text)),
+      })
+      opt = JSON.parse(str)
+    } catch (e) {
+      // e.g. fetchOptions that are not valid JSON after binding the variables.
+      console.error(e)
+      fail(e)
+      return
+    }
+    try {
+      const res = await fetch(toUrl(url, clipboardText), opt)
+      // A successful API may answer with an empty or non-JSON body (e.g.
+      // 204 No Content), so judge the result by the status, not the body.
+      let json: unknown = null
+      try {
+        json = await res.json()
+      } catch {
+        // Not JSON: keep null
+      }
+      response({ ok: res.ok, res: json })
+    } catch (e) {
+      console.warn("execApi failed:", e)
+      fail(e)
+    }
+  }
+
+  if (needsClipboard(url)) {
+    readClipboard()
+      .then(({ clipboardText, err }) => {
+        // Do not call the API with an empty text in place of the clipboard's.
+        if (err) throw new Error(err)
+        return run(clipboardText)
+      })
+      .catch((e) => {
+        console.warn("execApi failed to read the clipboard:", e)
+        fail(e)
+      })
+  } else {
+    void run()
   }
   // return async
   return true

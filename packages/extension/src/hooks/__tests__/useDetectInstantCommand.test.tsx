@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
   isUserEvent: true,
   executeCommand: vi.fn(),
   suppressMenu: vi.fn(),
+  keepSidePanelOnClick: vi.fn(),
+  urls: [] as string[],
 }))
 
 vi.mock("@/hooks/useSettings", () => ({
@@ -42,12 +44,17 @@ vi.mock("@/lib/utils", async (importOriginal) => ({
   isUserEvent: () => mocks.isUserEvent,
 }))
 
+vi.mock("@/hooks/useSidePanelAutoClose", () => ({
+  keepSidePanelOnClick: mocks.keepSidePanelOnClick,
+}))
+
 vi.mock("@/action", () => ({ execute: mocks.executeCommand }))
 
 vi.mock("@/services/dom", () => ({
   getSelectionElement: () => null,
   getSelectionText: () => mocks.selectionText,
   isSelectionInDisabledArea: () => mocks.inDisabledArea,
+  urlsInSelection: () => mocks.urls,
 }))
 
 import { useDetectInstantCommand } from "../useDetectInstantCommand"
@@ -211,6 +218,42 @@ describe("useDetectInstantCommand", () => {
     mouseUp({ shiftKey: true })
 
     expect(mocks.executeCommand).not.toHaveBeenCalled()
+  })
+
+  it("DIC-21: leaves the menu for links that only the Ctrl + click can open", () => {
+    mocks.commands = [
+      {
+        ...command,
+        openMode: OPEN_MODE.LINK_POPUP,
+        linkPopupOption: {
+          openMode: OPEN_MODE.SIDE_PANEL,
+          openModeSecondary: OPEN_MODE.TAB,
+        },
+      } as unknown as Command,
+    ]
+    mocks.urls = ["https://example.com/a", "https://example.com/b"]
+    renderHook(() => useDetectInstantCommand())
+    mouseUp({ shiftKey: true })
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+    expect(mocks.suppressMenu).not.toHaveBeenCalled()
+
+    // The side panel can show a single link.
+    mocks.urls = ["https://example.com/a"]
+    mouseUp({ shiftKey: true })
+    expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
+    expect(mocks.keepSidePanelOnClick).toHaveBeenCalledTimes(1)
+  })
+
+  it("DIC-22: keeps the side panel open only for a command that uses it", () => {
+    mocks.commands = [{ ...command, openMode: OPEN_MODE.TAB } as Command]
+    const { rerender } = renderHook(() => useDetectInstantCommand())
+    mouseUp({ shiftKey: true })
+    expect(mocks.keepSidePanelOnClick).not.toHaveBeenCalled()
+
+    mocks.commands = [{ ...command, openMode: OPEN_MODE.SIDE_PANEL } as Command]
+    rerender()
+    mouseUp({ shiftKey: true })
+    expect(mocks.keepSidePanelOnClick).toHaveBeenCalledTimes(1)
   })
 
   describe("without a modifier key", () => {

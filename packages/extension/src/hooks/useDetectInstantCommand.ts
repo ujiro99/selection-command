@@ -1,21 +1,24 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
+import { keepSidePanelOnClick } from "@/hooks/useSidePanelAutoClose"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import {
   getSelectionElement,
   getSelectionText,
   isSelectionInDisabledArea,
 } from "@/services/dom"
+import { usesSidePanel } from "@/services/sidePanelPreOpen"
 import { execute } from "@/action"
 import {
   ExecState,
   INSTANT_COMMAND_DEFAULT_KEY,
   MOUSE,
   NO_MODIFIER_KEY,
+  OPEN_MODE,
 } from "@/const"
 import { getCommandEnabled } from "@/lib/commandEnabled"
-import { isCopyCommand } from "@/lib/commandGuards"
+import { isCopyCommand, isLinkPopupCommand } from "@/lib/commandGuards"
 import {
   isEmpty,
   isModifierPressed,
@@ -24,7 +27,7 @@ import {
   isUserEvent,
   sleep,
 } from "@/lib/utils"
-import type { Point } from "@/types"
+import type { Command, Point } from "@/types"
 
 /** Delay before the feedback of a finished command shows. */
 export const FEEDBACK_DELAY_MS = 100
@@ -43,6 +46,12 @@ export type InstantCommandResult = {
   position: Point
   selectionText: string
 }
+
+/** Whether the instant command shows its page in the side panel. */
+const opensSidePanel = (command: Command): boolean =>
+  isLinkPopupCommand(command)
+    ? command.linkPopupOption?.openMode === OPEN_MODE.SIDE_PANEL
+    : usesSidePanel(command)
 
 /**
  * Hook to detect a text selection made with the mouse, while holding the
@@ -109,15 +118,20 @@ export function useDetectInstantCommand(
 
       if (!selectionChanged && selectionText === textOnMouseDown) return
       // Skip what the menu shows as disabled, e.g. a page action for another
-      // page. The menu stays available, and tells the reason.
-      if (!getCommandEnabled(command, location.href, selectionText).enabled) {
-        return
-      }
+      // page. The menu stays available, and tells the reason. The same goes
+      // for a command that only the Ctrl + click on the menu can run.
+      const { enabled, secondaryOnly } = getCommandEnabled(
+        command,
+        location.href,
+        selectionText,
+      )
+      if (!enabled || secondaryOnly) return
 
       const position = { x: event.clientX, y: event.clientY }
       // With a modifier key, the command runs instead of the menu. Without
       // one it runs on every selection, so the menu must stay available.
       if (!withoutModifier) suppressMenu(selectionText)
+      if (opensSidePanel(command)) keepSidePanelOnClick()
       // Call the action directly: useCommandExecutor ignores a command while
       // the last one runs, which would drop the paragraph of a triple click
       // after the word of its double click.

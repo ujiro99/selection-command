@@ -28,15 +28,7 @@ export function unique<T>(arr: T[]): T[] {
 }
 
 export function escapeJson(str: string) {
-  return str
-    .replace(/[\\]/g, "\\\\")
-    .replace(/[/]/g, "\\/")
-    .replace(/[\b]/g, "\\b")
-    .replace(/[\f]/g, "\\f")
-    .replace(/[\n]/g, "\\n")
-    .replace(/[\r]/g, "\\r")
-    .replace(/[\t]/g, "\\t")
-    .replace(/["]/g, '\\"')
+  return JSON.stringify(str).slice(1, -1)
 }
 
 /**

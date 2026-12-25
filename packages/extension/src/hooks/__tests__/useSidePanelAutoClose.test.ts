@@ -1,6 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { renderHook, waitFor, act } from "@testing-library/react"
-import { useSidePanelAutoClose } from "../useSidePanelAutoClose"
+import {
+  useSidePanelAutoClose,
+  keepSidePanelOnClick,
+} from "../useSidePanelAutoClose"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { ServiceWorkerData } from "@/services/serviceWorkerData"
 
@@ -140,6 +143,24 @@ describe("useSidePanelAutoClose", () => {
 
     window.dispatchEvent(new MouseEvent("click"))
     expect(Ipc.send).toHaveBeenCalledWith(ServiceWorkerCommand.closeSidePanel)
+  })
+
+  it("SPAC-06-a: Should not close on the click of a mouseup that ran a side panel command", async () => {
+    mockServiceWorkerDataGet.mockReturnValue({
+      sidePanelTabs: [{ tabId: 123, isLinkCommand: false }],
+    } as unknown as ServiceWorkerData)
+    mockUseUserSettings.mockReturnValue(makeSettings(true, false) as any)
+    const { unmount } = renderHook(() => useSidePanelAutoClose())
+
+    keepSidePanelOnClick()
+    window.dispatchEvent(new MouseEvent("click"))
+    expect(Ipc.send).not.toHaveBeenCalled()
+
+    // The next click closes it as usual.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    window.dispatchEvent(new MouseEvent("click"))
+    expect(Ipc.send).toHaveBeenCalledWith(ServiceWorkerCommand.closeSidePanel)
+    unmount()
   })
 
   it("SPAC-07: Should update listener when ServiceWorkerData.watch fires with new data", async () => {
