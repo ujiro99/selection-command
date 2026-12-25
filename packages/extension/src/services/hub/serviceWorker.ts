@@ -28,6 +28,7 @@ import {
   isAiPromptCommand,
 } from "@/lib/commandGuards"
 import { toSyncInstalledCommand } from "@/services/hub/installedCommands"
+import { isHubOrigin } from "@/services/hub/hubOrigin"
 import {
   applyHubContent,
   calcContentHash,
@@ -43,8 +44,6 @@ const SHARE_ACK_TIMEOUT_MS = 10_000
 const EDIT_CONNECT_TIMEOUT_MS = 10_000
 const EDIT_COMMAND_ACK_TIMEOUT_MS = 10_000
 const PUSH_EDIT_CONNECT_TIMEOUT_MS = 10_000
-
-const hubOrigin = new URL(NEW_HUB_URL).origin
 
 /**
  * Saves the content stamp of a command that was sent to the Hub, so that the
@@ -587,7 +586,7 @@ export function handleEditCommand(
   const onHubEditConnect = (port: chrome.runtime.Port) => {
     if (port.name !== "hub-edit") return
     if (port.sender?.tab?.id !== newSession.hubTabId) return
-    if (port.sender?.origin !== hubOrigin) return
+    if (!isHubOrigin(port.sender?.origin)) return
     cleanupHubEditConnectListener()
     newSession.hubEditPort = port
     port.onDisconnect.addListener(() => {
@@ -767,9 +766,9 @@ function onMessageExternal(
 ): boolean {
   const { action, command, id } = message ?? {}
   console.debug("[onMessageExternal] Received message:", message)
-  if (!sender.origin || sender.origin !== hubOrigin) {
+  if (!isHubOrigin(sender.origin)) {
     console.warn(
-      `[onMessageExternal] Origin mismatch — received: "${sender.origin}", expected: "${hubOrigin}"`,
+      `[onMessageExternal] Origin mismatch — received: "${sender.origin}", expected: "${NEW_HUB_URL}"`,
     )
     return false
   }
@@ -853,8 +852,8 @@ function onMessageExternal(
 
 export function initHubExternalListener(): void {
   console.debug(
-    "[initHubExternalListener] Registering onMessageExternal listener, hubOrigin:",
-    hubOrigin,
+    "[initHubExternalListener] Registering onMessageExternal listener, hub URL:",
+    NEW_HUB_URL,
   )
   chrome.runtime.onMessageExternal.addListener(onMessageExternal)
 }
@@ -891,7 +890,7 @@ export const pushEditToHub = (
       onPortConnect = function portConnect(port: chrome.runtime.Port) {
         if (port.name !== "hub-edit") return
         if (port.sender?.tab?.id !== tabId) return
-        if (port.sender?.origin !== hubOrigin) return
+        if (!isHubOrigin(port.sender?.origin)) return
 
         connected = true
         let retries = 0
