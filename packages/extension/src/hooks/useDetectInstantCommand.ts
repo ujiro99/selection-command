@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
@@ -22,6 +22,7 @@ import {
   isPopup,
   isPopupAllowed,
   isUserEvent,
+  sleep,
 } from "@/lib/utils"
 import type { Point } from "@/types"
 
@@ -36,16 +37,26 @@ export type InstantCommandFeedback = {
   position: Point
 }
 
+/** What a command shows in a popup, e.g. the text styles in incognito. */
+export type InstantCommandResult = {
+  content: ReactNode
+  position: Point
+  selectionText: string
+}
+
 /**
  * Hook to detect a text selection made with the mouse, while holding the
  * modifier key if one is set, and execute the instant command on it.
  * Must be used only while the instant command is enabled.
- * Returns the feedback to show near the mouse, or null.
- * @param feedbackDelay - Delay before the feedback shows, in milliseconds.
+ * Returns the feedback and the result to show near the mouse, or null.
+ * @param feedbackDelay - Delay before they show, in milliseconds.
  */
 export function useDetectInstantCommand(
   feedbackDelay: number = FEEDBACK_DELAY_MS,
-): InstantCommandFeedback | null {
+): {
+  feedback: InstantCommandFeedback | null
+  result: InstantCommandResult | null
+} {
   const { userSettings: settings, pageRule } = useUserSettings()
   // Commands are stored apart from the user settings.
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
@@ -53,6 +64,8 @@ export function useDetectInstantCommand(
   const [feedback, setFeedback] = useState<InstantCommandFeedback | null>(null)
   // The feedback on the screen, which follows the one above after the delay.
   const [shown, setShown] = useState<InstantCommandFeedback | null>(null)
+
+  const [result, setResult] = useState<InstantCommandResult | null>(null)
 
   const { commandId, modifierKey = INSTANT_COMMAND_DEFAULT_KEY } =
     settings.instantCommand ?? {}
@@ -117,7 +130,15 @@ export function useDetectInstantCommand(
           if (state !== ExecState.SUCCESS || !message) return
           if (isCopyCommand(command)) setFeedback({ message, position })
         },
-      }).catch((e) => console.error("Failed to run the instant command", e))
+      })
+        .then(async (content?: ReactNode) => {
+          if (content == null) return
+          await sleep(feedbackDelay)
+          // Another selection was made in the meantime.
+          if (getSelectionText() !== selectionText) return
+          setResult({ content, position, selectionText })
+        })
+        .catch((e) => console.error("Failed to run the instant command", e))
     }
 
     // Listen in the capture phase: the page, or SelectAnchor while the button
@@ -130,7 +151,19 @@ export function useDetectInstantCommand(
       document.removeEventListener("selectionchange", handleSelectionChange)
       window.removeEventListener("mouseup", handleMouseUp, true)
     }
-  }, [allowed, command, modifierKey, suppressMenu])
+  }, [allowed, command, modifierKey, suppressMenu, feedbackDelay])
+
+  // The result stays until the selection changes.
+  useEffect(() => {
+    if (result == null) return
+    const onSelectionChange = () => {
+      if (getSelectionText() !== result.selectionText) setResult(null)
+    }
+    document.addEventListener("selectionchange", onSelectionChange)
+    return () => {
+      document.removeEventListener("selectionchange", onSelectionChange)
+    }
+  }, [result])
 
   useEffect(() => {
     if (feedback == null) return
@@ -146,5 +179,5 @@ export function useDetectInstantCommand(
     }
   }, [feedback, feedbackDelay])
 
-  return shown
+  return { feedback: shown, result }
 }

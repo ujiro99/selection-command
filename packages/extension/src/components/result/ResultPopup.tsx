@@ -15,9 +15,13 @@ const SIDE_OFFSET = 4
 
 type PopupProps = {
   visible: boolean
-  positionRef: React.RefObject<Element>
+  /** An element, or anything else that has a place on the page. */
+  positionRef: React.RefObject<Pick<Element, "getBoundingClientRect">>
   children: React.ReactNode
   className?: string
+  /** Placed on the side of the popup menu when omitted. */
+  side?: SIDE
+  sideOffset?: number
 }
 
 export function ResultPopup(props: PopupProps) {
@@ -34,15 +38,15 @@ export function ResultPopup(props: PopupProps) {
 
   const visible = props.visible && props.positionRef.current != null
 
-  const virtualRef = useRef<Element | null>(null)
+  const virtualRef = useRef<PopupProps["positionRef"]["current"]>(null)
   if (props.positionRef) virtualRef.current = props.positionRef.current
 
   return (
     <Popover open={visible}>
       <PopoverAnchor virtualRef={virtualRef} />
       <PopoverContent
-        side={isBottom ? SIDE.bottom : SIDE.top}
-        sideOffset={SIDE_OFFSET * zoomCompensation}
+        side={props.side ?? (isBottom ? SIDE.bottom : SIDE.top)}
+        sideOffset={(props.sideOffset ?? SIDE_OFFSET) * zoomCompensation}
         className={cn(
           "bg-background rounded-md border",
           zc.border,

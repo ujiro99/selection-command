@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest"
-import { act, renderHook } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import {
   APP_ID,
   ExecState,
@@ -246,6 +246,26 @@ describe("useDetectInstantCommand", () => {
     })
   })
 
+  it("DIC-20: returns the result of the command until the selection changes", async () => {
+    mocks.executeCommand.mockResolvedValue("styles")
+    const { result } = renderHook(() => useDetectInstantCommand(0))
+    mouseUp({ shiftKey: true })
+    await waitFor(() =>
+      expect(result.current.result).toMatchObject({
+        content: "styles",
+        position: { x: 10, y: 20 },
+      }),
+    )
+
+    // The event of the same selection may arrive late.
+    act(() => void document.dispatchEvent(new Event("selectionchange")))
+    expect(result.current.result).not.toBeNull()
+
+    mocks.selectionText = ""
+    act(() => void document.dispatchEvent(new Event("selectionchange")))
+    expect(result.current.result).toBeNull()
+  })
+
   describe("feedback", () => {
     beforeEach(() => {
       vi.useFakeTimers()
@@ -262,20 +282,20 @@ describe("useDetectInstantCommand", () => {
     it("DIC-13: tells a copy at the mouse position for a while, after a delay", () => {
       mocks.commands = [{ ...command, openMode: OPEN_MODE.COPY } as Command]
       const { result } = renderHook(() => useDetectInstantCommand())
-      expect(result.current).toBeNull()
+      expect(result.current.feedback).toBeNull()
 
       act(() => mouseUp({ shiftKey: true }))
       act(() => vi.advanceTimersByTime(99))
-      expect(result.current).toBeNull()
+      expect(result.current.feedback).toBeNull()
 
       act(() => vi.advanceTimersByTime(1))
-      expect(result.current).toEqual({
+      expect(result.current.feedback).toEqual({
         message: "Copied!",
         position: { x: 10, y: 20 },
       })
 
       act(() => vi.advanceTimersByTime(2000))
-      expect(result.current).toBeNull()
+      expect(result.current.feedback).toBeNull()
     })
 
     it("DIC-18: does not tell the last copy again when the delay changes", () => {
@@ -289,7 +309,7 @@ describe("useDetectInstantCommand", () => {
 
       rerender({ delay: 300 })
       act(() => vi.advanceTimersByTime(300))
-      expect(result.current).toBeNull()
+      expect(result.current.feedback).toBeNull()
     })
 
     it("DIC-14: tells nothing for the other commands", () => {
@@ -298,7 +318,7 @@ describe("useDetectInstantCommand", () => {
       act(() => mouseUp({ shiftKey: true }))
       act(() => vi.advanceTimersByTime(200))
 
-      expect(result.current).toBeNull()
+      expect(result.current.feedback).toBeNull()
     })
   })
 })
