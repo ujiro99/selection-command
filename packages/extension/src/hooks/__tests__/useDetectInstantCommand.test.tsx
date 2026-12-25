@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
   pageRule: undefined as PageRule | undefined,
   commands: [] as Command[],
   selectionText: "",
+  inDisabledArea: false,
   executeCommand: vi.fn(),
   suppressMenu: vi.fn(),
 }))
@@ -40,6 +41,7 @@ vi.mock("@/action", () => ({ execute: mocks.executeCommand }))
 
 vi.mock("@/services/dom", () => ({
   getSelectionText: () => mocks.selectionText,
+  isSelectionInDisabledArea: () => mocks.inDisabledArea,
 }))
 
 import { useDetectInstantCommand } from "../useDetectInstantCommand"
@@ -63,6 +65,7 @@ describe("useDetectInstantCommand", () => {
     mocks.pageRule = undefined
     mocks.commands = [command]
     mocks.selectionText = "hello"
+    mocks.inDisabledArea = false
   })
 
   it("DIC-01: runs the command and suppresses the menu on modifier + selection", () => {
@@ -93,6 +96,15 @@ describe("useDetectInstantCommand", () => {
     mouseUp({ shiftKey: true })
 
     expect(mocks.executeCommand).not.toHaveBeenCalled()
+  })
+
+  it("DIC-04: does nothing in an area where the page disables the menu", () => {
+    mocks.inDisabledArea = true
+    renderHook(() => useDetectInstantCommand())
+    mouseUp({ shiftKey: true })
+
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+    expect(mocks.suppressMenu).not.toHaveBeenCalled()
   })
 
   it("DIC-05: does nothing when the command does not exist", () => {

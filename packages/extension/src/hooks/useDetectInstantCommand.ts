@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { getSelectionText } from "@/services/dom"
+import { getSelectionText, isSelectionInDisabledArea } from "@/services/dom"
 import { execute } from "@/action"
 import { ExecState, MOUSE, NO_MODIFIER_KEY } from "@/const"
 import { isCopyCommand } from "@/lib/commandGuards"
@@ -82,6 +82,8 @@ export function useDetectInstantCommand(
       // and may still hold an earlier selection.
       const selectionText = getSelectionText()
       if (isEmpty(selectionText)) return
+      // The page opted out of the menu here, and of the command with it.
+      if (isSelectionInDisabledArea()) return
 
       if (
         withoutModifier &&

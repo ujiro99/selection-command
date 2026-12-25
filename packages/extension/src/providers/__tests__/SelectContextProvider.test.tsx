@@ -3,6 +3,7 @@ import { render, act } from "@testing-library/react"
 import { SelectContextProvider } from "../SelectContextProvider"
 import { Ipc, TabCommand, type IpcCallback } from "@/services/ipc"
 import { getSelectionText } from "@/services/dom"
+import { useSelectContext } from "@/hooks/useSelectContext"
 
 vi.mock("@/services/ipc", () => ({
   Ipc: {
@@ -61,5 +62,29 @@ describe("SelectContextProvider", () => {
     unmount()
 
     expect(mockRemoveListener).toHaveBeenCalledTimes(1)
+  })
+
+  it("SC-03: 正常系: メニューの抑止は選択が変わるまで続き、クリックでは解けない", () => {
+    let context = {} as ReturnType<typeof useSelectContext>
+    const Reader = () => {
+      context = useSelectContext()
+      return null
+    }
+    render(
+      <SelectContextProvider>
+        <Reader />
+      </SelectContextProvider>,
+    )
+
+    // selectionchange may arrive after the menu is suppressed.
+    act(() => context.suppressMenu("selected"))
+    selectText("selected")
+    act(() => {
+      window.dispatchEvent(new MouseEvent("mousedown", { button: 2 }))
+    })
+    expect(context.menuSuppressedText).toBe("selected")
+
+    selectText("")
+    expect(context.menuSuppressedText).toBeNull()
   })
 })

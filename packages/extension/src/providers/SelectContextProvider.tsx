@@ -19,6 +19,9 @@ export const SelectContextProvider = ({
   const setSelectionText = useCallback((text: string) => {
     _setSelectionText(text)
     selectionRef.current = text
+    // The menu may open again once the selection changes. Selecting the same
+    // text again clears the selection first.
+    setMenuSuppressedText((prev) => (prev === text ? prev : null))
   }, [])
 
   useEffect(() => {
@@ -32,16 +35,6 @@ export const SelectContextProvider = ({
       document.removeEventListener("selectionchange", onSelectionchange)
     }
   }, [detectSelectionEnabled, setSelectionText])
-
-  // A new press starts a new selection, so the menu may open again.
-  useEffect(() => {
-    if (menuSuppressedText == null) return
-    const onMouseDown = () => setMenuSuppressedText(null)
-    window.addEventListener("mousedown", onMouseDown)
-    return () => {
-      window.removeEventListener("mousedown", onMouseDown)
-    }
-  }, [menuSuppressedText])
 
   useEffect(() => {
     return Ipc.addListener(

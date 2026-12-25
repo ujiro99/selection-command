@@ -7,7 +7,7 @@ export type ContextType = {
   setTarget: (elm: Element | null) => void
   setDetectSelectionEnabled: (enabled: boolean) => void
   // Selection text the menu must not open for (e.g. an instant command ran
-  // on it). Cleared on the next mousedown.
+  // on it). Cleared when the selection changes.
   menuSuppressedText: string | null
   suppressMenu: (text: string) => void
 }
