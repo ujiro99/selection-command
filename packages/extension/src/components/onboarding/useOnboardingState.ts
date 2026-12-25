@@ -77,9 +77,6 @@ export function useOnboardingState(variant: ExperimentVariant) {
   // visibility began (null while hidden, or while the welcome overlay is up).
   const stepVisibleMsRef = useRef(0)
   const stepVisibleSinceRef = useRef<number | null>(null)
-  // Whether the tab went into the background on the current step before the
-  // user touched its sample card.
-  const hiddenBeforeInteractRef = useRef(false)
   // Latest step and phase, for the pagehide handler registered once on mount.
   const currentRef = useRef({ step, phase })
   const phaseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -117,11 +114,14 @@ export function useOnboardingState(variant: ExperimentVariant) {
     stepVisibleMsRef.current = 0
     stepVisibleSinceRef.current =
       !isWelcome && document.visibilityState === "visible" ? now : null
-    hiddenBeforeInteractRef.current = false
   }, [step, isWelcome])
 
-  // Counts only the time the current step is actually visible, so a tab left
-  // open in the background is not mistaken for a long look at the step.
+  // Counts only the time the current step is visible, so a tab left open in
+  // the background is not mistaken for a long look at the step. Closing the
+  // tab also fires `hidden` right before `pagehide`, which only ends the last
+  // visible stretch, so an immediate close still reports nearly all of the
+  // step's time as visible. Visible does not mean the user was looking at it
+  // (another window may cover the tab).
   useEffect(() => {
     const onVisibilityChange = () => {
       if (stepShownAtRef.current == null) return
@@ -130,9 +130,6 @@ export function useOnboardingState(variant: ExperimentVariant) {
         const since = stepVisibleSinceRef.current
         if (since != null) stepVisibleMsRef.current += now - since
         stepVisibleSinceRef.current = null
-        if (!seenInteractStepsRef.current.has(currentRef.current.step)) {
-          hiddenBeforeInteractRef.current = true
-        }
       } else if (stepVisibleSinceRef.current == null) {
         stepVisibleSinceRef.current = now
       }
@@ -147,9 +144,9 @@ export function useOnboardingState(variant: ExperimentVariant) {
   // screen and whether the user touched its sample card. Separates users who
   // looked at a step without realizing they could act on it from those who
   // left right away (#635). `step_elapsed_sec` includes any time the tab
-  // spent in the background; `step_visible_sec` and `hidden_before_interact`
-  // tell a long look at the step apart from a tab left open behind others
-  // (#663).
+  // spent in the background and `step_visible_sec` does not, so their
+  // difference tells a long look at the step apart from a tab left open
+  // behind others (#663).
   useEffect(() => {
     const unloadSenderLifetime = new AbortController()
     let unloadSender: OnboardingUnloadSender | null = null
@@ -177,7 +174,6 @@ export function useOnboardingState(variant: ExperimentVariant) {
                 ? now - stepVisibleSinceRef.current
                 : 0),
           ),
-          hidden_before_interact: String(hiddenBeforeInteractRef.current),
         }),
         target_interacted: String(
           seenInteractStepsRef.current.has(currentStep),

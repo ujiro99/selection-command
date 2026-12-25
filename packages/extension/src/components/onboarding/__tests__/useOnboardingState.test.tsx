@@ -129,7 +129,6 @@ describe("useOnboardingState", () => {
       elapsed_sec: 9.5,
       step_elapsed_sec: 7.5,
       step_visible_sec: 7.5,
-      hidden_before_interact: "false",
       target_interacted: "true",
       text_selected: "false",
     })
@@ -173,7 +172,7 @@ describe("useOnboardingState", () => {
       document.dispatchEvent(new Event("visibilitychange"))
     })
 
-  it("UOS-19: counts only the time the step was visible, and notes going to the background first", async () => {
+  it("UOS-19: counts only the time the step was visible", async () => {
     vi.useFakeTimers({ now: 0, toFake: ["Date"] })
     const { result } = renderHook(() => useOnboardingState("C"))
     await flushSender()
@@ -189,27 +188,24 @@ describe("useOnboardingState", () => {
     expect(unloadSend.mock.calls[0][1]).toMatchObject({
       step_elapsed_sec: 62.5,
       step_visible_sec: 6.5,
-      hidden_before_interact: "true",
     })
     setVisibility("visible")
   })
 
-  it("UOS-20: does not note going to the background after the card was touched", async () => {
+  it("UOS-20: reports nearly all of the time as visible when the tab is closed right away", async () => {
     vi.useFakeTimers({ now: 0, toFake: ["Date"] })
     const { result } = renderHook(() => useOnboardingState("C"))
     await flushSender()
 
     act(() => result.current.setPhase(StepPhase.EXPLAIN))
-    result.current.recordTargetInteract(OnboardingStep.SEARCH)
     vi.setSystemTime(3_000)
+    // Closing a tab fires `hidden` and then `pagehide`.
     setVisibility("hidden")
-    vi.setSystemTime(10_000)
     pageHide()
 
     expect(unloadSend.mock.calls[0][1]).toMatchObject({
-      step_elapsed_sec: 10,
+      step_elapsed_sec: 3,
       step_visible_sec: 3,
-      hidden_before_interact: "false",
     })
     setVisibility("visible")
   })
