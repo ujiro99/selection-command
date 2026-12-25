@@ -85,6 +85,7 @@ describe("useDetectInstantCommand", () => {
       position: { x: 10, y: 20 },
       selectionText: "hello",
       target: null,
+      trigger: "instant_command",
       changeState: expect.any(Function),
     })
   })

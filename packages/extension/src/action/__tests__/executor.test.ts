@@ -70,6 +70,27 @@ describe("executeAction", () => {
     )
   })
 
+  it("sends the trigger in the analytics event only when it is given", async () => {
+    const execute = vi.fn().mockResolvedValue("ok")
+    const params = {
+      actions: { [OPEN_MODE.TAB]: { execute } },
+      command: { id: "cmd-1", openMode: OPEN_MODE.TAB } as any,
+      position: null,
+      selectionText: "text",
+    }
+
+    await executeAction({ ...params, trigger: "instant_command" })
+    expect(sendEvent).toHaveBeenLastCalledWith(
+      ANALYTICS_EVENTS.SELECTION_COMMAND,
+      expect.objectContaining({ trigger: "instant_command" }),
+    )
+
+    await executeAction(params)
+    expect(vi.mocked(sendEvent).mock.lastCall?.[1]).not.toHaveProperty(
+      "trigger",
+    )
+  })
+
   it("skips analytics event when executed from the onboarding page", async () => {
     const execute = vi.fn().mockResolvedValue("ok")
     const actions = {

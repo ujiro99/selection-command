@@ -17,6 +17,7 @@ export async function executeAction({
   selectionFromClipboard = false,
   changeState,
   pageUrl,
+  trigger,
 }: ExecuteCommandParams & { actions: Record<string, any> }) {
   let mode = command.openMode as OPEN_MODE
   if (
@@ -47,6 +48,7 @@ export async function executeAction({
       command_id: command.id,
       source_type: sourceType,
       source_id: sourceId,
+      ...(trigger && { trigger }),
     })
   }
 

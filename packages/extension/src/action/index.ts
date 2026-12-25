@@ -41,6 +41,7 @@ export async function execute({
   useSecondary = false,
   selectionFromClipboard = false,
   changeState,
+  trigger,
 }: ExecuteCommandParams) {
   return executeAction({
     command,
@@ -50,6 +51,7 @@ export async function execute({
     useSecondary,
     selectionFromClipboard,
     changeState,
+    trigger,
     // This module only ever runs in the content script's page context, so
     // location.href here correctly reflects the visited page.
     pageUrl: location.href,

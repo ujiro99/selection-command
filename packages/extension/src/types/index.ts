@@ -313,6 +313,9 @@ export interface CommandFromHub {
   deletedAt: Date | null
 }
 
+/** What ran a command, sent as `trigger` of the selection_command event. */
+export type CommandTrigger = "instant_command"
+
 export type ExecuteCommandParams = {
   command: Command | SelectionCommand
   position: { x: number; y: number } | null
@@ -328,6 +331,8 @@ export type ExecuteCommandParams = {
   selectionFromClipboard?: boolean
   changeState?: (state: ExecState, message?: string) => void
   pageUrl?: string
+  /** What ran the command, for analytics. Omitted for the other ways. */
+  trigger?: CommandTrigger
 }
 
 /** Parameters each action receives. The executor fills in the defaults. */

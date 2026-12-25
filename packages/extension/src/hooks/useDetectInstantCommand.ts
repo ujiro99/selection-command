@@ -126,6 +126,7 @@ export function useDetectInstantCommand(
         position,
         selectionText,
         target: getSelectionElement(),
+        trigger: "instant_command",
         changeState: (state, message) => {
           if (state !== ExecState.SUCCESS || !message) return
           if (isCopyCommand(command)) setFeedback({ message, position })
