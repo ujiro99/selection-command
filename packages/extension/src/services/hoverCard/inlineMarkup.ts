@@ -40,11 +40,18 @@ type Syntax = {
   token: RegExp
 }
 
+/**
+ * The text as a pattern that matches it literally. Every regex special
+ * character is escaped, the backslash included.
+ */
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+
 /** Pattern of the marks of the styles, the longest first: "**" before "*". */
 const marksPattern = (notation: Notation, names: readonly StyleName[]) =>
   [...new Set(names.flatMap((name) => MARKS[notation][name]))]
     .sort((a, b) => b.length - a.length)
-    .map((mark) => mark.replace(/[*[\]]/g, "\\$&"))
+    .map(escapeRegExp)
     .join("|")
 
 const createSyntax = (
@@ -249,4 +256,9 @@ export function fromMarkup(
     }
   }
   return Object.keys(style).length === 0 ? spans : null
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  escapeRegExp,
 }
