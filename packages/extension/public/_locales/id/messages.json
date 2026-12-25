@@ -467,6 +467,12 @@
   "Option_showCopiedMessage": {
     "message": "Tampilkan pesan \"Copied!\""
   },
+  "Option_showCopiedMessage_on": {
+    "message": "Tampilkan"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Jangan tampilkan"
+  },
   "Option_copyOption": {
     "message": "Format salinan"
   },

@@ -467,6 +467,12 @@
   "Option_showCopiedMessage": {
     "message": "显示“Copied!”提示"
   },
+  "Option_showCopiedMessage_on": {
+    "message": "显示"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "不显示"
+  },
   "Option_copyOption": {
     "message": "复制格式"
   },

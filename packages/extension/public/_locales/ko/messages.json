@@ -467,6 +467,12 @@
   "Option_showCopiedMessage": {
     "message": "\"Copied!\" 알림 표시"
   },
+  "Option_showCopiedMessage_on": {
+    "message": "표시함"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "표시 안 함"
+  },
   "Option_copyOption": {
     "message": "복사 형식"
   },

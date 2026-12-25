@@ -467,6 +467,12 @@
   "Option_showCopiedMessage": {
     "message": "Afficher le message « Copied! »"
   },
+  "Option_showCopiedMessage_on": {
+    "message": "Afficher"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Ne pas afficher"
+  },
   "Option_copyOption": {
     "message": "Format de copie"
   },

@@ -905,6 +905,10 @@ const CommandEditDialogInner = ({
                       control={form.control}
                       name="showCopiedMessage"
                       formLabel={t("showCopiedMessage")}
+                      stateLabels={{
+                        on: t("showCopiedMessage_on"),
+                        off: t("showCopiedMessage_off"),
+                      }}
                       fallbackValue
                     />
                   </>

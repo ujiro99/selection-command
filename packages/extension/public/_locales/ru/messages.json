@@ -467,6 +467,12 @@
   "Option_showCopiedMessage": {
     "message": "Показывать сообщение «Copied!»"
   },
+  "Option_showCopiedMessage_on": {
+    "message": "Показывать"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Не показывать"
+  },
   "Option_copyOption": {
     "message": "Формат копирования"
   },

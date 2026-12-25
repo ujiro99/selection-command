@@ -467,6 +467,12 @@
   "Option_showCopiedMessage": {
     "message": "\"Copied!\" सूचना दिखाएं"
   },
+  "Option_showCopiedMessage_on": {
+    "message": "दिखाएं"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "न दिखाएं"
+  },
   "Option_copyOption": {
     "message": "कॉपी प्रारूप"
   },
