@@ -36,11 +36,10 @@ export const Copy = {
     }
 
     if (mode === "default") {
-      if (isEmpty(currentText)) {
+      // Write the text directly when nothing is selected now, or when the
+      // browser refuses the native copy.
+      if (isEmpty(currentText) || !document.execCommand("copy")) {
         await setClipboard(selectionText)
-      } else {
-        // Do not report "Copied!" when the browser refused the command.
-        if (!document.execCommand("copy")) await setClipboard(selectionText)
       }
     } else if (mode === "text") {
       await setClipboard(selectionText)

@@ -22,6 +22,7 @@ import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { useTheme, themeContext } from "@/hooks/useTheme"
 import { useUserSettings } from "@/hooks/useSettings"
 import { usePageZoom, zoomCompensationContext } from "@/hooks/usePageZoom"
+import { NO_MODIFIER_KEY } from "@/const"
 import type { ShowToastParam } from "@/types"
 
 ServiceWorkerData.init()
@@ -38,9 +39,11 @@ export function App({ rootElm }: Props) {
   const theme = useTheme(rootElm)
 
   const { userSettings } = useUserSettings()
-  // Track the menu element only for the instant command: each change renders
-  // the whole tree again.
-  const instantCommandEnabled = userSettings.instantCommand?.enabled === true
+  const { enabled: instantCommandEnabled, modifierKey } =
+    userSettings.instantCommand ?? {}
+  // Track the menu element only when the instant command runs along with the
+  // menu: each change renders the whole tree again.
+  const tracksMenu = instantCommandEnabled && modifierKey === NO_MODIFIER_KEY
   const zoomFactor = usePageZoom(userSettings.followBrowserZoom === false)
 
   useEffect(() => {
@@ -93,7 +96,7 @@ export function App({ rootElm }: Props) {
             <zoomCompensationContext.Provider value={1 / zoomFactor}>
               <Popup
                 positionElm={positionElm}
-                ref={instantCommandEnabled ? setMenuElm : undefined}
+                ref={tracksMenu ? setMenuElm : undefined}
               />
               <InvisibleItem positionElm={positionElm} />
             </zoomCompensationContext.Provider>
