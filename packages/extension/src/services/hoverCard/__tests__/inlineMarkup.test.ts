@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest"
-import { fromMarkup, toMarkup, uniformStyle } from "../inlineMarkup"
+import {
+  ANY_MARK,
+  __test,
+  fromMarkup,
+  toMarkup,
+  uniformStyle,
+} from "../inlineMarkup"
 import type { TextSpan } from "../textBlocks"
 
 const bold = (text: string): TextSpan => ({ text, bold: true })
@@ -170,4 +176,35 @@ describe("uniformStyle", () => {
     expect(uniformStyle([bold("a")])).toEqual({ bold: true })
     expect(uniformStyle([bold("a"), { text: "b" }])).toBeNull()
   })
+})
+
+describe("escapeRegExp", () => {
+  const { escapeRegExp } = __test
+
+  it.each([
+    ["バックスラッシュ", "a\\b"],
+    ["末尾のバックスラッシュ", "**\\"],
+    ["記号すべて", ".*+?^${}()|[]\\/"],
+  ])("IM-15: 正常系: 記号をそのままの文字として扱う: %s", (_, text) => {
+    const pattern = new RegExp(`^${escapeRegExp(text)}$`)
+    expect(pattern.test(text)).toBe(true)
+  })
+
+  it("IM-16: 異常系: バックスラッシュのあとの記号も文字のまま一致する", () => {
+    // Escaping only "*" would give a pattern for "any number of backslashes",
+    // which matches the empty string.
+    const pattern = new RegExp(`^${escapeRegExp("\\*")}$`)
+    expect(pattern.test("\\*")).toBe(true)
+    expect(pattern.test("")).toBe(false)
+    expect(pattern.test("\\\\")).toBe(false)
+  })
+
+  it.each(["**", "~~", "*", "[", "]", "<b>", "</b>", "<a>", "</a>"])(
+    "IM-17: 正常系: ANY_MARK は記号 %s だけに一致する",
+    (mark) => {
+      const pattern = new RegExp(`^(?:${ANY_MARK})$`)
+      expect(pattern.test(mark)).toBe(true)
+      expect(pattern.test(`\\${mark}`)).toBe(false)
+    },
+  )
 })
