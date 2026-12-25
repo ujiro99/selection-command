@@ -433,9 +433,8 @@ describe("prepareUnloadEventSender", () => {
     vi.stubEnv("CI", "false")
     vi.resetModules()
     const { prepareUnloadEventSender } = await import("@/services/analytics")
-    const { Storage: freshStorage, STORAGE_KEY } = await import(
-      "@/services/storage"
-    )
+    const { Storage: freshStorage, STORAGE_KEY } =
+      await import("@/services/storage")
     const unsubscribe = vi.fn()
     const addListener = vi.mocked(freshStorage.addListener)
     addListener.mockReset().mockReturnValue(unsubscribe)

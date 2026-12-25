@@ -108,6 +108,7 @@ import {
   CommandSchemaType,
   HOVER_CARD_DEFAULT_ICON_URL,
   CURRENCY_DEFAULT_ICON_URL,
+  TEXT_STYLE_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
   SelectionCommand,
@@ -279,8 +280,7 @@ const getDefault = (
       ...base,
       ...sourceDefaults,
       title: "Get Text Styles",
-      iconUrl:
-        "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
+      iconUrl: TEXT_STYLE_DEFAULT_ICON_URL,
       openMode: OPEN_MODE.GET_TEXT_STYLES as const,
       parentFolderId: ROOT_FOLDER,
     }

@@ -88,7 +88,6 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
       <ResultPopup
         visible={visible}
         positionRef={elmRef}
-        onClose={clearResult}
         className={"pointer-events-auto"}
       >
         {result}

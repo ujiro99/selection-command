@@ -1,7 +1,7 @@
 import { windowExists } from "@/services/chrome"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import {
   HOVER_CARD_WINDOW_PATH,
   HOVER_CARD_WINDOW_WIDTH,
@@ -102,7 +102,7 @@ export async function savePictureInPictureSize({
 }: SavePictureInPictureSizeProps): Promise<void> {
   const { commands } = await enhancedSettings.get()
   const command = commands.find((c) => c.id === commandId)
-  if (command == null || !isHoverCardCommand(command)) return
+  if (command == null || asHoverCardCommand(command) == null) return
   const saved = command.pictureInPictureOption
   if (saved?.width === width && saved?.height === height) return
   await Settings.updateCommands([

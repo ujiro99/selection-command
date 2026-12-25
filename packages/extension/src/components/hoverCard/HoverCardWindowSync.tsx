@@ -6,6 +6,8 @@ import {
   type HoverCardWindowState,
 } from "@/services/hoverCard/window"
 import { readSelection } from "@/services/hoverCard/selectionBlocks"
+import { TEXT_STYLE_PROVIDER_ID } from "@/services/hoverCard/providerIds"
+import type { HoverCardProviderId } from "@/types"
 
 // Coalesce the selectionchange events fired while dragging.
 const SYNC_DELAY_MS = 100
@@ -15,18 +17,22 @@ const SYNC_DELAY_MS = 100
  * Renders nothing.
  */
 export function HoverCardWindowSync() {
-  const { selectionText } = useSelectContext()
-  const [windowOpen, setWindowOpen] = useState(false)
+  const { selectionText, target } = useSelectContext()
+  // The provider of the open window, which tells what to read on the page.
+  // undefined while no window is open.
+  const [provider, setProvider] = useState<HoverCardProviderId>()
 
   useEffect(() => {
     let alive = true
     HoverCardWindowStore.get()
-      .then((s) => alive && setWindowOpen(s != null))
+      .then((s) => {
+        if (alive) setProvider(s?.option.provider)
+      })
       .catch(() => {})
     const unsubscribe = HoverCardWindowStore.subscribe(
       (s: HoverCardWindowState | null) => {
         logHoverCard("window state changed:", s != null)
-        setWindowOpen(s != null)
+        setProvider(s?.option.provider)
       },
     )
     return () => {
@@ -35,8 +41,11 @@ export function HoverCardWindowSync() {
     }
   }, [])
 
+  // The same text in another element has other styles to show.
+  const styleTarget = provider === TEXT_STYLE_PROVIDER_ID ? target : null
+
   useEffect(() => {
-    if (!windowOpen) return
+    if (provider == null) return
     const text = selectionText.trim()
     // Keep the last input when the selection is cleared.
     if (!text) return
@@ -46,12 +55,12 @@ export function HoverCardWindowSync() {
       // input when the window opens.
       if (!document.hasFocus()) return
       logHoverCard("sync selection to window:", text.slice(0, 60))
-      HoverCardWindowStore.updateSelection(readSelection(text)).catch((e) =>
-        console.error("Failed to update the hover card window", e),
+      HoverCardWindowStore.updateSelection(readSelection(text, provider)).catch(
+        (e) => console.error("Failed to update the hover card window", e),
       )
     }, SYNC_DELAY_MS)
     return () => window.clearTimeout(timer)
-  }, [windowOpen, selectionText])
+  }, [selectionText, provider, styleTarget])
 
   return null
 }

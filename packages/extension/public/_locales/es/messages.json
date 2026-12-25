@@ -1915,5 +1915,25 @@
   },
   "HoverCard_currency_empty": {
     "message": "No se encontró ningún importe en la selección"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Copiar",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Copiado",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "No se pudo copiar",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "No hay texto seleccionado",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Leyendo estilos…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

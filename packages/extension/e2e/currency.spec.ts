@@ -1,11 +1,11 @@
-import type { BrowserContext, Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage, CURRENCY_SETTINGS_PATH } from "./pages/OptionsPage"
+import { pipText, waitForHoverWindow } from "./utils/hoverWindow"
 
 /** The currency command defined in currency-settings.json (into JPY). */
 const CURRENCY_COMMAND_ID = "hc-currency"
-const HOVER_WINDOW_URL = "hover_card_window.html"
 
 /**
  * A page with prices, served by the test itself. The British page tells
@@ -28,25 +28,6 @@ const RESULT_TIMEOUT = 15_000
 
 /** The converted amount, in the UI language (Japanese locally, English in CI). */
 const CONVERTED_YEN = /^≈ [¥￥][\d,]+$/
-
-const waitForHoverWindow = (context: BrowserContext): Promise<Page> =>
-  context.waitForEvent("page", {
-    predicate: (p) => p.url().includes(HOVER_WINDOW_URL),
-    timeout: 5_000,
-  })
-
-/** Text shown in the Picture-in-Picture window of the hover window. */
-const pipText = (hoverWindow: Page) =>
-  hoverWindow
-    .evaluate(
-      () =>
-        (
-          globalThis as typeof globalThis & {
-            documentPictureInPicture?: { window: Window | null }
-          }
-        ).documentPictureInPicture?.window?.document.body.innerText ?? "",
-    )
-    .catch(() => "")
 
 test.describe("Currency conversion", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {

@@ -128,7 +128,10 @@ describe("openPopupWindowMultiple", () => {
         getCurrent: vi.fn().mockResolvedValue({ id: 1, incognito: false }),
         create: vi.fn().mockImplementation(() => {
           const windowId = id++
-          return Promise.resolve({ id: windowId, tabs: [{ id: windowId * 10 }] })
+          return Promise.resolve({
+            id: windowId,
+            tabs: [{ id: windowId * 10 }],
+          })
         }),
         update: vi.fn().mockResolvedValue(undefined),
       },

@@ -1915,5 +1915,25 @@
   },
   "HoverCard_currency_empty": {
     "message": "所选内容中没有找到金额"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "复制",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "已复制",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "无法复制",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "未选择文本",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "正在读取样式…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

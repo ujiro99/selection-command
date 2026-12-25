@@ -1915,5 +1915,25 @@
   },
   "HoverCard_currency_empty": {
     "message": "चयन में कोई राशि नहीं मिली"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "कॉपी करें",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "कॉपी हो गया",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "कॉपी नहीं हो सका",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "कोई टेक्स्ट चयनित नहीं है",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "स्टाइल पढ़ी जा रही है…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

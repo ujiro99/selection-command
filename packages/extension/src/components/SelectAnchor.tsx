@@ -6,6 +6,7 @@ import { useLeftClickHold } from "@/hooks/useLeftClickHold"
 import { MOUSE, EXIT_DURATION, STARTUP_METHOD } from "@/const"
 import { isEmpty, isPopup } from "@/lib/utils"
 import {
+  getSelectionElement,
   getSelectionText,
   isInputOrTextarea,
   getInputSelectionEndPoint,
@@ -66,14 +67,7 @@ export const SelectAnchor = forwardRef<HTMLDivElement>((_props, ref) => {
       clearTimeout(delayTO as number)
       // Always keep the target: commands run from the context menu or
       // shortcuts still use it, even where the popup is disabled.
-      const s = document.getSelection()
-      if (s && s.rangeCount > 0) {
-        setTarget(s.getRangeAt(0).startContainer.parentElement as Element)
-      } else if (isInputOrTextarea(document.activeElement)) {
-        setTarget(document.activeElement)
-      } else {
-        setTarget(null)
-      }
+      setTarget(getSelectionElement())
       // Drop the previous anchor too, so a stale menu does not remain.
       setPoint(isAnchorSuppressed() ? null : p)
     },

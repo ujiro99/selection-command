@@ -1,6 +1,7 @@
 import { translateProvider } from "./providers/translate"
 import { dictionaryProvider } from "./providers/dictionary"
 import { currencyProvider } from "./providers/currency"
+import { textStyleProvider } from "./providers/textStyle"
 import { runWithFallback } from "./runWithFallback"
 import { isKnownHoverCardProvider } from "./providerIds"
 import { logHoverCard } from "./log"
@@ -27,6 +28,7 @@ export type {
 const providers: Record<HoverCardProviderId, HoverCardProvider<any, any>> = {
   translate: translateProvider,
   currency: currencyProvider,
+  textStyle: textStyleProvider,
 }
 
 /**

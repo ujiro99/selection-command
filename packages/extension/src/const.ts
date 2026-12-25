@@ -145,15 +145,15 @@ export const COMMAND_TYPE_GROUPS = [
   {
     // Results shown on hover; translation is the first.
     titleKey: "commandGroup_hoverCard_title",
-    types: [COMMAND_TYPE.HOVER_CARD, COMMAND_TYPE.CURRENCY],
+    types: [
+      COMMAND_TYPE.HOVER_CARD,
+      COMMAND_TYPE.CURRENCY,
+      COMMAND_TYPE.GET_TEXT_STYLES,
+    ],
   },
   {
     titleKey: "commandGroup_singleFunction_title",
-    types: [
-      COMMAND_TYPE.COPY,
-      COMMAND_TYPE.LINK_POPUP,
-      COMMAND_TYPE.GET_TEXT_STYLES,
-    ],
+    types: [COMMAND_TYPE.COPY, COMMAND_TYPE.LINK_POPUP],
   },
   {
     titleKey: "commandGroup_experimental_title",

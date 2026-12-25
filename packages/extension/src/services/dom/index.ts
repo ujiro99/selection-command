@@ -157,6 +157,28 @@ export function getSelectionText(): string {
   return ""
 }
 
+/**
+ * The element the selection is in: the focused text field, or the element
+ * where the selection starts. null without a selection.
+ */
+export function getSelectionElement(): Element | null {
+  const active = document.activeElement
+  if (isInputOrTextarea(active)) return active
+  const s = document.getSelection()
+  if (s == null || s.rangeCount === 0) return null
+  const { startContainer, startOffset } = s.getRangeAt(0)
+  if (startContainer.nodeType !== Node.ELEMENT_NODE) {
+    return startContainer.parentElement
+  }
+  // The range starts between the children of an element, e.g. before a
+  // text field that lost the focus to a menu item: the child after the
+  // start is where the selection is, else the element itself.
+  const child = startContainer.childNodes[startOffset]
+  return child?.nodeType === Node.ELEMENT_NODE
+    ? (child as Element)
+    : (startContainer as Element)
+}
+
 export function getSelectionHtml(): string {
   const s = window.getSelection()
   if (s == null || s.rangeCount === 0) return ""

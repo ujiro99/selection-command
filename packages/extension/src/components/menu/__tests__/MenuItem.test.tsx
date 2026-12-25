@@ -38,6 +38,7 @@ const mockGetCommandEnabled = vi.hoisted(() =>
 )
 vi.mock("@/lib/commandEnabled", () => ({
   getCommandEnabled: mockGetCommandEnabled,
+  isIncognito: () => false,
 }))
 
 const renderMenuItem = (

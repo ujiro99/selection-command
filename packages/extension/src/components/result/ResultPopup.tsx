@@ -1,10 +1,10 @@
-import React, { useRef, type CSSProperties } from "react"
+import React, { useMemo, useRef, type CSSProperties } from "react"
 import { cn } from "@/lib/utils"
 import { Popover, PopoverContent, PopoverAnchor } from "@/components/ui/popover"
 
 import { useUserSettings } from "@/hooks/useSettings"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
-import { X } from "lucide-react"
+import { toCssVariables } from "@/services/option/userStyles"
 import popupCss from "@/components/Popup.module.css"
 import { SIDE } from "@/const"
 import css from "./ResultPopup.module.css"
@@ -18,7 +18,6 @@ type PopupProps = {
   positionRef: React.RefObject<Element>
   children: React.ReactNode
   className?: string
-  onClose: () => void
 }
 
 export function ResultPopup(props: PopupProps) {
@@ -26,6 +25,12 @@ export function ResultPopup(props: PopupProps) {
   const placement = userSettings?.popupPlacement
   const isBottom = placement?.side === SIDE.bottom
   const zoomCompensation = useZoomCompensation()
+
+  // The colors set in the user styles, as on the popup menu.
+  const userStyles = useMemo(
+    () => toCssVariables(userSettings?.userStyles),
+    [userSettings?.userStyles],
+  )
 
   const visible = props.visible && props.positionRef.current != null
 
@@ -49,16 +54,11 @@ export function ResultPopup(props: PopupProps) {
         // rendered outside the popup menu that sets it.
         style={{ "--sc-zoom-compensation": zoomCompensation } as CSSProperties}
       >
-        <div className={cn(popupCss.popup, css.resultPopup)}>
+        <div
+          className={cn(popupCss.popup, css.resultPopup, "bg-background")}
+          style={userStyles}
+        >
           {props.children}
-          {visible && (
-            <button
-              className={cn(css.closeButton, css.resultPopupButton)}
-              onClick={props.onClose}
-            >
-              <X />
-            </button>
-          )}
         </div>
       </PopoverContent>
     </Popover>

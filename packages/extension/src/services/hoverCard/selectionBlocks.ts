@@ -1,4 +1,10 @@
-import { getSelectionText, isInputOrTextarea } from "@/services/dom"
+import { getFontCSS } from "@/services/textStyle/fontStyle"
+import { TEXT_STYLE_PROVIDER_ID, type HoverCardProviderId } from "./providerIds"
+import {
+  getSelectionElement,
+  getSelectionText,
+  isInputOrTextarea,
+} from "@/services/dom"
 import { computedStyle, hasBox } from "./computedStyle"
 import { listDepth, listMarker } from "./listMarker"
 import { TRANSLATE_MAX_LENGTH } from "./providers/translateTypes"
@@ -324,9 +330,27 @@ export function getSelectionBlocks(text: string): TextBlock[] | undefined {
   return isPlain(blocks) && hasSameText(blocks, selected) ? undefined : blocks
 }
 
-/** The given text, selected on this page, with what else the card needs. */
-export const readSelection = (text: string): HoverCardSelection => ({
+/**
+ * The font styles of the element the selection is in. Undefined when there
+ * is no selection, so that the card tells there is nothing to show.
+ */
+function readTextStyle(): FontCSS | undefined {
+  const element = getSelectionElement()
+  return element == null ? undefined : getFontCSS(element)
+}
+
+/**
+ * The given text, selected on this page, with what else the card needs.
+ * @param provider - The provider the card runs: the text style provider
+ *   needs the font styles, which take time to read, in place of the blocks.
+ */
+export const readSelection = (
+  text: string,
+  provider?: HoverCardProviderId,
+): HoverCardSelection => ({
   text,
   pageLang: document.documentElement.lang,
-  blocks: getSelectionBlocks(text),
+  ...(provider === TEXT_STYLE_PROVIDER_ID
+    ? { textStyle: readTextStyle() }
+    : { blocks: getSelectionBlocks(text) }),
 })
