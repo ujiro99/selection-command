@@ -630,19 +630,13 @@
     "message": "Sofortbefehl"
   },
   "Option_instantCommand_desc": {
-    "message": "Führt einen angegebenen Befehl sofort aus, wenn Text ausgewählt wird."
+    "message": "Führt einen Befehl sofort bei der Textauswahl aus, ohne das Menü anzuzeigen."
   },
   "Option_instantCommandEnabled": {
     "message": "Sofortbefehl aktivieren"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "Wenn aktiviert, werden Befehle sofort ausgeführt, ohne das Menü anzuzeigen."
-  },
   "Option_instantCommandId": {
     "message": "Auszuführender Befehl"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "Wählen Sie den Befehl aus, der beim Auswählen von Text ausgeführt werden soll."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Befehl auswählen..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "Modifizierertaste"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "Wählen Sie die Taste aus, die beim Auswählen von Text gedrückt werden soll. Bei „Keine“ wird der Befehl bei jeder Textauswahl mit der Maus ausgeführt, anstatt das Menü anzuzeigen."
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Halten Sie diese Taste beim Auswählen von Text gedrückt, um den Befehl auszuführen.\n\nKeine: Wird bei jeder Auswahl mit der Maus ausgeführt."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Keine"

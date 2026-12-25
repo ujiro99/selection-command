@@ -9,8 +9,8 @@ import {
   Keyboard,
   AppWindow,
   ShieldCheck,
-  Zap,
 } from "lucide-react"
+import { ZapMotion } from "@/components/icon/ZapMotion"
 import styles from "./TableOfContents.module.css"
 import optionCss from "./Option.module.css"
 
@@ -84,7 +84,7 @@ const Icon = ({
     case "shortcuts":
       return <Keyboard size={size} className={className} />
     case "instantCommand":
-      return <Zap size={size} className={className} />
+      return <ZapMotion size={size} className={className} />
     case "windowSettings":
       return <AppWindow size={size} className={className} />
     case "pageRules":

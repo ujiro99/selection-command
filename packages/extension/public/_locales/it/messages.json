@@ -630,19 +630,13 @@
     "message": "Comando Istantaneo"
   },
   "Option_instantCommand_desc": {
-    "message": "Esegue un comando specificato istantaneamente quando si seleziona il testo."
+    "message": "Esegue un comando appena si seleziona il testo, senza mostrare il menu."
   },
   "Option_instantCommandEnabled": {
     "message": "Abilita Comando Istantaneo"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "Se abilitato, esegue i comandi istantaneamente senza visualizzare il menu."
-  },
   "Option_instantCommandId": {
     "message": "Comando da Eseguire"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "Seleziona il comando da eseguire quando si seleziona il testo."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Seleziona un comando..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "Tasto Modificatore"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "Seleziona il tasto da tenere premuto durante la selezione del testo. Con \"Nessuno\", il comando viene eseguito a ogni selezione di testo con il mouse, invece di mostrare il menu."
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Tieni premuto questo tasto mentre selezioni il testo per eseguire il comando.\n\nNessuno: viene eseguito a ogni selezione con il mouse."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Nessuno"

@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { useWatch } from "react-hook-form"
-import { Zap } from "lucide-react"
+import { ZapMotion } from "@/components/icon/ZapMotion"
 import {
   SelectField,
   type SelectOptionType,
@@ -41,7 +41,10 @@ export function InstantCommandSection({
   return (
     <>
       <h3 className="text-xl font-semibold flex items-center">
-        <Zap size={22} className="mr-2 stroke-gray-600 dark:stroke-gray-400" />
+        <ZapMotion
+          size={22}
+          className="mr-2 stroke-gray-600 dark:stroke-gray-400"
+        />
         {t("instantCommand")}
       </h3>
       <p className="text-base">{t("instantCommand_desc")}</p>
@@ -49,7 +52,6 @@ export function InstantCommandSection({
         control={control}
         name="instantCommand.enabled"
         formLabel={t("instantCommandEnabled")}
-        description={t("instantCommandEnabled_desc")}
       />
       {enabled && (
         <>
@@ -57,7 +59,6 @@ export function InstantCommandSection({
             control={control}
             name="instantCommand.commandId"
             formLabel={t("instantCommandId")}
-            description={t("instantCommandId_desc")}
             placeholder={t("instantCommandId_placeholder")}
             options={commandOptions}
           />
@@ -65,7 +66,7 @@ export function InstantCommandSection({
             control={control}
             name="instantCommand.modifierKey"
             formLabel={t("instantCommandModifierKey")}
-            description={t("instantCommandModifierKey_desc")}
+            tooltip={t("instantCommandModifierKey_tooltip")}
             placeholder={t("instantCommandModifierKey_placeholder")}
             options={modifierKeyOptions}
           />

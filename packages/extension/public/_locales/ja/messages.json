@@ -630,19 +630,13 @@
     "message": "インスタントコマンド"
   },
   "Option_instantCommand_desc": {
-    "message": "テキストを選択すると、指定したコマンドを即座に実行します。"
+    "message": "テキストを選択すると、メニューを表示せずにコマンドを即座に実行します。"
   },
   "Option_instantCommandEnabled": {
     "message": "インスタントコマンドを有効化"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "この機能を有効にすると、メニューを表示せずにコマンドを即座に実行できます。"
-  },
   "Option_instantCommandId": {
     "message": "実行するコマンド"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "テキスト選択時に実行するコマンドを選択してください。"
   },
   "Option_instantCommandId_placeholder": {
     "message": "コマンドを選択..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "モディファイアキー"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "テキスト選択時に押すキーを選択してください。「なし」の場合、マウスでテキストを選択するたびに、メニューの代わりにコマンドを実行します。"
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "このキーを押しながらテキストを選択すると実行します。\n\n「なし」：マウスで選択するたびに実行します。"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "なし"

@@ -630,19 +630,13 @@
     "message": "Perintah Instan"
   },
   "Option_instantCommand_desc": {
-    "message": "Menjalankan perintah yang ditentukan secara instan saat memilih teks."
+    "message": "Menjalankan perintah segera setelah teks dipilih, tanpa menampilkan menu."
   },
   "Option_instantCommandEnabled": {
     "message": "Aktifkan Perintah Instan"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "Ketika diaktifkan, perintah dijalankan secara instan tanpa menampilkan menu."
-  },
   "Option_instantCommandId": {
     "message": "Perintah untuk Dijalankan"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "Pilih perintah yang akan dijalankan saat teks dipilih."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Pilih perintah..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "Tombol Pengubah"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "Pilih tombol yang akan ditahan saat memilih teks. Dengan \"Tidak ada\", perintah dijalankan setiap kali teks dipilih dengan mouse, alih-alih menampilkan menu."
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Tahan tombol ini saat memilih teks untuk menjalankan perintah.\n\nTidak ada: dijalankan setiap kali memilih dengan mouse."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Tidak ada"

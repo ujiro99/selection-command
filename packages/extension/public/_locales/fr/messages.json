@@ -630,19 +630,13 @@
     "message": "Commande Instantanée"
   },
   "Option_instantCommand_desc": {
-    "message": "Exécute une commande spécifiée instantanément lorsque du texte est sélectionné."
+    "message": "Exécute une commande dès que du texte est sélectionné, sans afficher le menu."
   },
   "Option_instantCommandEnabled": {
     "message": "Activer la Commande Instantanée"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "Lorsqu'elle est activée, les commandes s'exécutent instantanément sans afficher le menu."
-  },
   "Option_instantCommandId": {
     "message": "Commande à Exécuter"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "Sélectionnez la commande à exécuter lorsque du texte est sélectionné."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Sélectionner une commande..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "Touche de Modification"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "Sélectionnez la touche à maintenir enfoncée lors de la sélection de texte. Avec « Aucune », la commande s'exécute à chaque sélection de texte à la souris, au lieu d'afficher le menu."
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Maintenez cette touche enfoncée en sélectionnant du texte pour exécuter la commande.\n\nAucune : s'exécute à chaque sélection à la souris."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Aucune"

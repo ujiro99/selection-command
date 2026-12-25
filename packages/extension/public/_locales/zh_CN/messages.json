@@ -630,19 +630,13 @@
     "message": "即时命令"
   },
   "Option_instantCommand_desc": {
-    "message": "选择文本时，立即执行指定的命令。"
+    "message": "选中文本后立即执行命令，不显示菜单。"
   },
   "Option_instantCommandEnabled": {
     "message": "启用即时命令"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "启用后，将立即执行命令，而不显示菜单。"
-  },
   "Option_instantCommandId": {
     "message": "要执行的命令"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "选择在选中文本时执行的命令。"
   },
   "Option_instantCommandId_placeholder": {
     "message": "选择一个命令..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "修饰键"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "选择选中文本时要按住的键。选择“无”时，每次用鼠标选中文本都会执行命令，而不显示菜单。"
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "按住此键并选中文本即可执行命令。\n\n无：每次用鼠标选中文本时都会执行。"
   },
   "Option_instantCommandModifierKey_none": {
     "message": "无"

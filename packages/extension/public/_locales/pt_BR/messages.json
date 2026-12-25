@@ -630,19 +630,13 @@
     "message": "Comando Instantâneo"
   },
   "Option_instantCommand_desc": {
-    "message": "Executa um comando especificado instantaneamente ao selecionar texto."
+    "message": "Executa um comando assim que você seleciona texto, sem mostrar o menu."
   },
   "Option_instantCommandEnabled": {
     "message": "Ativar Comando Instantâneo"
   },
-  "Option_instantCommandEnabled_desc": {
-    "message": "Quando ativado, executa comandos instantaneamente sem exibir o menu."
-  },
   "Option_instantCommandId": {
     "message": "Comando a Executar"
-  },
-  "Option_instantCommandId_desc": {
-    "message": "Selecione o comando a executar ao selecionar texto."
   },
   "Option_instantCommandId_placeholder": {
     "message": "Selecione um comando..."
@@ -650,8 +644,8 @@
   "Option_instantCommandModifierKey": {
     "message": "Tecla Modificadora"
   },
-  "Option_instantCommandModifierKey_desc": {
-    "message": "Selecione a tecla a ser pressionada ao selecionar texto. Com \"Nenhuma\", o comando é executado a cada seleção de texto com o mouse, em vez de mostrar o menu."
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Segure esta tecla ao selecionar texto para executar o comando.\n\nNenhuma: executa a cada seleção com o mouse."
   },
   "Option_instantCommandModifierKey_none": {
     "message": "Nenhuma"
