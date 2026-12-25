@@ -27,6 +27,10 @@ describe("useOnboardingState", () => {
   })
 
   afterEach(() => {
+    // Drop the instance-level override set by setVisibility(), so the
+    // document's own visibilityState applies again even if a test failed
+    // before restoring it.
+    delete (document as { visibilityState?: unknown }).visibilityState
     vi.useRealTimers()
   })
 
@@ -189,7 +193,6 @@ describe("useOnboardingState", () => {
       step_elapsed_sec: 62.5,
       step_visible_sec: 6.5,
     })
-    setVisibility("visible")
   })
 
   it("UOS-20: reports nearly all of the time as visible when the tab is closed right away", async () => {
@@ -207,7 +210,48 @@ describe("useOnboardingState", () => {
       step_elapsed_sec: 3,
       step_visible_sec: 3,
     })
+  })
+
+  it("UOS-21: starts counting only once the tab is shown when the step begins in the background", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] })
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+
+    // The tab goes to the background during the welcome overlay, which then
+    // hands off to Step 1 while still hidden.
+    setVisibility("hidden")
+    vi.setSystemTime(2_000)
+    act(() => result.current.setPhase(StepPhase.EXPLAIN))
+    vi.setSystemTime(40_000)
     setVisibility("visible")
+    vi.setSystemTime(45_000)
+    pageHide()
+
+    expect(unloadSend.mock.calls[0][1]).toMatchObject({
+      step_elapsed_sec: 43,
+      step_visible_sec: 5,
+    })
+  })
+
+  it("UOS-22: does not count a repeated visibility state twice", async () => {
+    vi.useFakeTimers({ now: 0, toFake: ["Date"] })
+    const { result } = renderHook(() => useOnboardingState("C"))
+    await flushSender()
+
+    act(() => result.current.setPhase(StepPhase.EXPLAIN))
+    vi.setSystemTime(2_000)
+    setVisibility("visible")
+    vi.setSystemTime(4_000)
+    setVisibility("hidden")
+    vi.setSystemTime(6_000)
+    setVisibility("hidden")
+    vi.setSystemTime(8_000)
+    pageHide()
+
+    expect(unloadSend.mock.calls[0][1]).toMatchObject({
+      step_elapsed_sec: 8,
+      step_visible_sec: 4,
+    })
   })
 
   it("UOS-14: sends onboarding_leave only once", async () => {
