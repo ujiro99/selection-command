@@ -910,6 +910,7 @@ const CommandEditDialogInner = ({
                         off: t("showCopiedMessage_off"),
                       }}
                       fallbackValue
+                      className="pt-1"
                     />
                   </>
                 )}
