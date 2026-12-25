@@ -1,7 +1,14 @@
 import { OPEN_MODE, PAGE_ACTION_OPEN_MODE, LINK_POPUP_MAX_URLS } from "@/const"
 import { urlsInSelection } from "@/services/dom"
 import { matchesPageActionUrl } from "@/lib/url"
-import { isPageActionCommand } from "@/lib/commandGuards"
+import {
+  isPageActionCommand,
+  isHoverCardCommand,
+  isCurrencyCommand,
+} from "@/lib/commandGuards"
+import { parseMoney, documentLanguage } from "@/services/currency/parser"
+import { isSavedHoverCardProvider } from "@/services/hoverCard/providerIds"
+import { resolveTargetCurrency } from "@/services/currency/currencies"
 import { truncateMiddle } from "@/lib/utils"
 import { t } from "@/services/i18n"
 import type { Command, LinkPopupCommand } from "@/types"
@@ -45,6 +52,8 @@ const formatUrls = (urls: string[]): string => {
 
 export type CommandEnabled = {
   enabled: boolean
+  // Set when only the Ctrl + click can run the command, not a plain click.
+  secondaryOnly?: boolean
   // Additional information shown with the command title in the tooltip,
   // e.g. the URLs to open or the reason why the command is disabled.
   detail?: string
@@ -57,7 +66,9 @@ export type CommandEnabled = {
  *   Ctrl + click
  * - PAGE_ACTION (CURRENT_TAB): checks if the current page URL matches the command's pageUrl pattern
  * - HOVER_CARD: not in incognito, where its window, an extension page,
- *   cannot open: it would open as a normal window showing the selection
+ *   cannot open: it would open as a normal window showing the selection.
+ *   The currency conversion needs one amount of money in the selection,
+ *   in a currency other than the one to convert into.
  */
 export function getCommandEnabled(
   command: Command,
@@ -97,6 +108,7 @@ export function getCommandEnabled(
     }
     return {
       enabled: true,
+      secondaryOnly: !canOpen(primary),
       detail: [formatUrls(urls), ...notes].join("\n"),
     }
   }
@@ -119,6 +131,28 @@ export function getCommandEnabled(
     return {
       enabled: false,
       detail: t("Menu_disabled_incognito"),
+    }
+  }
+
+  if (
+    isHoverCardCommand(command) &&
+    !isSavedHoverCardProvider(command.hoverCardOption.provider)
+  ) {
+    // A provider of a newer version, e.g. from synced settings.
+    return { enabled: false, detail: t("Menu_disabled_unknownProvider") }
+  }
+
+  if (isCurrencyCommand(command)) {
+    const money = parseMoney(selectionText, documentLanguage())
+    if (money == null) {
+      return { enabled: false, detail: t("Menu_disabled_notMoney") }
+    }
+    const target = resolveTargetCurrency(command.hoverCardOption.targetCurrency)
+    if (money.currency === target) {
+      return {
+        enabled: false,
+        detail: t("Menu_disabled_sameCurrency", [target]),
+      }
     }
   }
 

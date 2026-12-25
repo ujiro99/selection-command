@@ -6,6 +6,7 @@ import { settingsCache } from "../../services/settings/settingsCache"
 import { getAiServicesFallback } from "@/services/aiPromptFallback"
 import { Ipc } from "@/services/ipc"
 import { OPEN_MODE } from "@/const"
+import { setupStorageMocks } from "@/test/setup"
 import type { SettingsType, Command, Caches } from "@/types"
 
 // Mock dependencies
@@ -69,6 +70,7 @@ const renderSettings = async () => {
 describe("useSettingsWithImageCache", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setupStorageMocks("realistic")
 
     // Setup default mocks
     mockEnhancedSettings.get.mockResolvedValue({} as SettingsType)

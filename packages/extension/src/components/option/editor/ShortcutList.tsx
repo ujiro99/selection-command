@@ -2,10 +2,9 @@ import { useEffect, useState, useMemo } from "react"
 import { useFieldArray, useWatch, useFormContext } from "react-hook-form"
 import { Keyboard, ExternalLink } from "lucide-react"
 import { SelectField } from "@/components/option/field/SelectField"
-import type { SelectOptionType } from "@/components/option/field/SelectField"
 import { t as _t } from "@/services/i18n"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
-import type { Command, CommandFolder, ShortcutCommand } from "@/types"
+import type { Command, ShortcutCommand } from "@/types"
 import {
   OPEN_MODE,
   OPEN_MODE_SERVICE_WORKER,
@@ -13,11 +12,7 @@ import {
   SHORTCUT_PLACEHOLDER,
   SHORTCUT_NO_SELECTION_BEHAVIOR,
 } from "@/const"
-import {
-  toCommandTree,
-  toFlatten,
-  calcLevel,
-} from "@/services/option/commandTree"
+import { toCommandOptions } from "@/components/option/field/commandOptions"
 import { cn } from "@/lib/utils"
 import {
   isAiPromptCommand,
@@ -113,48 +108,6 @@ const createNameRender = (command: Command) => {
     : undefined
 }
 
-// Create flat list of commands and folders with proper hierarchy levels using toFlatten
-const flattenCommandsAndFolders = (
-  commands: Command[],
-  folders: CommandFolder[],
-): SelectOptionType[] => {
-  const tree = toCommandTree(commands, folders)
-  const flattenedNodes = toFlatten(tree)
-
-  const result: SelectOptionType[] = []
-
-  flattenedNodes.forEach((node) => {
-    if ("openMode" in node.content) {
-      // This is a command
-      const command = node.content as Command
-      const level = calcLevel(command, folders)
-
-      result.push({
-        name: command.title,
-        value: command.id,
-        iconUrl: command.iconUrl,
-        nameRender: createNameRender(command),
-        level: level,
-      })
-    } else {
-      // This is a folder
-      const folder = node.content as CommandFolder
-      const level = calcLevel(folder, folders)
-
-      result.push({
-        name: folder.title,
-        value: folder.id,
-        iconUrl: folder.iconUrl,
-        iconSvg: folder.iconSvg,
-        level: level,
-        isGroup: true, // Folders are not selectable
-      })
-    }
-  })
-
-  return result
-}
-
 export function ShortcutList({ control }: ShortcutListProps) {
   const [commands, setCommands] = useState<chrome.commands.Command[]>([])
   const { setValue } = useFormContext()
@@ -244,7 +197,7 @@ export function ShortcutList({ control }: ShortcutListProps) {
   }, [isShortcutsEmpty, replace, commands, userCommands])
 
   const options = useMemo(
-    () => flattenCommandsAndFolders(userCommands, folders),
+    () => toCommandOptions(userCommands, folders, createNameRender),
     [userCommands, folders],
   )
 
@@ -284,7 +237,7 @@ export function ShortcutList({ control }: ShortcutListProps) {
         </span>
       </p>
       <div className="space-y-4">
-        {fields.map((field, index) => {
+        {fields.map((_, index) => {
           const chromeCmd = commands[index]
           if (!chromeCmd) return null
 
@@ -305,8 +258,11 @@ export function ShortcutList({ control }: ShortcutListProps) {
             !isTextSelectionOnly(selectedCmd) &&
             referencesSelection(selectedCmd)
 
+          // Do not use field.id as the key: it is regenerated each time the form
+          // is reset, e.g. after the auto-save. The row would be mounted again,
+          // closing the select the user has open.
           return (
-            <div key={field.id} className="space-y-2">
+            <div key={chromeCmd.name ?? index} className="space-y-2">
               <SelectField
                 control={control}
                 name={`shortcuts.shortcuts.${index}.commandId`}

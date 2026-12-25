@@ -15,7 +15,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 
 - `yarn dev` - Viteを使用した開発モードの開始
 - `yarn build` - 拡張機能のビルド（TypeScriptコンパイル + Viteビルドを実行）
-- `yarn build:e2e` - E2Eテスト用にビルド（E2Eテスト実行前に必ずこれを実行して最新のビルドを生成すること）
+- `yarn build:e2e` - E2Eテスト用にビルド（E2Eテスト実行前に必ずこれを実行して最新のビルドを生成すること）。HubのBranch Preview（`https://<branch>-selection-command-hub.siro-cola.workers.dev`）からのコマンド取得の確認にも使う（本番ビルドでは許可されない）
 - `yarn lint` - ESLintを実行してコード品質をチェック
 - `yarn test` - Vitestを使用したテストの実行
 - `yarn test:ui` - VitestのUIモードでテストを実行
@@ -89,7 +89,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 - メインの拡張機能コードは`src/`内にある
 - 拡張機能は`public/_locales/`のロケールファイルによる国際化をサポート
 - コンテンツスクリプトのスタイリング分離にShadow DOMを使用
-- 堅牢なXPathセレクター生成のためのRobula+アルゴリズムを実装（`src/lib/robula-plus/`）
+- ページ操作の記録で使うCSSセレクターは`@cypress/unique-selector`で生成（`src/lib/generateSelector.ts`）
 
 ### コーディング時の注意事項
 

@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "루트 (상위 없음)"
   },
+  "Option_showCopiedMessage": {
+    "message": "\"Copied!\" 알림 표시"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "표시함"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "표시 안 함"
+  },
   "Option_copyOption": {
     "message": "복사 형식"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "즉시 명령어"
+  },
+  "Option_instantCommand_desc": {
+    "message": "텍스트를 선택하면 명령어를 즉시 실행합니다."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "즉시 명령어 활성화"
+  },
+  "Option_instantCommand_on": {
+    "message": "활성화됨"
+  },
+  "Option_instantCommand_off": {
+    "message": "비활성화됨"
+  },
+  "Option_instantCommandId": {
+    "message": "실행할 명령어"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "명령어를 선택하세요..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "한정자 키"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "이 키를 누른 채 텍스트를 선택하면 메뉴 대신 명령어를 실행합니다.\n\n없음: 마우스로 선택할 때마다 실행하고 메뉴도 표시합니다. 작업에 방해가 될 수 있습니다."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "없음"
   },
   "Option_linkCommand": {
     "message": "링크 미리보기"
@@ -1821,5 +1860,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "통화 환산"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "선택한 금액을 지정한 통화로 환산합니다"
+  },
+  "Option_targetSelect_search": {
+    "message": "검색"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "일치하는 항목이 없습니다"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "환산할 통화"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "내 지역 통화 ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "선택 영역에서 금액을 찾을 수 없습니다"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "이미 $currency$ 금액입니다",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "이 버전에서는 사용할 수 없습니다. 확장 프로그램을 업데이트하세요."
+  },
+  "HoverCard_currency_header": {
+    "message": "참고 환율 · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\"을(를) $currency$(으)로 간주했습니다.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "환율 출처: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "환산된 금액 복사"
+  },
+  "HoverCard_currency_copied": {
+    "message": "복사했습니다"
+  },
+  "HoverCard_currency_loading": {
+    "message": "환산 중…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "환율을 가져올 수 없습니다. 연결을 확인하세요."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "지원하지 않는 통화입니다"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "이미 환산할 통화의 금액입니다"
+  },
+  "HoverCard_currency_failed": {
+    "message": "환산하지 못했습니다. 다시 시도하세요"
+  },
+  "HoverCard_currency_empty": {
+    "message": "선택 영역에서 금액을 찾을 수 없습니다"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "복사",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "복사했습니다",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "복사하지 못했습니다",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "선택한 텍스트가 없습니다",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "스타일을 읽는 중…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

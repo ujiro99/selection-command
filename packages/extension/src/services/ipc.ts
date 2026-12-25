@@ -90,6 +90,7 @@ export enum ServiceWorkerCommand {
   promoteHoverWindow = "promoteHoverWindow",
   savePictureInPictureSize = "savePictureInPictureSize",
   fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
+  fetchExchangeRates = "fetchExchangeRates",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",

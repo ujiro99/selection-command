@@ -45,7 +45,12 @@ describe("InvisibleItem", () => {
   })
 
   it("II-01: 正常系: 送信元が決めた選択テキストとクリップボード利用指定で実行する", () => {
-    mockAction = { command, selectionText: "", selectionFromClipboard: true }
+    mockAction = {
+      command,
+      selectionText: "",
+      selectionFromClipboard: true,
+      trigger: "shortcut",
+    }
 
     render(<InvisibleItem />)
 
@@ -54,6 +59,7 @@ describe("InvisibleItem", () => {
         command,
         selectionText: "",
         selectionFromClipboard: true,
+        trigger: "shortcut",
       }),
     )
     expect(mockClearAction).toHaveBeenCalled()
@@ -61,7 +67,7 @@ describe("InvisibleItem", () => {
 
   it("II-02: 正常系: 送信元が選択テキストを指定しない場合はタブの選択テキストで実行する", () => {
     // e.g. the context menu
-    mockAction = { command }
+    mockAction = { command, trigger: "context_menu" }
 
     render(<InvisibleItem />)
 
@@ -69,6 +75,7 @@ describe("InvisibleItem", () => {
       expect.objectContaining({
         command,
         selectionText: "selection in tab",
+        trigger: "context_menu",
       }),
     )
   })

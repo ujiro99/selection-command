@@ -366,7 +366,9 @@ describe("default menu layout", () => {
           if (!c.searchUrl) return false
           try {
             const host = new URL(c.searchUrl).hostname
-            return host === "drive.google.com" || host.endsWith(".drive.google.com")
+            return (
+              host === "drive.google.com" || host.endsWith(".drive.google.com")
+            )
           } catch {
             return false
           }

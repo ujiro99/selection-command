@@ -69,6 +69,7 @@ import {
   fetchWiktionaryDefinition,
   type FetchWiktionaryProps,
 } from "@/services/hoverCard/wiktionaryApi"
+import { refreshExchangeRates } from "@/services/currency/exchangeRateStore"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -530,6 +531,18 @@ const commandFuncs = {
     // It returns its failures; this is in case it throws, so that the
     // caller does not wait forever.
     fetchWiktionaryDefinition(param)
+      .then(response)
+      .catch((e) => response({ status: "error", message: String(e) }))
+    return true
+  },
+
+  // Only the rate table is fetched: no selected text is sent.
+  [ServiceWorkerCommand.fetchExchangeRates]: (
+    _: unknown,
+    __: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    refreshExchangeRates()
       .then(response)
       .catch((e) => response({ status: "error", message: String(e) }))
     return true

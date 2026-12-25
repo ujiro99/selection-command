@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "根目录（无父级）"
   },
+  "Option_showCopiedMessage": {
+    "message": "显示“Copied!”提示"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "显示"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "不显示"
+  },
   "Option_copyOption": {
     "message": "复制格式"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "即时命令"
+  },
+  "Option_instantCommand_desc": {
+    "message": "选中文本后立即执行命令。"
+  },
+  "Option_instantCommandEnabled": {
+    "message": "启用即时命令"
+  },
+  "Option_instantCommand_on": {
+    "message": "已启用"
+  },
+  "Option_instantCommand_off": {
+    "message": "已禁用"
+  },
+  "Option_instantCommandId": {
+    "message": "要执行的命令"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "选择一个命令..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "修饰键"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "按住此键并选中文本时，将执行命令而不显示菜单。\n\n无：每次用鼠标选中文本时都会执行，同时也会显示菜单。这可能会妨碍您的操作。"
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "无"
   },
   "Option_linkCommand": {
     "message": "链接预览"
@@ -1821,5 +1860,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "货币换算"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "将选中的金额换算为指定货币"
+  },
+  "Option_targetSelect_search": {
+    "message": "搜索"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "没有匹配项"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "换算为"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "所在地区的货币（$currency$）",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "所选内容中没有找到金额"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "金额已经是 $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "此版本不可用。请更新扩展程序。"
+  },
+  "HoverCard_currency_header": {
+    "message": "参考汇率 · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "已将“$symbol$”视为$currency$。",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "汇率来源：$name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "复制换算后的金额"
+  },
+  "HoverCard_currency_copied": {
+    "message": "已复制"
+  },
+  "HoverCard_currency_loading": {
+    "message": "正在换算…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "无法获取汇率。请检查网络连接。"
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "不支持此货币"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "金额已经是目标货币"
+  },
+  "HoverCard_currency_failed": {
+    "message": "换算失败。请重试"
+  },
+  "HoverCard_currency_empty": {
+    "message": "所选内容中没有找到金额"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "复制",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "已复制",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "无法复制",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "未选择文本",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "正在读取样式…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

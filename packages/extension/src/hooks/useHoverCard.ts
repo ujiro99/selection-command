@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   showHoverWindow,
   hideHoverWindow,
@@ -13,7 +13,8 @@ import {
   type WindowBounds,
 } from "@/services/hoverCard/hoverWindow"
 import { usePopupContext } from "@/hooks/usePopupContext"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
+import { isIncognito } from "@/lib/commandEnabled"
 import { generateId, isMac } from "@/lib/utils"
 import type { Command, SelectionCommand } from "@/types"
 
@@ -54,7 +55,13 @@ type Params = {
  * (HoverWindowStore), which names the item that shows it.
  */
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
-  const hoverCardCommand = isHoverCardCommand(command) ? command : null
+  // None in incognito, where the window cannot open: a "Get Text Styles"
+  // command then shows its result popup on click (#629), and the others are
+  // disabled. Memoized, as it may be a new object.
+  const hoverCardCommand = useMemo(
+    () => (isIncognito() ? null : asHoverCardCommand(command)),
+    [command],
+  )
   const enabled = hoverCardCommand != null
   // Unique across tabs. Not crypto.randomUUID, which exists only in secure
   // contexts, which a content script on an http: page is not.

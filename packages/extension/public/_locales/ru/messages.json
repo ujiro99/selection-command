@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Корень (нет родителя)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Показывать сообщение «Copied!»"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Показывать"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Не показывать"
+  },
   "Option_copyOption": {
     "message": "Формат копирования"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Мгновенная команда"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Выполняет команду сразу при выделении текста."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Включить мгновенную команду"
+  },
+  "Option_instantCommand_on": {
+    "message": "Включено"
+  },
+  "Option_instantCommand_off": {
+    "message": "Отключено"
+  },
+  "Option_instantCommandId": {
+    "message": "Команда для выполнения"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Выберите команду..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Клавиша-модификатор"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Удерживайте эту клавишу при выделении текста, чтобы выполнить команду вместо показа меню.\n\nНет: выполняется при каждом выделении мышью, меню тоже показывается. Это может мешать работе."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Нет"
   },
   "Option_linkCommand": {
     "message": "Предпросмотр ссылки"
@@ -1821,5 +1860,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Валюта"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Пересчитать выбранную сумму в вашу валюту"
+  },
+  "Option_targetSelect_search": {
+    "message": "Поиск"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Ничего не найдено"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Пересчитать в"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Валюта вашего региона ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "В выделенном тексте не найдена сумма"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Сумма уже в $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Недоступно в этой версии. Обновите расширение."
+  },
+  "HoverCard_currency_header": {
+    "message": "Справочный курс · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "«$symbol$» считается как $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Курсы: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Скопировать сумму после конвертации"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Скопировано"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Пересчёт…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Не удалось получить курсы валют. Проверьте подключение."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Эта валюта не поддерживается"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Сумма уже в целевой валюте"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Не удалось пересчитать. Попробуйте ещё раз"
+  },
+  "HoverCard_currency_empty": {
+    "message": "В выделенном тексте не найдена сумма"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Копировать",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Скопировано",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Не удалось скопировать",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Текст не выделен",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Чтение стилей…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

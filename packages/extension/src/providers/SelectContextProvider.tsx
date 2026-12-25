@@ -12,10 +12,16 @@ export const SelectContextProvider = ({
   const [target, setTarget] = useState<Element | null>(null)
   const [detectSelectionEnabled, setDetectSelectionEnabled] = useState(true)
   const selectionRef = useRef("")
+  const [menuSuppressedText, setMenuSuppressedText] = useState<string | null>(
+    null,
+  )
 
   const setSelectionText = useCallback((text: string) => {
     _setSelectionText(text)
     selectionRef.current = text
+    // The menu may open again once the selection changes. Selecting the same
+    // text again clears the selection first.
+    setMenuSuppressedText((prev) => (prev === text ? prev : null))
   }, [])
 
   useEffect(() => {
@@ -46,6 +52,8 @@ export const SelectContextProvider = ({
     target,
     setTarget,
     setDetectSelectionEnabled,
+    menuSuppressedText,
+    suppressMenu: setMenuSuppressedText,
   }
 
   return (

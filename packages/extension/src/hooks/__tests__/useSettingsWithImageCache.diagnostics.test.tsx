@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { renderHook, waitFor } from "@testing-library/react"
-import { OPEN_MODE } from "@/const"
+import { OPEN_MODE, VERSION } from "@/const"
+import { setupStorageMocks } from "@/test/setup"
 import type { Command } from "@/types"
 
 vi.mock("../../services/settings/enhancedSettings")
@@ -28,7 +29,7 @@ const command = {
 
 // The hook keeps its answers and reported events per page (module state), so
 // each test loads a fresh copy of the modules to start from an empty page.
-const load = async () => {
+const load = async (overrides: Partial<Command> = {}) => {
   vi.resetModules()
   const { enhancedSettings } =
     await import("../../services/settings/enhancedSettings")
@@ -36,7 +37,14 @@ const load = async () => {
     await import("../../services/settings/settingsCache")
   const { Ipc, IpcTimeoutError } = await import("@/services/ipc")
   const { sendEvent, ANALYTICS_EVENTS } = await import("@/services/analytics")
+  const { Storage, LOCAL_STORAGE_KEY } = await import("@/services/storage")
   const hook = await import("../useSettingsWithImageCache")
+
+  const saveAnswers = (answers: Record<string, boolean>) =>
+    Storage.set(LOCAL_STORAGE_KEY.ICON_COLOR_ANSWERS, {
+      version: VERSION,
+      answers,
+    })
 
   vi.mocked(settingsCache.subscribe).mockImplementation(() => {})
   vi.mocked(settingsCache.unsubscribe).mockImplementation(() => {})
@@ -45,7 +53,7 @@ const load = async () => {
     section: string,
   ) =>
     section === "commands"
-      ? [command]
+      ? [{ ...command, ...overrides }]
       : section === "caches"
         ? { images: {} }
         : { folders: [] }) as typeof enhancedSettings.getSection)
@@ -58,6 +66,8 @@ const load = async () => {
 
   return {
     render,
+    saveAnswers,
+    Storage,
     send: vi.mocked(Ipc.send),
     sendEvent: vi.mocked(sendEvent),
     IpcTimeoutError,
@@ -69,6 +79,7 @@ const load = async () => {
 describe("useSettingsWithImageCache diagnostics", () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    setupStorageMocks("realistic")
     vi.spyOn(console, "warn").mockImplementation(() => {})
   })
 
@@ -207,5 +218,46 @@ describe("useSettingsWithImageCache diagnostics", () => {
 
     // Assert
     expect(sendEvent).not.toHaveBeenCalled()
+  })
+
+  it("USD-09: 正常系: 保存済みの判定結果があれば Service Worker に問い合わせない", async () => {
+    // Arrange
+    const { render, send, saveAnswers } = await load()
+    await saveAnswers({ [`${command.iconUrl}\n`]: true })
+
+    // Act
+    const { result } = await render()
+
+    // Assert
+    expect(result.current.commands[0].preserveOriginalColor).toBe(true)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it("USD-10: 異常系: 保存済みの判定結果を読めなければ Service Worker に問い合わせる", async () => {
+    // Arrange
+    const { render, send, Storage } = await load()
+    vi.spyOn(Storage, "get").mockRejectedValue(new Error("failed"))
+    send.mockResolvedValue([true])
+
+    // Act
+    const { result } = await render()
+
+    // Assert
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(result.current.commands[0].preserveOriginalColor).toBe(true)
+  })
+
+  it("USD-11: 正常系: data URL のアイコンは問い合わせずに既定の色で表示する", async () => {
+    // Arrange
+    const { render, send } = await load({
+      iconUrl: "data:image/png;base64,AAAA",
+    })
+
+    // Act
+    const { result } = await render()
+
+    // Assert
+    expect(send).not.toHaveBeenCalled()
+    expect(result.current.commands[0].preserveOriginalColor).toBe(false)
   })
 })

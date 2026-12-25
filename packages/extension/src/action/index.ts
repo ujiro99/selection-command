@@ -14,7 +14,7 @@ import { GetStyles as GetTextStyles } from "./getStyles"
 import { AddPageRule } from "./addPageRule"
 import { HoverCard } from "./hoverCard"
 import { executeAction } from "./executor"
-import type { ExecuteCommandParams } from "@/types"
+import type { RunCommandParams } from "@/types"
 
 export const actions = {
   [OPEN_MODE.POPUP]: Popup,
@@ -41,7 +41,8 @@ export async function execute({
   useSecondary = false,
   selectionFromClipboard = false,
   changeState,
-}: ExecuteCommandParams) {
+  trigger,
+}: RunCommandParams) {
   return executeAction({
     command,
     position,
@@ -50,6 +51,7 @@ export async function execute({
     useSecondary,
     selectionFromClipboard,
     changeState,
+    trigger,
     // This module only ever runs in the content script's page context, so
     // location.href here correctly reflects the visited page.
     pageUrl: location.href,

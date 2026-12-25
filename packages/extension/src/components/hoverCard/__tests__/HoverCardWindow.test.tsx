@@ -96,8 +96,7 @@ describe("HoverCardWindow", () => {
       commandId: "cmd-1",
       option: { provider: "translate", targetLanguage: "ja" },
       title: "Translate",
-      text: "running",
-      pageLang: "en",
+      selection: { text: "running", pageLang: "en" },
     }
     commands = null
     states.hover = null
@@ -146,6 +145,28 @@ describe("HoverCardWindow", () => {
     expect(
       screen.queryByRole("button", { name: /HoverCard_wordLookupHint/ }),
     ).toBeNull()
+  })
+
+  it("HCW-21: hides the last result as soon as another command or selection comes", async () => {
+    render(<HoverCardWindow />)
+    await screen.findByText("result")
+
+    const { kept } = states
+    // Another command on the same selection.
+    act(() =>
+      keptStore.publish({
+        ...kept!,
+        commandId: "cmd-2",
+        option: { provider: "textStyle" },
+      }),
+    )
+    expect(screen.queryByText("result")).toBeNull()
+
+    // Back to the first command, on another selection.
+    act(() => keptStore.publish({ ...kept!, selection: { text: "walking" } }))
+    expect(screen.queryByText("result")).toBeNull()
+    await screen.findByText("result")
+    expect(loadHoverCard.mock.calls.at(-1)?.[1]).toBe("walking")
   })
 
   describe("picture-in-picture", () => {
@@ -315,8 +336,7 @@ describe("HoverCardWindow", () => {
         commandId: "cmd-1",
         option: { provider: "translate", targetLanguage: "ja" },
         title: "Translate",
-        text: "hovered",
-        pageLang: "en",
+        selection: { text: "hovered", pageLang: "en" },
         ownerId: "item-1",
       }
       send.mockImplementation(async (name: string) => {

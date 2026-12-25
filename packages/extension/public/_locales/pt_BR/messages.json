@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Raiz (sem pai)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Mostrar a mensagem \"Copied!\""
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Mostrar"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Não mostrar"
+  },
   "Option_copyOption": {
     "message": "Formato de cópia"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Comando Instantâneo"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Executa um comando assim que você seleciona texto."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Ativar Comando Instantâneo"
+  },
+  "Option_instantCommand_on": {
+    "message": "Ativado"
+  },
+  "Option_instantCommand_off": {
+    "message": "Desativado"
+  },
+  "Option_instantCommandId": {
+    "message": "Comando a Executar"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Selecione um comando..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Tecla Modificadora"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Segure esta tecla ao selecionar texto para executar o comando em vez de mostrar o menu.\n\nNenhuma: executa a cada seleção com o mouse, e o menu também é mostrado. Isso pode atrapalhar seu trabalho."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Nenhuma"
   },
   "Option_linkCommand": {
     "message": "Visualização de Link"
@@ -1824,5 +1863,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Moeda"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Converta um preço selecionado para a sua moeda"
+  },
+  "Option_targetSelect_search": {
+    "message": "Pesquisar"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Nenhum resultado"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Converter para"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Moeda da sua região ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Nenhum valor encontrado na seleção"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "O valor já está em $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Indisponível nesta versão. Atualize a extensão."
+  },
+  "HoverCard_currency_header": {
+    "message": "Taxa de referência · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" foi interpretado como $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Taxas: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Copiar o valor convertido"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Copiado"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Convertendo…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Não foi possível obter as taxas de câmbio. Verifique sua conexão."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Esta moeda não é compatível"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "O valor já está na moeda de destino"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Não foi possível converter. Tente novamente"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Nenhum valor encontrado na seleção"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Copiar",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Copiado",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Não foi possível copiar",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Nenhum texto selecionado",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Lendo estilos…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

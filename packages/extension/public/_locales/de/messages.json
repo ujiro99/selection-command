@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "Stamm (kein Übergeordnet)"
   },
+  "Option_showCopiedMessage": {
+    "message": "Meldung „Copied!“ anzeigen"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "Anzeigen"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "Nicht anzeigen"
+  },
   "Option_copyOption": {
     "message": "Kopierformat"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "Sofortbefehl"
+  },
+  "Option_instantCommand_desc": {
+    "message": "Führt einen Befehl sofort bei der Textauswahl aus."
+  },
+  "Option_instantCommandEnabled": {
+    "message": "Sofortbefehl aktivieren"
+  },
+  "Option_instantCommand_on": {
+    "message": "Aktiviert"
+  },
+  "Option_instantCommand_off": {
+    "message": "Deaktiviert"
+  },
+  "Option_instantCommandId": {
+    "message": "Auszuführender Befehl"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "Befehl auswählen..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "Modifizierertaste"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "Halten Sie diese Taste beim Auswählen von Text gedrückt, um den Befehl auszuführen, statt das Menü anzuzeigen.\n\nKeine: Wird bei jeder Auswahl mit der Maus ausgeführt, und das Menü wird ebenfalls angezeigt. Dies kann beim Arbeiten stören."
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "Keine"
   },
   "Option_linkCommand": {
     "message": "Link-Vorschau"
@@ -1821,5 +1860,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Währung"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Einen ausgewählten Betrag in Ihre Währung umrechnen"
+  },
+  "Option_targetSelect_search": {
+    "message": "Suchen"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Keine Treffer"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Umrechnen in"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Währung Ihrer Region ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Kein Geldbetrag in der Auswahl gefunden"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Der Betrag ist bereits in $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "In dieser Version nicht verfügbar. Bitte aktualisieren Sie die Erweiterung."
+  },
+  "HoverCard_currency_header": {
+    "message": "Referenzkurs · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "„$symbol$“ wird als $currency$ angenommen.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Kurse: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Umgerechneten Betrag kopieren"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Kopiert"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Wird umgerechnet…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Wechselkurse konnten nicht abgerufen werden. Prüfen Sie Ihre Verbindung."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Diese Währung wird nicht unterstützt"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Der Betrag ist bereits in der Zielwährung"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Umrechnung fehlgeschlagen. Bitte versuchen Sie es erneut"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Kein Geldbetrag in der Auswahl gefunden"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Kopieren",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Kopiert",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Kopieren fehlgeschlagen",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Kein Text ausgewählt",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Stile werden gelesen…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

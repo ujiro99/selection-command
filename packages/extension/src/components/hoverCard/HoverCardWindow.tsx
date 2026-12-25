@@ -13,7 +13,7 @@ import { toCssVariables } from "@/services/option/userStyles"
 import { cn, isMac } from "@/lib/utils"
 import css from "./HoverCardWindow.module.css"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import type { HoverCardOption } from "@/types"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
@@ -29,10 +29,18 @@ import { HoverCardBody } from "./HoverCardBody"
 import { WordLookupHint } from "./WordLookupHint"
 import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
-import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
+import {
+  hoverCardMessages,
+  resolveTargetLanguage,
+  suggestsWordLookup,
+} from "@/services/hoverCard"
 import { messageClass } from "./styles"
 import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
+import {
+  selectionKey,
+  type HoverCardSelection,
+} from "@/services/hoverCard/selection"
 
 /**
  * The command's current settings, so that a change (e.g. turning on the
@@ -49,7 +57,7 @@ function useLiveCommand(input: HoverCardWindowInput | null): {
   const commandId = input?.commandId
   const command = useMemo(() => {
     const c = commands?.find((c) => c.id === commandId)
-    return c && isHoverCardCommand(c) ? c : null
+    return c ? asHoverCardCommand(c) : null
   }, [commands, commandId])
   const width = command?.pictureInPictureOption?.width
   const height = command?.pictureInPictureOption?.height
@@ -176,7 +184,13 @@ export function HoverCardWindow() {
   })
   // The PiP document follows the theme setting as this page does.
   useTheme(pip.pipWindow?.document.documentElement)
-  const { state, load } = useHoverCardLoader(option)
+  // Depend on the value, as the object is recreated on every read.
+  const key = input && selectionKey(input.selection)
+  const selection = useMemo(
+    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
+    [key],
+  )
+  const { state, load } = useHoverCardLoader(option, selection)
   const loadedOnce = useRef(false)
 
   useHoverWindowPointer(mode === "hover")
@@ -216,31 +230,26 @@ export function HoverCardWindow() {
     if (input?.title) document.title = input.title
   }, [input?.title])
 
-  const text = input?.text ?? ""
-  const pageLang = input?.pageLang
   const hasOption = option != null
 
   useEffect(() => {
-    if (!hasOption || !text) return
+    if (!hasOption || !selection?.text) return
     // The first input is shown at once; later ones wait for the selection
     // to settle.
     const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
     loadedOnce.current = true
-    const timer = window.setTimeout(() => load(text, pageLang), delay)
+    const timer = window.setTimeout(load, delay)
     return () => window.clearTimeout(timer)
-  }, [hasOption, text, pageLang, load])
+  }, [hasOption, selection, load])
 
   const wordLookupHint =
     option != null &&
-    input?.commandId != null &&
+    selection != null &&
     state.status === "success" &&
-    suggestsWordLookup(option, text, {
+    suggestsWordLookup(option, selection.text, {
       targetLanguage: resolveTargetLanguage(option),
-      pageLang,
+      pageLang: selection.pageLang,
     })
-
-  // A click in this window is a user activation, which allows a model download.
-  const activate = () => load(text, pageLang)
 
   /**
    * "Keep on top", shown only where Picture-in-Picture is supported. The
@@ -269,6 +278,8 @@ export function HoverCardWindow() {
     }
   }
 
+  const messages = hoverCardMessages(option?.provider)
+
   const content = (
     <>
       {/*
@@ -287,14 +298,23 @@ export function HoverCardWindow() {
            * No text is never loaded, e.g. when opened from a shortcut without
            * a selection: say so instead of loading forever.
            */}
-          {state.status === "empty" || (input != null && !text) ? (
-            <p className={messageClass}>{t("HoverCard_empty")}</p>
+          {state.status === "empty" ||
+          (selection != null && !selection.text) ? (
+            <p className={messageClass}>
+              {t(messages.empty ?? "HoverCard_empty")}
+            </p>
           ) : (
-            <HoverCardBody state={state} onActivate={activate} />
+            <HoverCardBody
+              state={state}
+              // A click in this window is a user activation, which allows a
+              // model download.
+              onActivate={load}
+              messages={messages}
+            />
           )}
-          {wordLookupHint && (
+          {wordLookupHint && commandId && (
             <div className="mt-3">
-              <WordLookupHint commandId={input.commandId} />
+              <WordLookupHint commandId={commandId} />
             </div>
           )}
         </HoverCardScroll>

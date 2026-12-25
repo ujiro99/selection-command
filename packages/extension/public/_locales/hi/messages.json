@@ -464,6 +464,15 @@
   "Option_rootFolder": {
     "message": "मूल (कोई माता-पिता नहीं)"
   },
+  "Option_showCopiedMessage": {
+    "message": "\"Copied!\" सूचना दिखाएं"
+  },
+  "Option_showCopiedMessage_on": {
+    "message": "दिखाएं"
+  },
+  "Option_showCopiedMessage_off": {
+    "message": "न दिखाएं"
+  },
   "Option_copyOption": {
     "message": "कॉपी प्रारूप"
   },
@@ -625,6 +634,36 @@
         "example": "5"
       }
     }
+  },
+  "Option_instantCommand": {
+    "message": "तत्काल आदेश"
+  },
+  "Option_instantCommand_desc": {
+    "message": "पाठ चुनते ही आदेश निष्पादित करता है।"
+  },
+  "Option_instantCommandEnabled": {
+    "message": "तत्काल आदेश सक्षम करें"
+  },
+  "Option_instantCommand_on": {
+    "message": "सक्षम"
+  },
+  "Option_instantCommand_off": {
+    "message": "अक्षम"
+  },
+  "Option_instantCommandId": {
+    "message": "निष्पादित करने के लिए आदेश"
+  },
+  "Option_instantCommandId_placeholder": {
+    "message": "एक आदेश चुनें..."
+  },
+  "Option_instantCommandModifierKey": {
+    "message": "संशोधक कुंजी"
+  },
+  "Option_instantCommandModifierKey_tooltip": {
+    "message": "मेनू दिखाने के बजाय आदेश निष्पादित करने के लिए यह कुंजी दबाए रखकर पाठ चुनें।\n\nकोई नहीं: माउस से हर बार चुनने पर निष्पादित होता है और मेनू भी दिखता है। यह आपके काम में बाधा डाल सकता है।"
+  },
+  "Option_instantCommandModifierKey_none": {
+    "message": "कोई नहीं"
   },
   "Option_linkCommand": {
     "message": "लिंक प्रीव्यू"
@@ -1821,5 +1860,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "मुद्रा"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "चुनी गई राशि को अपनी मुद्रा में बदलें"
+  },
+  "Option_targetSelect_search": {
+    "message": "खोजें"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "कोई परिणाम नहीं"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "इसमें बदलें"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "आपके क्षेत्र की मुद्रा ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "चयन में कोई राशि नहीं मिली"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "राशि पहले से $currency$ में है",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "इस संस्करण में उपलब्ध नहीं है। एक्सटेंशन अपडेट करें।"
+  },
+  "HoverCard_currency_header": {
+    "message": "संदर्भ दर · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" को $currency$ माना गया है।",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "दरें: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "बदली गई राशि कॉपी करें"
+  },
+  "HoverCard_currency_copied": {
+    "message": "कॉपी किया गया"
+  },
+  "HoverCard_currency_loading": {
+    "message": "बदला जा रहा है…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "विनिमय दरें नहीं मिल सकीं। अपना कनेक्शन जांचें।"
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "यह मुद्रा समर्थित नहीं है"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "राशि पहले से लक्ष्य मुद्रा में है"
+  },
+  "HoverCard_currency_failed": {
+    "message": "बदला नहीं जा सका। कृपया फिर से प्रयास करें"
+  },
+  "HoverCard_currency_empty": {
+    "message": "चयन में कोई राशि नहीं मिली"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "कॉपी करें",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "कॉपी हो गया",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "कॉपी नहीं हो सका",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "कोई टेक्स्ट चयनित नहीं है",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "स्टाइल पढ़ी जा रही है…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

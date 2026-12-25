@@ -2,23 +2,17 @@ import type { BrowserContext, Locator, Page } from "@playwright/test"
 import { test, expect } from "./fixtures"
 import { TestPage } from "./pages/TestPage"
 import { OptionsPage, HOVER_CARD_SETTINGS_PATH } from "./pages/OptionsPage"
+import { pipText, waitForHoverWindow } from "./utils/hoverWindow"
 import { getTabWindowInfo, simulateWindowFocus } from "./utils/windows"
 
 /** The hover card command defined in hover-card-settings.json. */
 const HOVER_CARD_COMMAND_ID = "hc-translate"
-const HOVER_WINDOW_URL = "hover_card_window.html"
 const TEST_PAGE_URL = "https://ujiro99.github.io/selection-command/en/test"
 
 // The menu item's show delay (400ms) and the hide grace period (500ms),
 // with room for the window to open and close.
 const SHOW_TIMEOUT = 5_000
 const HIDE_TIMEOUT = 5_000
-
-const waitForHoverWindow = (context: BrowserContext): Promise<Page> =>
-  context.waitForEvent("page", {
-    predicate: (p) => p.url().includes(HOVER_WINDOW_URL),
-    timeout: SHOW_TIMEOUT,
-  })
 
 /**
  * Chrome's on-device translation model cannot be downloaded in headless
@@ -55,20 +49,6 @@ const installFakeTranslator = async (context: BrowserContext) => {
     })
   })
 }
-
-/** Text shown in the Picture-in-Picture window of the hover window. */
-const pipText = (hoverWindow: Page) =>
-  hoverWindow
-    .evaluate(
-      () =>
-        (
-          globalThis as typeof globalThis & {
-            documentPictureInPicture?: { window: Window | null }
-          }
-        ).documentPictureInPicture?.window?.document.body.innerText ?? "",
-    )
-    // The window may be closing or navigating: not shown yet.
-    .catch(() => "")
 
 test.describe("Hover card window", () => {
   test.beforeEach(async ({ context, extensionId, getCommands }) => {

@@ -1,7 +1,7 @@
 import { windowExists } from "@/services/chrome"
 import { Settings } from "@/services/settings/settings"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import {
   HOVER_CARD_WINDOW_PATH,
   HOVER_CARD_WINDOW_WIDTH,
@@ -10,7 +10,11 @@ import {
   type OpenHoverCardWindowProps,
   type SavePictureInPictureSizeProps,
 } from "./window"
-import { createStoredWindow, createSerialQueue } from "./storedWindow"
+import {
+  createStoredWindow,
+  createSerialQueue,
+  placeWithinScreen,
+} from "./storedWindow"
 import { HoverWindowStore } from "./hoverWindow"
 
 /*
@@ -29,17 +33,30 @@ export const openHoverCardWindow = (
 async function openOrReuseWindow(
   param: OpenHoverCardWindowProps,
 ): Promise<void> {
-  const { top, left, width: savedWidth, height: savedHeight, ...input } = param
+  const {
+    top,
+    left,
+    width = HOVER_CARD_WINDOW_WIDTH,
+    height = HOVER_CARD_WINDOW_HEIGHT,
+    ...input
+  } = param
   const current = await HoverCardWindowStore.get()
 
   const windowId = current?.windowId
   const found = windowId != null ? await windowExists(windowId) : null
   if (current != null && windowId != null && found?.exists) {
-    await HoverCardWindowStore.set({ ...current, ...input })
+    await HoverCardWindowStore.set({ ...input, windowId })
     // A minimized window is in Picture-in-Picture, which shows the content
     // on top already: restoring it would only show an empty page.
     if (found.window.state !== "minimized") {
-      await chrome.windows.update(windowId, { focused: true })
+      // Move it to where the command was run, keeping its current size.
+      const position = await placeWithinScreen(
+        top,
+        left,
+        found.window.width ?? width,
+        found.window.height ?? height,
+      )
+      await chrome.windows.update(windowId, { ...position, focused: true })
     }
     return
   }
@@ -51,8 +68,8 @@ async function openOrReuseWindow(
       url: chrome.runtime.getURL(HOVER_CARD_WINDOW_PATH),
       top,
       left,
-      width: savedWidth ?? HOVER_CARD_WINDOW_WIDTH,
-      height: savedHeight ?? HOVER_CARD_WINDOW_HEIGHT,
+      width,
+      height,
     },
   )
 }
@@ -102,7 +119,7 @@ export async function savePictureInPictureSize({
 }: SavePictureInPictureSizeProps): Promise<void> {
   const { commands } = await enhancedSettings.get()
   const command = commands.find((c) => c.id === commandId)
-  if (command == null || !isHoverCardCommand(command)) return
+  if (command == null || asHoverCardCommand(command) == null) return
   const saved = command.pictureInPictureOption
   if (saved?.width === width && saved?.height === height) return
   await Settings.updateCommands([

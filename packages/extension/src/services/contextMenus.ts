@@ -1,5 +1,5 @@
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
-import type { SettingsType, Command } from "@/types"
+import type { SettingsType, Command, CommandTrigger } from "@/types"
 import { OPTION_FOLDER, STARTUP_METHOD } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { capitalize } from "@/lib/utils"
@@ -24,6 +24,8 @@ export type executeActionProps = {
   selectionText?: string
   /** See ExecuteCommandParams.selectionFromClipboard. */
   selectionFromClipboard?: boolean
+  /** What sent this: the context menu or a shortcut. */
+  trigger: CommandTrigger
 }
 
 type Callback = () => void
@@ -238,9 +240,14 @@ export const ContextMenu = {
         cancelPreOpenedSidePanel(tab.id)
         return
       }
-      const res = await Ipc.sendTab(tab.id, TabCommand.executeAction, {
-        command,
-      })
+      const res = await Ipc.sendTab<executeActionProps>(
+        tab.id,
+        TabCommand.executeAction,
+        {
+          command,
+          trigger: "context_menu",
+        },
+      )
       if (res !== true) {
         // The command does not run (e.g. the tab has no content script), so
         // do not leave a blank side panel.

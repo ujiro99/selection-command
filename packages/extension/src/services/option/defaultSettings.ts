@@ -77,6 +77,7 @@ export const emptySettings: SettingsType = {
     sidePanelAutoHide: false,
     popupAutoCloseDelay: 0,
   },
+  instantCommand: { enabled: false },
 }
 
 export const POPUP_DELAY_DEFAULT = 250
@@ -196,6 +197,9 @@ export default {
   windowOption: {
     sidePanelAutoHide: false,
     popupAutoCloseDelay: 0,
+  },
+  instantCommand: {
+    enabled: false,
   },
 } as UserSettings
 
