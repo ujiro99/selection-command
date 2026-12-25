@@ -6,6 +6,7 @@ import {
   KEYBOARD,
   NO_MODIFIER_KEY,
   OPEN_MODE,
+  PAGE_ACTION_OPEN_MODE,
   POPUP_ENABLED,
 } from "@/const"
 import type { Command, PageRule } from "@/types"
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   commands: [] as Command[],
   selectionText: "",
   inDisabledArea: false,
+  isUserEvent: true,
   executeCommand: vi.fn(),
   suppressMenu: vi.fn(),
 }))
@@ -31,15 +33,19 @@ vi.mock("@/hooks/useSettings", () => ({
 }))
 
 vi.mock("@/hooks/useSelectContext", () => ({
-  useSelectContext: () => ({
-    target: null,
-    suppressMenu: mocks.suppressMenu,
-  }),
+  useSelectContext: () => ({ suppressMenu: mocks.suppressMenu }),
+}))
+
+// Events dispatched by a test are never trusted.
+vi.mock("@/lib/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/utils")>()),
+  isUserEvent: () => mocks.isUserEvent,
 }))
 
 vi.mock("@/action", () => ({ execute: mocks.executeCommand }))
 
 vi.mock("@/services/dom", () => ({
+  getSelectionElement: () => null,
   getSelectionText: () => mocks.selectionText,
   isSelectionInDisabledArea: () => mocks.inDisabledArea,
 }))
@@ -66,6 +72,7 @@ describe("useDetectInstantCommand", () => {
     mocks.commands = [command]
     mocks.selectionText = "hello"
     mocks.inDisabledArea = false
+    mocks.isUserEvent = true
   })
 
   it("DIC-01: runs the command and suppresses the menu on modifier + selection", () => {
@@ -156,6 +163,55 @@ describe("useDetectInstantCommand", () => {
     expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
   })
 
+  it("DIC-15: does nothing on a click with the modifier key while a text is selected", () => {
+    renderHook(() => useDetectInstantCommand())
+    window.dispatchEvent(new MouseEvent("mousedown", { shiftKey: true }))
+    mouseUp({ shiftKey: true })
+
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+    expect(mocks.suppressMenu).not.toHaveBeenCalled()
+  })
+
+  it("DIC-16: runs the command even when the propagation of mouseup is stopped", () => {
+    renderHook(() => useDetectInstantCommand())
+    const stop = (e: Event) => e.stopPropagation()
+    document.addEventListener("mouseup", stop)
+    document.body.dispatchEvent(
+      new MouseEvent("mouseup", { shiftKey: true, bubbles: true }),
+    )
+    document.removeEventListener("mouseup", stop)
+
+    expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
+  })
+
+  it("DIC-17: leaves the menu for a command that is disabled on the page", () => {
+    mocks.commands = [
+      {
+        ...command,
+        openMode: OPEN_MODE.PAGE_ACTION,
+        pageActionOption: {
+          startUrl: "https://example.com/",
+          pageUrl: "https://example.com/*",
+          openMode: PAGE_ACTION_OPEN_MODE.CURRENT_TAB,
+          steps: [],
+        },
+      } as unknown as Command,
+    ]
+    renderHook(() => useDetectInstantCommand())
+    mouseUp({ shiftKey: true })
+
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+    expect(mocks.suppressMenu).not.toHaveBeenCalled()
+  })
+
+  it("DIC-19: does nothing on a selection made by a script, e.g. a page action", () => {
+    mocks.isUserEvent = false
+    renderHook(() => useDetectInstantCommand())
+    mouseUp({ shiftKey: true })
+
+    expect(mocks.executeCommand).not.toHaveBeenCalled()
+  })
+
   describe("without a modifier key", () => {
     beforeEach(() => {
       mocks.settings.instantCommand.modifierKey = NO_MODIFIER_KEY
@@ -219,6 +275,20 @@ describe("useDetectInstantCommand", () => {
       })
 
       act(() => vi.advanceTimersByTime(2000))
+      expect(result.current).toBeNull()
+    })
+
+    it("DIC-18: does not tell the last copy again when the delay changes", () => {
+      mocks.commands = [{ ...command, openMode: OPEN_MODE.COPY } as Command]
+      const { result, rerender } = renderHook(
+        ({ delay }) => useDetectInstantCommand(delay),
+        { initialProps: { delay: 100 } },
+      )
+      act(() => mouseUp({ shiftKey: true }))
+      act(() => vi.advanceTimersByTime(2000))
+
+      rerender({ delay: 300 })
+      act(() => vi.advanceTimersByTime(300))
       expect(result.current).toBeNull()
     })
 

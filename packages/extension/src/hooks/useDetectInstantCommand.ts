@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { getSelectionText, isSelectionInDisabledArea } from "@/services/dom"
+import {
+  getSelectionElement,
+  getSelectionText,
+  isSelectionInDisabledArea,
+} from "@/services/dom"
 import { execute } from "@/action"
 import {
   ExecState,
@@ -10,12 +14,14 @@ import {
   MOUSE,
   NO_MODIFIER_KEY,
 } from "@/const"
+import { getCommandEnabled } from "@/lib/commandEnabled"
 import { isCopyCommand } from "@/lib/commandGuards"
 import {
   isEmpty,
   isModifierPressed,
   isPopup,
   isPopupAllowed,
+  isUserEvent,
 } from "@/lib/utils"
 import type { Point } from "@/types"
 
@@ -43,7 +49,7 @@ export function useDetectInstantCommand(
   const { userSettings: settings, pageRule } = useUserSettings()
   // Commands are stored apart from the user settings.
   const { data: commands } = useSection(CACHE_SECTIONS.COMMANDS)
-  const { target, suppressMenu } = useSelectContext()
+  const { suppressMenu } = useSelectContext()
   const [feedback, setFeedback] = useState<InstantCommandFeedback | null>(null)
   // The feedback on the screen, which follows the one above after the delay.
   const [shown, setShown] = useState<InstantCommandFeedback | null>(null)
@@ -54,18 +60,13 @@ export function useDetectInstantCommand(
   // Follow the page rule that disables the menu on this page.
   const allowed = isPopupAllowed(pageRule)
 
-  // Keep the latest target in a ref so the listeners are registered only when
-  // the settings change, not on every selection.
-  const targetRef = useRef(target)
-  targetRef.current = target
-
   useEffect(() => {
     if (!allowed || !command) return
 
     const withoutModifier = modifierKey === NO_MODIFIER_KEY
 
-    // Whether the selection changed since the button was pressed. Without a
-    // modifier key, a mere click while text is selected must not run the
+    // Whether the selection changed since the button was pressed. A mere click
+    // while text is selected, e.g. a Ctrl + click on a button, must not run the
     // command. The text is compared too, as selectionchange is asynchronous.
     let selectionChanged = false
     let textOnMouseDown = ""
@@ -81,6 +82,8 @@ export function useDetectInstantCommand(
 
     const handleMouseUp = (event: MouseEvent) => {
       if (event.button !== MOUSE.LEFT) return
+      // A double or triple click step of a page action selects text too.
+      if (!isUserEvent(event)) return
       if (isPopup(event.target as Element)) return
       if (!withoutModifier && !isModifierPressed(modifierKey, event)) return
 
@@ -91,11 +94,10 @@ export function useDetectInstantCommand(
       // The page opted out of the menu here, and of the command with it.
       if (isSelectionInDisabledArea()) return
 
-      if (
-        withoutModifier &&
-        !selectionChanged &&
-        selectionText === textOnMouseDown
-      ) {
+      if (!selectionChanged && selectionText === textOnMouseDown) return
+      // Skip what the menu shows as disabled, e.g. a page action for another
+      // page. The menu stays available, and tells the reason.
+      if (!getCommandEnabled(command, location.href, selectionText).enabled) {
         return
       }
 
@@ -110,7 +112,7 @@ export function useDetectInstantCommand(
         command,
         position,
         selectionText,
-        target: targetRef.current,
+        target: getSelectionElement(),
         changeState: (state, message) => {
           if (state !== ExecState.SUCCESS || !message) return
           if (isCopyCommand(command)) setFeedback({ message, position })
@@ -118,26 +120,26 @@ export function useDetectInstantCommand(
       }).catch((e) => console.error("Failed to run the instant command", e))
     }
 
-    if (withoutModifier) {
-      window.addEventListener("mousedown", handleMouseDown, true)
-      document.addEventListener("selectionchange", handleSelectionChange)
-    }
-    // Listen to mouseup to detect selection completion
-    window.addEventListener("mouseup", handleMouseUp)
+    // Listen in the capture phase: the page, or SelectAnchor while the button
+    // is held, may stop the propagation of the mouse events.
+    window.addEventListener("mousedown", handleMouseDown, true)
+    document.addEventListener("selectionchange", handleSelectionChange)
+    window.addEventListener("mouseup", handleMouseUp, true)
     return () => {
       window.removeEventListener("mousedown", handleMouseDown, true)
       document.removeEventListener("selectionchange", handleSelectionChange)
-      window.removeEventListener("mouseup", handleMouseUp)
+      window.removeEventListener("mouseup", handleMouseUp, true)
     }
   }, [allowed, command, modifierKey, suppressMenu])
 
   useEffect(() => {
     if (feedback == null) return
     const showTimer = window.setTimeout(() => setShown(feedback), feedbackDelay)
-    const hideTimer = window.setTimeout(
-      () => setShown(null),
-      feedbackDelay + FEEDBACK_MS,
-    )
+    const hideTimer = window.setTimeout(() => {
+      setShown(null)
+      // Forget it, or a later change of the delay would show it again.
+      setFeedback(null)
+    }, feedbackDelay + FEEDBACK_MS)
     return () => {
       window.clearTimeout(showTimer)
       window.clearTimeout(hideTimer)

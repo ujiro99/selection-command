@@ -46,4 +46,11 @@ describe("Copy", () => {
       expect.anything(),
     )
   })
+
+  it("CP-04: 異常系: コピーに失敗したら失敗を通知し、実行中の状態を残さない", async () => {
+    write.mockRejectedValueOnce(new Error("denied"))
+    await expect(run({})).rejects.toThrow("denied")
+    expect(changeState).toHaveBeenCalledWith(ExecState.FAIL, "Failed...")
+    expect(changeState).toHaveBeenLastCalledWith(ExecState.NONE)
+  })
 })

@@ -144,6 +144,14 @@ export function isMac(): boolean {
 }
 
 /**
+ * Whether the user made the event, rather than a script, e.g. a running page
+ * action.
+ */
+export function isUserEvent(e: Event): boolean {
+  return e.isTrusted
+}
+
+/**
  * Check whether the modifier key of the setting is pressed in the event.
  * On Mac, CTRL also matches the Command (meta) key.
  */

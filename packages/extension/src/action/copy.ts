@@ -35,14 +35,22 @@ export const Copy = {
       }
     }
 
-    if (mode === "default") {
-      // Write the text directly when nothing is selected now, or when the
-      // browser refuses the native copy.
-      if (isEmpty(currentText) || !document.execCommand("copy")) {
+    try {
+      if (mode === "default") {
+        // Write the text directly when nothing is selected now, or when the
+        // browser refuses the native copy.
+        if (isEmpty(currentText) || !document.execCommand("copy")) {
+          await setClipboard(selectionText)
+        }
+      } else if (mode === "text") {
         await setClipboard(selectionText)
       }
-    } else if (mode === "text") {
-      await setClipboard(selectionText)
+    } catch (e) {
+      // Leave the executing state: callers ignore every command until then.
+      changeState(ExecState.FAIL, "Failed...")
+      await sleep(500)
+      changeState(ExecState.NONE)
+      throw e
     }
 
     changeState(
