@@ -284,7 +284,7 @@ export function ShortcutList({ control }: ShortcutListProps) {
         </span>
       </p>
       <div className="space-y-4">
-        {fields.map((field, index) => {
+        {fields.map((_, index) => {
           const chromeCmd = commands[index]
           if (!chromeCmd) return null
 
@@ -305,8 +305,11 @@ export function ShortcutList({ control }: ShortcutListProps) {
             !isTextSelectionOnly(selectedCmd) &&
             referencesSelection(selectedCmd)
 
+          // Do not use field.id as the key: it is regenerated each time the form
+          // is reset, e.g. after the auto-save. The row would be mounted again,
+          // closing the select the user has open.
           return (
-            <div key={field.id} className="space-y-2">
+            <div key={chromeCmd.name ?? index} className="space-y-2">
               <SelectField
                 control={control}
                 name={`shortcuts.shortcuts.${index}.commandId`}

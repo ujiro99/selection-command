@@ -174,8 +174,13 @@ function PopupSpeedField({
 
 export function SettingForm({ className }: { className?: string }) {
   const [isSaving, setIsSaving] = useState(false)
+  // Timer of the debounced save. Set while an edit waits to be saved.
   const saveToRef = useRef<number>()
-  const isLoadingRef = useRef<boolean>()
+  // Loads and saves can overlap, so count them.
+  const loadingCountRef = useRef(0)
+  const savingCountRef = useRef(0)
+  // Whether a load was skipped because of an edit not stored yet.
+  const reloadAfterSaveRef = useRef(false)
   const loadingRef = useRef<HTMLDivElement>(null)
   const os = isMac() ? "mac" : "windows"
 
@@ -243,12 +248,21 @@ export function SettingForm({ className }: { className?: string }) {
 
   // Update form with latest settings
   const updateFormSettings = async () => {
-    isLoadingRef.current = true
-    const settings = await loadSettingsData()
-    // Use reset with keepDefaultValues to maintain controlled behavior
-    reset(settings, { keepDefaultValues: false })
-    await sleep(100)
-    isLoadingRef.current = false
+    loadingCountRef.current++
+    try {
+      const settings = await loadSettingsData()
+      // The loaded settings may lack an edit that is not stored yet, so they
+      // must not replace it. Load again once it is saved.
+      if (saveToRef.current != null || savingCountRef.current > 0) {
+        reloadAfterSaveRef.current = true
+        return
+      }
+      // Use reset with keepDefaultValues to maintain controlled behavior
+      reset(settings, { keepDefaultValues: false })
+      await sleep(100)
+    } finally {
+      loadingCountRef.current--
+    }
   }
 
   // Initial settings load
@@ -281,6 +295,7 @@ export function SettingForm({ className }: { className?: string }) {
   }, [])
 
   const updateSettings = async (settings: SettingsFormType) => {
+    savingCountRef.current++
     try {
       const current = await enhancedSettings.get({ excludeOptions: true })
       // Do not save a hold duration changed below the minimum. The field
@@ -318,6 +333,16 @@ export function SettingForm({ className }: { className?: string }) {
     } finally {
       // Keep the saving indicator for a while without delaying the caller.
       window.setTimeout(() => setIsSaving(false), SAVING_INDICATOR_MS)
+      savingCountRef.current--
+      // If another edit is waiting, its own save loads the settings instead.
+      if (
+        reloadAfterSaveRef.current &&
+        saveToRef.current == null &&
+        savingCountRef.current === 0
+      ) {
+        reloadAfterSaveRef.current = false
+        updateFormSettings()
+      }
     }
   }
 
@@ -333,6 +358,7 @@ export function SettingForm({ className }: { className?: string }) {
   // Saves the form right away, taking over the pending debounced save.
   const saveNow = async () => {
     clearTimeout(saveToRef.current)
+    saveToRef.current = undefined
     await updateSettings(structuredClone(getValues()) as SettingsFormType)
   }
 
@@ -411,12 +437,15 @@ export function SettingForm({ className }: { className?: string }) {
     // Save after 500 ms to storage.
     const subscription = subscribe({
       formState: { values: true },
-      callback: ({ values }) => {
-        // Skip saving if the settingData is loaded.
-        if (isLoadingRef.current) return
+      callback: ({ type, values }) => {
+        // Loading the settings changes the values too: do not save those
+        // changes, but keep the ones the user makes in the meantime, which
+        // are the only ones that have a type.
+        if (loadingCountRef.current > 0 && type !== "change") return
 
         clearTimeout(saveToRef.current)
         saveToRef.current = window.setTimeout(() => {
+          saveToRef.current = undefined
           if (values == null) return
           updateSettings(values as SettingsFormType)
         }, 1 * 500 /* ms */)
