@@ -15,7 +15,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 
 - `yarn dev` - Viteを使用した開発モードの開始
 - `yarn build` - 拡張機能のビルド（TypeScriptコンパイル + Viteビルドを実行）
-- `yarn build:e2e` - E2Eテスト用にビルド（E2Eテスト実行前に必ずこれを実行して最新のビルドを生成すること）
+- `yarn build:e2e` - E2Eテスト用にビルド（E2Eテスト実行前に必ずこれを実行して最新のビルドを生成すること）。HubのBranch Preview（`https://<branch>-selection-command-hub.siro-cola.workers.dev`）からのコマンド取得の確認にも使う（本番ビルドでは許可されない）
 - `yarn lint` - ESLintを実行してコード品質をチェック
 - `yarn test` - Vitestを使用したテストの実行
 - `yarn test:ui` - VitestのUIモードでテストを実行
