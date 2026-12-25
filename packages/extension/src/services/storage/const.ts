@@ -4,11 +4,18 @@ export enum STORAGE_KEY {
   USER_STATS = 3,
   SHORTCUTS = 4,
   SYNC_COMMAND_METADATA = 5,
+  /**
+   * The user's choices on sending data (selection-command-hub#393). Kept
+   * apart from the user settings, so import, export, reset and backups,
+   * which handle the user settings, never change them.
+   */
+  PRIVACY = 6,
 }
 
 export enum LOCAL_STORAGE_KEY {
   CACHES = "caches",
   CLIENT_ID = "clientId",
+  /** No longer used: stars moved to the Hub. Kept to remove the stored data. */
   STARS = "stars",
   MIGRATION_STATUS = "migrationStatus",
   LOCAL_COMMAND_METADATA = "localCommandMetadata",
@@ -21,6 +28,13 @@ export enum LOCAL_STORAGE_KEY {
   HUB_REGISTERED = "hubRegistered",
   EXPERIMENTS = "experiments",
   SIDE_PANEL_DIRECT_URL = "sidePanelDirectUrl",
+  EXCHANGE_RATES = "exchangeRates",
+  // The version the extension was installed with on this device. Tells an
+  // install of the version that stopped saving the defaults on install from
+  // the installs before settings were saved on install at all (#542, #619).
+  INSTALLED_VERSION = "installedVersion",
+  /** See IconColorAnswers. Written only by the service worker (#675). */
+  ICON_COLOR_ANSWERS = "iconColorAnswers",
 }
 
 export enum SESSION_STORAGE_KEY {
@@ -37,6 +51,7 @@ export enum SESSION_STORAGE_KEY {
   DEV_TOOLS_ENABLED = "devToolsEnabled",
   HOVER_CARD_WINDOW = "hoverCardWindow",
   HOVER_CARD_HOVER_WINDOW = "hoverCardHoverWindow",
+  EXCHANGE_RATES_FAILED_AT = "exchangeRatesFailedAt",
 }
 
 export type KEY =

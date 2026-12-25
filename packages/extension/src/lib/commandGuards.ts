@@ -1,4 +1,10 @@
-import { OPEN_MODE, DRAG_OPEN_MODE, SEARCH_OPEN_MODE } from "@/const"
+import {
+  OPEN_MODE,
+  DRAG_OPEN_MODE,
+  SEARCH_OPEN_MODE,
+  COMMAND_TYPE,
+  OPEN_MODE_TYPE_MAP,
+} from "@/const"
 import type {
   SelectionCommand,
   LinkCommand,
@@ -9,6 +15,7 @@ import type {
   CopyCommand,
   HoverCardCommand,
 } from "@/types"
+import { TEXT_STYLE_PROVIDER_ID } from "@/services/hoverCard/providerIds"
 
 type SearchOpenMode = (typeof SEARCH_OPEN_MODE)[number]
 
@@ -86,4 +93,43 @@ export function isHoverCardCommand(
     "hoverCardOption" in data &&
     data.hoverCardOption != null
   )
+}
+
+/** A HOVER_CARD command that converts an amount of money. */
+export function isCurrencyCommand(
+  data: unknown,
+): data is WithOpenMode<HoverCardCommand, OPEN_MODE.HOVER_CARD> {
+  return (
+    isHoverCardCommand(data) && data.hoverCardOption.provider === "currency"
+  )
+}
+
+/** A "Get Text Styles" command, which runs as a hover card (#629). */
+export function isTextStyleCommand(
+  data: unknown,
+): data is WithOpenMode<SearchCommand, OPEN_MODE.GET_TEXT_STYLES> {
+  return hasOpenMode(data) && data.openMode === OPEN_MODE.GET_TEXT_STYLES
+}
+
+/**
+ * The command as a hover card command, or null when it does not run as one.
+ * A "Get Text Styles" command keeps its own open mode in the settings and is
+ * given the text style provider here, so that it needs no migration.
+ * Returns a new object for such a command: memoize it where identity matters.
+ */
+export function asHoverCardCommand(data: unknown): HoverCardCommand | null {
+  if (isHoverCardCommand(data)) return data
+  if (isTextStyleCommand(data)) {
+    return { ...data, hoverCardOption: { provider: TEXT_STYLE_PROVIDER_ID } }
+  }
+  return null
+}
+
+/**
+ * The command type shown in the editor. A HOVER_CARD command is the type of
+ * its provider, as the currency conversion has a type of its own.
+ */
+export function commandTypeOf(command: SelectionCommand): COMMAND_TYPE {
+  if (isCurrencyCommand(command)) return COMMAND_TYPE.CURRENCY
+  return OPEN_MODE_TYPE_MAP[command.openMode]
 }

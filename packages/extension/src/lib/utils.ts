@@ -40,16 +40,6 @@ export function escapeJson(str: string) {
 }
 
 /**
- * Check if the string is a base64 string.
- *
- * @param {string} str The string to check.
- * @returns {boolean} True if the string is a base64 string.
- */
-export function isBase64(str: string): boolean {
-  return /base64/.test(str)
-}
-
-/**
  * Check if the string is a valid SVG.
  */
 export const isValidSVG = (text: string): boolean => {

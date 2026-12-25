@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useCallback } from "react"
 import { CSSTransition } from "react-transition-group"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -32,6 +32,7 @@ import {
 } from "@/components/option/editor/PageRuleList"
 import { UserStyleList } from "@/components/option/editor/UserStyleList"
 import { ShortcutList } from "@/components/option/editor/ShortcutList"
+import { PrivacySection } from "@/components/option/PrivacySection"
 
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
@@ -74,6 +75,9 @@ import {
 // Side panel is an optional capability (e.g. not available on Opera).
 // API availability does not change at runtime, so evaluate it once.
 const sidePanelSupported = isSidePanelSupported()
+
+// How long the saving indicator stays after a save finishes.
+const SAVING_INDICATOR_MS = 1000
 
 const formSchema = z
   .object({
@@ -329,9 +333,18 @@ export function SettingForm({ className }: { className?: string }) {
       console.error(e)
     } finally {
       // Keep the saving indicator for a while without delaying the caller.
-      window.setTimeout(() => setIsSaving(false), 1000)
+      window.setTimeout(() => setIsSaving(false), SAVING_INDICATOR_MS)
     }
   }
+
+  // Shows the saving indicator for a save made outside this form, e.g. the
+  // privacy choices, which are saved under their own storage key.
+  const showSaving = useCallback((saving: Promise<unknown>) => {
+    setIsSaving(true)
+    saving.finally(() => {
+      window.setTimeout(() => setIsSaving(false), SAVING_INDICATOR_MS)
+    })
+  }, [])
 
   // Saves the form right away, taking over the pending debounced save.
   const saveNow = async () => {
@@ -784,6 +797,8 @@ export function SettingForm({ className }: { className?: string }) {
           />
           <UserStyleList control={form.control} />
         </section>
+        <hr />
+        <PrivacySection onSave={showSaving} />
       </form>
     </Form>
   )

@@ -21,18 +21,35 @@ export const getWhatsNewUrl = (version: string): string => {
 }
 
 /**
+ * The "major.minor" part of a version string, or undefined when it does not
+ * start with two numeric components.
+ */
+const toMinorVersion = (version: string): string | undefined => {
+  const match = /^(\d+)\.(\d+)(?:\D|$)/.exec(version)
+  if (!match) return undefined
+  return `${Number(match[1])}.${Number(match[2])}`
+}
+
+/**
  * Whether an update from `previousVersion` to `currentVersion` should show
- * the What's New page. Every version change counts, patch releases
- * included, and so does a downgrade (e.g. a rollback on the store), which
+ * the What's New page. Only a change of the major or minor version counts:
+ * patch releases contain bug fixes only, so they do not open the page
+ * (#649). A downgrade across minor versions (e.g. a rollback on the store)
  * still lands on the installed version's notes. Reloading the same version
- * (e.g. an unpacked build during development) does not.
+ * (e.g. an unpacked build during development) does not count.
+ * Versions that cannot be parsed fall back to a plain inequality check.
  */
 export const shouldShowWhatsNew = (
   previousVersion: string | undefined,
   currentVersion: string,
 ): boolean => {
   if (!previousVersion) return false
-  return previousVersion !== currentVersion
+  const previousMinor = toMinorVersion(previousVersion)
+  const currentMinor = toMinorVersion(currentVersion)
+  if (previousMinor === undefined || currentMinor === undefined) {
+    return previousVersion !== currentVersion
+  }
+  return previousMinor !== currentMinor
 }
 
 /**

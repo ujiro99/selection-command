@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "입력 필드에 대한 사용자 정의 변수 정의 (최대 5개)"
   },
+  "Option_clearFirstInput": {
+    "message": "첫 입력 전에 지우기"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "기존 입력 텍스트 자동 삭제 켜기/끄기"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "첫 입력 전에 입력란에 남아 있는 텍스트(사이트가 복원한 보내지 않은 메시지 등)를 지웁니다. 기존 텍스트에 이어서 입력하려면 끄세요."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "입력 필드에 사용할 사용자 변수를 정의합니다."
   },
@@ -817,6 +826,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "켜면 페이지의 확대/축소 배율에 맞춰 팝업 메뉴도 확대·축소됩니다. 사이트별로 확대/축소를 설정한 경우 사이트마다 팝업 메뉴 크기가 달라집니다. 끄면 확대/축소 배율과 관계없이 팝업 메뉴가 항상 같은 크기로 표시됩니다."
+  },
+  "Option_privacy": {
+    "message": "개인정보 보호"
+  },
+  "Option_privacy_desc": {
+    "message": "확장 프로그램 개선을 위해 전송할 데이터를 설정합니다."
+  },
+  "Option_analyticsEnabled": {
+    "message": "사용 데이터 전송"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "확장 프로그램을 개선하기 위해 기능별 사용 현황을 집계합니다."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "사용한 기능과 확장 프로그램 버전 등의 정보를 Hub 계정과 연결되지 않은 설치 ID와 함께 Google Analytics로 전송합니다. 이 통계를 위해 선택한 텍스트나 현재 페이지의 URL, 제목, 내용은 전송하지 않습니다. 명령 실행 횟수 전송은 별도로 설정할 수 있습니다."
+  },
+  "Option_errorReportEnabled": {
+    "message": "오류 보고 전송"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "오류를 수정하기 위해 오류 내용과 오류가 발생한 페이지의 도메인 등을 전송합니다."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "확장 프로그램에서 오류가 발생하면 오류 내용, 브라우저 정보, 페이지의 도메인(예: example.com)을 Sentry로 전송합니다. URL의 나머지 부분은 전송하지 않습니다."
+  },
+  "Option_commandCountEnabled": {
+    "message": "명령 실행 횟수 전송"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "인기 있는 명령을 보여 주기 위해 명령별 실행 횟수를 집계합니다."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "실행한 명령의 ID와 유형 등의 정보를 Hub 계정과 연결되지 않은 설치 ID와 함께 Google Analytics로 전송합니다. 이 통계를 위해 선택한 텍스트나 현재 페이지의 URL, 제목, 내용은 전송하지 않습니다."
+  },
+  "Option_privacy_policy_link": {
+    "message": "자세한 내용은 개인정보처리방침을 참조하세요"
+  },
+  "Option_privacy_send_on": {
+    "message": "전송함"
+  },
+  "Option_privacy_send_off": {
+    "message": "전송 안 함"
   },
   "Option_userStyles_add": {
     "message": "사용자 스타일 편집"
@@ -1243,7 +1294,7 @@
     "message": "사용 가능한 백업 없음"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "백업에서 명령어 복원"
+    "message": "백업에서 명령어와 설정 복원"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "백업 데이터를 찾을 수 없습니다."
@@ -1285,7 +1336,7 @@
     "message": "경고:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "현재 모든 명령어가 백업 데이터로 교체됩니다."
+    "message": "현재 모든 명령어와 설정이 백업 데이터로 교체됩니다."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "백업에서 복원하지 못했습니다."
@@ -1459,7 +1510,10 @@
     "message": "개발자 후원"
   },
   "developersupport_review": {
-    "message": "Chrome 웹 스토어에서 리뷰하기"
+    "message": "스토어에서 리뷰하기"
+  },
+  "developersupport_github": {
+    "message": "GitHub에서 스타 누르기"
   },
   "developersupport_coffee": {
     "message": "후원하기"
@@ -1472,9 +1526,6 @@
   },
   "usersupport_description": {
     "message": "문의 사항이나 기능 요청은 여기로"
-  },
-  "prompthistory_banner_description": {
-    "message": "ChatGPT 등에서 프롬프트를 재사용할 수 있는 새로운 도구✨"
   },
   "Option_windowState": {
     "message": "창 크기"
@@ -1570,14 +1621,8 @@
   "onboarding_step1TargetText": {
     "message": "선택한 텍스트를 클릭 한 번으로 검색할 수 있는 확장 프로그램"
   },
-  "onboarding_step1TargetWord": {
-    "message": "확장"
-  },
   "onboarding_selectHint": {
     "message": "아래 텍스트를 드래그하여 선택하세요"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "아무 단어나 더블클릭하세요"
   },
   "onboarding_railSelect": {
     "message": "선택"
@@ -1806,5 +1851,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "통화 환산"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "선택한 금액을 지정한 통화로 환산합니다"
+  },
+  "Option_targetSelect_search": {
+    "message": "검색"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "일치하는 항목이 없습니다"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "환산할 통화"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "내 지역 통화 ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "선택 영역에서 금액을 찾을 수 없습니다"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "이미 $currency$ 금액입니다",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "이 버전에서는 사용할 수 없습니다. 확장 프로그램을 업데이트하세요."
+  },
+  "HoverCard_currency_header": {
+    "message": "참고 환율 · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\"을(를) $currency$(으)로 간주했습니다.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "환율 출처: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "환산된 금액 복사"
+  },
+  "HoverCard_currency_copied": {
+    "message": "복사했습니다"
+  },
+  "HoverCard_currency_loading": {
+    "message": "환산 중…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "환율을 가져올 수 없습니다. 연결을 확인하세요."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "지원하지 않는 통화입니다"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "이미 환산할 통화의 금액입니다"
+  },
+  "HoverCard_currency_failed": {
+    "message": "환산하지 못했습니다. 다시 시도하세요"
+  },
+  "HoverCard_currency_empty": {
+    "message": "선택 영역에서 금액을 찾을 수 없습니다"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "복사",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "복사했습니다",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "복사하지 못했습니다",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "선택한 텍스트가 없습니다",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "스타일을 읽는 중…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

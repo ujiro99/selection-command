@@ -15,3 +15,10 @@ export const subtleTextClass = "text-muted-foreground"
 /** Link to an external page, in the system link color. */
 export const linkClass =
   "inline-flex items-center gap-1 text-[color:LinkText] underline underline-offset-2"
+
+/**
+ * Text that was a link on the page. Not in the link color, as it does not
+ * open anything: the text color, faded, and the line more so.
+ */
+export const linkTextClass =
+  "text-foreground/70 decoration-foreground/40 underline underline-offset-2"

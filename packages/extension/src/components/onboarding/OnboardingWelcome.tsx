@@ -80,8 +80,6 @@ export function OnboardingWelcome({ onDone, ui = DEFAULT_WELCOME_UI }: Props) {
       <OnboardingGlow
         data-testid="onboarding-welcome-glow"
         className="absolute -z-10"
-        delay={ui.glowDelay}
-        center={ui.glowCenter}
       />
       <OnboardingFadeIn
         effect="blur"

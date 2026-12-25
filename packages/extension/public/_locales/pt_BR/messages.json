@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Definir variáveis personalizadas para campos de entrada (máx 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Limpar a primeira entrada"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Ativar ou desativar a remoção automática do texto já digitado"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Antes da primeira entrada, apaga o texto que restou no campo (por exemplo, uma mensagem não enviada restaurada pelo site). Desative para adicionar ao texto existente."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Defina uma variável personalizada para os campos de entrada."
   },
@@ -817,6 +826,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "Quando ativado, o menu pop-up aumenta e diminui com o zoom da página. Se você definir o zoom por site, o tamanho do menu pop-up varia de site para site. Quando desativado, o menu pop-up sempre mantém o mesmo tamanho, independentemente do zoom."
+  },
+  "Option_privacy": {
+    "message": "Privacidade"
+  },
+  "Option_privacy_desc": {
+    "message": "Escolha quais dados enviar para ajudar a melhorar a extensão."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Enviar dados de uso"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Para melhorar a extensão, reunimos estatísticas de uso de cada recurso."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "A extensão envia ao Google Analytics dados como os recursos usados e a versão da extensão, junto com um ID de instalação que não está vinculado à sua conta do Hub. Para essas estatísticas, a extensão não envia o texto selecionado nem o URL, o título ou o conteúdo da página atual. Você pode configurar separadamente o envio de dados sobre a execução de comandos."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Enviar relatórios de erros"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Para ajudar a corrigir erros, a extensão envia detalhes do erro e o domínio da página em que ele ocorreu."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Quando ocorre um erro na extensão, ela envia ao Sentry detalhes do erro, informações do navegador e o domínio da página (por exemplo, example.com). O restante do URL não é enviado."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Enviar o número de execuções de comandos"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Contamos quantas vezes cada comando é executado para mostrar quais são os mais populares."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "A extensão envia ao Google Analytics dados como o ID e o tipo do comando executado, junto com um ID de instalação que não está vinculado à sua conta do Hub. Para essas estatísticas, a extensão não envia o texto selecionado nem o URL, o título ou o conteúdo da página atual."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Consulte a política de privacidade para mais detalhes"
+  },
+  "Option_privacy_send_on": {
+    "message": "Enviar"
+  },
+  "Option_privacy_send_off": {
+    "message": "Não enviar"
   },
   "Option_userStyles_add": {
     "message": "Editar Estilo do Usuário"
@@ -1246,7 +1297,7 @@
     "message": "Nenhum backup disponível"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Restaurar comandos do backup"
+    "message": "Restaurar comandos e configurações do backup"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Nenhum dado de backup encontrado."
@@ -1288,7 +1339,7 @@
     "message": "Aviso:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Isso substituirá todos os comandos atuais pelos dados do backup."
+    "message": "Isso substituirá todos os comandos e configurações atuais pelos dados do backup."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Falha ao restaurar do backup."
@@ -1462,7 +1513,10 @@
     "message": "Apoiar o desenvolvedor"
   },
   "developersupport_review": {
-    "message": "Avaliar na Chrome Web Store"
+    "message": "Avaliar na loja"
+  },
+  "developersupport_github": {
+    "message": "Dar uma estrela no GitHub"
   },
   "developersupport_coffee": {
     "message": "Envie seu apoio"
@@ -1475,9 +1529,6 @@
   },
   "usersupport_description": {
     "message": "Entre em contato para dúvidas ou solicitações de recursos"
-  },
-  "prompthistory_banner_description": {
-    "message": "Uma nova ferramenta para reutilizar prompts no ChatGPT e mais✨"
   },
   "Option_windowState": {
     "message": "Tamanho da janela"
@@ -1573,14 +1624,8 @@
   "onboarding_step1TargetText": {
     "message": "Uma extensão que permite pesquisar o texto selecionado com um clique."
   },
-  "onboarding_step1TargetWord": {
-    "message": "extensão"
-  },
   "onboarding_selectHint": {
     "message": "Arraste para selecionar o texto abaixo"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "Clique duas vezes em qualquer palavra"
   },
   "onboarding_railSelect": {
     "message": "Selecionar"
@@ -1809,5 +1854,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Moeda"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Converta um preço selecionado para a sua moeda"
+  },
+  "Option_targetSelect_search": {
+    "message": "Pesquisar"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Nenhum resultado"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Converter para"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Moeda da sua região ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Nenhum valor encontrado na seleção"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "O valor já está em $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Indisponível nesta versão. Atualize a extensão."
+  },
+  "HoverCard_currency_header": {
+    "message": "Taxa de referência · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" foi interpretado como $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Taxas: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Copiar o valor convertido"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Copiado"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Convertendo…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Não foi possível obter as taxas de câmbio. Verifique sua conexão."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Esta moeda não é compatível"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "O valor já está na moeda de destino"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Não foi possível converter. Tente novamente"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Nenhum valor encontrado na seleção"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Copiar",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Copiado",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Não foi possível copiar",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Nenhum texto selecionado",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Lendo estilos…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

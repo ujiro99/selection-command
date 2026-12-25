@@ -16,6 +16,13 @@ import type { HoverCardWindowInput } from "./window"
  */
 export const HOVER_WINDOW_HIDE_DELAY_MS = 500
 
+/**
+ * Delay before the window closes once another window takes the focus. A
+ * click on a menu item gives the focus to the page first, and its show
+ * comes right after: the show keeps the window.
+ */
+export const HOVER_WINDOW_FOCUS_CLOSE_DELAY_MS = 150
+
 /** Gap between the menu item and the window. */
 export const HOVER_WINDOW_GAP = 4
 
@@ -46,6 +53,8 @@ export type HoverWindowState = HoverCardWindowInput & {
    * from this whether it shows the window, and closes only its own.
    */
   ownerId: string
+  /** The tab of the menu item, which the service worker records. */
+  ownerTabId?: number
   /** Screen bounds of the window, once known; updated as it moves. */
   bounds?: WindowBounds
 }
@@ -57,16 +66,29 @@ export type ShowHoverWindowProps = Omit<HoverWindowState, "windowId"> & {
   height: number
 }
 
+export type HoverWindowResizeProps = {
+  windowId: number
+  commandId: string
+  width: number
+  height: number
+}
+
 export type MoveHoverWindowProps = { top: number; left: number }
 
 /**
  * Where the pointer is: on the menu item, or on the window. The window
  * hides once the pointer is on neither.
- * - anchor: the menu item reports it enters and leaves.
+ * - anchor: the menu item reports it enters and leaves. A leave off the
+ *   page while the page has no focus is not told: the pointer is not known
+ *   to have left the item, e.g. on macOS, where it comes on the first move
+ *   once the window has the focus. The page tells it on its next move, off
+ *   the item.
  * - window: the window page reports it enters. The page the menu is on
  *   reports it left, once the pointer moves on that page: off the window but
  *   not on the page, e.g. on the window's frame while resizing it, the
- *   pointer still counts as on the window.
+ *   pointer still counts as on the window. On macOS, where the page gets no
+ *   moves while the window has the focus, the window page reports it left.
+ * Entering one means leaving the other.
  */
 export type HoverWindowPointerTarget = "anchor" | "window"
 

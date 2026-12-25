@@ -26,6 +26,8 @@ import {
   convSymbolsToReadableKeys,
   resolveActionVariables,
   templateReferencesInsert,
+  withClearBeforeFirstInput,
+  withClearBeforeIfPossible,
   runFilePaste,
   PASTE_FALLBACK_MS,
 } from "../helper"
@@ -246,6 +248,60 @@ describe("templateReferencesInsert", () => {
         { name: "C", value: "{{Clipboard}}" },
       ]),
     ).toBe(false)
+  })
+})
+
+describe("withClearBeforeFirstInput", () => {
+  const step = (id: string, param: Record<string, unknown>) =>
+    ({ id, delayMs: 0, skipRenderWait: false, param }) as any
+
+  it("CF-01: enables the clear on the first input step only", () => {
+    const steps = [
+      step("s", { type: "start", label: "Start" }),
+      step("i1", { type: "input", label: "a", selector: "#a", value: "x" }),
+      step("c", { type: "click", label: "b", selector: "#b" }),
+      step("i2", { type: "input", label: "a", selector: "#a", value: "y" }),
+    ]
+
+    const original = structuredClone(steps)
+    const result = withClearBeforeFirstInput(steps)
+
+    expect(result).toEqual([
+      original[0],
+      {
+        ...original[1],
+        param: { ...original[1].param, clearBeforeIfPossible: true },
+      },
+      original[2],
+      original[3],
+    ])
+    expect(steps).toEqual(original)
+  })
+
+  it("CF-02: returns the steps unchanged when there is no input step", () => {
+    const steps = [step("c", { type: "click", label: "b", selector: "#b" })]
+    expect(withClearBeforeFirstInput(steps)).toBe(steps)
+  })
+})
+
+describe("withClearBeforeIfPossible", () => {
+  it("CF-03: enables the clear on an input step without changing the original", () => {
+    const step = {
+      id: "i",
+      delayMs: 0,
+      skipRenderWait: false,
+      param: { type: "input", label: "a", selector: "#a", value: "x" },
+    } as any
+
+    const result = withClearBeforeIfPossible(step)
+
+    expect(result.param).toEqual({ ...step.param, clearBeforeIfPossible: true })
+    expect(step.param.clearBeforeIfPossible).toBeUndefined()
+  })
+
+  it("CF-04: leaves a non-input step as-is", () => {
+    const step = { id: "c", param: { type: "click" } } as any
+    expect(withClearBeforeIfPossible(step)).toBe(step)
   })
 })
 

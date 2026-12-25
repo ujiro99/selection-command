@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "为输入字段定义自定义变量（最多 5 个）"
   },
+  "Option_clearFirstInput": {
+    "message": "首次输入前清空"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "开启或关闭自动清除已输入文本"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "在首次输入之前，清除输入框中残留的文本（例如网站恢复的未发送消息）。如需在现有文本后追加，请关闭此项。"
+  },
   "Option_userVariable_dialog_desc": {
     "message": "为输入字段定义自定义变量。"
   },
@@ -817,6 +826,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "开启后，弹出菜单会随页面的缩放比例一起放大和缩小。如果为各个网站单独设置了缩放，弹出菜单的大小会因网站而异。关闭后，无论缩放比例如何，弹出菜单始终保持相同大小。"
+  },
+  "Option_privacy": {
+    "message": "隐私"
+  },
+  "Option_privacy_desc": {
+    "message": "选择要发送哪些数据以帮助改进扩展程序。"
+  },
+  "Option_analyticsEnabled": {
+    "message": "发送使用数据"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "为改进扩展程序，我们会统计各项功能的使用情况。"
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "扩展程序会将使用过的功能、扩展程序版本等信息连同安装 ID 一起发送至 Google Analytics。该安装 ID 与 Hub 账号无关。统计时不会发送所选文本，也不会发送当前页面的网址、标题或内容。您可以单独设置是否发送命令执行次数。"
+  },
+  "Option_errorReportEnabled": {
+    "message": "发送错误报告"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "为帮助修复错误，扩展程序会发送错误详情、发生错误的页面域名等信息。"
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "扩展程序出错时，会将错误详情、浏览器信息和页面域名（例如 example.com）发送至 Sentry。网址的其余部分不会发送。"
+  },
+  "Option_commandCountEnabled": {
+    "message": "发送命令执行次数"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "我们会统计每条命令的执行次数，以便展示热门命令。"
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "扩展程序会将已执行命令的 ID、类型等信息连同安装 ID 一起发送至 Google Analytics。该安装 ID 与 Hub 账号无关。统计时不会发送所选文本，也不会发送当前页面的网址、标题或内容。"
+  },
+  "Option_privacy_policy_link": {
+    "message": "详情请参阅隐私政策"
+  },
+  "Option_privacy_send_on": {
+    "message": "发送"
+  },
+  "Option_privacy_send_off": {
+    "message": "不发送"
   },
   "Option_userStyles_add": {
     "message": "编辑用户样式"
@@ -1243,7 +1294,7 @@
     "message": "无可用备份"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "从备份恢复命令"
+    "message": "从备份恢复命令和设置"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "未找到备份数据。"
@@ -1285,7 +1336,7 @@
     "message": "警告："
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "这将用备份数据替换所有当前命令。"
+    "message": "这将用备份数据替换所有当前命令和设置。"
   },
   "Option_RestoreFromBackup_failed": {
     "message": "从备份恢复失败。"
@@ -1459,7 +1510,10 @@
     "message": "支持开发者"
   },
   "developersupport_review": {
-    "message": "在 Chrome 网上应用店评价"
+    "message": "在商店评价"
+  },
+  "developersupport_github": {
+    "message": "在 GitHub 上加星"
   },
   "developersupport_coffee": {
     "message": "发送您的支持"
@@ -1472,9 +1526,6 @@
   },
   "usersupport_description": {
     "message": "如有问题或功能请求，请联系我们"
-  },
-  "prompthistory_banner_description": {
-    "message": "用于在 ChatGPT 等中重用提示的新工具✨"
   },
   "Option_windowState": {
     "message": "窗口大小"
@@ -1570,14 +1621,8 @@
   "onboarding_step1TargetText": {
     "message": "一款可以一键搜索所选文本的扩展程序"
   },
-  "onboarding_step1TargetWord": {
-    "message": "文本"
-  },
   "onboarding_selectHint": {
     "message": "拖动以选择下方文本"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "双击任意词语"
   },
   "onboarding_railSelect": {
     "message": "选择"
@@ -1806,5 +1851,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "货币换算"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "将选中的金额换算为指定货币"
+  },
+  "Option_targetSelect_search": {
+    "message": "搜索"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "没有匹配项"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "换算为"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "所在地区的货币（$currency$）",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "所选内容中没有找到金额"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "金额已经是 $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "此版本不可用。请更新扩展程序。"
+  },
+  "HoverCard_currency_header": {
+    "message": "参考汇率 · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "已将“$symbol$”视为$currency$。",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "汇率来源：$name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "复制换算后的金额"
+  },
+  "HoverCard_currency_copied": {
+    "message": "已复制"
+  },
+  "HoverCard_currency_loading": {
+    "message": "正在换算…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "无法获取汇率。请检查网络连接。"
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "不支持此货币"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "金额已经是目标货币"
+  },
+  "HoverCard_currency_failed": {
+    "message": "换算失败。请重试"
+  },
+  "HoverCard_currency_empty": {
+    "message": "所选内容中没有找到金额"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "复制",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "已复制",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "无法复制",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "未选择文本",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "正在读取样式…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

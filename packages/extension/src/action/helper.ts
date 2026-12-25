@@ -404,14 +404,29 @@ export const execApi = (
     })
     const opt = JSON.parse(str)
     const exec = async () => {
-      const res = await fetch(url, opt)
-      const json = await res.json()
-      response({ ok: res.ok, res: json })
+      try {
+        const res = await fetch(url, opt)
+        // A successful API may answer with an empty or non-JSON body (e.g.
+        // 204 No Content), so judge the result by the status, not the body.
+        let json: unknown = null
+        try {
+          json = await res.json()
+        } catch {
+          // Not JSON: keep null
+        }
+        response({ ok: res.ok, res: json })
+      } catch (e) {
+        // Always respond, or the caller waits forever. An Error does not
+        // survive the message passing, so send its message instead.
+        console.warn("execApi failed:", e)
+        response({ ok: false, res: e instanceof Error ? e.message : String(e) })
+      }
     }
-    exec()
+    void exec()
   } catch (e) {
+    // e.g. fetchOptions that are not valid JSON after binding the variables.
     console.error(e)
-    response({ ok: false, res: e })
+    response({ ok: false, res: e instanceof Error ? e.message : String(e) })
   }
   // return async
   return true

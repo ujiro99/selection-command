@@ -137,7 +137,8 @@ yarn test                  # テスト実行
 1. **型システム共有**: SharedパッケージでBaseCommandなどの基本型を定義し、ExtensionとPagesで拡張
 2. **AIサービス定義**: `packages/pages/public/data/ai-services.json` を Extension がビルド時/実行時の両方で参照
 3. **ABテスト配分設定**: `packages/pages/public/data/experiments.json` を Extension が実行時に参照し、オンボーディング等のABテストの配分比率を制御
-4. **e2eテスト**: `packages/pages` がデプロイする `/en/test` ページを Extension の Playwright テストが利用
+4. **バナー配信**: `packages/pages/public/data/banners.json` を Extension の設定画面が実行時に参照し、告知バナーを表示（画像は `packages/pages/public/banners/` のみ）
+5. **e2eテスト**: `packages/pages` がデプロイする `/en/test` ページを Extension の Playwright テストが利用
 
 ### Chrome拡張機能の構造 (packages/extension)
 
@@ -155,7 +156,7 @@ yarn test                  # テスト実行
 - `src/options_page.tsx` - 設定UI
 - `src/services/ipc.ts` - プロセス間通信の中核
 - `src/services/pageAction/` - 自動化シーケンス処理
-- `src/lib/robula-plus/` - 堅牢なXPathセレクター生成
+- `src/lib/generateSelector.ts` - ページ操作の記録で使うCSSセレクターの生成
 
 ### Pages の構造 (packages/pages)
 
@@ -207,7 +208,7 @@ interface PageActionOption {
 **Pages開発:**
 
 - コマンド共有プラットフォームとしての機能拡張は新リポジトリ（selection-command-hub）側で行う
-- `ai-services.json` / `experiments.json` とテストページの変更時は Extension 側への影響を確認すること
+- `ai-services.json` / `experiments.json` / `banners.json` とテストページの変更時は Extension 側への影響を確認すること
 
 **テスト:**
 

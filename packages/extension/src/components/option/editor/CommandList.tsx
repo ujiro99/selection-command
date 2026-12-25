@@ -32,7 +32,7 @@ import {
   sendEvent,
   getCommandCreateEvent,
 } from "@/services/analytics"
-import { SCREEN, COMMAND_TYPE, OPEN_MODE_TYPE_MAP } from "@/const"
+import { SCREEN, COMMAND_TYPE } from "@/const"
 import type { Command, CommandFolder, SelectionCommand } from "@/types"
 
 // Imported services and hooks
@@ -61,7 +61,7 @@ import { useSharedCommandIds } from "@/hooks/option/useSharedCommandIds"
 import { CommandListMenu } from "./CommandListMenu"
 import { CommandTreeRenderer } from "./CommandTreeRenderer"
 import { generateId } from "@/lib/utils"
-import { isSelectionCommand } from "@/lib/commandGuards"
+import { isSelectionCommand, commandTypeOf } from "@/lib/commandGuards"
 
 // Drag filtering utilities
 
@@ -221,7 +221,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
     editDataRef.current = node.content
     if (isSelectionCommand(node.content)) {
       const command = node.content as SelectionCommand
-      const type = OPEN_MODE_TYPE_MAP[command.openMode]
+      const type = commandTypeOf(command)
       setSelectedType(type)
       setCommandDialogOpen(true)
     } else {
@@ -258,7 +258,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
               isHubShareable(data as SelectionCommand)
             ) {
               showHubShareToast(data as SelectionCommand, () => {
-                Settings.update("hasShownHubShareToast", () => true)
+                Settings.updateUserStats("hasShownHubShareToast", () => true)
               })
             }
           })
@@ -330,7 +330,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
     history.replaceState(null, "", url)
 
     editDataRef.current = command as SelectionCommand
-    setSelectedType(OPEN_MODE_TYPE_MAP[command.openMode])
+    setSelectedType(commandTypeOf(command as SelectionCommand))
     setSyncHubOnSave(syncHub === "1")
     setCommandDialogOpen(true)
   }, [commandArray.fields])

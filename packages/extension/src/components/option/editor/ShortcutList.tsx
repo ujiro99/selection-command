@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react"
 import { useFieldArray, useWatch, useFormContext } from "react-hook-form"
-import { Keyboard, SquareArrowOutUpRight } from "lucide-react"
+import { Keyboard, ExternalLink } from "lucide-react"
 import { SelectField } from "@/components/option/field/SelectField"
 import type { SelectOptionType } from "@/components/option/field/SelectField"
 import { t as _t } from "@/services/i18n"
@@ -276,13 +276,10 @@ export function ShortcutList({ control }: ShortcutListProps) {
           <button
             type="button"
             onClick={() => Ipc.send(ServiceWorkerCommand.openShortcuts)}
-            className="text-blue-600 hover:underline h-4"
+            className="inline-flex items-center gap-1 text-sky-600 dark:text-sky-400 hover:underline"
           >
-            <SquareArrowOutUpRight
-              size={14}
-              className="inline-block mr-1 mb-0.5"
-            />
             {t("shortcuts_settings_link")}
+            <ExternalLink size={14} />
           </button>
         </span>
       </p>

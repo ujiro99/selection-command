@@ -299,17 +299,82 @@ describe("getDefaultCommands", () => {
     }
   })
 
-  it("DS-25: all locale command sets should include the onboarding AiPrompt command", () => {
+  it("DS-25: no locale command set includes the onboarding AiPrompt command", () => {
+    // The onboarding page adds it to the menu only during its AiPrompt step.
     for (const locale of ALL_LOCALES) {
       const commands = getDefaultCommands(locale)
       const cmd = commands.find((c) => c.id === ONBOARDING_AI_PROMPT_COMMAND_ID)
+      expect(cmd, `Unexpected onboarding command: ${locale}`).toBeUndefined()
+    }
+  })
+})
+
+describe("default menu layout", () => {
+  const folderIds = DefaultSettings.folders.map((f) => f.id)
+  const folderId = (title: string) =>
+    DefaultSettings.folders.find((f) => f.title === title)?.id
+
+  it("DS-27: default folders are Search, AI, Media and Action in that order", () => {
+    expect(DefaultSettings.folders.map((f) => f.title)).toEqual([
+      "Search",
+      "AI",
+      "Media",
+      "Action",
+    ])
+  })
+
+  it("DS-28: every command belongs to the root or an existing folder, and no folder is empty", () => {
+    for (const locale of ALL_LOCALES) {
+      const commands = getDefaultCommands(locale)
+      for (const cmd of commands) {
+        if (cmd.parentFolderId == null) continue
+        expect(folderIds, `${locale}: ${cmd.title}`).toContain(
+          cmd.parentFolderId,
+        )
+      }
+      for (const id of folderIds) {
+        expect(
+          commands.some((c) => c.parentFolderId === id),
+          `${locale}: empty folder ${id}`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it("DS-29: the AI folder comes right after the Search folder in the menu", () => {
+    // Menu folders are ordered by the first command found in each of them.
+    for (const locale of ALL_LOCALES) {
+      const order: string[] = []
+      for (const cmd of getDefaultCommands(locale)) {
+        const id = cmd.parentFolderId
+        if (id != null && !order.includes(id)) order.push(id)
+      }
+      expect(order, locale).toEqual([
+        folderId("Search"),
+        folderId("AI"),
+        folderId("Media"),
+        folderId("Action"),
+      ])
+    }
+  })
+
+  it("DS-30: no locale command set includes Google Drive", () => {
+    for (const locale of ALL_LOCALES) {
+      const commands = getDefaultCommands(locale)
       expect(
-        cmd,
-        `Missing onboarding AiPrompt command for locale: ${locale}`,
-      ).toBeDefined()
-      expect((cmd as any).openMode).toBe("aiPrompt")
-      expect((cmd as any).aiPromptOption.prompt).toContain(SYM_SELECTED_TEXT)
-      expect((cmd as any).parentFolderId).toBeUndefined()
+        commands.some((c) => {
+          if (!c.searchUrl) return false
+          try {
+            const host = new URL(c.searchUrl).hostname
+            return (
+              host === "drive.google.com" || host.endsWith(".drive.google.com")
+            )
+          } catch {
+            return false
+          }
+        }),
+        locale,
+      ).toBe(false)
     }
   })
 })

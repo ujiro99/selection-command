@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Takrifkan pembolehubah tersuai untuk medan input (maks 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Kosongkan input pertama"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Hidupkan atau matikan pemadaman automatik teks sedia ada"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Sebelum input pertama, padam teks yang tertinggal dalam medan (cth. mesej belum dihantar yang dipulihkan oleh tapak). Matikan untuk menambah pada teks sedia ada."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Takrifkan pemboleh ubah tersuai untuk medan input."
   },
@@ -817,6 +826,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "Apabila dihidupkan, menu pop timbul membesar dan mengecil mengikut zum halaman. Jika anda menetapkan zum bagi setiap tapak, saiz menu pop timbul berbeza mengikut tapak. Apabila dimatikan, menu pop timbul sentiasa kekal pada saiz yang sama tanpa mengira zum."
+  },
+  "Option_privacy": {
+    "message": "Privasi"
+  },
+  "Option_privacy_desc": {
+    "message": "Pilih data yang dihantar untuk membantu menambah baik sambungan."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Hantar data penggunaan"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Kami mengumpulkan statistik penggunaan setiap ciri untuk menambah baik sambungan ini."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Sambungan menghantar data seperti ciri yang digunakan dan versi sambungan kepada Google Analytics bersama ID pemasangan yang tidak dipautkan kepada akaun Hub anda. Untuk statistik ini, sambungan tidak menghantar teks yang dipilih mahupun URL, tajuk atau kandungan halaman semasa. Anda boleh menetapkan penghantaran bilangan pelaksanaan arahan secara berasingan."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Hantar laporan ralat"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Untuk membantu membetulkan ralat, sambungan menghantar butiran ralat dan domain halaman tempat ralat berlaku."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Apabila ralat berlaku dalam sambungan, butiran ralat, maklumat pelayar dan domain halaman (contohnya example.com) dihantar kepada Sentry. Bahagian lain URL tidak dihantar."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Hantar bilangan pelaksanaan arahan"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Kami mengira berapa kali setiap arahan dilaksanakan untuk menunjukkan arahan yang popular."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Sambungan menghantar data seperti ID dan jenis arahan yang dilaksanakan kepada Google Analytics bersama ID pemasangan yang tidak dipautkan kepada akaun Hub anda. Untuk statistik ini, sambungan tidak menghantar teks yang dipilih mahupun URL, tajuk atau kandungan halaman semasa."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Lihat dasar privasi untuk butiran"
+  },
+  "Option_privacy_send_on": {
+    "message": "Hantar"
+  },
+  "Option_privacy_send_off": {
+    "message": "Jangan hantar"
   },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"
@@ -1246,7 +1297,7 @@
     "message": "Tiada sandaran tersedia"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Pulihkan arahan dari sandaran"
+    "message": "Pulihkan arahan dan tetapan dari sandaran"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Data sandaran tidak dijumpai."
@@ -1288,7 +1339,7 @@
     "message": "Amaran:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ini akan menggantikan semua arahan semasa dengan data sandaran."
+    "message": "Ini akan menggantikan semua arahan dan tetapan semasa dengan data sandaran."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Gagal memulihkan dari sandaran."
@@ -1462,7 +1513,10 @@
     "message": "Sokong Pembangun"
   },
   "developersupport_review": {
-    "message": "Ulas di Chrome Web Store"
+    "message": "Ulas di Store"
+  },
+  "developersupport_github": {
+    "message": "Beri bintang di GitHub"
   },
   "developersupport_coffee": {
     "message": "Hantar sokongan anda"
@@ -1475,9 +1529,6 @@
   },
   "usersupport_description": {
     "message": "Hubungi kami untuk soalan atau permintaan fitur"
-  },
-  "prompthistory_banner_description": {
-    "message": "Alat baharu untuk menggunakan semula gesaan untuk ChatGPT dan lain-lain✨"
   },
   "Option_windowState": {
     "message": "Saiz tetingkap"
@@ -1573,14 +1624,8 @@
   "onboarding_step1TargetText": {
     "message": "Sambungan yang membolehkan anda mencari teks yang dipilih hanya dengan satu klik."
   },
-  "onboarding_step1TargetWord": {
-    "message": "Sambungan"
-  },
   "onboarding_selectHint": {
     "message": "Seret untuk pilih teks di bawah"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "Klik dua kali mana-mana perkataan"
   },
   "onboarding_railSelect": {
     "message": "Pilih"
@@ -1809,5 +1854,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Mata Wang"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Tukar harga yang dipilih kepada mata wang anda"
+  },
+  "Option_targetSelect_search": {
+    "message": "Cari"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Tiada padanan"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Tukar kepada"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Mata wang wilayah anda ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Tiada jumlah wang ditemui dalam pilihan"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Jumlah sudah dalam $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Tidak tersedia dalam versi ini. Kemas kini sambungan."
+  },
+  "HoverCard_currency_header": {
+    "message": "Kadar rujukan · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" dianggap sebagai $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Kadar: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Salin jumlah yang ditukar"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Disalin"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Menukar…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Tidak dapat mendapatkan kadar pertukaran. Semak sambungan anda."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Mata wang ini tidak disokong"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Jumlah sudah dalam mata wang sasaran"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Tidak dapat menukar. Sila cuba lagi"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Tiada jumlah wang ditemui dalam pilihan"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Salin",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Disalin",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Tidak dapat menyalin",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Tiada teks dipilih",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Membaca gaya…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

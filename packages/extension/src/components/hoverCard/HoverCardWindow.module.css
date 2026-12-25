@@ -30,6 +30,10 @@
   --text-base: calc(var(--sc-font-scale, 1) * 16px);
   --text-lg: calc(var(--sc-font-scale, 1) * 18px);
 
+  /* The result table shared with the result popup (ResultPopup.module.css). */
+  --result-body-font-size: calc(var(--sc-font-scale, 1) * 13px);
+  --result-copy-font-size: var(--text-xs);
+
   @variant dark {
     --sc-bg-color-h: var(--sc-background-color-h, 222deg);
     --sc-bg-color-s: var(--sc-background-color-s, 14%);

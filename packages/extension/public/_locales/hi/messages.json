@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "इनपुट फ़ील्ड के लिए कस्टम वेरिएबल परिभाषित करें (अधिकतम 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "पहले इनपुट से पहले साफ़ करें"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "पहले से दर्ज टेक्स्ट को अपने आप मिटाना चालू या बंद करें"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "पहले इनपुट से पहले, फ़ील्ड में बचा हुआ टेक्स्ट हटा देता है (जैसे साइट द्वारा पुनर्स्थापित बिना भेजा गया संदेश)। मौजूदा टेक्स्ट में जोड़ने के लिए बंद करें।"
+  },
   "Option_userVariable_dialog_desc": {
     "message": "इनपुट फ़ील्ड के लिए एक कस्टम वेरिएबल परिभाषित करें।"
   },
@@ -817,6 +826,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "चालू होने पर, पॉप-अप मेनू पेज के ज़ूम स्तर के साथ बड़ा और छोटा होता है। यदि आप हर साइट के लिए ज़ूम सेट करते हैं, तो पॉप-अप मेनू का आकार साइट के अनुसार अलग होता है। बंद होने पर, पॉप-अप मेनू ज़ूम की परवाह किए बिना हमेशा एक ही आकार में रहता है।"
+  },
+  "Option_privacy": {
+    "message": "गोपनीयता"
+  },
+  "Option_privacy_desc": {
+    "message": "एक्सटेंशन को बेहतर बनाने के लिए कौन-सा डेटा भेजा जाए, यह चुनें।"
+  },
+  "Option_analyticsEnabled": {
+    "message": "उपयोग डेटा भेजें"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "एक्सटेंशन को बेहतर बनाने के लिए हम हर सुविधा के इस्तेमाल के आँकड़े इकट्ठा करते हैं।"
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "एक्सटेंशन, इस्तेमाल की गई सुविधाओं और एक्सटेंशन के वर्शन जैसी जानकारी एक इंस्टॉलेशन आईडी के साथ Google Analytics को भेजता है। यह आईडी आपके Hub खाते से जुड़ी नहीं है। इन आँकड़ों के लिए चुना गया टेक्स्ट या मौजूदा पेज का यूआरएल, शीर्षक या सामग्री नहीं भेजी जाती है। कमांड चलाने की संख्या भेजने की सेटिंग आप अलग से बदल सकते हैं।"
+  },
+  "Option_errorReportEnabled": {
+    "message": "त्रुटि रिपोर्ट भेजें"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "गड़बड़ियाँ ठीक करने के लिए एक्सटेंशन गड़बड़ी का विवरण और उस पेज का डोमेन भेजता है जहाँ गड़बड़ी हुई थी।"
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "एक्सटेंशन में गड़बड़ी होने पर उसका विवरण, ब्राउज़र की जानकारी और पेज का डोमेन (जैसे example.com) Sentry को भेजा जाता है। यूआरएल का बाकी हिस्सा नहीं भेजा जाता।"
+  },
+  "Option_commandCountEnabled": {
+    "message": "कमांड चलाने की संख्या भेजें"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "लोकप्रिय कमांड दिखाने के लिए हम गिनते हैं कि हर कमांड कितनी बार चलाई गई है।"
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "एक्सटेंशन, चलाई गई कमांड की आईडी और प्रकार जैसी जानकारी एक इंस्टॉलेशन आईडी के साथ Google Analytics को भेजता है। यह आईडी आपके Hub खाते से जुड़ी नहीं है। इन आँकड़ों के लिए चुना गया टेक्स्ट या मौजूदा पेज का यूआरएल, शीर्षक या सामग्री नहीं भेजी जाती है।"
+  },
+  "Option_privacy_policy_link": {
+    "message": "विवरण के लिए गोपनीयता नीति देखें"
+  },
+  "Option_privacy_send_on": {
+    "message": "भेजें"
+  },
+  "Option_privacy_send_off": {
+    "message": "न भेजें"
   },
   "Option_userStyles_add": {
     "message": "उपयोगकर्ता स्टाइल संपादित करें"
@@ -1243,7 +1294,7 @@
     "message": "कोई बैकअप उपलब्ध नहीं"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "बैकअप से कमांड पुनर्स्थापित करें"
+    "message": "बैकअप से कमांड और सेटिंग्स पुनर्स्थापित करें"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "कोई बैकअप डेटा नहीं मिला।"
@@ -1285,7 +1336,7 @@
     "message": "चेतावनी:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "यह सभी वर्तमान कमांड को बैकअप डेटा से बदल देगा।"
+    "message": "यह सभी वर्तमान कमांड और सेटिंग्स को बैकअप डेटा से बदल देगा।"
   },
   "Option_RestoreFromBackup_failed": {
     "message": "बैकअप से पुनर्स्थापना विफल।"
@@ -1459,7 +1510,10 @@
     "message": "डेवलपर का समर्थन करें"
   },
   "developersupport_review": {
-    "message": "Chrome Web Store पर समीक्षा करें"
+    "message": "स्टोर पर समीक्षा करें"
+  },
+  "developersupport_github": {
+    "message": "GitHub पर स्टार दें"
   },
   "developersupport_coffee": {
     "message": "अपना समर्थन भेजें"
@@ -1472,9 +1526,6 @@
   },
   "usersupport_description": {
     "message": "प्रश्नों या सुविधा अनुरोधों के लिए हमसे संपर्क करें"
-  },
-  "prompthistory_banner_description": {
-    "message": "ChatGPT और अधिक के लिए प्रॉम्प्ट का पुन: उपयोग करने के लिए एक नया उपकरण।✨"
   },
   "Option_windowState": {
     "message": "विंडो का आकार"
@@ -1570,14 +1621,8 @@
   "onboarding_step1TargetText": {
     "message": "एक एक्सटेंशन जिससे आप चुने हुए टेक्स्ट को एक क्लिक में सर्च कर सकते हैं।"
   },
-  "onboarding_step1TargetWord": {
-    "message": "एक्सटेंशन"
-  },
   "onboarding_selectHint": {
     "message": "नीचे दिए गए टेक्स्ट को खींचकर चुनें"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "किसी भी शब्द पर डबल-क्लिक करें"
   },
   "onboarding_railSelect": {
     "message": "चयन"
@@ -1806,5 +1851,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "मुद्रा"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "चुनी गई राशि को अपनी मुद्रा में बदलें"
+  },
+  "Option_targetSelect_search": {
+    "message": "खोजें"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "कोई परिणाम नहीं"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "इसमें बदलें"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "आपके क्षेत्र की मुद्रा ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "चयन में कोई राशि नहीं मिली"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "राशि पहले से $currency$ में है",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "इस संस्करण में उपलब्ध नहीं है। एक्सटेंशन अपडेट करें।"
+  },
+  "HoverCard_currency_header": {
+    "message": "संदर्भ दर · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" को $currency$ माना गया है।",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "दरें: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "बदली गई राशि कॉपी करें"
+  },
+  "HoverCard_currency_copied": {
+    "message": "कॉपी किया गया"
+  },
+  "HoverCard_currency_loading": {
+    "message": "बदला जा रहा है…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "विनिमय दरें नहीं मिल सकीं। अपना कनेक्शन जांचें।"
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "यह मुद्रा समर्थित नहीं है"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "राशि पहले से लक्ष्य मुद्रा में है"
+  },
+  "HoverCard_currency_failed": {
+    "message": "बदला नहीं जा सका। कृपया फिर से प्रयास करें"
+  },
+  "HoverCard_currency_empty": {
+    "message": "चयन में कोई राशि नहीं मिली"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "कॉपी करें",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "कॉपी हो गया",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "कॉपी नहीं हो सका",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "कोई टेक्स्ट चयनित नहीं है",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "स्टाइल पढ़ी जा रही है…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

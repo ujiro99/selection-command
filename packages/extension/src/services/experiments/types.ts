@@ -4,16 +4,17 @@
  * experiments, so a GA4 `variant` value never means two different patterns.
  * Retired letters are never reused: "A" was the original INTRO flow, "B" was
  * onboarding_v2's treatment, "D" was onboarding_v4's treatment (C without
- * the step rail and with the welcome glow as the page background), and "E"
- * was onboarding_v5's treatment (D with the step rail restored).
+ * the step rail and with the welcome glow as the page background), "E"
+ * was onboarding_v5's treatment (D with the step rail restored), and "F"
+ * was onboarding_v6's treatment (E with C's welcome timing, a white sample
+ * card on the glow, and a double-click hint on Step 1).
  *
- * Live letters: "C" is the welcome-overlay flow, "F" is E with C's welcome
- * timing, a white sample card on the glow, and a double-click hint on
- * Step 1. Which letter is
- * the control is decided per experiment: onboarding_v6 compares C (control)
- * with F.
+ * Live letters: "C" is the welcome-overlay flow, "G" is C with only the
+ * page background behind the steps changed to the welcome glow. Which letter
+ * is the control is decided per experiment: onboarding_v7 compares C
+ * (control) with G.
  */
-export type ExperimentVariant = "C" | "F"
+export type ExperimentVariant = "C" | "G"
 
 /** Remote configuration of a single experiment, served by the hub. */
 export type ExperimentConfig = {

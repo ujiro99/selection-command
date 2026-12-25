@@ -141,7 +141,7 @@ export const PopupSpeed = ({
         className={cn(collapsibleCss.CollapsibleContent, "w-full py-4")}
       >
         <div className="flex flex-col space-y-3 ml-4">
-          <FormItem className="flex items-start gap-1">
+          <FormItem className="flex items-start gap-2">
             <div className="w-2/6">
               <FormLabel>{t("Option_popupSpeed_preset")}</FormLabel>
             </div>

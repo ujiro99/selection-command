@@ -315,4 +315,66 @@ describe("getCommandEnabled", () => {
       expect(result.detail).toBe("Menu_disabled_incognito")
     })
   })
+
+  describe("HOVER_CARD currency", () => {
+    const currency = (targetCurrency?: string) =>
+      ({
+        ...baseCommand,
+        openMode: OPEN_MODE.HOVER_CARD,
+        hoverCardOption: { provider: "currency", targetCurrency },
+      }) as unknown as SearchCommand
+
+    afterEach(() => {
+      document.documentElement.lang = ""
+    })
+
+    it("GCE-25: enabled when the selection has an amount", () => {
+      expect(getCommandEnabled(currency("JPY"), "", "£44.99")).toEqual({
+        enabled: true,
+      })
+    })
+
+    it("GCE-26: disabled when the selection has no amount", () => {
+      const result = getCommandEnabled(currency("JPY"), "", "hello")
+      expect(result).toEqual({
+        enabled: false,
+        detail: "Menu_disabled_notMoney",
+      })
+    })
+
+    it("GCE-27: disabled when the amount is in the target currency", () => {
+      // The UI language is "en": the system currency is USD.
+      const result = getCommandEnabled(currency(), "", "$10")
+      expect(result.enabled).toBe(false)
+      expect(result.detail).toBe("Menu_disabled_sameCurrency")
+    })
+
+    it('GCE-28: reads what "$" means from the page\'s language', () => {
+      document.documentElement.lang = "en-CA"
+      expect(getCommandEnabled(currency(), "", "$10").enabled).toBe(true)
+    })
+
+    it("GCE-29: disabled for a provider this version does not know", () => {
+      const command = {
+        ...baseCommand,
+        openMode: OPEN_MODE.HOVER_CARD,
+        hoverCardOption: { provider: "future" },
+      } as unknown as SearchCommand
+      expect(getCommandEnabled(command).detail).toBe(
+        "Menu_disabled_unknownProvider",
+      )
+    })
+
+    it("GCE-30: disabled for the text style provider, which is never saved", () => {
+      // It is given only at runtime to a "Get Text Styles" command (#629).
+      const command = {
+        ...baseCommand,
+        openMode: OPEN_MODE.HOVER_CARD,
+        hoverCardOption: { provider: "textStyle" },
+      } as unknown as SearchCommand
+      expect(getCommandEnabled(command).detail).toBe(
+        "Menu_disabled_unknownProvider",
+      )
+    })
+  })
 })

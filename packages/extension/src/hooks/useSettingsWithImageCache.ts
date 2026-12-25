@@ -4,6 +4,11 @@ import { getAiServicesFallback } from "@/services/aiPromptFallback"
 import { useSection, useUserSettings } from "./useSettings"
 import { Ipc, IpcTimeoutError, ServiceWorkerCommand } from "@/services/ipc"
 import type { IconColorQuery } from "@/services/ipc"
+import {
+  iconColorQueryKey as queryKey,
+  loadIconColorAnswers,
+  needsIconColorAnswer,
+} from "@/services/iconColor/answerStore"
 import { sendEvent, ANALYTICS_EVENTS } from "@/services/analytics"
 import { getCommandTargetUrl, isEmpty } from "@/lib/utils"
 import { isAiPromptCommand } from "@/lib/commandGuards"
@@ -94,8 +99,22 @@ const failureReason = (e: unknown) => {
   return "error"
 }
 
-const queryKey = (query: IconColorQuery) =>
-  `${query.url ?? ""}\n${query.targetUrl ?? ""}`
+const isUnknown = (query: IconColorQuery) =>
+  needsIconColorAnswer(query) && !answerCache.has(queryKey(query))
+
+/** Copies the answers saved by the service worker into `answerCache`. */
+const restoreAnswers = async (queries: IconColorQuery[]) => {
+  try {
+    const saved = await loadIconColorAnswers()
+    queries.forEach((query) => {
+      const key = queryKey(query)
+      if (key in saved) rememberAnswer(key, saved[key])
+    })
+  } catch (e) {
+    // The service worker is asked instead.
+    console.warn("Failed to load icon color answers", e)
+  }
+}
 
 const aiServiceUrlById = new Map(
   getAiServicesFallback().map((service) => [service.id, service.url]),
@@ -108,7 +127,8 @@ const getIconTargetUrl = (command: Command) =>
 
 /**
  * Resolves every query, asking the service worker only about the ones it has
- * not answered yet. Returns null until the answers for `queries` are in.
+ * not answered yet, neither to this page nor to an earlier one. Returns null
+ * until the answers for `queries` are in.
  *
  * When the service worker fails to answer (e.g. an outdated worker that does
  * not know the command), the unanswered queries fall back to `false` so the
@@ -124,7 +144,11 @@ function usePreservedIconColors(queries: IconColorQuery[]): boolean[] | null {
     let active = true
 
     const resolve = async () => {
-      const unknown = queries.filter((q) => !answerCache.has(queryKey(q)))
+      let unknown = queries.filter(isUnknown)
+      if (unknown.length > 0) {
+        await restoreAnswers(unknown)
+        unknown = unknown.filter(isUnknown)
+      }
       if (unknown.length > 0) {
         const startedAt = performance.now()
         try {
@@ -166,7 +190,7 @@ function usePreservedIconColors(queries: IconColorQuery[]): boolean[] | null {
         }
       }
       if (!active) return
-      if (queries.some((q) => !answerCache.has(queryKey(q)))) {
+      if (queries.some(isUnknown)) {
         // Render with the default colors rather than blocking the menu.
         setFailedQueries(queries)
         return
@@ -180,7 +204,7 @@ function usePreservedIconColors(queries: IconColorQuery[]): boolean[] | null {
     }
   }, [queries])
 
-  if (queries.some((q) => !answerCache.has(queryKey(q)))) {
+  if (queries.some(isUnknown)) {
     if (failedQueries !== queries) return null
   }
 

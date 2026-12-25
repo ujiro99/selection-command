@@ -1,6 +1,6 @@
 # Privacy Policy
 
-Last updated August 11, 2025
+Last updated December 24, 2026
 
 Yujiro Takeda has developed the Selection Command as a Freemium application. This SERVICE is provided by Yujiro Takeda at no cost and is intended for use "as is."
 
@@ -10,11 +10,13 @@ Terms used in this Privacy Policy have the same meanings as defined in our Terms
 
 ## Information Collection and Use
 
-- **User Activity**: This application utilizes third-party services to track anonymous usage data, such as which options or buttons are most frequently clicked. The privacy policy of the third-party service provider used by this application is linked below:
+- **User Activity**: This application utilizes third-party services to track anonymous usage data, such as which options or buttons are most frequently clicked. You can stop sending this data at any time by turning off "Send usage data" under "Privacy" in the extension's settings. The number of times each command is run is sent separately, and you can stop it by turning off "Send command execution counts" in the same section. The privacy policy of the third-party service provider used by this application is linked below:
   - [Google Analytics](https://marketingplatform.google.com/about/analytics/terms/us/)
 
-- **Error Tracking**: This application uses Sentry, a third-party service, to monitor and track application errors and performance issues. Sentry may collect information such as error details, stack traces, browser information, and usage patterns to help improve the application's stability and performance. The privacy policy of Sentry can be found here:
+- **Error Tracking**: This application uses Sentry, a third-party service, to monitor and track application errors and performance issues. Sentry may collect information such as error details, stack traces, browser information, and usage patterns to help improve the application's stability and performance. You can stop sending error reports at any time by turning off "Send error reports" under "Privacy" in the extension's settings. The privacy policy of Sentry can be found here:
   - [Sentry](https://sentry.io/privacy/)
+
+- **Currency Conversion**: The currency conversion command downloads a table of exchange rates about once a day from [Frankfurter](https://frankfurter.dev/) or, as a fallback, from [fawazahmed0/exchange-api](https://github.com/fawazahmed0/exchange-api) (served by jsDelivr or Cloudflare Pages). The selected text and the amounts are not sent: they are converted on your device. As with any web request, these services can see your IP address and browser information.
 
 - **Log Data**: In the event of an error within the application, certain information may be collected as Log Data. This may include details such as your browser type, operating system version, app configuration at the time of using the Service, timestamps of usage, and other diagnostic data.
 

@@ -1,5 +1,7 @@
-import { describe, it, expect, vi } from "vitest"
+import { describe, it, expect, vi, beforeEach } from "vitest"
 import { resolveIconColors } from "../serviceWorker"
+import { iconColorQueryKey, loadIconColorAnswers } from "../answerStore"
+import { setupStorageMocks } from "@/test/setup"
 import type { IconColorQuery, Sender } from "@/services/ipc"
 
 const resolve = (queries: IconColorQuery[]): boolean[] => {
@@ -13,6 +15,10 @@ const resolve = (queries: IconColorQuery[]): boolean[] => {
 }
 
 describe("resolveIconColors", () => {
+  beforeEach(() => {
+    setupStorageMocks("realistic")
+  })
+
   it("answers in the order the queries were given", () => {
     expect(
       resolve([
@@ -47,5 +53,16 @@ describe("resolveIconColors", () => {
         { url: "data:image/png;base64,iVBORw0KGgo" },
       ]),
     ).toEqual([false, false, false, false])
+  })
+
+  it("saves the answers for later pages", async () => {
+    const query = { url: "https://saved.example.com/favicon.ico" }
+    resolve([query])
+
+    await vi.waitFor(async () =>
+      expect(await loadIconColorAnswers()).toMatchObject({
+        [iconColorQueryKey(query)]: true,
+      }),
+    )
   })
 })

@@ -157,6 +157,28 @@ export function getSelectionText(): string {
   return ""
 }
 
+/**
+ * The element the selection is in: the focused text field, or the element
+ * where the selection starts. null without a selection.
+ */
+export function getSelectionElement(): Element | null {
+  const active = document.activeElement
+  if (isInputOrTextarea(active)) return active
+  const s = document.getSelection()
+  if (s == null || s.rangeCount === 0) return null
+  const { startContainer, startOffset } = s.getRangeAt(0)
+  if (startContainer.nodeType !== Node.ELEMENT_NODE) {
+    return startContainer.parentElement
+  }
+  // The range starts between the children of an element, e.g. before a
+  // text field that lost the focus to a menu item: the child after the
+  // start is where the selection is, else the element itself.
+  const child = startContainer.childNodes[startOffset]
+  return child?.nodeType === Node.ELEMENT_NODE
+    ? (child as Element)
+    : (startContainer as Element)
+}
+
 export function getSelectionHtml(): string {
   const s = window.getSelection()
   if (s == null || s.rangeCount === 0) return ""
@@ -645,6 +667,29 @@ export const isEditable = (e: unknown): boolean => {
 }
 
 /**
+ * Get the editing host of a node: the outermost element of the editable
+ * region the node is in, which an editor (ProseMirror, Lexical, Quill, ...)
+ * owns as a whole. The elements inside it (paragraphs, placeholders) are
+ * rebuilt by the editor as the text changes.
+ * The search stops at the body, which is the host in design mode.
+ * Unlike findContentEditableRoot, which looks for the nearest element with a
+ * contenteditable attribute to copy for measuring the caret, this returns the
+ * element that the whole editor is.
+ * @param {unknown} node The node to get the editing host of.
+ * @returns {HTMLElement | null} The editing host, or null if the node is not
+ *   in editable content (including a contenteditable="false" part of it).
+ */
+export const getEditingHost = (node: unknown): HTMLElement | null => {
+  const element = isTextNode(node) ? node.parentElement : node
+  if (!isEditable(element)) return null
+  let host = element as HTMLElement
+  while (host !== host.ownerDocument.body && isEditable(host.parentElement)) {
+    host = host.parentElement as HTMLElement
+  }
+  return host
+}
+
+/**
  * Get the focus node of the event.
  * @param {Event} e The event to get the focus node.
  * @returns {HTMLElement | null} The focus node.
@@ -818,7 +863,11 @@ function getPath(elm: Element, uniqueElement?: Element): string[] {
 export {
   inputContentEditable,
   clearInput,
+  clearLeftoverInput,
   setTextControlValue,
   isTextControl,
+  isNonTextInput,
+  setChosenValue,
   enteredTextNodes,
+  hasEnteredText,
 } from "./inputUtils"

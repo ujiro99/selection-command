@@ -5,14 +5,15 @@ import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   HoverWindowStore,
   type HoverWindowState,
+  type HoverWindowResizeProps,
   type PromoteHoverWindowProps,
 } from "@/services/hoverCard/hoverWindow"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { toCssVariables } from "@/services/option/userStyles"
-import { cn } from "@/lib/utils"
+import { cn, isMac } from "@/lib/utils"
 import css from "./HoverCardWindow.module.css"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
-import { isHoverCardCommand } from "@/lib/commandGuards"
+import { asHoverCardCommand } from "@/lib/commandGuards"
 import type { HoverCardOption } from "@/types"
 import { t } from "@/services/i18n"
 import { themeContext, useTheme } from "@/hooks/useTheme"
@@ -28,10 +29,18 @@ import { HoverCardBody } from "./HoverCardBody"
 import { WordLookupHint } from "./WordLookupHint"
 import { HoverCardScroll } from "./HoverCardScroll"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
-import { resolveTargetLanguage, suggestsWordLookup } from "@/services/hoverCard"
+import {
+  hoverCardMessages,
+  resolveTargetLanguage,
+  suggestsWordLookup,
+} from "@/services/hoverCard"
 import { messageClass } from "./styles"
 import { usePictureInPicture } from "./usePictureInPicture"
 import { reportHoverWindowPointer } from "@/services/hoverCard/openWindow"
+import {
+  selectionKey,
+  type HoverCardSelection,
+} from "@/services/hoverCard/selection"
 
 /**
  * The command's current settings, so that a change (e.g. turning on the
@@ -48,7 +57,7 @@ function useLiveCommand(input: HoverCardWindowInput | null): {
   const commandId = input?.commandId
   const command = useMemo(() => {
     const c = commands?.find((c) => c.id === commandId)
-    return c && isHoverCardCommand(c) ? c : null
+    return c ? asHoverCardCommand(c) : null
   }, [commands, commandId])
   const width = command?.pictureInPictureOption?.width
   const height = command?.pictureInPictureOption?.height
@@ -114,6 +123,9 @@ function useWindowInput() {
  * that it is not hidden while the pointer is on it. Leaving it is told by
  * the page the menu is on, once the pointer moves there: off this page,
  * e.g. on the window's frame while resizing it, it still counts as here.
+ * On macOS, the page gets no mouse events while this window has the focus,
+ * so this page tells the leave, except onto the title bar; a move or resize
+ * postpones the hide.
  */
 function useHoverWindowPointer(enabled: boolean) {
   useEffect(() => {
@@ -126,8 +138,13 @@ function useHoverWindowPointer(enabled: boolean) {
       told = true
       reportHoverWindowPointer("window", true).catch(() => {})
     }
-    const onLeave = () => {
+    const tellsLeave = isMac()
+    const onLeave = (e: MouseEvent) => {
       told = false
+      // Out through the top edge is onto the title bar, e.g. to move the
+      // window: the menu item is not there.
+      if (!tellsLeave || e.clientY <= 0) return
+      reportHoverWindowPointer("window", false).catch(() => {})
     }
     root.addEventListener("mouseenter", onEnter)
     // mouseenter may not fire, e.g. when the window opened under the
@@ -172,6 +189,25 @@ export function HoverCardWindow() {
 
   useHoverWindowPointer(mode === "hover")
 
+  // Chrome only reports committed bounds to the worker. Send the outer
+  // dimensions during the drag too, including the frame used by windows.create.
+  const commandId = input?.commandId
+  useEffect(() => {
+    if (mode !== "hover" || windowId == null || !commandId) return
+    const onResize = () => {
+      const { outerWidth: width, outerHeight: height } = window
+      if (document.hidden || width <= 0 || height <= 0) return
+      Ipc.send<HoverWindowResizeProps>(ServiceWorkerCommand.hoverWindowResize, {
+        windowId,
+        commandId,
+        width,
+        height,
+      }).catch(console.error)
+    }
+    window.addEventListener("resize", onResize)
+    return () => window.removeEventListener("resize", onResize)
+  }, [mode, windowId, commandId])
+
   // Esc closes the hover window, e.g. after a click in it gave it the focus.
   // The kept window is a window of its own, closed as any other.
   useEffect(() => {
@@ -188,31 +224,37 @@ export function HoverCardWindow() {
     if (input?.title) document.title = input.title
   }, [input?.title])
 
-  const text = input?.text ?? ""
-  const pageLang = input?.pageLang
+  // Depend on the value, as the object is recreated on every read.
+  const key = input && selectionKey(input.selection)
+  const selection = useMemo(
+    () => (key == null ? null : (JSON.parse(key) as HoverCardSelection)),
+    [key],
+  )
   const hasOption = option != null
 
   useEffect(() => {
-    if (!hasOption || !text) return
+    if (!hasOption || !selection?.text) return
     // The first input is shown at once; later ones wait for the selection
     // to settle.
     const delay = loadedOnce.current ? HOVER_CARD_WINDOW_INPUT_DEBOUNCE_MS : 0
     loadedOnce.current = true
-    const timer = window.setTimeout(() => load(text, pageLang), delay)
+    const timer = window.setTimeout(() => load(selection), delay)
     return () => window.clearTimeout(timer)
-  }, [hasOption, text, pageLang, load])
+  }, [hasOption, selection, load])
 
   const wordLookupHint =
     option != null &&
-    input?.commandId != null &&
+    selection != null &&
     state.status === "success" &&
-    suggestsWordLookup(option, text, {
+    suggestsWordLookup(option, selection.text, {
       targetLanguage: resolveTargetLanguage(option),
-      pageLang,
+      pageLang: selection.pageLang,
     })
 
   // A click in this window is a user activation, which allows a model download.
-  const activate = () => load(text, pageLang)
+  const activate = () => {
+    if (selection != null) load(selection)
+  }
 
   /**
    * "Keep on top", shown only where Picture-in-Picture is supported. The
@@ -241,6 +283,8 @@ export function HoverCardWindow() {
     }
   }
 
+  const messages = hoverCardMessages(option?.provider)
+
   const content = (
     <>
       {/*
@@ -259,14 +303,21 @@ export function HoverCardWindow() {
            * No text is never loaded, e.g. when opened from a shortcut without
            * a selection: say so instead of loading forever.
            */}
-          {state.status === "empty" || (input != null && !text) ? (
-            <p className={messageClass}>{t("HoverCard_empty")}</p>
+          {state.status === "empty" ||
+          (selection != null && !selection.text) ? (
+            <p className={messageClass}>
+              {t(messages.empty ?? "HoverCard_empty")}
+            </p>
           ) : (
-            <HoverCardBody state={state} onActivate={activate} />
+            <HoverCardBody
+              state={state}
+              onActivate={activate}
+              messages={messages}
+            />
           )}
-          {wordLookupHint && (
+          {wordLookupHint && commandId && (
             <div className="mt-3">
-              <WordLookupHint commandId={input.commandId} />
+              <WordLookupHint commandId={commandId} />
             </div>
           )}
         </HoverCardScroll>

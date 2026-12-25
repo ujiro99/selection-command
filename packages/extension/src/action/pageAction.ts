@@ -12,7 +12,11 @@ import { PAGE_ACTION_OPEN_MODE, PAGE_ACTION_EVENT } from "@/const"
 import { resolvePopupSize } from "@/services/option/defaultSettings"
 import type { ActionExecuteParams, UrlParam } from "@/types"
 import type { OpenAndRunProps } from "@/services/pageAction/serviceWorker"
-import { INSERT, templateReferencesInsert } from "@/services/pageAction"
+import {
+  INSERT,
+  templateReferencesInsert,
+  withClearBeforeFirstInput,
+} from "@/services/pageAction"
 
 type PageActionParams = {
   userVariables?: Array<{ name: string; value: string }>
@@ -41,8 +45,15 @@ export const PageAction = {
     const effectiveUserVariables =
       userVariables ?? command.pageActionOption.userVariables
 
+    // Discard an unsent input restored by the target page before the first
+    // input, unless the command opts out (e.g. to append to existing text).
+    const steps =
+      command.pageActionOption.clearFirstInput === false
+        ? command.pageActionOption.steps
+        : withClearBeforeFirstInput(command.pageActionOption.steps)
+
     // Checks if any step needs clipboard data, directly or through a user variable
-    const clipboardForSteps = command.pageActionOption.steps.some(
+    const clipboardForSteps = steps.some(
       (step) =>
         step.param.type === PAGE_ACTION_EVENT.input &&
         templateReferencesInsert(
@@ -60,7 +71,7 @@ export const PageAction = {
     ) {
       const pending: SidePanelPendingAction = {
         url: command.pageActionOption.startUrl,
-        steps: command.pageActionOption.steps,
+        steps,
         selectedText: selectionText,
         srcUrl: pageUrl ?? "",
         clipboardText: "",
@@ -110,7 +121,7 @@ export const PageAction = {
       commandId: command.id,
       url,
       pageUrl: command.pageActionOption.pageUrl,
-      steps: command.pageActionOption.steps,
+      steps,
       top: Math.floor(windowPosition.top + position.y),
       left: Math.floor(windowPosition.left + position.x),
       ...resolvePopupSize(command.popupOption),

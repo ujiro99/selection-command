@@ -107,17 +107,19 @@ describe("wiktionaryBackend", () => {
   // Each test uses its own target language: translators are cached per pair.
   it("HC-WB-10: downloads the model for a target language not on the device", async () => {
     mockCandidates(["en"])
-    const create = vi.fn(async (opts: { monitor?: (m: EventTarget) => void }) => {
-      const monitor = new EventTarget()
-      opts.monitor?.(monitor)
-      monitor.dispatchEvent(
-        Object.assign(new Event("downloadprogress"), { loaded: 0.5 }),
-      )
-      return {
-        translate: async (text: string) => `[pt]${text}`,
-        destroy: () => {},
-      }
-    })
+    const create = vi.fn(
+      async (opts: { monitor?: (m: EventTarget) => void }) => {
+        const monitor = new EventTarget()
+        opts.monitor?.(monitor)
+        monitor.dispatchEvent(
+          Object.assign(new Event("downloadprogress"), { loaded: 0.5 }),
+        )
+        return {
+          translate: async (text: string) => `[pt]${text}`,
+          destroy: () => {},
+        }
+      },
+    )
     vi.stubGlobal("Translator", {
       availability: async () => "downloadable",
       create,
@@ -153,5 +155,4 @@ describe("wiktionaryBackend", () => {
       ),
     ).rejects.toMatchObject({ kind: "needsActivation" })
   })
-
 })

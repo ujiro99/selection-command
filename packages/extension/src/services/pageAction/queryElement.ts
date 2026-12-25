@@ -19,8 +19,7 @@ export function queryElement(
     if (!isValidXPath(selector)) throw new Error(`Invalid XPath: ${selector}`)
     return getElementByXPath(selector)
   }
-  const selectors = selector.split(",").map((s) => s.trim())
-  for (const sel of selectors) {
+  for (const sel of splitSelectorList(selector)) {
     let el: HTMLElement | null
     try {
       el = document.querySelector<HTMLElement>(sel)
@@ -54,7 +53,7 @@ export function queryElements(
     return el ? [el] : []
   }
   const found: HTMLElement[] = []
-  for (const sel of selector.split(",").map((s) => s.trim())) {
+  for (const sel of splitSelectorList(selector)) {
     let matches: HTMLElement[]
     try {
       matches = Array.from(document.querySelectorAll<HTMLElement>(sel))
@@ -71,6 +70,48 @@ export function queryElements(
   return found
 }
 
+/**
+ * Split a CSS selector list into its top-level selectors, trimmed, with
+ * empty entries dropped. Unlike a plain split(","), commas inside
+ * parentheses (`:is(a, b)`, `:has(a, b)`), attribute brackets, quoted
+ * strings (`[data-x="a,b"]`) and backslash escapes (`#a\,b`) are kept,
+ * so such selectors are not broken into invalid fragments.
+ * Unbalanced brackets are not an error here: the fragment stays as it is,
+ * and querySelector rejects it later (treated as no match).
+ * @param selector - CSS selector list, e.g. "#a, button:is(.b, .c)"
+ * @returns string[] - Top-level selectors in list order
+ */
+function splitSelectorList(selector: string): string[] {
+  const parts: string[] = []
+  let depth = 0
+  let quote: string | null = null
+  let start = 0
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i]
+    if (ch === "\\") {
+      // Skip the escaped character, whatever it is.
+      i++
+      continue
+    }
+    if (quote) {
+      if (ch === quote) quote = null
+      continue
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch
+    } else if (ch === "(" || ch === "[") {
+      depth++
+    } else if (ch === ")" || ch === "]") {
+      depth = Math.max(0, depth - 1)
+    } else if (ch === "," && depth === 0) {
+      parts.push(selector.slice(start, i))
+      start = i + 1
+    }
+  }
+  parts.push(selector.slice(start))
+  return parts.map((s) => s.trim()).filter((s) => s.length > 0)
+}
+
 // queryElement is called from polling loops while waiting for elements, so
 // warn only once per distinct invalid selector to avoid flooding the
 // console. Without any log, a mistyped selector would fail silently and be
@@ -84,4 +125,9 @@ function warnInvalidSelectorOnce(selector: string): void {
   if (warnedInvalidSelectors.has(selector)) return
   warnedInvalidSelectors.add(selector)
   console.warn(`Invalid CSS selector (treated as no match): ${selector}`)
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  splitSelectorList,
 }

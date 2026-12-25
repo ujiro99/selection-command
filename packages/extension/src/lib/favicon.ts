@@ -1,5 +1,6 @@
 import { parse } from "tldts"
 import { getCommandTargetUrl } from "@/lib/utils"
+import { isDataUrl } from "@/lib/dataUrl"
 import type { Command } from "@/types"
 
 /** Favicon delivery services and well-known favicon endpoints. */
@@ -195,8 +196,8 @@ export function shouldPreserveIconColor(options: {
   const { url, command, targetUrl } = options
   if (!url) return false
 
-  // Base64 data URLs carry no recognizable URL pattern.
-  if (url.startsWith("data:")) return false
+  // Data URLs carry no recognizable URL pattern.
+  if (isDataUrl(url)) return false
 
   const lower = url.toLowerCase()
   if (isFaviconUrl(lower) || includesAny(lower, BRAND_ASSET_PATTERNS)) {

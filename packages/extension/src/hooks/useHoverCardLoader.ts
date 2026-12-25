@@ -6,6 +6,7 @@ import {
   type HoverCardErrorKind,
 } from "@/services/hoverCard"
 import type { HoverCardOption } from "@/types"
+import type { HoverCardSelection } from "@/services/hoverCard/selection"
 
 // Only for the hover card window: the content script does not load the
 // providers, which the menu item never runs.
@@ -36,15 +37,13 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
 
   useEffect(() => () => controller.current?.abort(), [])
 
-  // Depend on the values, as the option object is recreated on every read.
-  const provider = option?.provider
-  const targetLanguage = option?.targetLanguage
-  const wordLookup = option?.wordLookup
+  // Depend on the value, as the option object is recreated on every read.
+  const optionKey = option && JSON.stringify(option)
 
   const load = useCallback(
-    async (text: string, pageLang?: string) => {
-      if (!provider) return
-      const opt: HoverCardOption = { provider, targetLanguage, wordLookup }
+    async ({ text, ...page }: HoverCardSelection) => {
+      if (optionKey == null) return
+      const opt = JSON.parse(optionKey) as HoverCardOption
       controller.current?.abort()
       const ac = new AbortController()
       controller.current = ac
@@ -54,8 +53,9 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         const content = await loadHoverCard(opt, text, {
           signal: ac.signal,
           ctx: {
+            ...page,
             targetLanguage: resolveTargetLanguage(opt),
-            pageLang,
+            targetCurrency: opt.targetCurrency,
             onProgress: (progress) => {
               if (!ac.signal.aborted) setState({ status: "loading", progress })
             },
@@ -77,7 +77,7 @@ export function useHoverCardLoader(option: HoverCardOption | null) {
         setState({ status: "error", kind, sourceLanguage, targetLanguage })
       }
     },
-    [provider, targetLanguage, wordLookup],
+    [optionKey],
   )
 
   return { state, load }

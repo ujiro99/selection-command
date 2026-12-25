@@ -24,9 +24,26 @@ describe("getWhatsNewUrl", () => {
 })
 
 describe("shouldShowWhatsNew", () => {
-  it("WN-02: パッチ版を含め、バージョンが変わったら表示する", () => {
-    expect(shouldShowWhatsNew("1.4.1", "1.4.2")).toBe(true)
+  it("WN-02: メジャー・マイナー版が変わったら表示する", () => {
     expect(shouldShowWhatsNew("1.3.2", "1.4.0")).toBe(true)
+    expect(shouldShowWhatsNew("1.4.2", "1.5.1")).toBe(true)
+    expect(shouldShowWhatsNew("1.9.0", "2.0.0")).toBe(true)
+    expect(shouldShowWhatsNew("1.9.0", "1.10.0")).toBe(true)
+  })
+
+  it("WN-08: パッチ版だけの更新では表示しない", () => {
+    expect(shouldShowWhatsNew("1.4.1", "1.4.2")).toBe(false)
+    expect(shouldShowWhatsNew("1.5.0", "1.5.1")).toBe(false)
+  })
+
+  it("WN-09: マイナー版をまたぐダウングレードでは表示し、パッチ版だけなら表示しない", () => {
+    expect(shouldShowWhatsNew("1.5.0", "1.4.2")).toBe(true)
+    expect(shouldShowWhatsNew("1.5.1", "1.5.0")).toBe(false)
+  })
+
+  it("WN-10: 解析できないバージョンは文字列の比較で判定する", () => {
+    expect(shouldShowWhatsNew("dev", "1.5.1")).toBe(true)
+    expect(shouldShowWhatsNew("dev", "dev")).toBe(false)
   })
 
   it("WN-03: 同じバージョンの再読み込みでは表示しない", () => {

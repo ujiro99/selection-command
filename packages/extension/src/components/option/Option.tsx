@@ -17,6 +17,7 @@ import { UserSupport } from "@/components/option/UserSupport"
 import { DeveloperSupport } from "@/components/option/DeveloperSupport"
 import { DevTools } from "@/components/option/DevTools"
 import { HubBanner } from "@/components/option/HubBanner"
+import { RemoteBanner } from "@/components/option/RemoteBanner"
 import { Logo } from "@/components/brand/Logo"
 import { HubUserInfo } from "@/components/option/HubUserInfo"
 import { SettingForm } from "@/components/option/SettingForm"
@@ -24,10 +25,33 @@ import StorageUsage from "@/components/option/StorageUsage"
 
 import css from "./Option.module.css"
 
+/**
+ * localStorage key caching the height of the preview menu. The menu is
+ * rendered late, so without it the content below shifts on every page load.
+ */
+const PREVIEW_HEIGHT_CACHE_KEY = "selectionCommand.previewHeight"
+
+const readPreviewHeight = (): number => {
+  try {
+    const height = Number(localStorage.getItem(PREVIEW_HEIGHT_CACHE_KEY))
+    return Number.isFinite(height) ? height : 0
+  } catch {
+    return 0
+  }
+}
+
+const writePreviewHeight = (height: number) => {
+  try {
+    localStorage.setItem(PREVIEW_HEIGHT_CACHE_KEY, `${height}`)
+  } catch {
+    // The cache only avoids a layout shift, so ignore failures.
+  }
+}
+
 export function Option() {
   const [previewElm, setPreviewElm] = useState<Element | null>(null)
   const [popupElm, setPopupElm] = useState<Element | null>(null)
-  const [popupHeight, setPopupHeight] = useState(0)
+  const [popupHeight, setPopupHeight] = useState(readPreviewHeight)
   const hasSentScreenOpenedRef = useRef(false)
 
   const theme = useTheme(document.documentElement)
@@ -37,24 +61,31 @@ export function Option() {
   const zoomFactor = usePageZoom(userSettings.followBrowserZoom === false)
 
   useEffect(() => {
+    let timer: number | undefined
     const updateHeight = () => {
       if (popupElm == null) return
-      setTimeout(() => {
-        const rect = popupElm.getBoundingClientRect()
-        setPopupHeight(rect.height)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        // Rounded up, since the height varies by a fraction of a pixel while
+        // the menu is animating in.
+        const height = Math.ceil(popupElm.getBoundingClientRect().height)
+        setPopupHeight(height)
+        writePreviewHeight(height)
       }, 40)
     }
     Settings.addChangedListener(updateHeight)
     updateHeight()
     return () => {
+      window.clearTimeout(timer)
       Settings.removeChangedListener(updateHeight)
     }
   }, [popupElm])
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = window.setTimeout(() => {
       onClickMenu(location.hash)
     }, 50)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
@@ -96,7 +127,8 @@ export function Option() {
             <SettingForm className="pt-10" />
           </main>
           <aside className="pl-10 font-mono min-w-70">
-            <div className="sticky top-20">
+            {/* z-10: keeps the preview menu above a RemoteBanner in the body. */}
+            <div className="sticky top-20 z-10">
               <div
                 ref={setPreviewElm}
                 style={{ marginBottom: Math.max(popupHeight + 5, 30) }}
@@ -120,6 +152,7 @@ export function Option() {
             </div>
           </aside>
         </div>
+        <RemoteBanner />
       </div>
     </themeContext.Provider>
   )

@@ -545,6 +545,15 @@
   "Option_userVariables_desc": {
     "message": "Tentukan variabel kustom untuk field input (maks 5)"
   },
+  "Option_clearFirstInput": {
+    "message": "Kosongkan input pertama"
+  },
+  "Option_clearFirstInput_desc": {
+    "message": "Aktifkan atau nonaktifkan penghapusan otomatis teks yang sudah ada"
+  },
+  "Option_clearFirstInput_tooltip": {
+    "message": "Sebelum input pertama, hapus teks yang tersisa di kolom (mis. pesan belum terkirim yang dipulihkan oleh situs). Matikan untuk menambahkan ke teks yang ada."
+  },
   "Option_userVariable_dialog_desc": {
     "message": "Tentukan variabel khusus untuk bidang input."
   },
@@ -817,6 +826,48 @@
   },
   "Option_followBrowserZoom_tooltip": {
     "message": "Jika diaktifkan, menu pop-up membesar dan mengecil mengikuti zoom halaman. Jika Anda mengatur zoom per situs, ukuran menu pop-up berbeda di setiap situs. Jika dinonaktifkan, menu pop-up selalu berukuran sama berapa pun zoom-nya."
+  },
+  "Option_privacy": {
+    "message": "Privasi"
+  },
+  "Option_privacy_desc": {
+    "message": "Pilih data yang dikirim untuk membantu meningkatkan ekstensi."
+  },
+  "Option_analyticsEnabled": {
+    "message": "Kirim data penggunaan"
+  },
+  "Option_analyticsEnabled_desc": {
+    "message": "Kami mengumpulkan statistik penggunaan tiap fitur untuk menyempurnakan ekstensi."
+  },
+  "Option_analyticsEnabled_tooltip": {
+    "message": "Ekstensi mengirim data seperti fitur yang digunakan dan versi ekstensi ke Google Analytics beserta ID instalasi yang tidak terhubung ke akun Hub Anda. Untuk statistik ini, ekstensi tidak mengirim teks yang dipilih maupun URL, judul, atau isi halaman yang sedang dibuka. Anda dapat mengatur pengiriman jumlah eksekusi perintah secara terpisah."
+  },
+  "Option_errorReportEnabled": {
+    "message": "Kirim laporan kesalahan"
+  },
+  "Option_errorReportEnabled_desc": {
+    "message": "Untuk membantu memperbaiki kesalahan, ekstensi mengirim detail kesalahan dan domain halaman tempat kesalahan terjadi."
+  },
+  "Option_errorReportEnabled_tooltip": {
+    "message": "Jika terjadi kesalahan pada ekstensi, detail kesalahan, informasi browser, dan domain halaman (misalnya example.com) dikirim ke Sentry. Bagian lain dari URL tidak dikirim."
+  },
+  "Option_commandCountEnabled": {
+    "message": "Kirim jumlah eksekusi perintah"
+  },
+  "Option_commandCountEnabled_desc": {
+    "message": "Kami menghitung berapa kali setiap perintah dijalankan untuk menampilkan perintah yang populer."
+  },
+  "Option_commandCountEnabled_tooltip": {
+    "message": "Ekstensi mengirim data seperti ID dan jenis perintah yang dijalankan ke Google Analytics beserta ID instalasi yang tidak terhubung ke akun Hub Anda. Untuk statistik ini, ekstensi tidak mengirim teks yang dipilih maupun URL, judul, atau isi halaman yang sedang dibuka."
+  },
+  "Option_privacy_policy_link": {
+    "message": "Lihat kebijakan privasi untuk detailnya"
+  },
+  "Option_privacy_send_on": {
+    "message": "Kirim"
+  },
+  "Option_privacy_send_off": {
+    "message": "Jangan kirim"
   },
   "Option_userStyles_add": {
     "message": "Edit Gaya Pengguna"
@@ -1246,7 +1297,7 @@
     "message": "Tidak ada cadangan tersedia"
   },
   "Option_RestoreFromBackup_tooltip": {
-    "message": "Pulihkan perintah dari cadangan"
+    "message": "Pulihkan perintah dan pengaturan dari cadangan"
   },
   "Option_RestoreFromBackup_no_data": {
     "message": "Data cadangan tidak ditemukan."
@@ -1288,7 +1339,7 @@
     "message": "Peringatan:"
   },
   "Option_RestoreFromBackup_warning_message": {
-    "message": "Ini akan mengganti semua perintah saat ini dengan data cadangan."
+    "message": "Ini akan mengganti semua perintah dan pengaturan saat ini dengan data cadangan."
   },
   "Option_RestoreFromBackup_failed": {
     "message": "Gagal memulihkan dari cadangan."
@@ -1462,7 +1513,10 @@
     "message": "Dukung Pengembang"
   },
   "developersupport_review": {
-    "message": "Ulas di Chrome Web Store"
+    "message": "Ulas di Store"
+  },
+  "developersupport_github": {
+    "message": "Beri bintang di GitHub"
   },
   "developersupport_coffee": {
     "message": "Kirim dukungan Anda"
@@ -1475,9 +1529,6 @@
   },
   "usersupport_description": {
     "message": "Hubungi kami untuk pertanyaan atau permintaan fitur"
-  },
-  "prompthistory_banner_description": {
-    "message": "Alat baru untuk menggunakan kembali prompt untuk ChatGPT dan lainnya✨"
   },
   "Option_windowState": {
     "message": "Ukuran jendela"
@@ -1573,14 +1624,8 @@
   "onboarding_step1TargetText": {
     "message": "Ekstensi yang memungkinkan Anda mencari teks yang dipilih hanya dengan satu klik."
   },
-  "onboarding_step1TargetWord": {
-    "message": "Ekstensi"
-  },
   "onboarding_selectHint": {
     "message": "Seret untuk memilih teks di bawah"
-  },
-  "onboarding_doubleClickHint": {
-    "message": "Klik dua kali kata mana saja"
   },
   "onboarding_railSelect": {
     "message": "Pilih"
@@ -1809,5 +1854,119 @@
         "example": "2,000"
       }
     }
+  },
+  "Option_commandType_currency_title": {
+    "message": "Mata Uang"
+  },
+  "Option_commandType_currency_desc": {
+    "message": "Konversi harga yang dipilih ke mata uang Anda"
+  },
+  "Option_targetSelect_search": {
+    "message": "Cari"
+  },
+  "Option_targetSelect_noMatch": {
+    "message": "Tidak ada hasil"
+  },
+  "Option_hoverCardTargetCurrency": {
+    "message": "Konversi ke"
+  },
+  "Option_hoverCardTargetCurrency_system": {
+    "message": "Mata uang wilayah Anda ($currency$)",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_notMoney": {
+    "message": "Tidak ada jumlah uang dalam pilihan"
+  },
+  "Menu_disabled_sameCurrency": {
+    "message": "Jumlahnya sudah dalam $currency$",
+    "placeholders": {
+      "currency": {
+        "content": "$1",
+        "example": "JPY"
+      }
+    }
+  },
+  "Menu_disabled_unknownProvider": {
+    "message": "Tidak tersedia di versi ini. Perbarui ekstensi."
+  },
+  "HoverCard_currency_header": {
+    "message": "Kurs acuan · $date$",
+    "placeholders": {
+      "date": {
+        "content": "$1",
+        "example": "2026-12-11"
+      }
+    }
+  },
+  "HoverCard_currency_assumed": {
+    "message": "\"$symbol$\" dianggap sebagai $currency$.",
+    "placeholders": {
+      "symbol": {
+        "content": "$1",
+        "example": "$"
+      },
+      "currency": {
+        "content": "$2",
+        "example": "US Dollar (USD)"
+      }
+    }
+  },
+  "HoverCard_currency_source": {
+    "message": "Kurs: $name$",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "fawazahmed0/exchange-api"
+      }
+    }
+  },
+  "HoverCard_currency_copy": {
+    "message": "Salin jumlah hasil konversi"
+  },
+  "HoverCard_currency_copied": {
+    "message": "Disalin"
+  },
+  "HoverCard_currency_loading": {
+    "message": "Mengonversi…"
+  },
+  "HoverCard_currency_unavailable": {
+    "message": "Tidak dapat mengambil kurs. Periksa koneksi Anda."
+  },
+  "HoverCard_currency_unsupported": {
+    "message": "Mata uang ini tidak didukung"
+  },
+  "HoverCard_currency_notApplicable": {
+    "message": "Jumlahnya sudah dalam mata uang tujuan"
+  },
+  "HoverCard_currency_failed": {
+    "message": "Tidak dapat mengonversi. Silakan coba lagi"
+  },
+  "HoverCard_currency_empty": {
+    "message": "Tidak ada jumlah uang dalam pilihan"
+  },
+  "HoverCard_textStyle_copy": {
+    "message": "Salin",
+    "description": "Button in the Get Styles hover card that copies the styles as CSS."
+  },
+  "HoverCard_textStyle_copied": {
+    "message": "Disalin",
+    "description": "Shown on the copy button once the styles were copied."
+  },
+  "HoverCard_textStyle_copyFailed": {
+    "message": "Tidak dapat menyalin",
+    "description": "Shown on the copy button when the styles could not be copied."
+  },
+  "HoverCard_textStyle_empty": {
+    "message": "Tidak ada teks yang dipilih",
+    "description": "Shown in the Get Styles hover card when there is no selection to read the styles of."
+  },
+  "HoverCard_textStyle_loading": {
+    "message": "Membaca gaya…",
+    "description": "Shown while the Get Styles hover card reads the styles."
   }
 }

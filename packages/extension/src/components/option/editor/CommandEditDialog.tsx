@@ -45,12 +45,14 @@ import { InputField } from "@/components/option/field/InputField"
 import { InfoTooltip } from "@/components/option/field/InfoTooltip"
 import { IconField } from "@/components/option/field/IconField"
 import { SelectField } from "@/components/option/field/SelectField"
+import { SwitchField } from "@/components/option/field/SwitchField"
 import { TextareaField } from "@/components/option/field/TextareaField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
 import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
 import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
+import { CURRENCY_SYSTEM } from "@/services/currency/currencies"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
 import { SearchUrlAssistButton } from "@/components/option/editor/SearchUrlAssistButton"
@@ -105,6 +107,8 @@ import {
   commandSchema,
   CommandSchemaType,
   HOVER_CARD_DEFAULT_ICON_URL,
+  CURRENCY_DEFAULT_ICON_URL,
+  TEXT_STYLE_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
   SelectionCommand,
@@ -131,10 +135,35 @@ const LINK_POPUP_OPTION_DEFAULTS = {
   },
 }
 
+// Defaults of the HOVER_CARD command types, which share the open mode.
+const TRANSLATE_DEFAULTS = {
+  title: "Translate",
+  iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+  hoverCardOption: {
+    provider: "translate" as const,
+    targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+    // Sends the word to Wiktionary; the user turns it on (opt-in).
+    wordLookup: false,
+  },
+}
+
+const CURRENCY_DEFAULTS = {
+  title: "Currency",
+  iconUrl: CURRENCY_DEFAULT_ICON_URL,
+  hoverCardOption: {
+    provider: "currency" as const,
+    targetCurrency: CURRENCY_SYSTEM,
+  },
+  // The result is short: a smaller window than for a translation.
+  popupOption: { width: 300, height: 220 },
+}
+
 const getDefault = (
   openMode: OPEN_MODE,
   base?: CommandSchemaType,
   preOpenMode?: OPEN_MODE,
+  // Tells the HOVER_CARD commands apart, which share the open mode.
+  type?: COMMAND_TYPE,
 ) => {
   const sourceDefaults = isEmpty(base?.id)
     ? {
@@ -215,6 +244,7 @@ const getDefault = (
         openMode: PAGE_ACTION_OPEN_MODE.POPUP,
         steps: [],
         userVariables: [],
+        clearFirstInput: true,
       },
     }
   }
@@ -250,8 +280,7 @@ const getDefault = (
       ...base,
       ...sourceDefaults,
       title: "Get Text Styles",
-      iconUrl:
-        "https://cdn0.iconfinder.com/data/icons/phosphor-light-vol-3/256/paint-brush-light-1024.png",
+      iconUrl: TEXT_STYLE_DEFAULT_ICON_URL,
       openMode: OPEN_MODE.GET_TEXT_STYLES as const,
       parentFolderId: ROOT_FOLDER,
     }
@@ -260,15 +289,10 @@ const getDefault = (
     return {
       ...base,
       ...sourceDefaults,
-      title: "Translate",
-      iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
+      ...(type === COMMAND_TYPE.CURRENCY
+        ? CURRENCY_DEFAULTS
+        : TRANSLATE_DEFAULTS),
       openMode: OPEN_MODE.HOVER_CARD as const,
-      hoverCardOption: {
-        provider: "translate" as const,
-        targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
-        // Sends the word to Wiktionary; the user turns it on (opt-in).
-        wordLookup: false,
-      },
       parentFolderId: ROOT_FOLDER,
     }
   }
@@ -349,11 +373,16 @@ const CommandEditDialogInner = ({
 
   const InitialValues = useMemo(
     () =>
-      getDefault(initialOpenMode, {
-        id: "",
-        title: "",
-      } as CommandSchemaType),
-    [initialOpenMode],
+      getDefault(
+        initialOpenMode,
+        {
+          id: "",
+          title: "",
+        } as CommandSchemaType,
+        undefined,
+        selectedType,
+      ),
+    [initialOpenMode, selectedType],
   )
 
   const form = useForm<CommandSchemaType>({
@@ -459,6 +488,7 @@ const CommandEditDialogInner = ({
         size: getValues("popupOption") ?? POPUP_OPTION,
         steps: getValues("pageActionOption.steps"),
         userVariables: getValues("pageActionOption.userVariables"),
+        clearFirstInput: getValues("pageActionOption.clearFirstInput"),
       },
     )
     await Ipc.send(ServiceWorkerCommand.startPageActionRecorder, {
@@ -505,8 +535,15 @@ const CommandEditDialogInner = ({
     if (openMode === initialCommand?.openMode) return
     // Update initial values when the open mode changes,
     // but only when the openMode has changed
-    reset(getDefault(openMode, getValues(), preOpenMode))
-  }, [initialCommand?.openMode, preOpenMode, openMode, reset, getValues])
+    reset(getDefault(openMode, getValues(), preOpenMode, selectedType))
+  }, [
+    initialCommand?.openMode,
+    preOpenMode,
+    openMode,
+    reset,
+    getValues,
+    selectedType,
+  ])
 
   useEffect(() => {
     if (!initialized) return
@@ -603,7 +640,7 @@ const CommandEditDialogInner = ({
           <Form {...form}>
             <ScrollArea className="max-h-[70dvh]" viewportClassName="pr-4">
               <div id="CommandEditForm" className="space-y-3">
-                <FormItem className="flex items-start gap-1">
+                <FormItem className="flex items-start gap-2">
                   <div className="w-2/6">
                     <FormLabel>{t("commandType")}</FormLabel>
                   </div>
@@ -639,7 +676,7 @@ const CommandEditDialogInner = ({
                     control={form.control}
                     name="searchUrl"
                     render={({ field }) => (
-                      <FormItem className="flex items-center gap-1">
+                      <FormItem className="flex items-center gap-2">
                         <div className="w-2/6">
                           <div className="flex items-center gap-1 mr-1">
                             <FormLabel>
@@ -899,6 +936,17 @@ const CommandEditDialogInner = ({
                           name: t(`openMode_${mode}`),
                           value: mode,
                         }))}
+                      />
+                    )}
+
+                    {openMode === OPEN_MODE.PAGE_ACTION && (
+                      <SwitchField
+                        control={form.control}
+                        name="pageActionOption.clearFirstInput"
+                        formLabel={t("clearFirstInput")}
+                        description={t("clearFirstInput_desc")}
+                        tooltip={t("clearFirstInput_tooltip")}
+                        fallbackValue
                       />
                     )}
 
