@@ -1614,10 +1614,10 @@
     "description": "Accessible label for the onboarding variant B welcome overlay, which advances on click."
   },
   "onboarding_welcomeValueMessage": {
-    "message": "Select text, then search or ask AI in one click"
+    "message": "Select text. Search in one click."
   },
   "onboarding_welcomeValueIntroduction": {
-    "message": "Try it right here. It takes about a minute."
+    "message": "Try it right here."
   },
   "onboarding_step1Explain": {
     "message": "Select the text below to try a search right away.",

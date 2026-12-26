@@ -12,10 +12,10 @@
  * background behind the steps).
  *
  * Live letters: "C" is the welcome-overlay flow, "H" is C with only the
- * welcome overlay's copy changed: it says what the user gets and how long
- * trying it takes, instead of thanking them and inviting them to "3 key
- * features". Which letter is the control is decided per experiment:
- * onboarding_v8 compares C (control) with H.
+ * welcome overlay's copy changed: it introduces one-click search of selected
+ * text and invites users to try it here, instead of thanking them and
+ * inviting them to "3 key features". Which letter is the control is decided
+ * per experiment: onboarding_v8 compares C (control) with H.
  */
 export type ExperimentVariant = "C" | "H"
 

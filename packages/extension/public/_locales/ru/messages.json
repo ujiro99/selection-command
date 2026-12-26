@@ -1586,10 +1586,10 @@
     "message": "Нажмите, чтобы продолжить"
   },
   "onboarding_welcomeValueMessage": {
-    "message": "Выделите текст и ищите или спрашивайте ИИ в один клик"
+    "message": "Выделите текст. Поиск в один клик."
   },
   "onboarding_welcomeValueIntroduction": {
-    "message": "Попробуйте прямо здесь. Это займёт около минуты."
+    "message": "Попробуйте прямо здесь."
   },
   "onboarding_step1Explain": {
     "message": "Выделите текст ниже, чтобы сразу попробовать поиск."

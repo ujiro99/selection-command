@@ -2,8 +2,8 @@ import type { ExperimentVariant } from "@/services/experiments"
 
 // Which copy the welcome overlay shows (see OnboardingWelcome).
 // "thanks": a thank-you heading and an invitation to try "3 key features".
-// "value": what the user gets from the extension, and how long trying it
-// here takes.
+// "value": how to search selected text in one click, and an invitation to
+// try it right here.
 export type OnboardingWelcomeCopy = "thanks" | "value"
 
 // Timing, spacing and copy of the welcome overlay (see OnboardingWelcome).
@@ -46,10 +46,9 @@ const DEFAULT_UI: OnboardingVariantUi = {
 
 // Variant H is variant C with a single change: the welcome overlay's copy.
 // Most users who leave the onboarding do so on Step 1 without touching its
-// sample card, and C's greeting tells them neither what they get nor how
-// long it takes. H states both, to test whether the greeting frames Step 1
-// as something worth doing right away. Timing, layout and every step after
-// the overlay are C's.
+// sample card. H focuses on the first action and its immediate benefit,
+// using short copy to fit the brief welcome overlay. Timing, layout and
+// every step after the overlay are C's.
 const VARIANT_H_UI: OnboardingVariantUi = {
   welcome: { ...DEFAULT_WELCOME_UI, copy: "value" },
 }

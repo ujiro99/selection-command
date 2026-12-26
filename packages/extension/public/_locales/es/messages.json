@@ -1586,10 +1586,10 @@
     "message": "Haz clic para continuar"
   },
   "onboarding_welcomeValueMessage": {
-    "message": "Selecciona texto y busca o pregunta a la IA con un clic"
+    "message": "Selecciona texto. Busca con un clic."
   },
   "onboarding_welcomeValueIntroduction": {
-    "message": "Pruébalo aquí mismo. Solo lleva un minuto."
+    "message": "Pruébalo aquí mismo."
   },
   "onboarding_step1Explain": {
     "message": "Selecciona el siguiente texto para probar una búsqueda al instante."

@@ -1586,10 +1586,10 @@
     "message": "点击继续"
   },
   "onboarding_welcomeValueMessage": {
-    "message": "选中文字，一键搜索或询问 AI"
+    "message": "选中文字，一键搜索"
   },
   "onboarding_welcomeValueIntroduction": {
-    "message": "就在这里试试，大约一分钟即可"
+    "message": "就在这里试试。"
   },
   "onboarding_step1Explain": {
     "message": "选择下面的文本，立即试试搜索功能。"

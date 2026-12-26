@@ -1583,10 +1583,10 @@
     "message": "クリックして続ける"
   },
   "onboarding_welcomeValueMessage": {
-    "message": "テキストを選ぶだけで、検索もAIもワンクリック"
+    "message": "テキストを選んで、ワンクリックで検索"
   },
   "onboarding_welcomeValueIntroduction": {
-    "message": "このページで、1分ほどで試せます"
+    "message": "このページですぐに試せます"
   },
   "onboarding_step1Explain": {
     "message": "気になるテキストを選択して、すぐに検索してみましょう。"
