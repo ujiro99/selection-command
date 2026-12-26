@@ -1613,6 +1613,12 @@
     "message": "Click to continue",
     "description": "Accessible label for the onboarding variant B welcome overlay, which advances on click."
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Select text, then search or ask AI in one click"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Try it right here. It takes about a minute."
+  },
   "onboarding_step1Explain": {
     "message": "Select the text below to try a search right away.",
     "description": "Onboarding Step1 (Search command) instruction shown before the user selects the sample text."

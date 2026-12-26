@@ -1588,6 +1588,12 @@
   "onboarding_welcomeContinue": {
     "message": "Klik untuk teruskan"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Pilih teks, kemudian cari atau tanya AI dengan satu klik"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Cuba terus di sini. Hanya kira-kira seminit."
+  },
   "onboarding_step1Explain": {
     "message": "Pilih teks di bawah untuk cuba carian dengan segera."
   },

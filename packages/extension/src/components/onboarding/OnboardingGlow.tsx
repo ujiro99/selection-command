@@ -20,17 +20,13 @@ const glowBackground = (center: string) =>
   ].join(", ")
 
 type Props = {
-  // Positioning and stacking, which differ between the welcome overlay and
-  // the page layout.
+  // Positioning and stacking within the parent.
   className?: string
   "data-testid"?: string
 }
 
 // Brand-blue radial glow that blooms outward from the center of the screen
-// shortly after it mounts. Used by the welcome overlay, and by variant G's
-// layout as the background of every step. Both mount at the same time with
-// the same center and timing, so when the overlay fades out the identical
-// glow is already in place beneath it.
+// shortly after it mounts, behind the welcome overlay's greeting.
 export function OnboardingGlow({ className, ...rest }: Props) {
   return (
     <span

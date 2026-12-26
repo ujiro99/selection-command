@@ -1585,6 +1585,12 @@
   "onboarding_welcomeContinue": {
     "message": "클릭하여 계속하기"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "텍스트를 선택하면 검색도 AI도 한 번의 클릭으로"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "이 페이지에서 1분 정도면 써 볼 수 있어요"
+  },
   "onboarding_step1Explain": {
     "message": "아래 텍스트를 선택해서 바로 검색해 보세요."
   },
