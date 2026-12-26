@@ -1585,6 +1585,12 @@
   "onboarding_welcomeContinue": {
     "message": "Нажмите, чтобы продолжить"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Выделите текст и ищите или спрашивайте ИИ в один клик"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Попробуйте прямо здесь. Это займёт около минуты."
+  },
   "onboarding_step1Explain": {
     "message": "Выделите текст ниже, чтобы сразу попробовать поиск."
   },

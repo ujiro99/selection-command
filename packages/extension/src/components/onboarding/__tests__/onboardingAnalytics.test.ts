@@ -64,7 +64,7 @@ describe("sendOnboardingEvent", () => {
   })
 
   it("tags the event with the experiment id and the assigned A/B variant", () => {
-    overrideOnboardingAssignment("G")
+    overrideOnboardingAssignment("H")
 
     sendOnboardingEvent(ANALYTICS_EVENTS.ONBOARDING_SKIP, {
       step: OnboardingStep.SEARCH,
@@ -72,7 +72,7 @@ describe("sendOnboardingEvent", () => {
 
     expect(sendEvent).toHaveBeenCalledWith(
       ANALYTICS_EVENTS.ONBOARDING_SKIP,
-      { step: "search", experiment_id: "onboarding_v7", variant: "G" },
+      { step: "search", experiment_id: "onboarding_v8", variant: "H" },
       SCREEN.ONBOARDING,
     )
   })
@@ -101,7 +101,7 @@ describe("prepareOnboardingUnloadSender", () => {
   })
 
   it("sends on the onboarding screen with the same params as sendOnboardingEvent", async () => {
-    overrideOnboardingAssignment("G")
+    overrideOnboardingAssignment("H")
     const { signal } = new AbortController()
     const send = await prepareOnboardingUnloadSender(signal)
 
@@ -114,7 +114,7 @@ describe("prepareOnboardingUnloadSender", () => {
     expect(unloadSend).toHaveBeenCalledWith(ANALYTICS_EVENTS.ONBOARDING_LEAVE, {
       step: "search",
       experiment_id: ONBOARDING_EXPERIMENT_ID,
-      variant: "G",
+      variant: "H",
     })
   })
 })

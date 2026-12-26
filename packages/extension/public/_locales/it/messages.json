@@ -1585,6 +1585,12 @@
   "onboarding_welcomeContinue": {
     "message": "Clicca per continuare"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Seleziona il testo, poi cerca o chiedi all'IA con un clic"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Provalo qui. Ci vuole circa un minuto."
+  },
   "onboarding_step1Explain": {
     "message": "Seleziona il testo qui sotto per provare subito una ricerca."
   },

@@ -1585,6 +1585,12 @@
   "onboarding_welcomeContinue": {
     "message": "जारी रखने के लिए क्लिक करें"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "टेक्स्ट चुनें, फिर एक क्लिक में खोजें या AI से पूछें"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "इसे यहीं आज़माएँ। बस एक मिनट लगता है।"
+  },
   "onboarding_step1Explain": {
     "message": "तुरंत सर्च आज़माने के लिए नीचे दिए गए टेक्स्ट को चुनें।"
   },

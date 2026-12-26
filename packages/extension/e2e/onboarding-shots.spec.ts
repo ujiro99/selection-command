@@ -63,17 +63,12 @@ const SHOTS: Shot[] = [
   { name: "10-complete", step: "COMPLETE" },
 ]
 
-// Variant G (variant C with the welcome glow kept as the page background)
-// changes only how the steps after the welcome overlay look, so it gets its
-// own copy of each of those shots for side-by-side review against variant C.
-// Its welcome overlay is variant C's, so it is not captured again.
-const VARIANT_G_SHOTS: Shot[] = SHOTS.filter((shot) => shot.step).map(
-  (shot): Shot => ({
-    ...shot,
-    name: `${shot.name}-variant-g`,
-    variant: "G",
-  }),
-)
+// Variant H (variant C with only the welcome overlay's copy changed) looks
+// the same as variant C from Step 1 on, so only its welcome overlay is
+// captured for side-by-side review against variant C's.
+const VARIANT_H_SHOTS: Shot[] = [
+  { name: "00h-welcome-variant-h", variant: "H" },
+]
 
 const LOCALES = ["ja", "en-US", "de"]
 
@@ -109,7 +104,7 @@ test.describe("onboarding screenshots (design review)", () => {
         )
         fs.mkdirSync(outDir, { recursive: true })
 
-        for (const shot of [...SHOTS, ...VARIANT_G_SHOTS]) {
+        for (const shot of [...SHOTS, ...VARIANT_H_SHOTS]) {
           const params = new URLSearchParams()
           if (shot.step) params.set("step", shot.step)
           if (shot.phase) params.set("phase", shot.phase)
