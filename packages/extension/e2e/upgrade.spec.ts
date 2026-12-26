@@ -16,6 +16,7 @@ import {
   type ExtensionContext,
 } from "./fixtures"
 import { getServiceWorker } from "./utils/windows"
+import { BLOCK_ANALYTICS_ARG } from "./utils/blockAnalytics"
 import { OptionsPage } from "./pages/OptionsPage"
 import { TestPage } from "./pages/TestPage"
 
@@ -118,6 +119,8 @@ const launchOptions = (extensionDir: string) => ({
     "--headless=new",
     `--disable-extensions-except=${extensionDir}`,
     `--load-extension=${extensionDir}`,
+    // The released versions installed here send their events to GA4.
+    BLOCK_ANALYTICS_ARG,
   ],
 })
 
