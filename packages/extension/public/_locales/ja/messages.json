@@ -1618,6 +1618,12 @@
   "onboarding_welcomeContinue": {
     "message": "クリックして続ける"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "テキストを選んで、ワンクリックで検索"
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "このページですぐに試せます"
+  },
   "onboarding_step1Explain": {
     "message": "気になるテキストを選択して、すぐに検索してみましょう。"
   },

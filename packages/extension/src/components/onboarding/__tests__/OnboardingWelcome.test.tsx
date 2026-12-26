@@ -37,7 +37,7 @@ describe("OnboardingWelcome", () => {
     const onDone = vi.fn()
     // A duration distinct from the default, so the test fails if `ui` is
     // ignored (every live variant currently shares variant C's timing).
-    const ui = { ...getVariantUi("G").welcome, durationMs: WELCOME_MS + 1000 }
+    const ui = { ...getVariantUi("H").welcome, durationMs: WELCOME_MS + 1000 }
     render(<OnboardingWelcome onDone={onDone} ui={ui} />)
 
     await advance(ui.durationMs - 1)
@@ -75,6 +75,20 @@ describe("OnboardingWelcome", () => {
     await advance(100 + EXIT_MS)
 
     expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it("OW-06: shows the thank-you copy by default and the value copy for variant H", () => {
+    const { unmount } = render(<OnboardingWelcome onDone={vi.fn()} />)
+    expect(screen.getByText("onboarding_welcomeMessage")).toBeTruthy()
+    expect(screen.getByText("onboarding_welcomeIntroduction")).toBeTruthy()
+    unmount()
+
+    render(
+      <OnboardingWelcome onDone={vi.fn()} ui={getVariantUi("H").welcome} />,
+    )
+    expect(screen.getByText("onboarding_welcomeValueMessage")).toBeTruthy()
+    expect(screen.getByText("onboarding_welcomeValueIntroduction")).toBeTruthy()
+    expect(screen.queryByText("onboarding_welcomeMessage")).toBeNull()
   })
 
   it("OW-05: does not call back after unmounting", async () => {

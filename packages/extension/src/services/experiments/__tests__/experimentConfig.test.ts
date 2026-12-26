@@ -5,7 +5,7 @@ import {
   fetchExperimentConfig,
 } from "../experimentConfig"
 
-const EXPERIMENT_ID = "onboarding_v7"
+const EXPERIMENT_ID = "onboarding_v8"
 
 const mockFetchOnce = (body: unknown, ok = true, status = 200) => {
   vi.stubGlobal(

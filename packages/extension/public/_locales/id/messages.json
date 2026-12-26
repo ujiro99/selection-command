@@ -1624,6 +1624,12 @@
   "onboarding_welcomeContinue": {
     "message": "Klik untuk melanjutkan"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Pilih teks. Cari dengan satu klik."
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Coba langsung di sini."
+  },
   "onboarding_step1Explain": {
     "message": "Pilih teks di bawah ini untuk langsung mencoba pencarian."
   },

@@ -1624,6 +1624,12 @@
   "onboarding_welcomeContinue": {
     "message": "Clique para continuar"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Selecione o texto. Pesquise com um clique."
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Experimente aqui mesmo."
+  },
   "onboarding_step1Explain": {
     "message": "Selecione o texto abaixo para testar uma pesquisa agora mesmo."
   },

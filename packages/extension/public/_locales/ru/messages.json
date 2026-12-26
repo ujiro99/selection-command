@@ -1621,6 +1621,12 @@
   "onboarding_welcomeContinue": {
     "message": "Нажмите, чтобы продолжить"
   },
+  "onboarding_welcomeValueMessage": {
+    "message": "Выделите текст. Поиск в один клик."
+  },
+  "onboarding_welcomeValueIntroduction": {
+    "message": "Попробуйте прямо здесь."
+  },
   "onboarding_step1Explain": {
     "message": "Выделите текст ниже, чтобы сразу попробовать поиск."
   },
