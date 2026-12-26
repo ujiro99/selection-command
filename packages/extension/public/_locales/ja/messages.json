@@ -1,9 +1,9 @@
 {
   "extName": {
-    "message": "Selection Command – 選択テキストから検索・AI・好きなツールを即起動"
+    "message": "Selection Command – テキスト選択で検索・翻訳・AIに質問"
   },
   "extDescription": {
-    "message": "選択テキストから検索・AI・各種ツールをワンクリックで実行し、ブラウジングを効率化します。"
+    "message": "テキストを選ぶだけでメニューが表示され、検索・翻訳・AIへの質問をワンクリックで実行。ChatGPT、Gemini、Claudeに対応。コピペやタブ切り替えの手間を減らします。自分好みにカスタマイズ可能。拡張機能は無料・登録不要。"
   },
   "saving": {
     "message": "保存中..."
