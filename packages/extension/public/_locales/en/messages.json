@@ -1479,6 +1479,18 @@
   "review_request_later": {
     "message": "Later"
   },
+  "commandAddHint_title": {
+    "message": "Add your own commands"
+  },
+  "commandAddHint_message": {
+    "message": "In the settings, you can add and edit commands for the sites and AI prompts you use most."
+  },
+  "commandAddHint_open": {
+    "message": "Open settings"
+  },
+  "commandAddHint_later": {
+    "message": "Later"
+  },
   "commandUpdate_confirm_title": {
     "message": "Update this command?"
   },

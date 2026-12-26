@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "稍后"
   },
+  "commandAddHint_title": {
+    "message": "可以自由添加命令"
+  },
+  "commandAddHint_message": {
+    "message": "在设置中，你可以为常用的网站和 AI 提示词添加和编辑命令。"
+  },
+  "commandAddHint_open": {
+    "message": "打开设置"
+  },
+  "commandAddHint_later": {
+    "message": "稍后"
+  },
   "commandUpdate_confirm_title": {
     "message": "要更新此命令吗？"
   },

@@ -200,6 +200,7 @@ describe("Settings", () => {
       hasDismissedPromptHistoryBanner: false,
       hasShownHubShareToast: false,
       hasShownOnboarding: false,
+      hasShownCommandAddHint: false,
     }
 
     it("ST-08: should save settings data correctly", async () => {
@@ -221,6 +222,7 @@ describe("Settings", () => {
           mockSettings.hasDismissedPromptHistoryBanner,
         hasShownHubShareToast: mockSettings.hasShownHubShareToast,
         hasShownOnboarding: mockSettings.hasShownOnboarding,
+        hasShownCommandAddHint: mockSettings.hasShownCommandAddHint,
       })
       expect(mockStorage.set).toHaveBeenCalledWith(
         STORAGE_KEY.SHORTCUTS,
@@ -737,6 +739,7 @@ describe("migrate function", () => {
       hasDismissedPromptHistoryBanner: false,
       hasShownHubShareToast: false,
       hasShownOnboarding: false,
+      hasShownCommandAddHint: false,
     }
 
     const result = await migrate(latestData)

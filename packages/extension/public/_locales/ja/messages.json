@@ -1455,6 +1455,18 @@
   "review_request_later": {
     "message": "後で"
   },
+  "commandAddHint_title": {
+    "message": "コマンドは自由に追加できます"
+  },
+  "commandAddHint_message": {
+    "message": "よく使う検索サイトやAIへの指示を、設定画面でコマンドとして追加・編集できます。"
+  },
+  "commandAddHint_open": {
+    "message": "設定を開く"
+  },
+  "commandAddHint_later": {
+    "message": "あとで"
+  },
   "commandUpdate_confirm_title": {
     "message": "コマンドを更新しますか？"
   },

@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "Plus tard"
   },
+  "commandAddHint_title": {
+    "message": "Ajoutez vos propres commandes"
+  },
+  "commandAddHint_message": {
+    "message": "Dans les paramètres, vous pouvez ajouter et modifier des commandes pour les sites et les prompts d'IA que vous utilisez le plus."
+  },
+  "commandAddHint_open": {
+    "message": "Ouvrir les paramètres"
+  },
+  "commandAddHint_later": {
+    "message": "Plus tard"
+  },
   "commandUpdate_confirm_title": {
     "message": "Mettre à jour cette commande ?"
   },

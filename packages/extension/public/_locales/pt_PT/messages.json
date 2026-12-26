@@ -1461,6 +1461,18 @@
   "review_request_later": {
     "message": "Mais tarde"
   },
+  "commandAddHint_title": {
+    "message": "Adicione os seus próprios comandos"
+  },
+  "commandAddHint_message": {
+    "message": "Nas definições, pode adicionar e editar comandos para os sites e prompts de IA que mais utiliza."
+  },
+  "commandAddHint_open": {
+    "message": "Abrir definições"
+  },
+  "commandAddHint_later": {
+    "message": "Mais tarde"
+  },
   "commandUpdate_confirm_title": {
     "message": "Atualizar este comando?"
   },

@@ -94,6 +94,7 @@ export const Settings = {
       hasDismissedPromptHistoryBanner,
       hasShownHubShareToast,
       hasShownOnboarding,
+      hasShownCommandAddHint,
       ...restData
     } = data
 
@@ -103,6 +104,7 @@ export const Settings = {
       hasDismissedPromptHistoryBanner,
       hasShownHubShareToast,
       hasShownOnboarding,
+      hasShownCommandAddHint,
     }
 
     ps.push(Storage.set<UserStats>(STORAGE_KEY.USER_STATS, userStats))

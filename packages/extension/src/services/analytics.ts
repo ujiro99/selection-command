@@ -59,6 +59,11 @@ export const ANALYTICS_EVENTS = {
   SHORTCUT: "shortcut",
   SHOW_HELP: "show_help",
   SHOW_REVIEW_URL: "show_review_url",
+  // The hint on where to add commands, shown after the first command.
+  // COMMAND_ADD_HINT_CLICK's `event_label` is the button: "open_option" or
+  // "later".
+  COMMAND_ADD_HINT_SHOWN: "command_add_hint_shown",
+  COMMAND_ADD_HINT_CLICK: "command_add_hint_click",
   OPEN_DIALOG: "open_dialog",
   COMMAND_EDIT: "command_edit",
   COMMAND_REMOVE: "command_remove",
