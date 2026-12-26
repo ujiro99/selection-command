@@ -61,9 +61,11 @@ export function Option() {
   const zoomFactor = usePageZoom(userSettings.followBrowserZoom === false)
 
   useEffect(() => {
+    let timer: number | undefined
     const updateHeight = () => {
       if (popupElm == null) return
-      setTimeout(() => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
         // Rounded up, since the height varies by a fraction of a pixel while
         // the menu is animating in.
         const height = Math.ceil(popupElm.getBoundingClientRect().height)
@@ -74,14 +76,16 @@ export function Option() {
     Settings.addChangedListener(updateHeight)
     updateHeight()
     return () => {
+      window.clearTimeout(timer)
       Settings.removeChangedListener(updateHeight)
     }
   }, [popupElm])
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = window.setTimeout(() => {
       onClickMenu(location.hash)
     }, 50)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {

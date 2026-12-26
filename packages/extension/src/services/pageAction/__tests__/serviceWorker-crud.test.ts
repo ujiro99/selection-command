@@ -74,7 +74,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(3) // Start + Step + End
         expect(savedData.steps[0].param.type).toBe("start")
-        expect(savedData.steps[1]).toBe(mockStep)
+        expect(savedData.steps[1]).toEqual(mockStep)
         expect(savedData.steps[2].param.type).toBe("end")
       })
 
@@ -248,7 +248,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // doubleClick + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-08: Integration: Previous doubleClick is removed when doubleClick → doubleClick", async () => {
@@ -283,7 +283,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // newStep + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-09: Integration: Previous doubleClick is removed when doubleClick → tripleClick", async () => {
@@ -318,7 +318,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // tripleClick + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-10: Integration: Previous tripleClick is removed when tripleClick → tripleClick", async () => {
@@ -353,7 +353,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         )
         const savedData = setCall![1]
         expect(savedData.steps).toHaveLength(2) // newStep + End
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
       })
 
       it("SWD-11: Integration: Previous scroll is removed and delayMs inherited when scroll → scroll", async () => {
@@ -723,7 +723,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         const savedData = setCall![1]
         // click is removed; only input + End remain
         expect(savedData.steps).toHaveLength(2)
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
         expect(savedData.steps[1].param.type).toBe("end")
       })
 
@@ -761,7 +761,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         const savedData = setCall![1]
         // doubleClick is removed; only input + End remain
         expect(savedData.steps).toHaveLength(2)
-        expect(savedData.steps[0]).toBe(newStep)
+        expect(savedData.steps[0]).toEqual(newStep)
         expect(savedData.steps[1].param.type).toBe("end")
       })
 
@@ -800,7 +800,7 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         // tripleClick is not removed;
         expect(savedData.steps).toHaveLength(3)
         expect(savedData.steps[0]).toBe(existingStep)
-        expect(savedData.steps[1]).toBe(newStep)
+        expect(savedData.steps[1]).toEqual(newStep)
         expect(savedData.steps[2].param.type).toBe("end")
       })
 
@@ -839,8 +839,113 @@ describe("serviceWorker.ts - CRUD Operations", () => {
         // click is preserved because selectors differ; click + input + End
         expect(savedData.steps).toHaveLength(3)
         expect(savedData.steps[0]).toBe(existingStep)
-        expect(savedData.steps[1]).toBe(newStep)
+        expect(savedData.steps[1]).toEqual(newStep)
         expect(savedData.steps[2].param.type).toBe("end")
+      })
+
+      describe("Steps saved with an XPath", () => {
+        const start = { id: "s", param: { type: "start", label: "Start" } }
+        const end = { id: "e", param: { type: "end", label: "End" } }
+        const savedInput = {
+          id: "input-1",
+          param: {
+            type: "input",
+            label: "Saved",
+            value: "hello",
+            selector: "//input",
+            selectorType: "xpath",
+          },
+        }
+        const record = async (
+          param: object,
+          sameXPaths?: string[],
+          saved: object[] = [savedInput],
+        ) => {
+          mockStorage.get.mockImplementation((key: string) =>
+            Promise.resolve(
+              key === "pa_recording"
+                ? { steps: [start, ...saved, end] }
+                : { urlChanged: false },
+            ),
+          )
+          const step = { id: "new", param, sameXPaths }
+          add(step as any, mockSender as any, vi.fn())
+          await vi.runAllTimersAsync()
+          const call = mockStorage.set.mock.calls.find(
+            (call: any[]) => call[0] === "pa_recording",
+          )
+          return call?.[1].steps
+        }
+        const css = { selector: "#q", selectorType: "css" }
+
+        it("SWD-15-j: Integration: An input on the same element replaces the saved one", async () => {
+          const steps = await record(
+            { type: "input", label: "New", value: "hello world", ...css },
+            ["//input"],
+          )
+          expect(steps).toHaveLength(3)
+          expect(steps[1]).toEqual({
+            id: "new",
+            param: {
+              type: "input",
+              label: "Saved",
+              value: "hello world",
+              ...css,
+            },
+          })
+        })
+
+        it("SWD-15-k: Integration: A click on the element of the saved input is skipped", async () => {
+          const steps = await record({ type: "click", label: "New", ...css }, [
+            "//input",
+          ])
+          expect(steps).toBeUndefined() // Nothing is saved
+        })
+
+        it("SWD-15-l: Boundary: An input on another element keeps the saved one", async () => {
+          const steps = await record({
+            type: "input",
+            label: "New",
+            value: "x",
+            ...css,
+          })
+          expect(steps).toHaveLength(4)
+          expect(steps[1]).toEqual(savedInput)
+        })
+
+        it("SWD-15-m: Integration: Text saved by an earlier step is not entered again", async () => {
+          const keyboard = {
+            id: "key-1",
+            param: { type: "keyboard", label: "Tab", key: "Tab" },
+          }
+          const steps = await record(
+            { type: "input", label: "New", value: "hello world", ...css },
+            ["//input"],
+            [savedInput, keyboard],
+          )
+          expect(steps).toHaveLength(5)
+          expect(steps[1]).toEqual(savedInput)
+          expect(steps[3].param.value).toBe(" world")
+        })
+
+        it("SWD-15-n: Boundary: Steps of other pages that the same XPath matches are kept", async () => {
+          const submit = {
+            id: "click-1",
+            param: {
+              type: "click",
+              label: "Next",
+              selector: "//*[@type='submit']",
+              selectorType: "xpath",
+            },
+          }
+          const steps = await record(
+            { type: "click", label: "Log in", ...css },
+            ["//*[@type='submit']"],
+            [submit, savedInput],
+          )
+          expect(steps[1]).toEqual(submit)
+          expect(steps[3].param).toMatchObject(css)
+        })
       })
     })
 

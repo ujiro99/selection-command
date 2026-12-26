@@ -522,6 +522,13 @@
   resolved "https://registry.yarnpkg.com/@csstools/css-tokenizer/-/css-tokenizer-3.0.4.tgz#333fedabc3fd1a8e5d0100013731cf19e6a8c5d3"
   integrity sha512-Vd/9EVDiu6PPJt9yAh6roZP6El1xHrdvIVGjyBsHR0RYwNHgL7FJPyIIW4fANJNG6FtyZfvlRPpFI4ZM/lubvw==
 
+"@cypress/unique-selector@^2.2.1":
+  version "2.2.1"
+  resolved "https://registry.yarnpkg.com/@cypress/unique-selector/-/unique-selector-2.2.1.tgz#ee04e7cf3b066aca7d1cac3dd3c2adb978d5fa6c"
+  integrity sha512-oLfW5icYHCcvn3uzC01kQLBtIZocS0WbdaQ8fG7qO4PN3OX/J8wIPItYItBQmZYVrOTCCWWPVa4qmeBnLBDrRQ==
+  dependencies:
+    css.escape "^1.5.1"
+
 "@dnd-kit/accessibility@^3.1.1":
   version "3.1.1"
   resolved "https://registry.yarnpkg.com/@dnd-kit/accessibility/-/accessibility-3.1.1.tgz#3b4202bd6bb370a0730f6734867785919beac6af"
@@ -5152,11 +5159,6 @@ get-stream@^6.0.0:
   version "6.0.1"
   resolved "https://registry.yarnpkg.com/get-stream/-/get-stream-6.0.1.tgz#a262d8eef67aced57c2852ad6167526a43cbf7b7"
   integrity sha512-ts6Wi+2j3jQjqi70w5AlN8DFnkSwC+MqmxEzdEALB2qXZYV3X/b1CTfgPLGJNMeAWxdPfU8FO1ms3NUfaHCPYg==
-
-get-xpath@^3.3.0:
-  version "3.3.0"
-  resolved "https://registry.yarnpkg.com/get-xpath/-/get-xpath-3.3.0.tgz#8a2de92e3b6c14fa1e58385b9747f806e50af210"
-  integrity sha512-AKbHVEHSlSDS9AJDmjfSxV010xSVRFzkS4UkGCb8CaGvorp83GCuKwcmzF/64CVp3M5wjgy9tc6y1uR2V+c5Xw==
 
 git-raw-commits@^4.0.0:
   version "4.0.0"

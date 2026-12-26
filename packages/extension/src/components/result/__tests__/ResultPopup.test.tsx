@@ -5,7 +5,9 @@ import { ResultPopup } from "../ResultPopup"
 import { zoomCompensationContext } from "@/hooks/usePageZoom"
 
 vi.mock("@/hooks/useSettings", () => ({
-  useUserSettings: () => ({ userSettings: {} }),
+  useUserSettings: () => ({
+    userSettings: { userStyles: [{ name: "font-color", value: "#B00020" }] },
+  }),
 }))
 
 // Renders a visible result popup and returns its popover content element.
@@ -13,11 +15,7 @@ const renderResult = (zoomCompensation?: number) => {
   const positionRef = createRef<Element>() as { current: Element | null }
   positionRef.current = document.body
   const popup = (
-    <ResultPopup
-      visible
-      positionRef={positionRef as React.RefObject<Element>}
-      onClose={() => {}}
-    >
+    <ResultPopup visible positionRef={positionRef as React.RefObject<Element>}>
       <span>result</span>
     </ResultPopup>
   )
@@ -44,5 +42,11 @@ describe("ResultPopup", () => {
   it("RP-02: 正常系: メニューの外では補正値は 1 になる", () => {
     const content = renderResult()
     expect(content.style.getPropertyValue("--sc-zoom-compensation")).toBe("1")
+  })
+
+  it("RP-03: 正常系: 設定した文字色をポップアップの中に渡す", () => {
+    renderResult()
+    const popup = screen.getByText("result").parentElement as HTMLElement
+    expect(popup.style.getPropertyValue("--sc-font-color")).toBe("#B00020")
   })
 })

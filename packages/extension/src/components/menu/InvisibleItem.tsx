@@ -6,6 +6,7 @@ import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { useContextMenu } from "@/hooks/useContextMenu"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
+import { useDismissResult } from "@/hooks/useDismissResult"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
 import type { SelectionCommand } from "@/types"
 import { POPUP_OFFSET, ExecState } from "@/const"
@@ -29,15 +30,10 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
     clearResult()
   }, [props.positionElm])
 
-  useEffect(() => {
-    const onSelectionchange = () => {
-      clearResult()
-    }
-    document.addEventListener("selectionchange", onSelectionchange)
-    return () => {
-      document.removeEventListener("selectionchange", onSelectionchange)
-    }
-  }, [])
+  useDismissResult(result != null, {
+    onSelectionChange: clearResult,
+    onClickPage: clearResult,
+  })
 
   const position = useMemo(() => {
     let p: { x: number; y: number }
@@ -76,6 +72,7 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
       selectionText: action.selectionText ?? selectionText,
       target,
       selectionFromClipboard: action.selectionFromClipboard,
+      trigger: action.trigger,
     })
     clearAction()
   }
@@ -88,7 +85,6 @@ export function InvisibleItem(props: InvisibleItemProps): React.ReactNode {
       <ResultPopup
         visible={visible}
         positionRef={elmRef}
-        onClose={clearResult}
         className={"pointer-events-auto"}
       >
         {result}

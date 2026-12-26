@@ -11,6 +11,7 @@ import { attachSWConsole } from "./utils/logConsole"
 import { getServiceWorker } from "./utils/windows"
 import { fetchCfAuthToken } from "./utils/cfAuth"
 import { routeHubToLocal } from "./utils/hubRoute"
+import { BLOCK_ANALYTICS_ARG } from "./utils/blockAnalytics"
 import {
   STORAGE_KEY,
   LOCAL_STORAGE_KEY,
@@ -134,6 +135,7 @@ export const test = base.extend<Fixtures>({
         ...(!isDebug ? ["--headless=new"] : []),
         `--disable-extensions-except=${pathToExtension}`,
         `--load-extension=${pathToExtension}`,
+        BLOCK_ANALYTICS_ARG,
       ],
     })
 

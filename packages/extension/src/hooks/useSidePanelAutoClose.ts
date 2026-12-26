@@ -4,6 +4,22 @@ import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { useTabContext } from "./useTabContext"
 import { useUserSettings } from "./useSettings"
 
+// Whether the click being dispatched must leave the side panel open.
+let keepsOpen = false
+
+/**
+ * Keep the side panel open on the click that follows the current mouseup.
+ * For a command run on mouseup that shows its page in the side panel: the
+ * click would close it at once. The browser dispatches both events in one
+ * task, so the timer runs after the click, if any.
+ */
+export function keepSidePanelOnClick() {
+  keepsOpen = true
+  window.setTimeout(() => {
+    keepsOpen = false
+  }, 0)
+}
+
 export function useSidePanelAutoClose() {
   const { tabId } = useTabContext()
   const { userSettings } = useUserSettings()
@@ -26,7 +42,10 @@ export function useSidePanelAutoClose() {
 
       if (!autoHideEnabled) return
 
-      const close = () => Ipc.send(ServiceWorkerCommand.closeSidePanel)
+      const close = () => {
+        if (keepsOpen) return
+        Ipc.send(ServiceWorkerCommand.closeSidePanel)
+      }
       window.addEventListener("click", close)
       cleanupClickListener = () => window.removeEventListener("click", close)
     }

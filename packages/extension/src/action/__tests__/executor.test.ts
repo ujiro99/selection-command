@@ -32,6 +32,7 @@ describe("executeAction", () => {
       } as any,
       position: null,
       selectionText: "text",
+      trigger: "menu",
     })
 
     expect(sendEvent).toHaveBeenCalledWith(
@@ -58,6 +59,7 @@ describe("executeAction", () => {
       } as any,
       position: null,
       selectionText: "text",
+      trigger: "menu",
     })
 
     expect(sendEvent).toHaveBeenCalledWith(
@@ -67,6 +69,23 @@ describe("executeAction", () => {
         source_type: COMMAND_SOURCE_TYPE.UNKNOWN,
         source_id: undefined,
       }),
+    )
+  })
+
+  it("sends the trigger in the analytics event", async () => {
+    const execute = vi.fn().mockResolvedValue("ok")
+
+    await executeAction({
+      actions: { [OPEN_MODE.TAB]: { execute } },
+      command: { id: "cmd-1", openMode: OPEN_MODE.TAB } as any,
+      position: null,
+      selectionText: "text",
+      trigger: "instant_command",
+    })
+
+    expect(sendEvent).toHaveBeenCalledWith(
+      ANALYTICS_EVENTS.SELECTION_COMMAND,
+      expect.objectContaining({ trigger: "instant_command" }),
     )
   })
 
@@ -81,6 +100,7 @@ describe("executeAction", () => {
       command: { id: "cmd-4", openMode: OPEN_MODE.TAB } as any,
       position: null,
       selectionText: "text",
+      trigger: "menu",
       pageUrl: "chrome-extension://abc123/src/onboarding_page.html",
     })
 
@@ -98,6 +118,7 @@ describe("executeAction", () => {
       command: { id: "cmd-5", openMode: OPEN_MODE.TAB } as any,
       position: null,
       selectionText: "text",
+      trigger: "menu",
       pageUrl: "chrome-extension://abc123/src/options_page.html",
     })
 
@@ -119,6 +140,7 @@ describe("executeAction", () => {
       command: { id: "cmd-3", openMode: OPEN_MODE.TAB } as any,
       position: null,
       selectionText: "text",
+      trigger: "menu",
     })
 
     expect(dispatchSpy).toHaveBeenCalledWith(
@@ -149,6 +171,7 @@ describe("executeAction", () => {
       } as any,
       position: null,
       selectionText: "text",
+      trigger: "menu",
       useSecondary: true,
     })
 

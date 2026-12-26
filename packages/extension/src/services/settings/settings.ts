@@ -175,6 +175,13 @@ export const Settings = {
         s.commandId === oldId ? { ...s, commandId: newId } : s,
       ),
     })
+    const user = await Storage.get<UserSettings>(STORAGE_KEY.USER)
+    if (user?.instantCommand?.commandId === oldId) {
+      await Storage.set<UserSettings>(STORAGE_KEY.USER, {
+        ...user,
+        instantCommand: { ...user.instantCommand, commandId: newId },
+      })
+    }
   },
 
   /**

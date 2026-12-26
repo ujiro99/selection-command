@@ -51,7 +51,7 @@ describe("openHoverCardWindow", () => {
     // Page offset + browser UI (100) - the window's title bar (28).
     expect(props).toMatchObject({
       commandId: "cmd-1",
-      text: "Bonjour",
+      selection: { text: "Bonjour", pageLang: "", blocks: undefined },
       left: 300,
       top: 50 + 100 + 300 - 28,
       width: 500,
@@ -66,7 +66,10 @@ describe("openHoverCardWindow", () => {
       position: { x: 10, y: 20 },
     } as never)
     expect(send).toHaveBeenCalledTimes(1)
-    expect(send.mock.calls[0][1]).toMatchObject({ text: "Hola", left: 110 })
+    expect(send.mock.calls[0][1]).toMatchObject({
+      selection: { text: "Hola" },
+      left: 110,
+    })
   })
 })
 

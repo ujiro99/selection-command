@@ -5,11 +5,35 @@ import { sleep } from "../../lib/utils"
 import { isEditable } from "."
 
 /**
- * Input text into a contenteditable element, simulating typing with delays.
+ * Text up to this number of lines is entered line by line, at a pace that the
+ * page can follow. Longer text is entered without waiting between the lines.
+ */
+export const PACED_INPUT_MAX_LINES = 20
+
+const isLongText = (lines: string[]) => lines.length > PACED_INPUT_MAX_LINES
+
+/**
+ * Lets the page handle what was entered so far, without the minimum delay of
+ * setTimeout, which is much longer in a background tab. Editors read the
+ * entered text from the DOM in a microtask, so this is enough for them.
+ */
+const yieldToPage = (): Promise<void> =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => {
+      port1.close()
+      resolve()
+    }
+    port2.postMessage(null)
+  })
+
+/**
+ * Input text into a contenteditable element line by line, with delays.
+ * Long text (see PACED_INPUT_MAX_LINES) is input without the delays.
  *
  * @param el The contenteditable element to input text into.
  * @param value The text to input, with '\n' for line breaks.
- * @param interval The delay in milliseconds between line breaks.
+ * @param interval The delay in milliseconds between line breaks; 0 for none.
  * @param nodeAtCaret Optional node to set caret position for the first insertion.
  * @param legacyMode If true, uses document.execCommand for text insertion (for compatibility with certain sites). Default is false.
  *
@@ -26,15 +50,19 @@ export async function inputContentEditable(
   el.focus()
 
   const values = value.split("\n")
+  const wait = async () => {
+    if (interval <= 0) return
+    await (isLongText(values) ? yieldToPage() : sleep(interval / 2))
+  }
   if (legacyMode) {
     // Use LegacyMode when range.insertNode is not reflected in a contentEditable element.
     for (const [idx, val] of values.entries()) {
       document.execCommand("insertText", false, val)
       if (idx < values.length - 1) {
         // For all but the last line, simulate Shift+Enter for line break
-        interval > 0 && (await sleep(interval / 2))
+        await wait()
         await typeShiftEnter(el)
-        interval > 0 && (await sleep(interval / 2))
+        await wait()
       }
     }
   } else {
@@ -77,9 +105,9 @@ export async function inputContentEditable(
 
       if (idx < values.length - 1) {
         // For all but the last line, simulate Shift+Enter for line break
-        interval > 0 && (await sleep(interval / 2))
+        await wait()
         await typeShiftEnter(el)
-        interval > 0 && (await sleep(interval / 2))
+        await wait()
       }
     }
 
@@ -224,10 +252,12 @@ export const enteredTextNodes = (el: Element): Text[] => {
  * Set the value through the prototype setter, which frameworks that track
  * the instance property (React) notice, then notify them with an input
  * event. Doesn't depend on focus, so it works in background tabs too.
+ * @param data The text that was entered, when it is only a part of the value.
  */
 export const setTextControlValue = (
   el: HTMLTextAreaElement | HTMLInputElement,
   value: string,
+  data: string = value,
 ) => {
   const proto =
     el instanceof HTMLTextAreaElement
@@ -237,10 +267,87 @@ export const setTextControlValue = (
   el.dispatchEvent(
     new InputEvent("input", {
       inputType: value ? "insertText" : "deleteContentBackward",
-      data: value || null,
+      data: value ? data : null,
       bubbles: true,
     }),
   )
+}
+
+/** Input types that hold free text, which can be entered by the line. */
+const FREE_TEXT_INPUT_TYPES = [
+  "text",
+  "search",
+  "url",
+  "tel",
+  "password",
+  "email",
+]
+
+/**
+ * Whether the element is a text control that holds free text. Others, e.g.
+ * a number input, accept only some of the characters typed.
+ */
+export const isFreeTextControl = (
+  el: Element,
+): el is HTMLTextAreaElement | HTMLInputElement =>
+  el instanceof HTMLTextAreaElement ||
+  (el instanceof HTMLInputElement && FREE_TEXT_INPUT_TYPES.includes(el.type))
+
+/** Insert text at the caret, replacing the selection, as typing does. */
+const insertAtCaret = (
+  el: HTMLTextAreaElement | HTMLInputElement,
+  text: string,
+) => {
+  const { value, maxLength } = el
+  // null for the types without a caret position, e.g. email.
+  const start = el.selectionStart ?? value.length
+  const end = el.selectionEnd ?? value.length
+  // The limit applies to the user's input only, not to a value set by script.
+  const room = maxLength < 0 ? Infinity : maxLength - value.length + end - start
+  const inserted = text.slice(0, Math.max(0, room))
+  if (inserted === "") return
+  setTextControlValue(
+    el,
+    value.slice(0, start) + inserted + value.slice(end),
+    inserted,
+  )
+  if (el.selectionStart != null) {
+    const caret = start + inserted.length
+    el.setSelectionRange(caret, caret)
+  }
+}
+
+/**
+ * Input text into a text control line by line, or at once when it is long
+ * (see PACED_INPUT_MAX_LINES). Each part comes with one pair of key events,
+ * for pages that react to the keys, e.g. to show suggestions.
+ *
+ * @param interval The delay in milliseconds between lines.
+ */
+export async function inputTextControl(
+  el: HTMLTextAreaElement | HTMLInputElement,
+  value: string,
+  interval: number,
+): Promise<void> {
+  if (el.disabled || el.readOnly) return
+  // The value of a textarea has "\n" only, and an input drops line breaks.
+  const text =
+    el instanceof HTMLTextAreaElement
+      ? value.replace(/\r\n?/g, "\n")
+      : value.replace(/[\r\n]/g, "")
+  // Each line keeps its line break.
+  const lines = text.split(/(?<=\n)/)
+  const parts = isLongText(lines) ? [text] : lines
+  for (const [idx, part] of parts.entries()) {
+    if (idx > 0) await sleep(interval)
+    // Not "Enter" for a line break: it would submit the text in a chat.
+    const init = { key: part.slice(-1), bubbles: true, cancelable: true }
+    el.dispatchEvent(new KeyboardEvent("keydown", init))
+    insertAtCaret(el, part)
+    el.dispatchEvent(new KeyboardEvent("keyup", init))
+  }
+  // The browser does not fire it on blur for a value set by script.
+  el.dispatchEvent(new Event("change", { bubbles: true }))
 }
 
 /** Whether the node is a placeholder or holds one, so it must be kept. */

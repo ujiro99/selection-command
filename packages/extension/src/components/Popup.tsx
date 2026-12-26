@@ -18,7 +18,8 @@ import { useThemeContext } from "@/hooks/useTheme"
 import { useZoomCompensation } from "@/hooks/usePageZoom"
 import { useHoverGate } from "@/hooks/useHoverGate"
 import { useHoldOpen } from "@/hooks/useHoldOpen"
-import { isMac, onHover, cn } from "@/lib/utils"
+import { isMac, isPointerOnPopup, onHover, cn } from "@/lib/utils"
+import { getSelectionText } from "@/services/dom"
 import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
 import { Ipc, TabCommand } from "@/services/ipc"
@@ -26,7 +27,7 @@ import {
   getEffectivePopupSpeedValues,
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
-import { APP_ID, EXIT_DURATION, SIDE, ALIGN } from "@/const"
+import { EXIT_DURATION, SIDE, ALIGN } from "@/const"
 import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import css from "./Popup.module.css"
@@ -133,18 +134,21 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
     // where the pointer is. Off the menu, dismiss the menu too.
     // Selection tracking is paused while the hover window holds the menu
     // open. Clear the cached selection to dismiss it.
+    // With "Keep Menu Open on Focus Change", the menu stays to run another
+    // command. The selection is read again, as a click on the page may have
+    // cleared it while the tracking was paused.
+    const keepMenuOpen =
+      userSettings?.startupMethod?.keepMenuOpenOnFocusChange === true
     useEffect(() => {
       if (isPreview) return
       return Ipc.addListener(TabCommand.hoverWindowDismissed, () => {
-        // The menu is in the shadow root of this host.
-        const onMenu = document.getElementById(APP_ID)?.matches(":hover")
-        if (!onMenu) {
+        if (!isPointerOnPopup()) {
           setIsHover(false)
-          setSelectionText("")
+          setSelectionText(keepMenuOpen ? getSelectionText() : "")
         }
         return false
       })
-    }, [isPreview, setSelectionText])
+    }, [isPreview, keepMenuOpen, setSelectionText])
 
     // The dark theme paints recolorable icons (not favicons or brand icons)
     // in its own icon color, as the global icon color setting would: they

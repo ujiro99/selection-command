@@ -30,6 +30,8 @@ export enum COMMAND_TYPE {
   LINK_POPUP = "linkPopup",
   GET_TEXT_STYLES = "getTextStyles",
   HOVER_CARD = "hoverCard",
+  // A HOVER_CARD command with the currency provider.
+  CURRENCY = "currency",
   API = "api",
   OPTION = "option",
 }
@@ -67,6 +69,7 @@ export const COMMAND_TYPE_OPEN_MODES_MAP = {
   [COMMAND_TYPE.COPY]: [OPEN_MODE.COPY],
   [COMMAND_TYPE.GET_TEXT_STYLES]: [OPEN_MODE.GET_TEXT_STYLES],
   [COMMAND_TYPE.HOVER_CARD]: [OPEN_MODE.HOVER_CARD],
+  [COMMAND_TYPE.CURRENCY]: [OPEN_MODE.HOVER_CARD],
   [COMMAND_TYPE.OPTION]: [OPEN_MODE.OPTION, OPEN_MODE.ADD_PAGE_RULE],
 } as const
 
@@ -92,7 +95,7 @@ export const COMMAND_TYPE_METADATA = {
     descKey: "commandType_aiPrompt_desc",
   },
   [COMMAND_TYPE.COPY]: {
-    iconName: "Copy",
+    iconName: "Clipboard",
     titleKey: "commandType_copy_title",
     descKey: "commandType_copy_desc",
   },
@@ -110,6 +113,11 @@ export const COMMAND_TYPE_METADATA = {
     iconName: "Languages",
     titleKey: "commandType_hoverCard_title",
     descKey: "commandType_hoverCard_desc",
+  },
+  [COMMAND_TYPE.CURRENCY]: {
+    iconName: "ExchangeDollar",
+    titleKey: "commandType_currency_title",
+    descKey: "commandType_currency_desc",
   },
   [COMMAND_TYPE.API]: {
     iconName: "Code",
@@ -137,15 +145,15 @@ export const COMMAND_TYPE_GROUPS = [
   {
     // Results shown on hover; translation is the first.
     titleKey: "commandGroup_hoverCard_title",
-    types: [COMMAND_TYPE.HOVER_CARD],
+    types: [
+      COMMAND_TYPE.HOVER_CARD,
+      COMMAND_TYPE.CURRENCY,
+      COMMAND_TYPE.GET_TEXT_STYLES,
+    ],
   },
   {
     titleKey: "commandGroup_singleFunction_title",
-    types: [
-      COMMAND_TYPE.COPY,
-      COMMAND_TYPE.LINK_POPUP,
-      COMMAND_TYPE.GET_TEXT_STYLES,
-    ],
+    types: [COMMAND_TYPE.COPY, COMMAND_TYPE.LINK_POPUP],
   },
   {
     titleKey: "commandGroup_experimental_title",
@@ -217,6 +225,12 @@ export enum KEYBOARD {
   ALT = "Alt",
   META = "Meta",
 }
+
+/** Modifier key of the instant command that runs without holding any key. */
+export const NO_MODIFIER_KEY = "None"
+
+/** Modifier key of the instant command until the user chooses one. */
+export const INSTANT_COMMAND_DEFAULT_KEY = KEYBOARD.SHIFT
 
 export enum MOUSE {
   LEFT = 0,

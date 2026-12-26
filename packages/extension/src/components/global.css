@@ -404,6 +404,9 @@
 
   :host,
   :root {
+    --font-monospace:
+      source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+
     --background: 0 0% 100%;
     --foreground: 222.2 47.4% 11.2%;
 

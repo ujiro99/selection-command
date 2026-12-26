@@ -10,6 +10,7 @@ import {
   AppWindow,
   ShieldCheck,
 } from "lucide-react"
+import { ZapMotion } from "@/components/icon/ZapMotion"
 import styles from "./TableOfContents.module.css"
 import optionCss from "./Option.module.css"
 
@@ -22,6 +23,7 @@ export const TableOfContents = (props: Props) => {
     "startupMethod",
     "commands",
     "shortcuts",
+    "instantCommand",
     "linkCommand",
     "windowSettings",
     "pageRules",
@@ -81,6 +83,8 @@ const Icon = ({
       return <Eye size={size} className={className} />
     case "shortcuts":
       return <Keyboard size={size} className={className} />
+    case "instantCommand":
+      return <ZapMotion size={size} className={className} />
     case "windowSettings":
       return <AppWindow size={size} className={className} />
     case "pageRules":
