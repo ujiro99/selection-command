@@ -151,6 +151,8 @@ This file provides guidance to AI Agent when working with code in this repositor
    - 日本語フォントはシステムフォント（ヒラギノ角ゴ等）に依存するため、macOS での書き出しを前提とする
    - `noindex` を指定している。Header/Footer は `src/app/[lang]/(site)/layout.tsx`（route group）にあり、
      store-image には適用されない
+   - ストアの掲載文（タイトル・概要・説明）は `store-listing/<言語コード>/` に置く。変更の手順と文字数の上限は
+     `store-listing/README.md` を参照
 
 6. **ブランドアセット（アイコン・ロゴ）の作成**
    - `src/app/branding/page.tsx`（`/branding`）は、拡張機能のアイコンやマークを調整・書き出す開発者用ページ。
