@@ -16,6 +16,10 @@ import { importIfPlugin } from "./src/lib/vite-plugin-import-if"
 import { CONTENT_SCRIPT_CSS_PLACEHOLDER } from "./src/lib/contentScriptCss"
 import shadowDomProperties from "./src/lib/postcss-shadow-dom-properties"
 
+// Cloudflare branch previews of the Hub. Only development and e2e builds accept
+// messages from them; the exact origin is checked in src/services/hub/hubOrigin.ts.
+const HUB_PREVIEW_MATCH = "https://*.siro-cola.workers.dev/*"
+
 const shouldUploadSourcemaps = process.env.UPLOAD_SOURCEMAP_TO_SENTRY === "true"
 
 // https://vite.dev/config/
@@ -25,6 +29,7 @@ export default defineConfig(({ mode }) => {
 
   const isProduction = mode === "production"
   const isDevelopment = mode === "development"
+  const allowHubPreview = isDevelopment || mode === "e2e"
   // EXTENSION_KEY is the public key from the .crx file. Setting it in manifest.json
   // pins the Chrome extension ID so it stays consistent across installs and updates.
   const extensionKey = !isDevelopment ? env.EXTENSION_KEY : undefined
@@ -47,6 +52,13 @@ export default defineConfig(({ mode }) => {
     : {
         ...manifest,
         ...(extensionKey ? { key: extensionKey } : {}),
+        externally_connectable: {
+          ...manifest.externally_connectable,
+          matches: [
+            ...manifest.externally_connectable.matches,
+            ...(allowHubPreview ? [HUB_PREVIEW_MATCH] : []),
+          ],
+        },
       }
 
   const plugins = [

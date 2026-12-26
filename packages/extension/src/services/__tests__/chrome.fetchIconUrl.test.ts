@@ -36,7 +36,9 @@ describe("fetchIconUrl", () => {
         listener = l
       },
     )
-    vi.mocked(chrome.tabs.get as GetTab).mockResolvedValue(tab({ status: "loading" }))
+    vi.mocked(chrome.tabs.get as GetTab).mockResolvedValue(
+      tab({ status: "loading" }),
+    )
     vi.mocked(chrome.windows.create as CreateWindow).mockResolvedValue({
       id: WINDOW_ID,
       tabs: [{ id: TAB_ID }],

@@ -69,6 +69,7 @@ import {
   fetchWiktionaryDefinition,
   type FetchWiktionaryProps,
 } from "@/services/hoverCard/wiktionaryApi"
+import { refreshExchangeRates } from "@/services/currency/exchangeRateStore"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -518,11 +519,10 @@ const commandFuncs = {
     sender: Sender,
     response: (res: unknown) => void,
   ): boolean => {
-    // Words selected in incognito are kept from Wikimedia by not opening the
-    // hover card windows, the only callers, from incognito (hoverCardHandler):
-    // they are extension pages in normal windows, so this sender is never
-    // incognito. This only rejects a direct call from an incognito tab's
-    // content script.
+    // Words selected in incognito are kept from Wikimedia: the hover card
+    // windows do not open from incognito (hoverCardHandler), and the result
+    // shown on the page instead does not look words up. This rejects any
+    // other call from an incognito tab's content script.
     if (sender.tab?.incognito) {
       response({ status: "error", message: "Not in incognito" })
       return false
@@ -530,6 +530,18 @@ const commandFuncs = {
     // It returns its failures; this is in case it throws, so that the
     // caller does not wait forever.
     fetchWiktionaryDefinition(param)
+      .then(response)
+      .catch((e) => response({ status: "error", message: String(e) }))
+    return true
+  },
+
+  // Only the rate table is fetched: no selected text is sent.
+  [ServiceWorkerCommand.fetchExchangeRates]: (
+    _: unknown,
+    __: Sender,
+    response: (res: unknown) => void,
+  ): boolean => {
+    refreshExchangeRates()
       .then(response)
       .catch((e) => response({ status: "error", message: String(e) }))
     return true
@@ -616,6 +628,7 @@ const handleWindowFocusChanged = async (windowId: number) => {
   // The hover window closes once another window takes the focus. The page
   // of its menu is told, to close the menu too unless the pointer is on it:
   // on macOS, the page gets no event of the click that took the focus.
+  // The page keeps the menu with "Keep Menu Open on Focus Change".
   onHoverWindowFocusChanged(windowId, ({ ownerTabId }) => {
     if (ownerTabId == null) return
     chrome.tabs

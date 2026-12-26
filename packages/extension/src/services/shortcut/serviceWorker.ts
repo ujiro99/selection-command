@@ -183,6 +183,7 @@ async function handleShortcutCommand(
           command,
           selectionText,
           selectionFromClipboard,
+          trigger: "shortcut",
         },
       )
     }
@@ -203,6 +204,7 @@ async function handleShortcutCommand(
         target: null,
         selectionFromClipboard,
         pageUrl: tab?.url ?? "",
+        trigger: "shortcut",
       })
       // The pre-open timeout closes the side panel if it is not requested.
       executed = true

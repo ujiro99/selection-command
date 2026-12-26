@@ -13,6 +13,7 @@ import { CommandAddHint } from "@/components/CommandAddHint"
 import { InvisibleItem } from "@/components/menu/InvisibleItem"
 import { CommandUpdateConfirmDialog } from "@/components/CommandUpdateConfirmDialog"
 import { HoverCardWindowSync } from "@/components/hoverCard/HoverCardWindowSync"
+import { InstantCommandDetector } from "@/components/InstantCommandDetector"
 import { PageActionContextProvider } from "@/providers/pageActionContextProvider"
 import { SelectContextProvider } from "@/providers/SelectContextProvider"
 import { TabContextProvider } from "@/providers/TabContextProvider"
@@ -22,6 +23,7 @@ import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { useTheme, themeContext } from "@/hooks/useTheme"
 import { useUserSettings } from "@/hooks/useSettings"
 import { usePageZoom, zoomCompensationContext } from "@/hooks/usePageZoom"
+import { NO_MODIFIER_KEY } from "@/const"
 import type { ShowToastParam } from "@/types"
 
 ServiceWorkerData.init()
@@ -32,11 +34,17 @@ type Props = {
 
 export function App({ rootElm }: Props) {
   const [positionElm, setPositionElm] = useState<Element | null>(null)
+  const [menuElm, setMenuElm] = useState<HTMLElement | null>(null)
 
   // rootElm is the shadow root; useTheme puts the theme attribute on its host.
   const theme = useTheme(rootElm)
 
   const { userSettings } = useUserSettings()
+  const { enabled: instantCommandEnabled, modifierKey } =
+    userSettings.instantCommand ?? {}
+  // Track the menu element only when the instant command runs along with the
+  // menu: each change renders the whole tree again.
+  const tracksMenu = instantCommandEnabled && modifierKey === NO_MODIFIER_KEY
   const zoomFactor = usePageZoom(userSettings.followBrowserZoom === false)
 
   useEffect(() => {
@@ -87,10 +95,16 @@ export function App({ rootElm }: Props) {
           <SelectContextProvider>
             <SelectAnchor ref={setPositionElm} />
             <zoomCompensationContext.Provider value={1 / zoomFactor}>
-              <Popup positionElm={positionElm} />
+              <Popup
+                positionElm={positionElm}
+                ref={tracksMenu ? setMenuElm : undefined}
+              />
               <InvisibleItem positionElm={positionElm} />
             </zoomCompensationContext.Provider>
             <LinkSelector />
+            {instantCommandEnabled && (
+              <InstantCommandDetector menuElm={menuElm} />
+            )}
             <PopupControls />
             <PageActionRunner />
             <PageActionRecorder />

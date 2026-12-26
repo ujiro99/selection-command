@@ -1,8 +1,9 @@
 import React from "react"
 import { render } from "@testing-library/react"
-import { describe, it, expect, vi, beforeEach } from "vitest"
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Option } from "../Option"
 import { sendEvent } from "@/services/analytics"
+import { scrollToSelector } from "@/lib/utils"
 
 vi.mock("@/services/settings/settings", () => ({
   Settings: {
@@ -26,6 +27,11 @@ vi.mock("@/components/option/HubBanner", () => ({ HubBanner: () => null }))
 vi.mock("@/components/option/HubUserInfo", () => ({ HubUserInfo: () => null }))
 vi.mock("@/components/option/SettingForm", () => ({ SettingForm: () => null }))
 vi.mock("@/components/option/StorageUsage", () => ({ default: () => null }))
+
+vi.mock("@/lib/utils", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/utils")>()),
+  scrollToSelector: vi.fn(),
+}))
 
 vi.mock("@/services/analytics", () => ({
   ANALYTICS_EVENTS: {
@@ -60,5 +66,36 @@ describe("Option: option_screen_opened analytics", () => {
     )
 
     expect(mockSendEvent).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("Option: scroll to the section in the URL hash", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    vi.useFakeTimers()
+    window.location.hash = "#commands"
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    window.location.hash = ""
+  })
+
+  it("OPT-03: scrolls to the section shortly after mount", () => {
+    render(<Option />)
+
+    vi.advanceTimersByTime(50)
+
+    expect(scrollToSelector).toHaveBeenCalledTimes(1)
+    expect(scrollToSelector).toHaveBeenCalledWith("#commands")
+  })
+
+  it("OPT-04: does not scroll once unmounted", () => {
+    const { unmount } = render(<Option />)
+
+    unmount()
+    vi.advanceTimersByTime(50)
+
+    expect(scrollToSelector).not.toHaveBeenCalled()
   })
 })

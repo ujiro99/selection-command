@@ -7,6 +7,8 @@ import {
   isAiPromptCommand,
   isLinkPopupCommand,
   isCopyCommand,
+  isTextStyleCommand,
+  asHoverCardCommand,
 } from "../commandGuards"
 import { OPEN_MODE, DRAG_OPEN_MODE } from "@/const"
 
@@ -97,4 +99,49 @@ describe("command type guards by openMode", () => {
       expect(guard(data)).toBe(false)
     }
   })
+})
+
+describe("isTextStyleCommand", () => {
+  it("CG-09: 正常系: GET_TEXT_STYLES のコマンドなら true を返す", () => {
+    expect(isTextStyleCommand(command(OPEN_MODE.GET_TEXT_STYLES))).toBe(true)
+  })
+
+  it.each([OPEN_MODE.HOVER_CARD, OPEN_MODE.COPY, ...nonCommands])(
+    "CG-10: 異常系: %s なら false を返す",
+    (data) => {
+      const value = typeof data === "string" ? command(data) : data
+      expect(isTextStyleCommand(value)).toBe(false)
+    },
+  )
+})
+
+describe("asHoverCardCommand", () => {
+  it("CG-11: 正常系: HOVER_CARD のコマンドはそのまま返す", () => {
+    const hoverCard = {
+      ...command(OPEN_MODE.HOVER_CARD),
+      hoverCardOption: { provider: "translate" },
+    }
+    expect(asHoverCardCommand(hoverCard)).toBe(hoverCard)
+  })
+
+  it("CG-12: 正常系: GET_TEXT_STYLES のコマンドにはテキストスタイルのプロバイダーを付ける", () => {
+    const textStyle = {
+      ...command(OPEN_MODE.GET_TEXT_STYLES),
+      popupOption: { width: 400, height: 300 },
+    }
+    expect(asHoverCardCommand(textStyle)).toEqual({
+      ...textStyle,
+      hoverCardOption: { provider: "textStyle" },
+    })
+    // The saved command is left as it is.
+    expect(textStyle).not.toHaveProperty("hoverCardOption")
+  })
+
+  it.each([OPEN_MODE.POPUP, OPEN_MODE.COPY, ...nonCommands])(
+    "CG-13: 異常系: ホバーカードで動かないもの (%s) は null を返す",
+    (data) => {
+      const value = typeof data === "string" ? command(data) : data
+      expect(asHoverCardCommand(value)).toBeNull()
+    },
+  )
 })

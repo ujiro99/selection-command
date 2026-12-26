@@ -1,3 +1,5 @@
+import type { TextBlock } from "../textBlocks"
+
 /**
  * Longest text translated on-device. Longer text takes long to translate,
  * so the translation site is offered instead.
@@ -6,10 +8,18 @@ export const TRANSLATE_MAX_LENGTH = 2000
 
 export type TranslateInput = {
   text: string
+  /**
+   * The text as blocks, translated one by one so that the translation keeps
+   * the structure: the Translator API joins lines into one sentence.
+   * Without them, each line of the text is a paragraph.
+   */
+  blocks?: TextBlock[]
 }
 
 export type TranslateOutput = {
   text: string
+  /** The translated blocks, in the same structure as the input. */
+  blocks: TextBlock[]
   sourceLanguage: string
   targetLanguage: string
 }

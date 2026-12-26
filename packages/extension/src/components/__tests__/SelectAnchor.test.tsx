@@ -62,6 +62,7 @@ const mockIsEditable = vi.fn((_e: unknown): boolean => false)
 const mockIsSelectionInDisabledArea = vi.fn((): boolean => false)
 
 vi.mock("@/services/dom", () => ({
+  getSelectionElement: () => null,
   getSelectionText: () => mockGetSelectionText(),
   isInputOrTextarea: (t: EventTarget | null) => mockIsInputOrTextarea(t),
   getInputSelectionEndPoint: (el: HTMLInputElement | HTMLTextAreaElement) =>
