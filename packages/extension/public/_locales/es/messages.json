@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "Luego"
   },
+  "commandAddHint_title": {
+    "message": "Añade tus propios comandos"
+  },
+  "commandAddHint_message": {
+    "message": "En la configuración puedes añadir y editar comandos para los sitios y las instrucciones de IA que más usas."
+  },
+  "commandAddHint_open": {
+    "message": "Abrir configuración"
+  },
+  "commandAddHint_later": {
+    "message": "Más tarde"
+  },
   "commandUpdate_confirm_title": {
     "message": "¿Actualizar este comando?"
   },

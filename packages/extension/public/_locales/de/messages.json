@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "Später"
   },
+  "commandAddHint_title": {
+    "message": "Eigene Befehle hinzufügen"
+  },
+  "commandAddHint_message": {
+    "message": "In den Einstellungen können Sie Befehle für Ihre häufig genutzten Websites und KI-Prompts hinzufügen und bearbeiten."
+  },
+  "commandAddHint_open": {
+    "message": "Einstellungen öffnen"
+  },
+  "commandAddHint_later": {
+    "message": "Später"
+  },
   "commandUpdate_confirm_title": {
     "message": "Diesen Befehl aktualisieren?"
   },

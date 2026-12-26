@@ -72,6 +72,7 @@ export const emptySettings: SettingsType = {
   hasDismissedPromptHistoryBanner: false,
   hasShownHubShareToast: false,
   hasShownOnboarding: false,
+  hasShownCommandAddHint: false,
   shortcuts: { shortcuts: [] },
   windowOption: {
     sidePanelAutoHide: false,

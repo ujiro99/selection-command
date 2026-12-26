@@ -63,6 +63,7 @@ export class EnhancedSettings {
             hasDismissedPromptHistoryBanner: false,
             hasShownHubShareToast: false,
             hasShownOnboarding: false,
+            hasShownCommandAddHint: false,
           }),
     ])
 
@@ -93,6 +94,7 @@ export class EnhancedSettings {
             hasDismissedPromptHistoryBanner: false,
             hasShownHubShareToast: false,
             hasShownOnboarding: false,
+            hasShownCommandAddHint: false,
           }
 
     // Merge settings
@@ -176,6 +178,7 @@ export class EnhancedSettings {
         data.userStats.hasDismissedPromptHistoryBanner,
       hasShownHubShareToast: data.userStats.hasShownHubShareToast,
       hasShownOnboarding: data.userStats.hasShownOnboarding,
+      hasShownCommandAddHint: data.userStats.hasShownCommandAddHint,
     } as SettingsType
   }
 

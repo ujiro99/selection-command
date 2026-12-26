@@ -216,6 +216,8 @@ export type UserStats = {
   hasDismissedPromptHistoryBanner: boolean
   hasShownHubShareToast: boolean
   hasShownOnboarding: boolean
+  // The hint on where to add commands, shown after the first command
+  hasShownCommandAddHint: boolean
 }
 
 export type ShortcutCommand = {

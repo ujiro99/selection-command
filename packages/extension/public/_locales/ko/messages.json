@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "나중에"
   },
+  "commandAddHint_title": {
+    "message": "명령을 자유롭게 추가할 수 있어요"
+  },
+  "commandAddHint_message": {
+    "message": "자주 쓰는 검색 사이트나 AI 프롬프트를 설정 화면에서 명령으로 추가하고 편집할 수 있어요."
+  },
+  "commandAddHint_open": {
+    "message": "설정 열기"
+  },
+  "commandAddHint_later": {
+    "message": "나중에"
+  },
   "commandUpdate_confirm_title": {
     "message": "이 명령을 업데이트할까요?"
   },

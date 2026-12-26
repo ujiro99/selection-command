@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "बाद में"
   },
+  "commandAddHint_title": {
+    "message": "अपनी कमांड जोड़ें"
+  },
+  "commandAddHint_message": {
+    "message": "सेटिंग्स में आप अपनी सबसे ज़्यादा इस्तेमाल होने वाली साइटों और AI प्रॉम्प्ट के लिए कमांड जोड़ और बदल सकते हैं।"
+  },
+  "commandAddHint_open": {
+    "message": "सेटिंग्स खोलें"
+  },
+  "commandAddHint_later": {
+    "message": "बाद में"
+  },
   "commandUpdate_confirm_title": {
     "message": "क्या इस कमांड को अपडेट करें?"
   },

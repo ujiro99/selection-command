@@ -1458,6 +1458,18 @@
   "review_request_later": {
     "message": "Позже"
   },
+  "commandAddHint_title": {
+    "message": "Добавляйте свои команды"
+  },
+  "commandAddHint_message": {
+    "message": "В настройках можно добавлять и изменять команды для сайтов и запросов к ИИ, которыми вы пользуетесь чаще всего."
+  },
+  "commandAddHint_open": {
+    "message": "Открыть настройки"
+  },
+  "commandAddHint_later": {
+    "message": "Позже"
+  },
   "commandUpdate_confirm_title": {
     "message": "Обновить эту команду?"
   },
