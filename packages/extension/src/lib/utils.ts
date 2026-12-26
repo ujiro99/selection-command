@@ -364,3 +364,10 @@ export function scrollToSelector(selector: string): void {
     elm.getBoundingClientRect().top + window.scrollY - SCROLL_OFFSET
   window.scrollTo({ top: targetPosition, behavior: "smooth" })
 }
+
+/**
+ * Whether the pointer is on the extension's UI in the page, e.g. the menu or
+ * a result: all of it is in the shadow root of one host.
+ */
+export const isPointerOnPopup = (): boolean =>
+  document.getElementById(APP_ID)?.matches(":hover") === true

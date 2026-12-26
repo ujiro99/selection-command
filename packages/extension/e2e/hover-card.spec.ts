@@ -219,6 +219,37 @@ test.describe("Hover card window", () => {
     await expect(menubar).toBeVisible()
   })
 
+  test("E2E-129-c: with keepMenuOpenOnFocusChange, the focus moving to the page keeps the menu", async ({
+    context,
+    page,
+    getUserSettings,
+    setUserSettings,
+  }) => {
+    const { startupMethod } = await getUserSettings()
+    await setUserSettings({
+      startupMethod: { ...startupMethod, keepMenuOpenOnFocusChange: true },
+    })
+
+    const { menubar, item } = await openAndFocusPage(context, page, () =>
+      page.mouse.move(1, 1),
+    )
+    // Past the menu's exit transition, had it been dismissed.
+    await page.waitForTimeout(500)
+    await expect(menubar).toBeVisible()
+
+    // Another command can be run on the same selection.
+    const reopened = waitForHoverWindow(context)
+    await item.hover()
+    const hoverWindow = await reopened
+    const closed = hoverWindow.waitForEvent("close", { timeout: HIDE_TIMEOUT })
+    await page.mouse.move(1, 1)
+    await closed
+
+    // A click on the page still dismisses the menu.
+    await page.mouse.click(1, 1)
+    await expect(menubar).toBeHidden()
+  })
+
   /**
    * E2E-130: Enter on the focused item opens the window, which stays while
    * the pointer does not move, and Esc on the page closes the window and

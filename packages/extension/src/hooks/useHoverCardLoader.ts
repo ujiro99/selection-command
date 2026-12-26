@@ -8,8 +8,8 @@ import {
 import type { HoverCardOption } from "@/types"
 import type { HoverCardSelection } from "@/services/hoverCard/selection"
 
-// Only for the hover card window: the content script does not load the
-// providers, which the menu item never runs.
+// For the hover card window, and for the result popup in incognito, where
+// that window cannot open.
 
 export type HoverCardState =
   | { status: "idle" }

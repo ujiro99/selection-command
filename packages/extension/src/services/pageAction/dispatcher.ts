@@ -3,6 +3,8 @@ import {
   isEditable,
   isTextControl,
   inputContentEditable,
+  inputTextControl,
+  isFreeTextControl,
   clearInput,
   clearLeftoverInput,
   isNonTextInput,
@@ -11,6 +13,26 @@ import {
 import { isMac, isEmpty } from "@/lib/utils"
 import { waitForElement, resolveClickTarget } from "./elementWait"
 import { resolveActionVariables, runFilePaste } from "./helper"
+
+// Delay between the lines of a text to input, in milliseconds.
+const LINE_INTERVAL_MS = 10
+
+// Longest text of an input typed with the events of each key.
+const KEY_TYPING_MAX_LENGTH = 100
+
+/**
+ * Whether to enter the text by the line, or else with the events of each key.
+ * An input gets the keys for a short text, as the page may filter them, or
+ * move the focus on input (e.g. the boxes of a one-time code). Elements
+ * without free text need the keys as well, e.g. a number input drops the
+ * characters it does not accept.
+ */
+const entersByLine = (
+  el: Element,
+  text: string,
+): el is HTMLTextAreaElement | HTMLInputElement =>
+  isFreeTextControl(el) &&
+  (el instanceof HTMLTextAreaElement || text.length > KEY_TYPING_MAX_LENGTH)
 
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
@@ -98,11 +120,10 @@ export const PageActionDispatcher = {
       clipboardText,
       userVariables,
     } = param
-    const user = userEvent.setup()
 
     const element = await waitForElement(selector, selectorType)
     if (element) {
-      let value = resolveActionVariables({
+      const value = resolveActionVariables({
         value: param.value,
         selectedText,
         srcUrl,
@@ -137,10 +158,8 @@ export const PageActionDispatcher = {
         }
 
         if (isEditable(element)) {
-          await inputContentEditable(element, value, 10, null)
+          await inputContentEditable(element, value, LINE_INTERVAL_MS, null)
         } else {
-          // Treat input text literally instead of user-event keyboard descriptors.
-          value = value.replaceAll("{", "{{").replaceAll("[", "[[")
           if (param.clearBefore && !isTextControl(element)) {
             // Fail rather than send the new text appended to a stale input.
             return [false, `Cannot clear the input: ${param.label}`]
@@ -148,7 +167,20 @@ export const PageActionDispatcher = {
           // Ensure focus before typing, since preceding click may have been
           // removed by recording optimization in serviceWorker.ts.
           element.focus()
-          await user.type(element, value, { skipClick: true })
+          if (entersByLine(element, value)) {
+            await inputTextControl(element, value, LINE_INTERVAL_MS)
+          } else {
+            // Without a delay between the keys, unless the text goes on in
+            // the next input: the page may take a moment to move the focus.
+            const overflows =
+              element instanceof HTMLInputElement &&
+              element.maxLength >= 0 &&
+              value.length > element.maxLength
+            const user = userEvent.setup({ delay: overflows ? 0 : null })
+            // Escaped to be literal, not user-event keyboard descriptors.
+            const keys = value.replaceAll("{", "{{").replaceAll("[", "[[")
+            await user.type(element, keys, { skipClick: true })
+          }
         }
       } else if (param.clearBeforeIfPossible) {
         // Nothing was entered; clear before the next input that enters text.

@@ -1,6 +1,8 @@
 import type { HoverCardState } from "@/hooks/useHoverCardLoader"
 import { HoverCardError, HoverCardLoading } from "./HoverCardMessage"
 import type { HoverCardMessages } from "@/services/hoverCard"
+import { t } from "@/services/i18n"
+import { messageClass } from "./styles"
 
 /**
  * The result, in a live region so that screen readers announce it once it
@@ -39,6 +41,12 @@ function HoverCardContent({ state, onActivate, messages }: BodyProps) {
           onActivate={onActivate}
           messages={messages}
         />
+      )
+    case "empty":
+      return (
+        <p className={messageClass}>
+          {t(messages?.empty ?? "HoverCard_empty")}
+        </p>
       )
     case "loading":
       return <HoverCardLoading progress={state.progress} messages={messages} />

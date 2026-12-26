@@ -862,6 +862,8 @@ function getPath(elm: Element, uniqueElement?: Element): string[] {
 
 export {
   inputContentEditable,
+  inputTextControl,
+  isFreeTextControl,
   clearInput,
   clearLeftoverInput,
   setTextControlValue,

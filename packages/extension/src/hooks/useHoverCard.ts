@@ -55,9 +55,9 @@ type Params = {
  * (HoverWindowStore), which names the item that shows it.
  */
 export function useHoverCard({ command, selectionText, anchorRef }: Params) {
-  // None in incognito, where the window cannot open: a "Get Text Styles"
-  // command then shows its result popup on click (#629), and the others are
-  // disabled. Memoized, as it may be a new object.
+  // None in incognito, where the window cannot open: the command then shows
+  // its result popup on click (#629, #685). Memoized, as it may be a new
+  // object.
   const hoverCardCommand = useMemo(
     () => (isIncognito() ? null : asHoverCardCommand(command)),
     [command],
