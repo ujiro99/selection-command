@@ -49,9 +49,41 @@ export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
       <CopyBlock
         style={{ position: "relative", gap: 8, padding: "50px 80px 0" }}
       >
-        <Headline size={56} maxWidth={1120}>
+        <Headline
+          size={56}
+          maxWidth={1120}
+          style={
+            lang === "ja"
+              ? {
+                  fontFeatureSettings: '"palt"',
+                  fontKerning: "normal",
+                  letterSpacing: "-0.02em",
+                }
+              : undefined
+          }
+        >
           {c.headline}
-          <Accent>{c.accent}</Accent>
+          <Accent>
+            {lang === "ja"
+              ? c.accent.split(/(AI)/).map((part, i) =>
+                  part === "AI" ? (
+                    <span
+                      key={i}
+                      lang="en"
+                      style={{
+                        fontFeatureSettings: "normal",
+                        letterSpacing: "0.03em",
+                        marginInline: "0.04em",
+                      }}
+                    >
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )
+              : c.accent}
+          </Accent>
         </Headline>
         <Sub color={PALETTE.inkSoft} maxWidth={1120}>
           <Lines lines={c.sub.split("\n")} />
