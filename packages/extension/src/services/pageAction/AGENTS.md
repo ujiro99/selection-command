@@ -142,7 +142,7 @@ Chrome拡張機能のService Workerとして動作し、ユーザーの操作を
 - `PageActionDispatcher`: 各アクションタイプの実行メソッドを提供
   - `click/doubleCilck/tripleClick`: userEventを使用したクリック操作
   - `keyboard`: KeyboardEventによるキーボード操作（Mac/Windows間のCtrl/Meta変換対応）
-  - `input`: テキスト入力（変数置換機能付き：選択テキスト、URL、クリップボード）。1行ずつ入力し、20行（`PACED_INPUT_MAX_LINES`）を超えるテキストは、テキスト欄には一度に、contentEditable には行間の待ち時間なしで入力する。contentEditable でも行ごとに分けるのは、改行を Shift+Enter でエディタに伝えるため。数値の入力欄は、受け付けない文字を除くため1文字ずつ入力する
+  - `input`: テキスト入力（変数置換機能付き：選択テキスト、URL、クリップボード）。1行ずつ入力し、20行（`PACED_INPUT_MAX_LINES`）を超えるテキストは、テキスト欄には一度に、contentEditable には行間の待ち時間なしで入力する。contentEditable でも行ごとに分けるのは、改行を Shift+Enter でエディタに伝えるため。`<input>` への100文字以下のテキストと数値の入力欄には、キーの制限やフォーカスの移動（認証コードの分割欄など）に対応するため、1文字ごとのキーイベントを待ち時間なしで発生させる
   - `scroll`: スムーズスクロール実行
 
 **技術特徴**:

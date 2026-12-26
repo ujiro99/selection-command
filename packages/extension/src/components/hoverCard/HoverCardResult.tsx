@@ -2,11 +2,9 @@ import { useEffect } from "react"
 import { useHoverCardLoader } from "@/hooks/useHoverCardLoader"
 import { hoverCardMessages } from "@/services/hoverCard"
 import type { HoverCardSelection } from "@/services/hoverCard/selection"
-import { t } from "@/services/i18n"
 import { cn } from "@/lib/utils"
 import type { HoverCardOption } from "@/types"
 import { HoverCardBody } from "./HoverCardBody"
-import { messageClass } from "./styles"
 import css from "./HoverCardWindow.module.css"
 
 type Props = {
@@ -26,8 +24,6 @@ export function HoverCardResult({ option, selection }: Props) {
     if (selection.text) void load()
   }, [selection, load])
 
-  const messages = hoverCardMessages(option.provider)
-
   return (
     <div
       className={cn(
@@ -36,13 +32,14 @@ export function HoverCardResult({ option, selection }: Props) {
         "text-foreground overflow-y-auto text-sm leading-normal",
       )}
     >
-      {state.status === "empty" || !selection.text ? (
-        <p className={messageClass}>{t(messages.empty ?? "HoverCard_empty")}</p>
-      ) : (
+      <HoverCardBody
+        // No text is never loaded: say so instead of loading forever.
+        state={selection.text ? state : { status: "empty" }}
         // A click in the page is a user activation, which allows a model
         // download.
-        <HoverCardBody state={state} onActivate={load} messages={messages} />
-      )}
+        onActivate={load}
+        messages={hoverCardMessages(option.provider)}
+      />
     </div>
   )
 }

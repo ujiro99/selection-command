@@ -515,7 +515,7 @@ describe("PageActionDispatcher", () => {
   })
 
   describe("PageActionDispatcher.input", () => {
-    it("PDI-01: Should input text into a text control via inputTextControl", async () => {
+    it("PDI-01: Should input text into an input via userEvent.type without delays", async () => {
       const mockElement = mockElements.input
       mockDocument.querySelector.mockReturnValue(mockElement)
       mockIsEditable.mockReturnValue(false)
@@ -534,8 +534,11 @@ describe("PageActionDispatcher", () => {
       const result = await PageActionDispatcher.input(param as any)
 
       expect(result).toEqual([true])
-      expect(inputTextControl).toHaveBeenCalledWith(mockElement, "hello", 10)
-      expect(mockUserInstance.type).not.toHaveBeenCalled()
+      expect(mockUserEventSetup).toHaveBeenCalledWith({ delay: null })
+      expect(mockUserInstance.type).toHaveBeenCalledWith(mockElement, "hello", {
+        skipClick: true,
+      })
+      expect(inputTextControl).not.toHaveBeenCalled()
     })
 
     it("PDI-02: Should input text into a contenteditable element via inputContentEditable", async () => {

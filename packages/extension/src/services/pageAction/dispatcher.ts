@@ -17,6 +17,23 @@ import { resolveActionVariables, runFilePaste } from "./helper"
 // Delay between the lines of a text to input, in milliseconds.
 const LINE_INTERVAL_MS = 10
 
+// Longest text of an input typed with the events of each key.
+const KEY_TYPING_MAX_LENGTH = 100
+
+/**
+ * Whether to enter the text by the line, or else with the events of each key.
+ * An input gets the keys for a short text, as the page may filter them, or
+ * move the focus on input (e.g. the boxes of a one-time code). Elements
+ * without free text need the keys as well, e.g. a number input drops the
+ * characters it does not accept.
+ */
+const entersByLine = (
+  el: Element,
+  text: string,
+): el is HTMLTextAreaElement | HTMLInputElement =>
+  isFreeTextControl(el) &&
+  (el instanceof HTMLTextAreaElement || text.length > KEY_TYPING_MAX_LENGTH)
+
 export type { PageAction, ActionReturn } from "./pageActionTypes"
 import type { PageAction, ActionReturn } from "./pageActionTypes"
 
@@ -150,14 +167,19 @@ export const PageActionDispatcher = {
           // Ensure focus before typing, since preceding click may have been
           // removed by recording optimization in serviceWorker.ts.
           element.focus()
-          if (isFreeTextControl(element)) {
+          if (entersByLine(element, value)) {
             await inputTextControl(element, value, LINE_INTERVAL_MS)
           } else {
-            // Typed by the character: a number input drops the characters it
-            // does not accept, and others may pass the focus to an input.
+            // Without a delay between the keys, unless the text goes on in
+            // the next input: the page may take a moment to move the focus.
+            const overflows =
+              element instanceof HTMLInputElement &&
+              element.maxLength >= 0 &&
+              value.length > element.maxLength
+            const user = userEvent.setup({ delay: overflows ? 0 : null })
             // Escaped to be literal, not user-event keyboard descriptors.
             const keys = value.replaceAll("{", "{{").replaceAll("[", "[[")
-            await userEvent.setup().type(element, keys, { skipClick: true })
+            await user.type(element, keys, { skipClick: true })
           }
         }
       } else if (param.clearBeforeIfPossible) {

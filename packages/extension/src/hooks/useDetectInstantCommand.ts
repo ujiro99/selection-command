@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { useSection, useUserSettings } from "@/hooks/useSettings"
 import { useSelectContext } from "@/hooks/useSelectContext"
+import { useDismissResult } from "@/hooks/useDismissResult"
 import { keepSidePanelOnClick } from "@/hooks/useSidePanelAutoClose"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import {
@@ -169,16 +170,12 @@ export function useDetectInstantCommand(
   }, [allowed, command, modifierKey, suppressMenu, feedbackDelay])
 
   // The result stays until the selection changes.
-  useEffect(() => {
-    if (result == null) return
-    const onSelectionChange = () => {
-      if (getSelectionText() !== result.selectionText) setResult(null)
-    }
-    document.addEventListener("selectionchange", onSelectionChange)
-    return () => {
-      document.removeEventListener("selectionchange", onSelectionChange)
-    }
-  }, [result])
+  useDismissResult(result != null, {
+    onSelectionChange: () => {
+      if (getSelectionText() !== result?.selectionText) setResult(null)
+    },
+    onClickPage: () => setResult(null),
+  })
 
   useEffect(() => {
     if (feedback == null) return
