@@ -294,24 +294,17 @@ export function HoverCardWindow() {
         style={windowStyle}
       >
         <HoverCardScroll className="min-h-0 flex-1">
-          {/*
-           * No text is never loaded, e.g. when opened from a shortcut without
-           * a selection: say so instead of loading forever.
-           */}
-          {state.status === "empty" ||
-          (selection != null && !selection.text) ? (
-            <p className={messageClass}>
-              {t(messages.empty ?? "HoverCard_empty")}
-            </p>
-          ) : (
-            <HoverCardBody
-              state={state}
-              // A click in this window is a user activation, which allows a
-              // model download.
-              onActivate={load}
-              messages={messages}
-            />
-          )}
+          <HoverCardBody
+            // No text is never loaded, e.g. when opened from a shortcut
+            // without a selection: say so instead of loading forever.
+            state={
+              selection != null && !selection.text ? { status: "empty" } : state
+            }
+            // A click in this window is a user activation, which allows a
+            // model download.
+            onActivate={load}
+            messages={messages}
+          />
           {wordLookupHint && commandId && (
             <div className="mt-3">
               <WordLookupHint commandId={commandId} />

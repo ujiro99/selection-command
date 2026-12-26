@@ -19,6 +19,8 @@ vi.mock("@/services/dom", async () => {
     isTextControl: (el: Element) =>
       el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement,
     inputContentEditable: vi.fn(),
+    inputTextControl: vi.fn(),
+    isFreeTextControl: actual.isFreeTextControl,
     clearInput: vi.fn(),
     clearLeftoverInput: vi.fn(),
     isNonTextInput: actual.isNonTextInput,
@@ -78,6 +80,7 @@ import {
   isValidXPath,
   isEditable,
   inputContentEditable,
+  inputTextControl,
   clearInput,
   clearLeftoverInput,
 } from "@/services/dom"
@@ -512,7 +515,7 @@ describe("PageActionDispatcher", () => {
   })
 
   describe("PageActionDispatcher.input", () => {
-    it("PDI-01: Should input text into a non-editable element via userEvent.type", async () => {
+    it("PDI-01: Should input text into an input via userEvent.type without delays", async () => {
       const mockElement = mockElements.input
       mockDocument.querySelector.mockReturnValue(mockElement)
       mockIsEditable.mockReturnValue(false)
@@ -531,11 +534,11 @@ describe("PageActionDispatcher", () => {
       const result = await PageActionDispatcher.input(param as any)
 
       expect(result).toEqual([true])
-      expect(mockUserInstance.type).toHaveBeenCalledWith(
-        mockElement,
-        expect.any(String),
-        { skipClick: true },
-      )
+      expect(mockUserEventSetup).toHaveBeenCalledWith({ delay: null })
+      expect(mockUserInstance.type).toHaveBeenCalledWith(mockElement, "hello", {
+        skipClick: true,
+      })
+      expect(inputTextControl).not.toHaveBeenCalled()
     })
 
     it("PDI-02: Should input text into a contenteditable element via inputContentEditable", async () => {
@@ -749,6 +752,7 @@ describe("PageActionDispatcher", () => {
 
       expect(result).toEqual([true])
       expect(mockUserInstance.type).not.toHaveBeenCalled()
+      expect(inputTextControl).not.toHaveBeenCalled()
       expect(mockInputContentEditable).not.toHaveBeenCalled()
     })
 

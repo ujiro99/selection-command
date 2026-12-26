@@ -24,14 +24,18 @@
     calc(var(--sc-bg-color-l) - 6%);
   --accent: var(--sc-hover);
 
-  /* The text sizes, scaled as the menu's text (font-scale). */
-  --text-xs: calc(var(--sc-font-scale, 1) * 12px);
-  --text-sm: calc(var(--sc-font-scale, 1) * 14px);
-  --text-base: calc(var(--sc-font-scale, 1) * 16px);
-  --text-lg: calc(var(--sc-font-scale, 1) * 18px);
+  /*
+   * The text sizes, scaled as the menu's text (font-scale). The zoom
+   * compensation is set only on a page, not in the windows.
+   */
+  --text-scale: calc(var(--sc-font-scale, 1) * var(--sc-zoom-compensation, 1));
+  --text-xs: calc(var(--text-scale) * 12px);
+  --text-sm: calc(var(--text-scale) * 14px);
+  --text-base: calc(var(--text-scale) * 16px);
+  --text-lg: calc(var(--text-scale) * 18px);
 
   /* The result table shared with the result popup (ResultPopup.module.css). */
-  --result-body-font-size: calc(var(--sc-font-scale, 1) * 13px);
+  --result-body-font-size: calc(var(--text-scale) * 13px);
   --result-copy-font-size: var(--text-xs);
 
   @variant dark {
@@ -45,4 +49,13 @@
     --sc-hover: var(--sc-bg-color-h) var(--sc-bg-color-s)
       calc(var(--sc-bg-color-l) * 0.86 + 8%);
   }
+}
+
+/*
+ * The result shown on the page instead, up to the default size of the hover
+ * window (HOVER_CARD_WINDOW_WIDTH and HOVER_CARD_WINDOW_HEIGHT).
+ */
+.inPage {
+  max-width: min(calc(420px * var(--sc-zoom-compensation, 1)), 90vw);
+  max-height: min(calc(320px * var(--sc-zoom-compensation, 1)), 60vh);
 }
