@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
-import { readManifestVersion, readZipEntry } from "../zip"
+import { extensionIdFromKey, readPackageManifest, readZipEntry } from "../zip"
 
 type Entry = { name: string; data: Uint8Array; method?: number }
 
@@ -90,18 +90,48 @@ describe("readZipEntry", () => {
   })
 })
 
-describe("readManifestVersion", () => {
-  it("reads the version", () => {
+describe("readPackageManifest", () => {
+  it("reads the version and the key", () => {
+    const zip = buildZip([
+      {
+        name: "manifest.json",
+        data: bytes('{"version":"1.6.0","key":"KEY"}'),
+      },
+    ])
+    expect(readPackageManifest(zip, noInflate)).toEqual({
+      version: "1.6.0",
+      key: "KEY",
+    })
+  })
+
+  it("has no key when the manifest has none", () => {
     const zip = buildZip([
       { name: "manifest.json", data: bytes('{"version":"1.6.0"}') },
     ])
-    expect(readManifestVersion(zip, noInflate)).toBe("1.6.0")
+    expect(readPackageManifest(zip, noInflate).key).toBeUndefined()
   })
 
   it("ignores a manifest.json that is not at the root", () => {
     const zip = buildZip([
       { name: "src/manifest.json", data: bytes('{"version":"1.6.0"}') },
     ])
-    expect(() => readManifestVersion(zip, noInflate)).toThrow(/no manifest/)
+    expect(() => readPackageManifest(zip, noInflate)).toThrow(/no manifest/)
+  })
+})
+
+describe("extensionIdFromKey", () => {
+  it("derives the ID from the SHA-256 of the key", async () => {
+    // Bytes "abc": SHA-256 starts with ba7816bf8f01cfea414140de5dae2223.
+    const id = await extensionIdFromKey(btoa("abc"))
+    expect(id).toBe("lkhibglpipabmpokebebeanofnkocccd")
+    expect(id).toMatch(/^[a-p]{32}$/)
+  })
+
+  it("ignores line breaks in the key", async () => {
+    const key = btoa("abcdefghijklmnop")
+    const wrapped = `${key.slice(0, 8)}\n${key.slice(8)}`
+    expect(await extensionIdFromKey(wrapped)).toBe(
+      await extensionIdFromKey(key),
+    )
   })
 })

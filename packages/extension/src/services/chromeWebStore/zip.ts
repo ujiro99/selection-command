@@ -75,20 +75,46 @@ export function readZipEntry(
   return undefined
 }
 
-/** The "version" of manifest.json at the root of the ZIP. */
-export function readManifestVersion(
+export type PackageManifest = {
+  version: string
+  /** The public key that fixes the extension ID, when the build added one. */
+  key?: string
+}
+
+/** The version and key of manifest.json at the root of the ZIP. */
+export function readPackageManifest(
   zip: Uint8Array,
   inflateRaw: InflateRaw,
-): string {
+): PackageManifest {
   const manifest = readZipEntry(zip, "manifest.json", inflateRaw)
   if (!manifest) {
     throw new ZipReadError("The ZIP has no manifest.json at its root.")
   }
-  const version = (
-    JSON.parse(new TextDecoder().decode(manifest)) as { version?: unknown }
-  ).version
-  if (typeof version !== "string") {
+  const json = JSON.parse(new TextDecoder().decode(manifest)) as {
+    version?: unknown
+    key?: unknown
+  }
+  if (typeof json.version !== "string") {
     throw new ZipReadError("manifest.json in the ZIP has no version.")
   }
-  return version
+  return {
+    version: json.version,
+    key: typeof json.key === "string" ? json.key : undefined,
+  }
+}
+
+/**
+ * The extension ID that Chrome derives from a manifest "key": the first 32
+ * hex digits of the SHA-256 of the public key, with 0-f mapped to a-p.
+ */
+export async function extensionIdFromKey(key: string): Promise<string> {
+  const der = Uint8Array.from(atob(key.replace(/\s+/g, "")), (c) =>
+    c.charCodeAt(0),
+  )
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", der))
+  let id = ""
+  for (const b of hash.subarray(0, 16)) {
+    id += String.fromCharCode(97 + (b >> 4), 97 + (b & 0x0f))
+  }
+  return id
 }

@@ -49,7 +49,10 @@ import {
   summarizeStatus,
   uploadAndPublish,
 } from "@/services/chromeWebStore/publish"
-import { readManifestVersion } from "@/services/chromeWebStore/zip"
+import {
+  extensionIdFromKey,
+  readPackageManifest,
+} from "@/services/chromeWebStore/zip"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")
@@ -161,17 +164,33 @@ function findZip(version: string): string {
   return path.join(BUILD_DIR, files[0])
 }
 
-/** Reads the ZIP and checks that its manifest.json has the local version. */
-function readZip(zipPath: string, version: string): Buffer {
+/**
+ * Reads the ZIP and checks its manifest.json: the version must be the local
+ * one, and a "key" must give the extension ID of the store item.
+ */
+async function readZip(
+  zipPath: string,
+  version: string,
+  itemId: string,
+): Promise<Buffer> {
   if (!fs.existsSync(zipPath)) {
     fail(`ZIP not found: ${zipPath}`)
   }
   const zip = fs.readFileSync(zipPath)
-  const zipVersion = readManifestVersion(zip, inflateRawSync)
-  if (zipVersion !== version) {
+  const manifest = readPackageManifest(zip, inflateRawSync)
+  if (manifest.version !== version) {
     fail(
-      `The ZIP is version ${zipVersion}, but manifest.json here is ${version}: ${zipPath}`,
+      `The ZIP is version ${manifest.version}, but manifest.json here is ${version}: ${zipPath}`,
     )
+  }
+  if (manifest.key) {
+    const keyId = await extensionIdFromKey(manifest.key)
+    if (keyId !== itemId) {
+      fail(
+        `The key in the ZIP's manifest.json is for extension ${keyId}, not ${itemId}. ` +
+          "Check EXTENSION_KEY and CWS_EXTENSION_ID.",
+      )
+    }
   }
   return zip
 }
@@ -289,7 +308,12 @@ async function main(): Promise<void> {
   // build or the confirmation.
   if (!args.build) {
     const zipPath = args.zip ?? findZip(version)
-    readZip(zipPath, version)
+    await readZip(zipPath, version, itemId)
+  } else if (
+    env.EXTENSION_KEY &&
+    (await extensionIdFromKey(env.EXTENSION_KEY)) !== itemId
+  ) {
+    fail("EXTENSION_KEY is not the key of CWS_EXTENSION_ID. Check both values.")
   }
   const createClient = async () =>
     createCwsClient({
@@ -339,7 +363,7 @@ async function main(): Promise<void> {
   // changed while the confirmation waited.
   const zipPath = args.zip ?? findZip(version)
   console.log(`\nZIP: ${zipPath}`)
-  const zip = readZip(zipPath, version)
+  const zip = await readZip(zipPath, version, itemId)
 
   const result = await uploadAndPublish({
     // A new token, since the build and the confirmation can take long.

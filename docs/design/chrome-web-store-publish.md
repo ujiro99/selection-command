@@ -43,7 +43,7 @@ sequenceDiagram
 - アイテムがポリシー違反で削除されている
 - `--build` 時、リリースビルドに必要な環境変数（`EXTENSION_KEY` `VITE_MEASUREMENT_ID` `VITE_API_SECRET` `VITE_SENTRY_DSN`）が無い。無いままビルドすると、計測・Sentry・拡張機能 ID の固定が抜けたパッケージが公開されるため。意図して省く場合は `--allow-missing-build-env`
 
-アップロードする zip の中の `manifest.json` の版も、ローカルの版と一致するかを確かめる（`--zip` で別の版の zip を渡したときに止まる）。アップロード後、ストアが読み取った版が返ってきてローカルの版と違う場合も提出しない。
+アップロードする zip の中の `manifest.json` の版も、ローカルの版と一致するかを確かめる（`--zip` で別の版の zip を渡したときに止まる）。`manifest.json` に `key`（ビルド時の `EXTENSION_KEY`）があれば、そこから計算した拡張機能 ID が `CWS_EXTENSION_ID` と一致するかも確かめる。ストアは更新するアイテムと合わない key の zip を拒むため。`--build` のときは、ビルドの前に `EXTENSION_KEY` でも同じことを確かめる。アップロード後、ストアが読み取った版が返ってきてローカルの版と違う場合も提出しない。
 
 アクセストークンはビルドと確認プロンプトの後に取り直す（取得から1時間で失効するため）。`CWS_ACCESS_TOKEN` で渡した場合は取り直せないので、ビルドを挟むときは期限に注意する。
 
