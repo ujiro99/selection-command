@@ -157,7 +157,15 @@ export function createCwsClient({
     if (!res.ok) {
       throw new CwsApiError(action, res.status, text)
     }
-    return (text ? JSON.parse(text) : {}) as T
+    try {
+      return (text ? JSON.parse(text) : {}) as T
+    } catch {
+      throw new CwsApiError(
+        action,
+        res.status,
+        `not JSON: ${text.slice(0, 200)}`,
+      )
+    }
   }
 
   return {

@@ -83,6 +83,14 @@ describe("createCwsClient", () => {
     })
     await expect(client.fetchStatus()).rejects.toBeInstanceOf(CwsApiError)
   })
+  it("throws CwsApiError when a success response is not JSON", async () => {
+    const fetchFn = vi.fn(async () => new Response("<html>", { status: 200 }))
+    const client = createClient(fetchFn as unknown as typeof fetch)
+
+    await expect(client.upload(new Uint8Array([1]))).rejects.toThrow(
+      /upload failed \(HTTP 200\): not JSON: <html>/,
+    )
+  })
 })
 
 describe("buildPublishBody", () => {

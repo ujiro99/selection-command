@@ -35,6 +35,7 @@ import path from "path"
 import readline from "readline/promises"
 import { parseArgs } from "util"
 import { spawnSync } from "child_process"
+import { inflateRawSync } from "zlib"
 import { fileURLToPath } from "url"
 import { loadEnv } from "vite"
 import { createCwsClient, PUBLISH_TYPE } from "@/services/chromeWebStore/api"
@@ -48,6 +49,7 @@ import {
   summarizeStatus,
   uploadAndPublish,
 } from "@/services/chromeWebStore/publish"
+import { readManifestVersion } from "@/services/chromeWebStore/zip"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")
@@ -90,7 +92,9 @@ function parseCliArgs(argv: string[]) {
 
   let deployPercentage: number | undefined
   if (values["deploy-percentage"] != null) {
-    deployPercentage = Number(values["deploy-percentage"])
+    const raw = values["deploy-percentage"].trim()
+    // Number("") is 0, so an empty value must not become a 0% rollout.
+    deployPercentage = raw === "" ? NaN : Number(raw)
     if (
       !Number.isInteger(deployPercentage) ||
       deployPercentage < 0 ||
@@ -105,7 +109,11 @@ function parseCliArgs(argv: string[]) {
   return {
     check: values.check,
     build: values.build,
-    zip: values.zip ? path.resolve(process.cwd(), values.zip) : undefined,
+    // yarn runs the script in packages/extension; INIT_CWD is where the user
+    // ran yarn, so a relative --zip works from the repository root too.
+    zip: values.zip
+      ? path.resolve(process.env.INIT_CWD ?? process.cwd(), values.zip)
+      : undefined,
     uploadOnly: values["upload-only"],
     staged: values.staged,
     deployPercentage,
@@ -151,6 +159,21 @@ function findZip(version: string): string {
     fail(`Several ZIPs for ${version} in ${BUILD_DIR}. Pick one with --zip.`)
   }
   return path.join(BUILD_DIR, files[0])
+}
+
+/** Reads the ZIP and checks that its manifest.json has the local version. */
+function readZip(zipPath: string, version: string): Buffer {
+  if (!fs.existsSync(zipPath)) {
+    fail(`ZIP not found: ${zipPath}`)
+  }
+  const zip = fs.readFileSync(zipPath)
+  const zipVersion = readManifestVersion(zip, inflateRawSync)
+  if (zipVersion !== version) {
+    fail(
+      `The ZIP is version ${zipVersion}, but manifest.json here is ${version}: ${zipPath}`,
+    )
+  }
+  return zip
 }
 
 /**
@@ -262,13 +285,19 @@ async function main(): Promise<void> {
     checkBuildEnv(env, args.allowMissingBuildEnv)
   }
 
-  // Check the credentials and the store before spending time on a build.
-  const client = createCwsClient({
-    accessToken: await getAccessToken(env),
-    publisherId,
-    itemId,
-  })
-  const status = await client.fetchStatus()
+  // Check the ZIP, the credentials and the store before spending time on a
+  // build or the confirmation.
+  if (!args.build) {
+    const zipPath = args.zip ?? findZip(version)
+    readZip(zipPath, version)
+  }
+  const createClient = async () =>
+    createCwsClient({
+      accessToken: await getAccessToken(env),
+      publisherId,
+      itemId,
+    })
+  const status = await (await createClient()).fetchStatus()
   const summary = summarizeStatus(status)
   console.log(`Item: ${itemId}`)
   console.log(
@@ -306,12 +335,15 @@ async function main(): Promise<void> {
     run("yarn", ["zip"])
   }
 
+  // Read again: with --build the ZIP is new, and without it the file may have
+  // changed while the confirmation waited.
   const zipPath = args.zip ?? findZip(version)
   console.log(`\nZIP: ${zipPath}`)
-  const zip = fs.readFileSync(zipPath)
+  const zip = readZip(zipPath, version)
 
   const result = await uploadAndPublish({
-    client,
+    // A new token, since the build and the confirmation can take long.
+    client: await createClient(),
     zip,
     localVersion: version,
     uploadOnly: args.uploadOnly,

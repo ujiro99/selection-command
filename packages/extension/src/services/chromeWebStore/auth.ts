@@ -40,7 +40,14 @@ async function requestToken(
       `Failed to get an access token (HTTP ${res.status}): ${text}`,
     )
   }
-  const json = JSON.parse(text) as TokenResponse
+  let json: TokenResponse
+  try {
+    json = JSON.parse(text) as TokenResponse
+  } catch {
+    throw new CwsAuthError(
+      `The token response is not JSON: ${text.slice(0, 200)}`,
+    )
+  }
   if (!json.access_token) {
     throw new CwsAuthError(`The token response has no access_token: ${text}`)
   }
