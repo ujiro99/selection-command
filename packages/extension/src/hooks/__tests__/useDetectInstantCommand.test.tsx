@@ -82,6 +82,10 @@ describe("useDetectInstantCommand", () => {
     mocks.isUserEvent = true
   })
 
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   it("DIC-01: runs the command and suppresses the menu on modifier + selection", () => {
     renderHook(() => useDetectInstantCommand())
     mouseUp({ shiftKey: true })
@@ -161,15 +165,23 @@ describe("useDetectInstantCommand", () => {
     expect(mocks.executeCommand).not.toHaveBeenCalled()
   })
 
-  it("DIC-12: uses Shift until the modifier key is chosen", () => {
-    mocks.settings.instantCommand.modifierKey = undefined
-    renderHook(() => useDetectInstantCommand())
-    mouseUp()
-    expect(mocks.executeCommand).not.toHaveBeenCalled()
+  it.each([
+    { os: "Windows", userAgent: "Windows NT 10.0", key: { ctrlKey: true } },
+    { os: "Mac", userAgent: "Macintosh", key: { metaKey: true } },
+  ])(
+    "DIC-12: uses Ctrl, or Command on Mac, until the modifier key is chosen ($os)",
+    ({ userAgent, key }) => {
+      vi.stubGlobal("navigator", { userAgent })
+      mocks.settings.instantCommand.modifierKey = undefined
+      renderHook(() => useDetectInstantCommand())
+      mouseUp()
+      mouseUp({ shiftKey: true })
+      expect(mocks.executeCommand).not.toHaveBeenCalled()
 
-    mouseUp({ shiftKey: true })
-    expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
-  })
+      mouseUp(key)
+      expect(mocks.executeCommand).toHaveBeenCalledTimes(1)
+    },
+  )
 
   it("DIC-15: does nothing on a click with the modifier key while a text is selected", () => {
     renderHook(() => useDetectInstantCommand())

@@ -229,8 +229,12 @@ export enum KEYBOARD {
 /** Modifier key of the instant command that runs without holding any key. */
 export const NO_MODIFIER_KEY = "None"
 
-/** Modifier key of the instant command until the user chooses one. */
-export const INSTANT_COMMAND_DEFAULT_KEY = KEYBOARD.SHIFT
+/**
+ * Modifier key of the instant command until the user chooses one.
+ * CTRL also matches the Command key on Mac. Not SHIFT: the browser extends the
+ * selection from the invisible caret on Shift + click.
+ */
+export const INSTANT_COMMAND_DEFAULT_KEY = KEYBOARD.CTRL
 
 export enum MOUSE {
   LEFT = 0,
