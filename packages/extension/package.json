@@ -19,7 +19,9 @@
     "check:ai-selectors": "vite-node --config scripts/vite.config.ts scripts/check-ai-selectors.ts --",
     "pretty-quick": "pretty-quick",
     "precommit": "pretty-quick --staged",
-    "zip": "npm-build-zip --source=dist --destination=build"
+    "zip": "npm-build-zip --source=dist --destination=build",
+    "publish:store": "vite-node --config scripts/vite.config.ts scripts/publish-store.ts --",
+    "release:store": "yarn publish:store --build"
   },
   "dependencies": {
     "@cypress/unique-selector": "^2.2.1",

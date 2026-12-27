@@ -55,5 +55,8 @@ packages/extension/.env.development
 
 .claude/settings.local.json
 
+# Chrome Web Store service account key (yarn publish:store)
+**/cws-service-account*.json
+
 # Release notes preview (yarn release-notes)
 RELEASE_NOTES.md
