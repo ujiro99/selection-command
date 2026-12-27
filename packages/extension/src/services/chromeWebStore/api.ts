@@ -19,7 +19,6 @@ export const UPLOAD_STATE = {
   FAILED: "FAILED",
   NOT_FOUND: "NOT_FOUND",
 } as const
-export type UploadState = (typeof UPLOAD_STATE)[keyof typeof UPLOAD_STATE]
 
 /** https://developer.chrome.com/docs/webstore/api/reference/rest/v2/ItemState */
 export const ITEM_STATE = {
@@ -57,7 +56,8 @@ export type FetchStatusResponse = {
   publicKey?: string
   publishedItemRevisionStatus?: ItemRevisionStatus
   submittedItemRevisionStatus?: ItemRevisionStatus
-  lastAsyncUploadState?: UploadState
+  /** An UploadState. Compare it after normalizeUploadState(). */
+  lastAsyncUploadState?: string
   takenDown?: boolean
   warned?: boolean
 }
@@ -66,7 +66,8 @@ export type UploadResponse = {
   name?: string
   itemId?: string
   crxVersion?: string
-  uploadState?: UploadState
+  /** An UploadState. Compare it after normalizeUploadState(). */
+  uploadState?: string
 }
 
 export type PublishOptions = {
@@ -109,19 +110,13 @@ export type CwsClient = {
 }
 
 /**
- * Accepts both "IN_PROGRESS" and "UPLOAD_IN_PROGRESS", since the reference
- * pages spell the in-progress state in both ways.
+ * Returns the UploadState without an "UPLOAD_" prefix. The reference pages
+ * spell the in-progress state both "IN_PROGRESS" and "UPLOAD_IN_PROGRESS".
  */
-export function isUploadInProgress(state: string | undefined): boolean {
-  return state === UPLOAD_STATE.IN_PROGRESS || state === "UPLOAD_IN_PROGRESS"
-}
-
-export function isUploadSucceeded(state: string | undefined): boolean {
-  return state === UPLOAD_STATE.SUCCEEDED || state === "UPLOAD_SUCCEEDED"
-}
-
-export function isUploadFailed(state: string | undefined): boolean {
-  return state === UPLOAD_STATE.FAILED || state === "UPLOAD_FAILED"
+export function normalizeUploadState(
+  state: string | undefined,
+): string | undefined {
+  return state?.replace(/^UPLOAD_(?!STATE_)/, "")
 }
 
 export function buildPublishBody(

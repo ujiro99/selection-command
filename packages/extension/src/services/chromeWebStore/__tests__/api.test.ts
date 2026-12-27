@@ -1,10 +1,9 @@
-// @vitest-environment node
 import { describe, it, expect, vi } from "vitest"
 import {
   buildPublishBody,
   createCwsClient,
   CwsApiError,
-  isUploadInProgress,
+  normalizeUploadState,
   PUBLISH_TYPE,
 } from "../api"
 
@@ -106,13 +105,14 @@ describe("buildPublishBody", () => {
   })
 })
 
-describe("isUploadInProgress", () => {
+describe("normalizeUploadState", () => {
   it.each([
-    ["IN_PROGRESS", true],
-    ["UPLOAD_IN_PROGRESS", true],
-    ["SUCCEEDED", false],
-    [undefined, false],
+    ["IN_PROGRESS", "IN_PROGRESS"],
+    ["UPLOAD_IN_PROGRESS", "IN_PROGRESS"],
+    ["SUCCEEDED", "SUCCEEDED"],
+    ["UPLOAD_STATE_UNSPECIFIED", "UPLOAD_STATE_UNSPECIFIED"],
+    [undefined, undefined],
   ])("%s -> %s", (state, expected) => {
-    expect(isUploadInProgress(state)).toBe(expected)
+    expect(normalizeUploadState(state)).toBe(expected)
   })
 })

@@ -33,6 +33,7 @@
 import fs from "fs"
 import path from "path"
 import readline from "readline/promises"
+import { parseArgs } from "util"
 import { spawnSync } from "child_process"
 import { fileURLToPath } from "url"
 import { loadEnv } from "vite"
@@ -63,79 +64,58 @@ const BUILD_ENV_KEYS = [
   "VITE_SENTRY_DSN",
 ]
 
-type Args = {
-  check: boolean
-  build: boolean
-  zip?: string
-  uploadOnly: boolean
-  staged: boolean
-  deployPercentage?: number
-  skipReview: boolean
-  allowMissingBuildEnv: boolean
-  yes: boolean
-}
-
 function fail(message: string): never {
   console.error(`\n✖ ${message}`)
   process.exit(1)
 }
 
-function parseArgs(argv: string[]): Args {
-  const args: Args = {
-    check: false,
-    build: false,
-    uploadOnly: false,
-    staged: false,
-    skipReview: false,
-    allowMissingBuildEnv: false,
-    yes: false,
-  }
-  for (const arg of argv) {
-    if (arg === "--") continue
-    const [name, value] = arg.split(/=(.*)/s, 2)
-    switch (name) {
-      case "--check":
-        args.check = true
-        break
-      case "--build":
-        args.build = true
-        break
-      case "--zip":
-        if (!value) fail("--zip needs a path: --zip=<path>")
-        args.zip = path.resolve(process.cwd(), value)
-        break
-      case "--upload-only":
-        args.uploadOnly = true
-        break
-      case "--staged":
-        args.staged = true
-        break
-      case "--deploy-percentage": {
-        const n = Number(value)
-        if (!Number.isInteger(n) || n < 0 || n > 100) {
-          fail("--deploy-percentage needs an integer from 0 to 100.")
-        }
-        args.deployPercentage = n
-        break
-      }
-      case "--skip-review":
-        args.skipReview = true
-        break
-      case "--allow-missing-build-env":
-        args.allowMissingBuildEnv = true
-        break
-      case "--yes":
-        args.yes = true
-        break
-      default:
-        fail(`Unknown option: ${arg}`)
+function parseCliArgs(argv: string[]) {
+  // Unknown options throw, and main() reports them.
+  const { values } = parseArgs({
+    // yarn passes "--" before the options; it is not an option itself.
+    args: argv.filter((arg) => arg !== "--"),
+    strict: true,
+    options: {
+      check: { type: "boolean", default: false },
+      build: { type: "boolean", default: false },
+      zip: { type: "string" },
+      "upload-only": { type: "boolean", default: false },
+      staged: { type: "boolean", default: false },
+      "deploy-percentage": { type: "string" },
+      "skip-review": { type: "boolean", default: false },
+      "allow-missing-build-env": { type: "boolean", default: false },
+      yes: { type: "boolean", default: false },
+    },
+  })
+
+  let deployPercentage: number | undefined
+  if (values["deploy-percentage"] != null) {
+    deployPercentage = Number(values["deploy-percentage"])
+    if (
+      !Number.isInteger(deployPercentage) ||
+      deployPercentage < 0 ||
+      deployPercentage > 100
+    ) {
+      fail("--deploy-percentage needs an integer from 0 to 100.")
     }
   }
-  if (args.build && args.zip) {
+  if (values.build && values.zip) {
     fail("--build and --zip cannot be used together.")
   }
-  return args
+  return {
+    check: values.check,
+    build: values.build,
+    zip: values.zip ? path.resolve(process.cwd(), values.zip) : undefined,
+    uploadOnly: values["upload-only"],
+    staged: values.staged,
+    deployPercentage,
+    skipReview: values["skip-review"],
+    allowMissingBuildEnv: values["allow-missing-build-env"],
+    yes: values.yes,
+  }
 }
+
+type Args = ReturnType<typeof parseCliArgs>
 
 function readJson(file: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(file, "utf-8"))
@@ -173,14 +153,18 @@ function findZip(version: string): string {
   return path.join(BUILD_DIR, files[0])
 }
 
-function loadCwsEnv(): Record<string, string> {
-  // Same files as the production build (.env, .env.production, *.local),
-  // plus process.env. Only CWS_* keys are returned.
-  return loadEnv("production", EXTENSION_DIR, "CWS_")
+/**
+ * Same files as the production build (.env, .env.production, *.local), plus
+ * process.env.
+ */
+function loadProductionEnv(): Record<string, string> {
+  return loadEnv("production", EXTENSION_DIR, "")
 }
 
-function checkBuildEnv(allowMissing: boolean): void {
-  const env = loadEnv("production", EXTENSION_DIR, "")
+function checkBuildEnv(
+  env: Record<string, string>,
+  allowMissing: boolean,
+): void {
   const missing = BUILD_ENV_KEYS.filter((key) => !env[key])
   if (missing.length > 0) {
     const message = `Env for the release build is missing: ${missing.join(", ")}.`
@@ -247,7 +231,6 @@ function run(command: string, args: string[]): void {
   const result = spawnSync(command, args, {
     cwd: EXTENSION_DIR,
     stdio: "inherit",
-    env: process.env,
   })
   if (result.status !== 0) {
     fail(`\`${command} ${args.join(" ")}\` failed.`)
@@ -266,8 +249,8 @@ function describeSubmission(args: Args): string {
 }
 
 async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2))
-  const env = loadCwsEnv()
+  const args = parseCliArgs(process.argv.slice(2))
+  const env = loadProductionEnv()
   const publisherId = env.CWS_PUBLISHER_ID
   const itemId = env.CWS_EXTENSION_ID
   if (!publisherId || !itemId) {
@@ -276,7 +259,7 @@ async function main(): Promise<void> {
 
   const version = readLocalVersion()
   if (args.build) {
-    checkBuildEnv(args.allowMissingBuildEnv)
+    checkBuildEnv(env, args.allowMissingBuildEnv)
   }
 
   // Check the credentials and the store before spending time on a build.
@@ -325,7 +308,7 @@ async function main(): Promise<void> {
 
   const zipPath = args.zip ?? findZip(version)
   console.log(`\nZIP: ${zipPath}`)
-  const zip = new Uint8Array(fs.readFileSync(zipPath))
+  const zip = fs.readFileSync(zipPath)
 
   const result = await uploadAndPublish({
     client,
@@ -337,7 +320,7 @@ async function main(): Promise<void> {
       deployPercentage: args.deployPercentage,
       skipReview: args.skipReview,
     },
-    log: (message) => console.log(message),
+    log: console.log,
   })
 
   if (result.publish) {

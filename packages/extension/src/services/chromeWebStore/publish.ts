@@ -2,13 +2,14 @@
  * Upload and publish flow on the Chrome Web Store API v2.
  * https://developer.chrome.com/docs/webstore/using-api
  */
+import { sleep as defaultSleep } from "@shared"
 import {
   ITEM_STATE,
-  isUploadFailed,
-  isUploadInProgress,
-  isUploadSucceeded,
+  normalizeUploadState,
+  UPLOAD_STATE,
   type CwsClient,
   type FetchStatusResponse,
+  type ItemRevisionStatus,
   type PublishOptions,
   type PublishResponse,
   type UploadResponse,
@@ -38,7 +39,7 @@ export function compareVersions(a: string, b: string): number {
 
 /** The highest crxVersion of a revision, or undefined. */
 function revisionVersion(
-  status: FetchStatusResponse["publishedItemRevisionStatus"],
+  status: ItemRevisionStatus | undefined,
 ): string | undefined {
   const versions = (status?.distributionChannels ?? [])
     .map((c) => c.crxVersion)
@@ -120,35 +121,6 @@ export type PublishFlowResult = {
   publish?: PublishResponse
 }
 
-const defaultSleep = (ms: number) =>
-  new Promise<void>((resolve) => setTimeout(resolve, ms))
-
-async function waitForUpload(
-  client: CwsClient,
-  intervalMs: number,
-  timeoutMs: number,
-  sleep: (ms: number) => Promise<void>,
-  log: (message: string) => void,
-): Promise<void> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    await sleep(intervalMs)
-    const status = await client.fetchStatus()
-    const state = status.lastAsyncUploadState
-    if (isUploadSucceeded(state)) return
-    if (isUploadFailed(state)) {
-      throw new CwsPublishError(
-        "The upload failed. See the developer dashboard for the details.",
-      )
-    }
-    log(`Upload is still being processed (${state ?? "unknown"})...`)
-  }
-  throw new CwsPublishError(
-    `The upload did not finish in ${Math.round(timeoutMs / 1000)} seconds. ` +
-      "Check the developer dashboard before running again.",
-  )
-}
-
 /**
  * Checks the store status, uploads the ZIP, and submits it for review.
  * After approval, the item is published (or staged, with STAGED_PUBLISH).
@@ -164,15 +136,34 @@ export async function uploadAndPublish({
   pollTimeoutMs = 5 * 60_000,
   sleep = defaultSleep,
 }: PublishFlowOptions): Promise<PublishFlowResult> {
+  // Checked again here, even when the caller checked before a build: the
+  // store may have changed while the build and the confirmation ran.
   assertCanUpload(await client.fetchStatus(), localVersion)
 
   log(`Uploading version ${localVersion} (${zip.byteLength} bytes)...`)
   const upload = await client.upload(zip)
-  if (isUploadInProgress(upload.uploadState)) {
-    await waitForUpload(client, pollIntervalMs, pollTimeoutMs, sleep, log)
-  } else if (!isUploadSucceeded(upload.uploadState)) {
+
+  // An async upload is polled through fetchStatus until it ends.
+  let state = normalizeUploadState(upload.uploadState)
+  const deadline = Date.now() + pollTimeoutMs
+  while (state === UPLOAD_STATE.IN_PROGRESS) {
+    if (Date.now() >= deadline) {
+      throw new CwsPublishError(
+        `The upload did not finish in ${Math.round(pollTimeoutMs / 1000)} seconds. ` +
+          "Check the developer dashboard before running again.",
+      )
+    }
+    log("Upload is still being processed...")
+    await sleep(pollIntervalMs)
+    // lastAsyncUploadState may lag behind the upload, so an unset state
+    // keeps polling.
+    state =
+      normalizeUploadState((await client.fetchStatus()).lastAsyncUploadState) ??
+      UPLOAD_STATE.IN_PROGRESS
+  }
+  if (state !== UPLOAD_STATE.SUCCEEDED) {
     throw new CwsPublishError(
-      `The upload failed (${upload.uploadState ?? "unknown state"}).`,
+      `The upload failed (${state ?? "unknown state"}). See the developer dashboard for the details.`,
     )
   }
   if (upload.crxVersion && upload.crxVersion !== localVersion) {

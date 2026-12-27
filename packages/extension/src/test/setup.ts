@@ -386,26 +386,20 @@ global.chrome = {
   },
 } as any
 
-// Tests for Node.js-only code (e.g. scripts) run with
-// `// @vitest-environment node`, where there is no window.
-const hasWindow = typeof window !== "undefined"
-
 // Mock window.matchMedia
-if (hasWindow) {
-  Object.defineProperty(window, "matchMedia", {
-    writable: true,
-    value: vi.fn().mockImplementation((query) => ({
-      matches: false,
-      media: query,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })),
-  })
-}
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: vi.fn().mockImplementation((query) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })),
+})
 
 // Mock localStorage with an in-memory implementation.
 // Node.js 25+ exposes its own `localStorage` global, which takes precedence
@@ -485,18 +479,16 @@ global.requestAnimationFrame = vi.fn((cb) => setTimeout(cb, 0)) as any
 global.cancelAnimationFrame = vi.fn((id) => clearTimeout(id))
 
 // Mock navigator.clipboard
-if (hasWindow) {
-  Object.defineProperty(window, "navigator", {
-    writable: true,
-    value: {
-      ...window.navigator,
-      clipboard: {
-        writeText: vi.fn().mockResolvedValue(undefined),
-        readText: vi.fn().mockResolvedValue(""),
-      },
+Object.defineProperty(window, "navigator", {
+  writable: true,
+  value: {
+    ...window.navigator,
+    clipboard: {
+      writeText: vi.fn().mockResolvedValue(undefined),
+      readText: vi.fn().mockResolvedValue(""),
     },
-  })
-}
+  },
+})
 
 // Export for use in tests
 export { StorageMockFactory, setupStorageMocks, type MockMode }

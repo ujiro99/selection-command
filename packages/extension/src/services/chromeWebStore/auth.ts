@@ -23,17 +23,13 @@ export class CwsAuthError extends Error {
 
 type TokenResponse = {
   access_token?: string
-  expires_in?: number
-  token_type?: string
-  scope?: string
 }
 
 async function requestToken(
   params: Record<string, string>,
   fetchFn: typeof fetch,
-  tokenUrl: string,
 ): Promise<string> {
-  const res = await fetchFn(tokenUrl, {
+  const res = await fetchFn(GOOGLE_TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(params).toString(),
@@ -69,7 +65,6 @@ export function getAccessTokenByRefreshToken(
       grant_type: "refresh_token",
     },
     fetchFn,
-    GOOGLE_TOKEN_URL,
   )
 }
 
@@ -176,6 +171,5 @@ export async function getAccessTokenByServiceAccount(
       assertion,
     },
     fetchFn,
-    GOOGLE_TOKEN_URL,
   )
 }
