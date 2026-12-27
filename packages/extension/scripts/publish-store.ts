@@ -295,7 +295,9 @@ async function main(): Promise<void> {
     `  submitted: ${summary.submittedVersion ?? "-"} (${summary.submittedState ?? "-"})`,
   )
   if (status.warned) {
-    console.warn("⚠ The item has a policy warning. See the developer dashboard.")
+    console.warn(
+      "⚠ The item has a policy warning. See the developer dashboard.",
+    )
   }
   console.log(`Local version: ${version}`)
   assertCanUpload(status, version)
