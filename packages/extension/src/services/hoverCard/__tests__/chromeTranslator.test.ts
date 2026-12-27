@@ -4,12 +4,14 @@ import { HoverCardError } from "../types"
 import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
 import type { DetectedLanguage } from "../language"
+import { spansText, type TextSpan } from "../textBlocks"
 
 const {
   CREATE_STALL_TIMEOUT_MS,
   getTranslator,
   MAX_TRANSLATORS,
   releaseTranslators,
+  replaceClauseDashes,
 } = __test
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
@@ -73,8 +75,53 @@ describe("chromeTranslatorBackend", () => {
     )
     expect(output).toEqual({
       text: "en>ja:Hello world",
+      blocks: [{ kind: "paragraph", text: "en>ja:Hello world" }],
       sourceLanguage: "en",
       targetLanguage: "ja",
+    })
+  })
+
+  it("HC-T-19: 正常系: ブロックごとに翻訳し、見出しやリストの構造を保つ", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      {
+        text: "Fruits\nApple\nBanana",
+        blocks: [
+          { kind: "heading", text: "Fruits", level: 2 },
+          { kind: "listItem", text: "Apple", depth: 1, marker: "1." },
+          { kind: "listItem", text: "Banana", depth: 1, marker: "2." },
+        ],
+      },
+      { signal, ctx },
+    )
+    expect(output).toEqual({
+      text: "en>ja:Fruits\nen>ja:Apple\nen>ja:Banana",
+      blocks: [
+        { kind: "heading", text: "en>ja:Fruits", level: 2 },
+        { kind: "listItem", text: "en>ja:Apple", depth: 1, marker: "1." },
+        { kind: "listItem", text: "en>ja:Banana", depth: 1, marker: "2." },
+      ],
+      sourceLanguage: "en",
+      targetLanguage: "ja",
+    })
+  })
+
+  it("HC-T-20: 正常系: 構造がないときは行ごとに翻訳する", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+
+    const output = await chromeTranslatorBackend.run(
+      { text: "First line\n\n  Second line  " },
+      { signal, ctx },
+    )
+    expect(output).toMatchObject({
+      text: "en>ja:First line\nen>ja:Second line",
+      blocks: [
+        { kind: "paragraph", text: "en>ja:First line" },
+        { kind: "paragraph", text: "en>ja:Second line" },
+      ],
     })
   })
 
@@ -272,6 +319,232 @@ describe("chromeTranslatorBackend", () => {
     resolveCreate({ translate: async () => "", destroy })
     await vi.advanceTimersByTimeAsync(0)
     expect(destroy).toHaveBeenCalled()
+  })
+
+  it("HC-T-21: 正常系: 英語の節をつなぐダッシュはカンマにして翻訳する", async () => {
+    // Measured on Chrome: the text after the dash is dropped otherwise.
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    const output = await chromeTranslatorBackend.run(
+      { text: "It may seem trivial—but it adds up." },
+      { signal, ctx },
+    )
+    expect(output.text).toBe("en>ja:It may seem trivial, but it adds up.")
+  })
+
+  it("HC-T-22: 正常系: 英語以外のダッシュはそのまま翻訳する", async () => {
+    mockCandidates(["fr"])
+    availability = { "fr>ja": "available" }
+    const output = await chromeTranslatorBackend.run(
+      { text: "Il est tard — je rentre." },
+      { signal, ctx },
+    )
+    expect(output.text).toBe("fr>ja:Il est tard — je rentre.")
+  })
+
+  it("HC-T-23: 異常系: ダッシュを含む文がそのまま返ったときも未翻訳と判定する", async () => {
+    mockCandidates(["en"])
+    availability = { "en>ja": "available" }
+    mockEchoTranslator()
+    await expect(
+      chromeTranslatorBackend.run(
+        { text: "It may seem trivial—but it adds up." },
+        { signal, ctx },
+      ),
+    ).rejects.toMatchObject({ kind: "unsupported", sourceLanguage: "en" })
+  })
+})
+
+describe("inline styles", () => {
+  const signal = new AbortController().signal
+  const ctx = { targetLanguage: "ja" }
+  let translate: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "en", source: "pageLang" },
+    ])
+    translate = vi.fn()
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => ({ translate, destroy: () => {} }),
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const run = async (spans: TextSpan[]) => {
+    const text = spansText(spans)
+    const blocks = [{ kind: "paragraph" as const, text, spans }]
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks },
+      { signal, ctx },
+    )
+    return output.blocks[0]
+  }
+  const given = () => translate.mock.calls.map(([text]) => text)
+
+  it("HC-T-26: 正常系: 太字は記号、コードは目印にして翻訳し、訳文に戻す", async () => {
+    translate.mockResolvedValue("**重要**: {{1}} を実行")
+    const block = await run([
+      { text: "Important", bold: true },
+      { text: ": run " },
+      { text: "npm i", code: true },
+    ])
+    expect(given()).toEqual(["**Important**: run {{1}}"])
+    expect(block).toEqual({
+      kind: "paragraph",
+      text: "重要: npm i を実行",
+      spans: [
+        { text: "重要", bold: true },
+        { text: ": " },
+        { text: "npm i", code: true },
+        { text: " を実行" },
+      ],
+    })
+  })
+
+  it("HC-T-27: 異常系: 記号が崩れたら、記号なしで翻訳し直す", async () => {
+    translate
+      .mockResolvedValueOnce("サポートされていません**。")
+      .mockResolvedValueOnce("サポートされていません</b>。")
+      .mockResolvedValueOnce("サポートされていません。")
+    const block = await run([
+      { text: "It is " },
+      { text: "not", bold: true },
+      { text: " supported." },
+    ])
+    expect(given()).toEqual([
+      "It is **not** supported.",
+      "It is <b>not</b> supported.",
+      "It is not supported.",
+    ])
+    expect(block).toEqual({
+      kind: "paragraph",
+      text: "サポートされていません。",
+    })
+  })
+
+  it("HC-T-30: 異常系: 太字の記号だけが崩れたら、コードは残して翻訳し直す", async () => {
+    translate
+      .mockResolvedValueOnce("{{1}} を最初に実行**")
+      .mockResolvedValueOnce("{{1}} を最初に実行</b>")
+      .mockResolvedValueOnce("最初に {{1}} を実行")
+    const block = await run([
+      { text: "Run ", bold: true },
+      { text: "npm i", bold: true, code: true },
+      { text: " first" },
+    ])
+    expect(given()).toEqual([
+      "**Run {{1}}** first",
+      "<b>Run {{1}}</b> first",
+      "Run {{1}} first",
+    ])
+    expect(block.spans).toEqual([
+      { text: "最初に " },
+      { text: "npm i", code: true },
+      { text: " を実行" },
+    ])
+  })
+
+  it("HC-T-31: 正常系: 英語以外からは、タグを使って翻訳する", async () => {
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "ja", source: "pageLang" },
+    ])
+    translate.mockResolvedValue("Lots of <b>useless operations</b>.")
+    const spans = [
+      { text: "無駄な操作", bold: true },
+      { text: "がたくさんあります。" },
+    ]
+    const text = "無駄な操作がたくさんあります。"
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans }] },
+      { signal, ctx: { targetLanguage: "en" } },
+    )
+    expect(given()).toEqual(["<b>無駄な操作</b>がたくさんあります。"])
+    expect(output.blocks[0].spans).toEqual([
+      { text: "Lots of " },
+      { text: "useless operations", bold: true },
+      { text: "." },
+    ])
+  })
+
+  it("HC-T-32: 正常系: 英語の記号が崩れたら、タグで翻訳し直す", async () => {
+    translate
+      .mockResolvedValueOnce("卵、卵")
+      .mockResolvedValueOnce("牛乳、<s>卵</s>")
+    const block = await run([{ text: "Milk—" }, { text: "eggs", strike: true }])
+    expect(given()).toEqual(["Milk, ~~eggs~~", "Milk, <s>eggs</s>"])
+    expect(block.spans).toEqual([
+      { text: "牛乳、" },
+      { text: "卵", strike: true },
+    ])
+  })
+
+  it("HC-T-33: 異常系: リンクの記号が崩れたら、太字は残して翻訳し直す", async () => {
+    translate
+      .mockResolvedValueOnce("**重要**: 文書]")
+      .mockResolvedValueOnce("<b>重要</b>: <a>文書")
+      .mockResolvedValueOnce("**重要**: 文書")
+    const block = await run([
+      { text: "Important", bold: true },
+      { text: ": " },
+      { text: "docs", link: true },
+    ])
+    expect(given()).toEqual([
+      "**Important**: [docs]",
+      "<b>Important</b>: <a>docs</a>",
+      "**Important**: docs",
+    ])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 文書" },
+    ])
+  })
+
+  it("HC-T-34: 境界値: コードだけを選んだときは、通常のテキストとして翻訳する", async () => {
+    translate.mockResolvedValue("こんにちは")
+    const block = await run([{ text: "hello world", code: true }])
+    expect(given()).toEqual(["hello world"])
+    expect(block).toEqual({ kind: "paragraph", text: "こんにちは" })
+  })
+
+  it("HC-T-28: 正常系: 全体が同じスタイルなら、記号を使わず訳文全体に付ける", async () => {
+    translate.mockResolvedValue("これを読む")
+    const block = await run([{ text: "Read this", bold: true }])
+    expect(given()).toEqual(["Read this"])
+    expect(block.spans).toEqual([{ text: "これを読む", bold: true }])
+  })
+
+  it("HC-T-29: 正常系: 太字の直後のダッシュもカンマにする", async () => {
+    translate.mockResolvedValue("**些細**、しかし")
+    await run([{ text: "Trivial", bold: true }, { text: "—but it adds up" }])
+    expect(given()).toEqual(["**Trivial**, but it adds up"])
+  })
+})
+
+describe("replaceClauseDashes", () => {
+  it.each(["a—b", "a — b", "a – b", "a - b", "a -- b", "a--b"])(
+    "HC-T-24: 正常系: 節の間のダッシュを置き換える: %s",
+    (text) => {
+      expect(replaceClauseDashes(text)).toBe("a, b")
+    },
+  )
+
+  it.each([
+    "pages 10–20",
+    "1990—2000",
+    "5 - 3 = 2",
+    "well-known",
+    "git push --force",
+    "— John Smith",
+  ])("HC-T-25: 境界値: 節の間でないものは変えない: %s", (text) => {
+    expect(replaceClauseDashes(text)).toBe(text)
   })
 })
 

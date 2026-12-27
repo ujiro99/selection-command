@@ -7,7 +7,7 @@ import { Api } from "./api"
 import { PageAction } from "./pageAction"
 import { AiPrompt } from "./aiPrompt"
 import { executeAction } from "./executor"
-import type { ExecuteCommandParams } from "@/types"
+import type { RunCommandParams } from "@/types"
 
 const actionsForServiceWorker = {
   [OPEN_MODE_SERVICE_WORKER.POPUP]: Popup,
@@ -28,7 +28,8 @@ export async function execute({
   selectionFromClipboard = false,
   changeState,
   pageUrl,
-}: ExecuteCommandParams) {
+  trigger,
+}: RunCommandParams) {
   return executeAction({
     command,
     position,
@@ -38,6 +39,7 @@ export async function execute({
     selectionFromClipboard,
     changeState,
     pageUrl,
+    trigger,
     actions: actionsForServiceWorker,
   })
 }

@@ -577,6 +577,44 @@ describe("Settings", () => {
     })
   })
 
+  describe("updateCommandId method", () => {
+    beforeEach(() => {
+      setupDefaultMocks()
+    })
+
+    it("ST-42: should update the id in the instant command", async () => {
+      const user = {
+        folders: [],
+        instantCommand: { enabled: true, commandId: "old" },
+      }
+      mockStorage.get.mockImplementation(async (key) =>
+        key === STORAGE_KEY.USER ? user : { shortcuts: [] },
+      )
+
+      await Settings.updateCommandId("old", "new")
+
+      expect(mockStorage.set).toHaveBeenCalledWith(STORAGE_KEY.USER, {
+        folders: [],
+        instantCommand: { enabled: true, commandId: "new" },
+      })
+    })
+
+    it("ST-42-a: should not save the user settings when the instant command runs another command", async () => {
+      mockStorage.get.mockImplementation(async (key) =>
+        key === STORAGE_KEY.USER
+          ? { instantCommand: { enabled: true, commandId: "other" } }
+          : { shortcuts: [] },
+      )
+
+      await Settings.updateCommandId("old", "new")
+
+      expect(mockStorage.set).not.toHaveBeenCalledWith(
+        STORAGE_KEY.USER,
+        expect.anything(),
+      )
+    })
+  })
+
   describe("callback functionality", () => {
     beforeEach(() => {
       setupDefaultMocks()

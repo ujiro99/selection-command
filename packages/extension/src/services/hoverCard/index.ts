@@ -1,6 +1,9 @@
 import { translateProvider } from "./providers/translate"
 import { dictionaryProvider } from "./providers/dictionary"
+import { currencyProvider } from "./providers/currency"
+import { textStyleProvider } from "./providers/textStyle"
 import { runWithFallback } from "./runWithFallback"
+import { isKnownHoverCardProvider } from "./providerIds"
 import { logHoverCard } from "./log"
 import { reportHoverCardResult } from "./analytics"
 import { getUILanguage } from "@/services/i18n"
@@ -10,15 +13,22 @@ import {
   HoverCardError,
   type HoverCardAttempt,
   type HoverCardContext,
+  type HoverCardMessages,
   type HoverCardProvider,
 } from "./types"
 
 export { HoverCardError } from "./types"
-export type { HoverCardContext, HoverCardErrorKind } from "./types"
+export type {
+  HoverCardContext,
+  HoverCardErrorKind,
+  HoverCardMessages,
+} from "./types"
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const providers: Record<HoverCardProviderId, HoverCardProvider<any, any>> = {
   translate: translateProvider,
+  currency: currencyProvider,
+  textStyle: textStyleProvider,
 }
 
 /**
@@ -35,6 +45,13 @@ const delegates: Partial<
   translate: [dictionaryProvider],
 }
 
+/** Message keys of the command's provider; none for an unknown one. */
+export function hoverCardMessages(
+  id: HoverCardProviderId | undefined,
+): HoverCardMessages {
+  return (isKnownHoverCardProvider(id) && providers[id].messages) || {}
+}
+
 /** Language to translate into: the command's setting or the UI language. */
 export function resolveTargetLanguage(option: HoverCardOption): string {
   const lang = option.targetLanguage
@@ -49,7 +66,9 @@ function resolveHoverCardProvider(
 ) {
   const id = option.provider
   const delegated = option.wordLookup === true ? (delegates[id] ?? []) : []
-  for (const provider of [...delegated, providers[id]]) {
+  // A provider of a newer version, e.g. from synced settings, is skipped.
+  const own = isKnownHoverCardProvider(id) ? [providers[id]] : []
+  for (const provider of [...delegated, ...own]) {
     const input = provider.match(selectionText, ctx)
     if (input != null) return { provider, input }
   }
@@ -98,8 +117,9 @@ export async function loadHoverCard(
   const { provider, input } = resolved
   logHoverCard("provider:", provider.id)
 
-  const key = `${provider.id}:${provider.cacheKey(input, opts.ctx)}`
-  const cached = cache.get(key)
+  const inputKey = provider.cacheKey(input, opts.ctx)
+  const key = inputKey == null ? null : `${provider.id}:${inputKey}`
+  const cached = key == null ? undefined : cache.get(key)
   if (cached !== undefined) return cached
 
   // Measure the load: the time, and whether a model was downloaded.
@@ -130,7 +150,7 @@ export async function loadHoverCard(
       elapsedMs: performance.now() - started,
     })
     const node = provider.render(output, { backendId })
-    remember(key, node)
+    if (key != null) remember(key, node)
     return node
   } catch (e) {
     const attempts = (e as { attempts?: HoverCardAttempt[] }).attempts

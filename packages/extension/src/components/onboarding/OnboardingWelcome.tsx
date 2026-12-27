@@ -5,6 +5,7 @@ import { OnboardingFadeIn } from "./OnboardingFadeIn"
 import { OnboardingGlow } from "./OnboardingGlow"
 import {
   DEFAULT_WELCOME_UI,
+  type OnboardingWelcomeCopy,
   type OnboardingWelcomeUi,
 } from "./onboardingVariantUi"
 import { Logo } from "@/components/brand/Logo"
@@ -12,6 +13,21 @@ import type { WelcomeDoneTrigger } from "./useOnboardingState"
 
 /** How long variant C's overlay stays up before advancing on its own. */
 export const WELCOME_DURATION_MS = DEFAULT_WELCOME_UI.durationMs
+
+// Message keys of the heading and the line under it, per welcome copy.
+const COPY_KEYS: Record<
+  OnboardingWelcomeCopy,
+  { message: string; introduction: string }
+> = {
+  thanks: {
+    message: "onboarding_welcomeMessage",
+    introduction: "onboarding_welcomeIntroduction",
+  },
+  value: {
+    message: "onboarding_welcomeValueMessage",
+    introduction: "onboarding_welcomeValueIntroduction",
+  },
+}
 
 /** Keep in sync with the onboarding-blur-out duration in tailwind.config.js. */
 const EXIT_DURATION_MS = 320
@@ -32,6 +48,7 @@ type Props = {
 // wait out the timer would just be a second thing to sit through.
 export function OnboardingWelcome({ onDone, ui = DEFAULT_WELCOME_UI }: Props) {
   const [exiting, setExiting] = useState(false)
+  const copyKeys = COPY_KEYS[ui.copy]
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([])
   const finishedRef = useRef(false)
 
@@ -90,12 +107,12 @@ export function OnboardingWelcome({ onDone, ui = DEFAULT_WELCOME_UI }: Props) {
       </OnboardingFadeIn>
       <OnboardingFadeIn effect="blur" delay={ui.messageDelay}>
         <p className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-          {t("onboarding_welcomeMessage")}
+          {t(copyKeys.message)}
         </p>
       </OnboardingFadeIn>
       <OnboardingFadeIn effect="blur" delay={ui.introductionDelay}>
         <p className="text-2xl font-normal text-slate-900 dark:text-slate-100">
-          {t("onboarding_welcomeIntroduction")}
+          {t(copyKeys.introduction)}
         </p>
       </OnboardingFadeIn>
     </button>

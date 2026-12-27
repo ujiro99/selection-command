@@ -1,3 +1,4 @@
+import type { HoverCardProviderId } from "@/services/hoverCard/providerIds"
 import type {
   OPEN_MODE,
   DRAG_OPEN_MODE,
@@ -8,6 +9,7 @@ import type {
   FOLDER_STYLE,
   THEME,
   KEYBOARD,
+  NO_MODIFIER_KEY,
   STARTUP_METHOD,
   SPACE_ENCODING,
   STYLE_VARIABLE,
@@ -64,12 +66,19 @@ export type SearchCommand = {
   searchUrl?: string
   parentFolderId?: string
   popupOption?: PopupOption
+  /**
+   * Size of the content in Picture-in-Picture, last set by the user. For the
+   * commands that run as a hover card (see asHoverCardCommand).
+   */
+  pictureInPictureOption?: PopupOption
   spaceEncoding?: SPACE_ENCODING
   windowState?: WINDOW_STATE
 }
 
 export type CopyCommand = SearchCommand & {
   copyOption: CopyOption
+  /** Commands saved before this option existed lack it (= true). */
+  showCopiedMessage?: boolean
 }
 
 export type ApiCommand = SearchCommand & {
@@ -104,7 +113,7 @@ export type LinkPopupCommand = SearchCommand & {
 }
 
 /** Identifier of the feature that produces the hover card content. */
-export type HoverCardProviderId = "translate"
+export type { HoverCardProviderId }
 
 export type HoverCardOption = {
   provider: HoverCardProviderId
@@ -115,12 +124,15 @@ export type HoverCardOption = {
   targetLanguage?: string
   /** Look up a single word in the dictionary instead of translating it. */
   wordLookup?: boolean
+  /**
+   * Currency to convert into (ISO 4217), for the currency provider.
+   * Omitted or "system" follows the region of the browser's UI language.
+   */
+  targetCurrency?: string
 }
 
 export type HoverCardCommand = SearchCommand & {
   hoverCardOption: HoverCardOption
-  /** Size of the content in Picture-in-Picture, last set by the user. */
-  pictureInPictureOption?: PopupOption
 }
 
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {
@@ -228,6 +240,13 @@ export type ShortcutSettings = {
   shortcuts: Array<ShortcutCommand>
 }
 
+export type InstantCommandSettings = {
+  enabled: boolean
+  commandId?: string
+  /** Unset until the user chooses (= INSTANT_COMMAND_DEFAULT_KEY). */
+  modifierKey?: KEYBOARD | typeof NO_MODIFIER_KEY
+}
+
 export type UserSettings = {
   settingVersion: Version
   startupMethod: StartupMethod
@@ -244,6 +263,7 @@ export type UserSettings = {
   userStyles: Array<StyleVariable>
   shortcuts: ShortcutSettings
   windowOption: WindowOption
+  instantCommand?: InstantCommandSettings
 }
 
 export type SettingsType = UserSettings & UserStats
@@ -293,6 +313,10 @@ export interface CommandFromHub {
   deletedAt: Date | null
 }
 
+/** What ran a command, sent as `trigger` of the selection_command event. */
+export type CommandTrigger =
+  "menu" | "context_menu" | "shortcut" | "instant_command"
+
 export type ExecuteCommandParams = {
   command: Command | SelectionCommand
   position: { x: number; y: number } | null
@@ -310,6 +334,12 @@ export type ExecuteCommandParams = {
   pageUrl?: string
 }
 
+/** Parameters to run a command, which the caller gives. */
+export type RunCommandParams = ExecuteCommandParams & {
+  /** What ran the command, for analytics. */
+  trigger: CommandTrigger
+}
+
 /** Parameters each action receives. The executor fills in the defaults. */
 export type ActionExecuteParams = ExecuteCommandParams & {
   selectionFromClipboard: boolean
@@ -322,6 +352,15 @@ export type PageActionStep = {
   delayMs: number
   skipRenderWait: boolean
   param: PageAction.Parameter
+}
+
+/** A recorded step, sent from the page to the service worker. */
+export type RecordedPageActionStep = PageActionStep & {
+  /**
+   * XPaths of earlier steps that point to the element of this step. Only the
+   * page can tell, so it sends them for the service worker to combine them.
+   */
+  sameXPaths?: string[]
 }
 
 export type PageActionOption = {

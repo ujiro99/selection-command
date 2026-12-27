@@ -1,10 +1,12 @@
-import React, { useMemo, useRef } from "react"
+import React, { useEffect, useMemo, useRef } from "react"
 import clsx from "clsx"
 import { usePopupContext } from "@/hooks/usePopupContext"
 import { Tooltip } from "../Tooltip"
 import { RefreshCw, Check, AlertCircle } from "lucide-react"
 import { ResultPopup } from "@/components/result/ResultPopup"
 import { useHoverCard } from "@/hooks/useHoverCard"
+import { useCurrencyLabel } from "@/hooks/useCurrencyLabel"
+import { useTextStyleLabel } from "@/hooks/useTextStyleLabel"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { useCommandExecutor } from "@/hooks/useCommandExecutor"
 import { getCommandEnabled } from "@/lib/commandEnabled"
@@ -24,7 +26,7 @@ type MenuItemProps = {
 }
 
 export function MenuItem(props: MenuItemProps): React.ReactNode {
-  const buttonRef = useRef(null)
+  const buttonRef = useRef<HTMLButtonElement>(null)
   const { itemState, result, executeCommand, clearResult } =
     useCommandExecutor()
   const onlyIcon = props.onlyIcon
@@ -42,11 +44,41 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
   const message = onlyIcon
     ? itemState.message || [title, detail].filter(Boolean).join("\n")
     : (detail ?? "")
+  // A currency command shows the converted amount at once, in place of its
+  // title; the hover card tells the details.
+  const currencyLabel = useCurrencyLabel(
+    props.command,
+    selectionText,
+    enabled && !isPreview,
+  )
+  // A "Get Text Styles" command shows the font in the same way.
+  const textStyleLabel = useTextStyleLabel(
+    props.command,
+    target,
+    enabled && !isPreview,
+  )
+  const valueLabel = currencyLabel ?? textStyleLabel
+  const label = valueLabel ?? (onlyIcon ? null : title)
   const hoverCard = useHoverCard({
     command: props.command,
     selectionText,
     anchorRef: buttonRef,
   })
+
+  // Running another command closes the result of this one, so that the
+  // results do not pile up. The root node also has the items in folders.
+  const hasResult = result != null
+  useEffect(() => {
+    const button = buttonRef.current
+    if (!hasResult || button == null) return
+    const root = button.getRootNode()
+    const onClick = (e: Event) => {
+      const item = (e.target as Element).closest('[role="menuitem"]')
+      if (item != null && item !== button) clearResult()
+    }
+    root.addEventListener("click", onClick, true)
+    return () => root.removeEventListener("click", onClick, true)
+  }, [hasResult])
 
   function handleClick(e: React.MouseEvent) {
     if (isPreview) {
@@ -81,6 +113,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       selectionText,
       target,
       useSecondary,
+      trigger: "menu",
     })
 
     e.stopPropagation()
@@ -102,7 +135,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           zc.roundedSm,
         )}
         role="menuitem"
-        aria-label={title}
+        aria-label={valueLabel ? `${title}: ${valueLabel}` : title}
         data-command-id={props.command.id}
         ref={buttonRef}
         onClick={handleClick}
@@ -115,21 +148,31 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           excludeFromGlobalIconColor={props.command.excludeFromGlobalIconColor}
           preserveOriginalColor={preserveOriginalColor}
         />
-        {!onlyIcon && <span className={css.itemTitle}>{title}</span>}
+        {label != null && (
+          <span
+            className={clsx(
+              css.itemTitle,
+              valueLabel != null && "whitespace-nowrap tabular-nums",
+            )}
+          >
+            {label}
+          </span>
+        )}
       </button>
       <Tooltip
         text={message}
         positionElm={buttonRef.current}
         // A hover card command shows its window on hover instead, unless it
-        // is disabled, e.g. in incognito.
+        // is disabled, e.g. a currency command without an amount.
         disabled={isEmpty(message) || (hoverCard.enabled && enabled)}
         // Show beside a vertical item so as not to cover the adjacent items.
         side={onlyIcon ? undefined : SIDE.right}
       />
       <ResultPopup
-        visible={result != null}
+        visible={hasResult}
         positionRef={buttonRef}
-        onClose={clearResult}
+        // Beside a vertical item, as the tooltip.
+        side={onlyIcon ? undefined : SIDE.right}
       >
         {result}
       </ResultPopup>

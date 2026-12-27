@@ -1,57 +1,61 @@
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
-import { sleep, isValidString } from "@/lib/utils"
-import { toUrl } from "@/lib/url"
-import type { ExecuteCommandParams, ApiCommand } from "@/types"
-import { OPEN_MODE, ExecState, SPACE_ENCODING } from "@/const"
+import { getCurrentTab } from "@/services/chrome"
+import { sleep, isServiceWorker, isValidString } from "@/lib/utils"
+import { isApiCommand } from "@/lib/commandGuards"
+import type { ExecuteCommandParams } from "@/types"
+import { ExecState, SPACE_ENCODING } from "@/const"
 
-const isApiCommand = (command: any): command is ApiCommand => {
-  return command.OpenMode === OPEN_MODE.API
+/** Title of the page the command runs on. */
+async function getPageTitle(): Promise<string> {
+  if (!isServiceWorker()) return document.title
+  try {
+    return (await getCurrentTab())?.title ?? ""
+  } catch (error) {
+    console.warn("Failed to get current tab info:", error)
+    return ""
+  }
 }
 
 export const Api = {
   async execute({
     command,
     selectionText,
+    selectionFromClipboard = false,
     changeState = () => {},
+    pageUrl = "",
   }: ExecuteCommandParams) {
-    changeState(ExecState.EXECUTING)
+    // Check before the state changes: callers ignore every command until the
+    // state is reset.
+    if (!isApiCommand(command)) {
+      console.error("command is not for Api.")
+      return
+    }
 
     if (!isValidString(command.searchUrl)) {
       console.error("searchUrl is not valid.")
       return
     }
 
-    if (!isApiCommand(command)) {
-      console.error("command is not for Api.")
-      return
-    }
+    changeState(ExecState.EXECUTING)
 
-    // Get current URL and title
-    let pageUrl = ""
-    let pageTitle = ""
-    try {
-      const currentTab = await chrome.tabs.query({
-        active: true,
-      })
-      if (currentTab[0]) {
-        pageUrl = currentTab[0].url ?? ""
-        pageTitle = currentTab[0].title ?? ""
-      }
-    } catch (error) {
-      console.warn("Failed to get current tab info:", error)
-    }
+    const pageTitle = await getPageTitle()
 
+    // Not awaited: the caller does not wait for the response.
     Ipc.send(ServiceWorkerCommand.execApi, {
-      url: toUrl({
+      // The URL is built in the service worker, which reads the clipboard
+      // when needed.
+      url: {
         searchUrl: command.searchUrl,
-        selectionText: selectionText,
+        selectionText,
+        selectionFromClipboard,
         spaceEncoding: command.spaceEncoding ?? SPACE_ENCODING.PLUS,
-      }),
+        pageUrl,
+      },
       pageUrl,
       pageTitle,
-      selectionText: selectionText,
-      fetchOptions: command.fetchOptions,
-      variables: command.variables,
+      // Both are optional in the settings.
+      fetchOptions: command.fetchOptions?.trim() || "{}",
+      variables: command.variables ?? [],
     })
       .then(({ ok, res }) => {
         if (ok) {
@@ -60,8 +64,12 @@ export const Api = {
           console.error(res)
           changeState(ExecState.FAIL, "Failed...")
         }
-        return sleep(1500)
       })
+      .catch((e) => {
+        console.error("Failed to call the API:", e)
+        changeState(ExecState.FAIL, "Failed...")
+      })
+      .then(() => sleep(1500))
       .then(() => {
         changeState(ExecState.NONE)
       })

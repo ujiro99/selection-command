@@ -90,6 +90,10 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
       }
     }, [isRunning, isRecording, isRecordEnabled])
 
+    useEffect(() => {
+      Listener.setSteps(props.steps)
+    }, [props.steps])
+
     return (
       <div
         className={cn(
