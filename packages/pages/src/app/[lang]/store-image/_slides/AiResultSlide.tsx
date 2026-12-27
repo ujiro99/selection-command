@@ -1,4 +1,5 @@
 import { Sparkle, X } from "lucide-react"
+import type { CSSProperties } from "react"
 
 import {
   Accent,
@@ -38,23 +39,81 @@ const CURSOR_LEFT = MENU_LEFT + AI_ICON.x * MENU_SCALE + 8
 // ChatGPT icon in the settings screenshot
 const CHATGPT_ICON = { x: 700, y: 558, width: 56, height: 56 }
 
+// Japanese is set with proportional metrics (palt), then tracked by size:
+// tight for the headline, slightly open for the smaller sub copy
+const JA_HEADLINE: CSSProperties = {
+  fontFeatureSettings: '"palt"',
+  letterSpacing: "-0.01em",
+}
+const JA_SUB: CSSProperties = {
+  fontFeatureSettings: '"palt"',
+  letterSpacing: "0.03em",
+  lineHeight: 1.6,
+}
+
+/**
+ * Japanese copy with optical corrections: "AI" is enlarged and thickened to
+ * match the kana around it, and commas get back some of the space palt trims.
+ */
+function JaText({ text }: { text: string }): JSX.Element {
+  return (
+    <>
+      {text.split(/(AI|、)/).map((part, i) => {
+        if (part === "AI") {
+          return (
+            <span key={i} className={s.jaLatin}>
+              {part}
+            </span>
+          )
+        }
+        if (part === "、") {
+          return (
+            <span key={i} className={s.jaComma}>
+              {part}
+            </span>
+          )
+        }
+        return part
+      })}
+    </>
+  )
+}
+
 /**
  * 3 AI prompt: one click on the selected text runs a saved prompt, and the
  * answer opens in the side panel next to the page.
  */
 export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
   const c = t.ai
+  const isJa = lang === "ja"
   return (
     <Canvas lang={lang} background={PALETTE.paper}>
       <CopyBlock
-        style={{ position: "relative", gap: 8, padding: "50px 80px 0" }}
+        style={{
+          position: "relative",
+          gap: isJa ? 14 : 8,
+          padding: "50px 80px 0",
+        }}
       >
-        <Headline size={56} maxWidth={1120}>
-          {c.headline}
-          <Accent>{c.accent}</Accent>
+        <Headline
+          size={56}
+          maxWidth={1120}
+          style={isJa ? JA_HEADLINE : undefined}
+        >
+          {isJa ? <JaText text={c.headline} /> : c.headline}
+          <Accent>{isJa ? <JaText text={c.accent} /> : c.accent}</Accent>
         </Headline>
-        <Sub color={PALETTE.inkSoft} maxWidth={1120}>
-          <Lines lines={c.sub.split("\n")} />
+        <Sub
+          color={PALETTE.inkSoft}
+          maxWidth={1120}
+          style={isJa ? JA_SUB : undefined}
+        >
+          {c.sub.split("\n").map((line, i) => (
+            <span key={i}>
+              {i > 0 && <br />}
+              {isJa ? <JaText text={line} /> : line}
+            </span>
+          ))}
         </Sub>
       </CopyBlock>
 
@@ -73,12 +132,21 @@ export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
           }}
         >
           {/* The page: a selected paragraph */}
-          <p className={s.pageTitle} style={{ top: 92, left: 44 }}>
+          <p
+            className={`${s.pageTitle} ${s.aiPageText}`}
+            style={{ top: isJa ? 90 : 92, left: 44, fontSize: isJa ? 31 : 28 }}
+          >
             <Fit maxWidth={600}>{c.pageTitle}</Fit>
           </p>
           <p
-            className={s.pageText}
-            style={{ top: 152, left: 40, fontSize: 25, lineHeight: 1.95 }}
+            className={`${s.pageText} ${s.aiPageText}`}
+            style={{
+              top: 152,
+              left: 40,
+              // DM Sans runs smaller than the Latin of the Japanese font
+              fontSize: isJa ? 28 : 25,
+              lineHeight: isJa ? 1.74 : 1.95,
+            }}
           >
             <Fit maxWidth={600}>
               <Selected>
@@ -101,7 +169,7 @@ export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
               ChatGPT
               <X size={20} className={s.sidePanelClose} />
             </div>
-            <div className={s.sideChat}>
+            <div className={`${s.sideChat} ${s.aiChat}`}>
               <span className={s.promptTag}>
                 <Sparkle size={16} strokeWidth={2.6} />
                 {c.promptTag}
@@ -114,7 +182,7 @@ export function AiResultSlide({ t, lang }: SlideProps): JSX.Element {
                 <Sparkle size={24} strokeWidth={2.2} className={s.answerIcon} />
                 <ul>
                   {c.answer.map((line, i) => (
-                    <li key={i}>{line}</li>
+                    <li key={i}>{isJa ? <JaText text={line} /> : line}</li>
                   ))}
                 </ul>
               </div>

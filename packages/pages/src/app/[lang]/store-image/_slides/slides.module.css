@@ -288,3 +288,53 @@
 .sideChat .answer ul {
   padding-left: 22px;
 }
+
+/* Japanese typesetting of the AI slide. Other languages keep the defaults. */
+
+/* DM Sans looks smaller and lighter than Hiragino at the same size */
+.jaLatin {
+  margin-inline: 0.05em 0.02em;
+  font-family: var(--text);
+  font-size: 1.08em;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+h1 .jaLatin {
+  font-weight: 1000;
+}
+
+.jaComma {
+  margin-right: 0.1em;
+}
+
+/* The page is in English there, so set it in the brand font */
+.aiPageText:lang(ja) {
+  font-family: var(--text);
+  letter-spacing: -0.005em;
+}
+
+.aiPageText:lang(ja) mark {
+  padding-block: 1px;
+}
+
+/* palt also pulls the opening bracket of the quote to the left edge */
+.aiChat:lang(ja) {
+  font-family: var(--text);
+  font-feature-settings: "palt";
+  letter-spacing: 0.03em;
+}
+
+.aiChat:lang(ja) .promptTag {
+  letter-spacing: 0.05em;
+}
+
+.aiChat:lang(ja) .quote {
+  letter-spacing: 0;
+}
+
+/* Explicit, as the list is nested in another one on the gallery page and
+   would be exported with hollow markers */
+.aiChat:lang(ja) ul {
+  list-style-type: disc;
+}
