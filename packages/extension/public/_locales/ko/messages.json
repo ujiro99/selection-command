@@ -1805,7 +1805,7 @@
     "message": "다른 창 위의 창에 표시하고 있습니다. 그 창을 닫으면 이 창도 닫힙니다."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기로 $lang$(으)로 번역했습니다.",
+    "message": "Wiktionary의 뜻풀이를 브라우저 내장 번역기로 $lang$(으)로 번역했습니다.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "단어 하나만 있으면 사전에서 찾습니다."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Chrome 내장 번역기"
+    "message": "브라우저 내장 번역기"
   },
   "HoverCard_translateSite_message": {
     "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다."

@@ -1879,7 +1879,7 @@
     "description": "Message in the minimized hover card window while its content is shown in picture-in-picture."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definitions from Wiktionary are translated into $lang$ with Chrome's built-in translator.",
+    "message": "Definitions from Wiktionary are translated into $lang$ with the browser's built-in translator.",
     "description": "Note under a dictionary entry whose definitions were translated on-device. $1 is the language name.",
     "placeholders": {
       "lang": {
@@ -1908,8 +1908,8 @@
     "message": "When you select one word, look it up in Wiktionary."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Chrome built-in translator",
-    "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Chrome built-in translator · English → Japanese\"). Chrome's on-device Translator API."
+    "message": "Browser built-in translator",
+    "description": "Source of the result, shown in the hover card header before the language pair (e.g. \"Browser built-in translator · English → Japanese\"). The browser's on-device Translator API; worded without \"Chrome\" so that it also fits Microsoft Edge (#702)."
   },
   "HoverCard_translateSite_message": {
     "message": "This text can’t be translated on this device. Opening the link sends the selected text to Google.",

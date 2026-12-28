@@ -1808,7 +1808,7 @@
     "message": "Ditampilkan di jendela di atas jendela lain. Menutupnya juga menutup jendela ini."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan Chrome.",
+    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan browser.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1835,7 +1835,7 @@
     "message": "Jika hanya satu kata, akan dicari di kamus."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Penerjemah bawaan Chrome"
+    "message": "Penerjemah bawaan browser"
   },
   "HoverCard_translateSite_message": {
     "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google."

@@ -1805,7 +1805,7 @@
     "message": "दूसरी विंडो के ऊपर एक विंडो में दिखाया जा रहा है। उसे बंद करने पर यह विंडो भी बंद हो जाएगी।"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary की परिभाषाओं का Chrome के बिल्ट-इन अनुवादक से $lang$ में अनुवाद किया गया है।",
+    "message": "Wiktionary की परिभाषाओं का ब्राउज़र के बिल्ट-इन अनुवादक से $lang$ में अनुवाद किया गया है।",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "केवल एक शब्द होने पर उसे शब्दकोश में देखता है।"
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Chrome का बिल्ट-इन अनुवादक"
+    "message": "ब्राउज़र का बिल्ट-इन अनुवादक"
   },
   "HoverCard_translateSite_message": {
     "message": "इस डिवाइस पर इस टेक्स्ट का अनुवाद नहीं किया जा सकता। लिंक खोलने पर चुना गया टेक्स्ट Google को भेजा जाएगा।"

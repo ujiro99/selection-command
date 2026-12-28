@@ -1805,7 +1805,7 @@
     "message": "Affiché dans une fenêtre au premier plan. La fermer ferme aussi cette fenêtre."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Les définitions de Wiktionary sont traduites ($lang$) avec le traducteur intégré de Chrome.",
+    "message": "Les définitions de Wiktionary sont traduites ($lang$) avec le traducteur intégré du navigateur.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "Un mot seul est recherché dans le dictionnaire."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Traducteur intégré de Chrome"
+    "message": "Traducteur intégré du navigateur"
   },
   "HoverCard_translateSite_message": {
     "message": "Ce texte ne peut pas être traduit sur cet appareil. Si vous ouvrez le lien, le texte sélectionné sera envoyé à Google."

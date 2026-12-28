@@ -1805,7 +1805,7 @@
     "message": "正在置顶窗口中显示。关闭它也会关闭此窗口。"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary 的释义已通过 Chrome 内置翻译翻译为$lang$。",
+    "message": "Wiktionary 的释义已通过浏览器内置翻译翻译为$lang$。",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "只选中一个词时，显示该词的词典释义。"
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Chrome 内置翻译"
+    "message": "浏览器内置翻译"
   },
   "HoverCard_translateSite_message": {
     "message": "此文本无法在本设备上翻译。打开链接后，选中的文本会发送给 Google。"
