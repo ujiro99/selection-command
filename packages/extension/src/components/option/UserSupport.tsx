@@ -1,14 +1,11 @@
 import { HelpCircle } from "lucide-react"
 import { t } from "@/services/i18n"
-import {
-  CHROME_WEB_STORE_SUPPORT_URL,
-  UTM_SOURCE,
-  UTM_MEDIUM,
-  withUtmParams,
-} from "@shared"
+import { UTM_SOURCE, UTM_MEDIUM, withUtmParams } from "@shared"
+import { getStoreUrls } from "@/services/installStore"
 import css from "./Option.module.css"
 
-const SUPPORT_URL = withUtmParams(CHROME_WEB_STORE_SUPPORT_URL, {
+// The support page of the store the extension was installed from (#692).
+const SUPPORT_URL = withUtmParams(getStoreUrls().support, {
   source: UTM_SOURCE.OPTION_PAGE,
   medium: UTM_MEDIUM.LINK,
   campaign: "user-support",

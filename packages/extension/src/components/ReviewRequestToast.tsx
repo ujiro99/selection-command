@@ -5,18 +5,16 @@ import { PartyPopper } from "lucide-react"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { SCREEN } from "@/const"
 import { Logo } from "@/components/brand/Logo"
-import {
-  CHROME_WEB_STORE_REVIEWS_URL,
-  UTM_SOURCE,
-  UTM_MEDIUM,
-  withUtmParams,
-} from "@shared"
+import { UTM_SOURCE, UTM_MEDIUM, withUtmParams } from "@shared"
+import { getStoreUrls } from "@/services/installStore"
 
-const REVIEW_URL = withUtmParams(CHROME_WEB_STORE_REVIEWS_URL, {
-  source: UTM_SOURCE.EXTENSION,
-  medium: UTM_MEDIUM.TOAST,
-  campaign: "review-request",
-})
+// The review page of the store the extension was installed from (#692).
+const getReviewUrl = (): string =>
+  withUtmParams(getStoreUrls().reviews, {
+    source: UTM_SOURCE.EXTENSION,
+    medium: UTM_MEDIUM.TOAST,
+    campaign: "review-request",
+  })
 
 export function showReviewRequestToast(onAccept: () => void): void {
   sendEvent(
@@ -54,7 +52,7 @@ export function showReviewRequestToast(onAccept: () => void): void {
               "text-sm text-white border border-sky-500 bg-sky-400 hover:bg-sky-500 font-medium hover:scale-110",
             )}
             onClick={() => {
-              window.open(REVIEW_URL, "_blank")
+              window.open(getReviewUrl(), "_blank")
               onAccept()
               toast.dismiss(toastId)
               sendEvent(

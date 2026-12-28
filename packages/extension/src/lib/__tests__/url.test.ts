@@ -8,7 +8,8 @@ import {
   findMatchingPageRule,
   isUrl,
   isUrlParam,
-  isChromeWebStoreUrl,
+  isBrowserStoreUrl,
+  isBrowserInternalUrl,
 } from "../url"
 import { SPACE_ENCODING } from "@/const"
 import type { PageRule, UrlParam } from "@/types"
@@ -507,31 +508,75 @@ describe("isUrl", () => {
   })
 })
 
-describe("isChromeWebStoreUrl", () => {
+describe("isBrowserStoreUrl", () => {
   it("CWS-01: returns true for a page of the Chrome Web Store", () => {
     expect(
-      isChromeWebStoreUrl("https://chromewebstore.google.com/detail/abc"),
+      isBrowserStoreUrl("https://chromewebstore.google.com/detail/abc"),
     ).toBe(true)
     expect(
-      isChromeWebStoreUrl("https://chromewebstore.google.com./detail/abc"),
+      isBrowserStoreUrl("https://chromewebstore.google.com./detail/abc"),
     ).toBe(true)
   })
 
   it("CWS-02: returns false when the hostname appears outside the host", () => {
     expect(
-      isChromeWebStoreUrl(
+      isBrowserStoreUrl(
         "https://www.google.com/search?q=chromewebstore.google.com",
       ),
     ).toBe(false)
     expect(
-      isChromeWebStoreUrl("https://chromewebstore.google.com.example.com/"),
+      isBrowserStoreUrl("https://chromewebstore.google.com.example.com/"),
     ).toBe(false)
   })
 
   it("CWS-03: returns false for an empty or invalid URL", () => {
-    expect(isChromeWebStoreUrl(undefined)).toBe(false)
-    expect(isChromeWebStoreUrl("")).toBe(false)
-    expect(isChromeWebStoreUrl("chromewebstore.google.com")).toBe(false)
+    expect(isBrowserStoreUrl(undefined)).toBe(false)
+    expect(isBrowserStoreUrl("")).toBe(false)
+    expect(isBrowserStoreUrl("chromewebstore.google.com")).toBe(false)
+  })
+  it("CWS-04: returns true for a page of Microsoft Edge Add-ons", () => {
+    expect(
+      isBrowserStoreUrl(
+        "https://microsoftedge.microsoft.com/addons/detail/abc",
+      ),
+    ).toBe(true)
+    expect(isBrowserStoreUrl("https://microsoftedge.microsoft.com/addons")).toBe(
+      true,
+    )
+  })
+
+  it("CWS-05: returns false for other pages of the Edge Add-ons host", () => {
+    expect(
+      isBrowserStoreUrl("https://microsoftedge.microsoft.com/addonsfoo"),
+    ).toBe(false)
+    expect(isBrowserStoreUrl("https://microsoftedge.microsoft.com/")).toBe(
+      false,
+    )
+    expect(
+      isBrowserStoreUrl(
+        "https://example.com/addons/?q=microsoftedge.microsoft.com",
+      ),
+    ).toBe(false)
+  })
+})
+
+describe("isBrowserInternalUrl", () => {
+  it.each([
+    "chrome://extensions/shortcuts",
+    "chrome-extension://abc/src/options_page.html",
+    "edge://extensions/shortcuts",
+    "edge://newtab/",
+  ])("BIU-01: returns true for %s", (url) => {
+    expect(isBrowserInternalUrl(url)).toBe(true)
+  })
+
+  it.each([
+    undefined,
+    "",
+    "https://example.com/",
+    "https://edge.example.com/",
+  ])("BIU-02: returns false for %s", (url) => {
+    expect(isBrowserInternalUrl(url)).toBe(false)
   })
 })
 

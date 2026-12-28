@@ -16,6 +16,7 @@ import {
 } from "@/const"
 import { SessionData, HubUser, PrivacySettings } from "@/types"
 import { isAllowedIn, type PrivacySettingKey } from "./analyticsSetting"
+import { getInstallStore } from "./installStore"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -275,6 +276,8 @@ async function postEvent(
               ...params,
               page_title: APP_ID,
               app_version: VERSION,
+              // The store installed from (#692), to compare stores in GA4.
+              install_store: getInstallStore(),
               screen: screen,
               session_id: sessionId,
               engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
