@@ -14,18 +14,12 @@ import {
  */
 export type InstallStore = "cws" | "edge" | "unknown"
 
-export const INSTALL_STORE = {
-  CWS: "cws",
-  EDGE: "edge",
-  UNKNOWN: "unknown",
-} as const satisfies Record<string, InstallStore>
-
 // Update URL hosts that each store adds to the installed manifest.
 // Used only when the extension ID does not match a known one, e.g. the first
 // Edge Add-ons release, shipped before its ID is known.
 const UPDATE_URL_HOSTS: Record<string, InstallStore> = {
-  "clients2.google.com": INSTALL_STORE.CWS,
-  "edge.microsoft.com": INSTALL_STORE.EDGE,
+  "clients2.google.com": "cws",
+  "edge.microsoft.com": "edge",
 }
 
 const getUpdateUrl = (): string | undefined => {
@@ -37,31 +31,42 @@ const getUpdateUrl = (): string | undefined => {
 }
 
 /**
- * Detect the store the extension was installed from.
- * Works in the service worker, content scripts and extension pages.
- * @param {string | undefined} id The extension ID. Defaults to this one.
- * @param {string | undefined} updateUrl The manifest's update_url. Defaults
- *   to this extension's.
+ * Detect the store from an extension ID and a manifest update_url.
+ * EDGE_ADDONS_ID is null until set, so it never matches a string ID.
+ * @param {string | undefined} id The extension ID.
+ * @param {() => string | undefined} readUpdateUrl Reads the manifest's
+ *   update_url. Called only when the ID does not match a known one.
  * @returns {InstallStore} The store.
  */
 export function getInstallStore(
-  id: string | undefined = chrome.runtime?.id,
-  updateUrl: string | undefined = getUpdateUrl(),
+  id: string | undefined,
+  readUpdateUrl: () => string | undefined,
 ): InstallStore {
-  if (id === CHROME_WEB_STORE_ID) return INSTALL_STORE.CWS
-  if (EDGE_ADDONS_ID != null && id === EDGE_ADDONS_ID) {
-    return INSTALL_STORE.EDGE
-  }
-  if (!updateUrl) return INSTALL_STORE.UNKNOWN
+  if (id === CHROME_WEB_STORE_ID) return "cws"
+  if (id === EDGE_ADDONS_ID) return "edge"
+  const updateUrl = readUpdateUrl()
+  if (!updateUrl) return "unknown"
   try {
-    const hostname = new URL(updateUrl).hostname
-    return UPDATE_URL_HOSTS[hostname] ?? INSTALL_STORE.UNKNOWN
+    return UPDATE_URL_HOSTS[new URL(updateUrl).hostname] ?? "unknown"
   } catch {
-    return INSTALL_STORE.UNKNOWN
+    return "unknown"
   }
 }
 
-export type StoreUrls = {
+let currentStore: InstallStore | undefined
+
+/**
+ * The store this extension was installed from. It never changes while the
+ * extension runs, so it is detected once per context.
+ * Works in the service worker, content scripts and extension pages.
+ * @returns {InstallStore} The store.
+ */
+export function getCurrentInstallStore(): InstallStore {
+  currentStore ??= getInstallStore(chrome.runtime?.id, getUpdateUrl)
+  return currentStore
+}
+
+type StoreUrls = {
   /** Page where users write a review. */
   reviews: string
   /** Page where users contact the developer. */
@@ -72,11 +77,13 @@ export type StoreUrls = {
  * Store pages to send users to, for the store they installed from.
  * Edge Add-ons installs get the Chrome Web Store pages until EDGE_ADDONS_ID
  * is set, as before #692.
- * @param {InstallStore} store The store. Defaults to the detected one.
+ * @param {InstallStore} store The store. Defaults to this extension's.
  * @returns {StoreUrls} The URLs, without tracking parameters.
  */
-export function getStoreUrls(store: InstallStore = getInstallStore()): StoreUrls {
-  if (store === INSTALL_STORE.EDGE && EDGE_ADDONS_ID != null) {
+export function getStoreUrls(
+  store: InstallStore = getCurrentInstallStore(),
+): StoreUrls {
+  if (store === "edge" && EDGE_ADDONS_ID != null) {
     const listing = edgeAddonsUrl(EDGE_ADDONS_ID)
     return { reviews: listing, support: listing }
   }
@@ -84,33 +91,4 @@ export function getStoreUrls(store: InstallStore = getInstallStore()): StoreUrls
     reviews: CHROME_WEB_STORE_REVIEWS_URL,
     support: CHROME_WEB_STORE_SUPPORT_URL,
   }
-}
-
-type NavigatorWithUAData = Navigator & {
-  userAgentData?: { brands?: { brand: string }[] }
-}
-
-/**
- * Whether the browser is Microsoft Edge, whichever store the extension came
- * from. Edge opens its internal pages under edge:// instead of chrome://.
- * @returns {boolean} True on Microsoft Edge.
- */
-export function isEdgeBrowser(): boolean {
-  const nav = globalThis.navigator as NavigatorWithUAData | undefined
-  const brands = nav?.userAgentData?.brands
-  if (brands && brands.length > 0) {
-    return brands.some(({ brand }) => brand === "Microsoft Edge")
-  }
-  // userAgentData is missing in some contexts; Edge's user agent has "Edg/".
-  return /\bEdg\//.test(nav?.userAgent ?? "")
-}
-
-/**
- * URL of the browser's page for extension keyboard shortcuts.
- * @returns {string} The URL.
- */
-export function getExtensionShortcutsUrl(): string {
-  return isEdgeBrowser()
-    ? "edge://extensions/shortcuts"
-    : "chrome://extensions/shortcuts"
 }

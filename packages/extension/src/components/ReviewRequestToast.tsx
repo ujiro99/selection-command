@@ -9,6 +9,8 @@ import { UTM_SOURCE, UTM_MEDIUM, withUtmParams } from "@shared"
 import { getStoreUrls } from "@/services/installStore"
 
 // The review page of the store the extension was installed from (#692).
+// Built on click, not at load: this module loads in every page's content
+// script, while the toast is rarely shown.
 const getReviewUrl = (): string =>
   withUtmParams(getStoreUrls().reviews, {
     source: UTM_SOURCE.EXTENSION,

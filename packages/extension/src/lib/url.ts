@@ -124,10 +124,11 @@ export function isUrl(str: string | undefined): boolean {
 export function isBrowserStoreUrl(url: string | undefined): boolean {
   if (!url) return false
   try {
-    const { hostname: host, pathname } = new URL(url)
+    const parsed = new URL(url)
     // A fully qualified hostname may end with a dot, which Chrome still
     // treats as the store.
-    const hostname = host.replace(/\.$/, "")
+    const hostname = parsed.hostname.replace(/\.$/, "")
+    const { pathname } = parsed
     if (hostname === "chromewebstore.google.com") return true
     // Edge Add-ons lives under /addons of a host that serves other pages too.
     return (
