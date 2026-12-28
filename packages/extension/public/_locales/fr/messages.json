@@ -1261,7 +1261,7 @@
     "message": "Définir des raccourcis clavier pour exécuter des commandes."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Vous pouvez modifier les touches dans les paramètres d'extension de Chrome."
+    "message": "Vous pouvez modifier les touches dans les paramètres d'extension du navigateur."
   },
   "Option_shortcuts_settings_link": {
     "message": "Paramètres des Touches"
@@ -1664,7 +1664,7 @@
     "message": "Ensuite, interrogeons l'IA à propos du texte ci-dessous."
   },
   "onboarding_step2TargetText": {
-    "message": "Réfléchissez à ce que vous pourriez faire avec une extension Chrome qui permet d'intégrer du texte du web dans un prompt et de l'exécuter."
+    "message": "Réfléchissez à ce que vous pourriez faire avec une extension de navigateur qui permet d'intégrer du texte du web dans un prompt et de l'exécuter."
   },
   "onboarding_step2Callout": {
     "message": "Exécutez cette commande pour envoyer votre texte sélectionné + un prompt à l'IA."

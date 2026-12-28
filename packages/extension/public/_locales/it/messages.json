@@ -1261,7 +1261,7 @@
     "message": "Definisce le scorciatoie per eseguire i comandi."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Puoi modificare i tasti nelle impostazioni dell'estensione Chrome."
+    "message": "Puoi modificare i tasti nelle impostazioni delle estensioni del browser."
   },
   "Option_shortcuts_settings_link": {
     "message": "Configura tasti"
@@ -1664,7 +1664,7 @@
     "message": "Ora chiediamo all'IA il testo qui sotto."
   },
   "onboarding_step2TargetText": {
-    "message": "Pensa a qualche idea su cosa potresti fare con un'estensione Chrome che ti permette di inserire testo dal web in un prompt ed eseguirlo."
+    "message": "Pensa a qualche idea su cosa potresti fare con un'estensione del browser che ti permette di inserire testo dal web in un prompt ed eseguirlo."
   },
   "onboarding_step2Callout": {
     "message": "Esegui questo comando per inviare il testo selezionato + un prompt all'IA."

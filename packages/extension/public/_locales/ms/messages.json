@@ -1261,7 +1261,7 @@
     "message": "Tentukan kekunci pintas untuk melaksanakan arahan."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Anda boleh menukar kekunci dalam tetapan sambungan Chrome."
+    "message": "Anda boleh menukar kekunci dalam tetapan sambungan pelayar."
   },
   "Option_shortcuts_settings_link": {
     "message": "Tetapan Kekunci"
@@ -1667,7 +1667,7 @@
     "message": "Seterusnya, mari tanya AI tentang teks di bawah ini."
   },
   "onboarding_step2TargetText": {
-    "message": "Fikirkan beberapa idea tentang apa yang boleh anda lakukan dengan sambungan Chrome yang membolehkan anda menyisipkan teks daripada web ke dalam gesaan dan menjalankannya."
+    "message": "Fikirkan beberapa idea tentang apa yang boleh anda lakukan dengan sambungan pelayar yang membolehkan anda menyisipkan teks daripada web ke dalam gesaan dan menjalankannya."
   },
   "onboarding_step2Callout": {
     "message": "Jalankan arahan ini untuk menghantar teks yang dipilih + gesaan kepada AI."

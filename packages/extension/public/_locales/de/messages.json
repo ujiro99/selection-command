@@ -1261,7 +1261,7 @@
     "message": "Tastenkombinationen definieren, um Befehle auszuführen."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Sie können die Tasten in den Chrome-Erweiterungseinstellungen ändern."
+    "message": "Sie können die Tasten in den Erweiterungseinstellungen des Browsers ändern."
   },
   "Option_shortcuts_settings_link": {
     "message": "Tasteneinstellungen"
@@ -1664,7 +1664,7 @@
     "message": "Als Nächstes fragen wir die KI zum folgenden Text."
   },
   "onboarding_step2TargetText": {
-    "message": "Dies ist eine Chrome-Erweiterung, mit der du Text aus dem Web in einen Prompt einfügen und ausführen kannst - überlege dir ein paar Ideen, wofür du sie nutzen könntest."
+    "message": "Dies ist eine Browsererweiterung, mit der du Text aus dem Web in einen Prompt einfügen und ausführen kannst - überlege dir ein paar Ideen, wofür du sie nutzen könntest."
   },
   "onboarding_step2Callout": {
     "message": "Führe diesen Befehl aus, um deine Auswahl + einen Prompt an die KI zu senden."

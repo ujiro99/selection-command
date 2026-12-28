@@ -1261,7 +1261,7 @@
     "message": "Definir atalhos de teclado para executar comandos."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Você pode alterar as teclas nas configurações da extensão do Chrome."
+    "message": "Você pode alterar as teclas nas configurações de extensões do navegador."
   },
   "Option_shortcuts_settings_link": {
     "message": "Configurações de Teclas"
@@ -1667,7 +1667,7 @@
     "message": "A seguir, vamos perguntar à IA sobre o texto abaixo."
   },
   "onboarding_step2TargetText": {
-    "message": "Pense em algumas ideias do que você poderia fazer com uma extensão do Chrome que permite inserir texto da web em um prompt e executá-lo."
+    "message": "Pense em algumas ideias do que você poderia fazer com uma extensão de navegador que permite inserir texto da web em um prompt e executá-lo."
   },
   "onboarding_step2Callout": {
     "message": "Execute este comando para enviar seu texto selecionado + um prompt para a IA."

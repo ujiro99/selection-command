@@ -1279,7 +1279,7 @@
     "message": "Define keyboard shortcuts to execute commands."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "You can change the keys in Chrome's extension settings."
+    "message": "You can change the keys in the browser's extension settings."
   },
   "Option_shortcuts_settings_link": {
     "message": "Key Settings"
@@ -1704,7 +1704,7 @@
     "description": "Onboarding Step2 (AiPrompt command) instruction shown before the user selects the sample text."
   },
   "onboarding_step2TargetText": {
-    "message": "Think of some ideas for what you could do with a Chrome extension that lets you embed text from the web into a prompt and run it.",
+    "message": "Think of some ideas for what you could do with a browser extension that lets you embed text from the web into a prompt and run it.",
     "description": "Onboarding Step2 sample text the user is asked to select to trigger the AiPrompt command."
   },
   "onboarding_step2Callout": {

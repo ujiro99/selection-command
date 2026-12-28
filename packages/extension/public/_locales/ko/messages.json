@@ -1261,7 +1261,7 @@
     "message": "명령을 실행하기 위한 단축키를 정의합니다."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Chrome 확장 프로그램 설정에서 키를 변경할 수 있습니다."
+    "message": "브라우저의 확장 프로그램 설정에서 키를 변경할 수 있습니다."
   },
   "Option_shortcuts_settings_link": {
     "message": "키 설정"
@@ -1664,7 +1664,7 @@
     "message": "다음으로 아래 텍스트에 대해 AI에게 물어봅시다."
   },
   "onboarding_step2TargetText": {
-    "message": "웹의 텍스트를 프롬프트에 넣어 실행할 수 있는 Chrome 확장 프로그램으로 무엇을 할 수 있을지 아이디어를 생각해 보세요."
+    "message": "웹의 텍스트를 프롬프트에 넣어 실행할 수 있는 브라우저 확장 프로그램으로 무엇을 할 수 있을지 아이디어를 생각해 보세요."
   },
   "onboarding_step2Callout": {
     "message": "이 명령을 실행하면 선택한 텍스트 + 프롬프트를 AI에 보낼 수 있습니다."
