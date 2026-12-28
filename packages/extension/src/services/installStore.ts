@@ -12,7 +12,7 @@ import {
  * - "edge": Microsoft Edge Add-ons
  * - "unknown": unpacked builds, self-hosted installs or anything else
  */
-export type InstallStore = "cws" | "edge" | "unknown"
+type InstallStore = "cws" | "edge" | "unknown"
 
 // Update URL hosts that each store adds to the installed manifest.
 // Used only when the extension ID does not match a known one, e.g. the first
@@ -38,7 +38,7 @@ const getUpdateUrl = (): string | undefined => {
  *   update_url. Called only when the ID does not match a known one.
  * @returns {InstallStore} The store.
  */
-export function getInstallStore(
+function getInstallStore(
   id: string | undefined,
   readUpdateUrl: () => string | undefined,
 ): InstallStore {
@@ -91,4 +91,9 @@ export function getStoreUrls(
     reviews: CHROME_WEB_STORE_REVIEWS_URL,
     support: CHROME_WEB_STORE_SUPPORT_URL,
   }
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  getInstallStore,
 }

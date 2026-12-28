@@ -10,7 +10,7 @@ afterEach(() => {
 })
 
 describe("getBrowserBrands", () => {
-  it("BB-01: returns the brands, or an empty array when unavailable", () => {
+  it("BB-01: 正常系: returns the brands, or an empty array when unavailable", () => {
     const brands = [{ brand: "Chromium", version: "143" }]
     vi.stubGlobal("navigator", { userAgentData: { brands } })
     expect(getBrowserBrands()).toEqual(brands)
@@ -21,7 +21,7 @@ describe("getBrowserBrands", () => {
 })
 
 describe("isEdgeBrowser / getExtensionShortcutsUrl", () => {
-  it("EB-01: detects Edge from userAgentData brands", () => {
+  it("EB-01: 正常系: detects Edge from userAgentData brands", () => {
     vi.stubGlobal("navigator", {
       userAgentData: {
         brands: [
@@ -34,7 +34,7 @@ describe("isEdgeBrowser / getExtensionShortcutsUrl", () => {
     expect(getExtensionShortcutsUrl()).toBe("edge://extensions/shortcuts")
   })
 
-  it("EB-02: detects Edge from the user agent without userAgentData", () => {
+  it("EB-02: 正常系: detects Edge from the user agent without userAgentData", () => {
     vi.stubGlobal("navigator", {
       userAgent:
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
@@ -42,7 +42,7 @@ describe("isEdgeBrowser / getExtensionShortcutsUrl", () => {
     expect(isEdgeBrowser()).toBe(true)
   })
 
-  it("EB-03: keeps chrome:// on other browsers", () => {
+  it("EB-03: 正常系: keeps chrome:// on other browsers", () => {
     vi.stubGlobal("navigator", {
       userAgentData: {
         brands: [

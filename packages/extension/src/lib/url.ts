@@ -1,5 +1,6 @@
 import { SPACE_ENCODING } from "@/const"
 import { isEmpty } from "@/lib/utils"
+import { isEdgeBrowser } from "@/lib/browser"
 import type { UrlParam, PageRule } from "@/types"
 
 /**
@@ -113,8 +114,10 @@ export function isUrl(str: string | undefined): boolean {
 }
 
 /**
- * Check if the URL is a page of an extension store (Chrome Web Store or
- * Microsoft Edge Add-ons), where the browser does not run content scripts.
+ * Check if the URL is a page of an extension store where the browser does
+ * not run content scripts: the Chrome Web Store, and Microsoft Edge Add-ons
+ * on Edge. Other browsers, Chrome included, run content scripts on Edge
+ * Add-ons, so it is not treated as a store there.
  * Only the hostname and path are compared, so that a URL containing
  * the store's hostname elsewhere (e.g. in its query) is not mistaken for it.
  *
@@ -132,6 +135,7 @@ export function isBrowserStoreUrl(url: string | undefined): boolean {
     if (hostname === "chromewebstore.google.com") return true
     // Edge Add-ons lives under /addons of a host that serves other pages too.
     return (
+      isEdgeBrowser() &&
       hostname === "microsoftedge.microsoft.com" &&
       (pathname === "/addons" || pathname.startsWith("/addons/"))
     )

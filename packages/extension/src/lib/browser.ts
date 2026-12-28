@@ -3,7 +3,7 @@
  * Works in both window and service worker contexts.
  */
 
-export type BrowserBrand = { brand: string; version: string }
+type BrowserBrand = { brand: string; version: string }
 
 type NavigatorWithUAData = Navigator & {
   userAgentData?: { brands?: BrowserBrand[] }

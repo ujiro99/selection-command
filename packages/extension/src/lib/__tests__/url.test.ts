@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest"
+import { describe, it, expect, vi, afterEach } from "vitest"
 import {
   parseGeminiUrl,
   toUrl,
@@ -534,7 +534,18 @@ describe("isBrowserStoreUrl", () => {
     expect(isBrowserStoreUrl("")).toBe(false)
     expect(isBrowserStoreUrl("chromewebstore.google.com")).toBe(false)
   })
-  it("CWS-04: returns true for a page of Microsoft Edge Add-ons", () => {
+
+  const stubBrowser = (brand: string) =>
+    vi.stubGlobal("navigator", {
+      userAgentData: { brands: [{ brand, version: "143" }] },
+    })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it("CWS-04: returns true for a page of Microsoft Edge Add-ons on Edge", () => {
+    stubBrowser("Microsoft Edge")
     expect(
       isBrowserStoreUrl(
         "https://microsoftedge.microsoft.com/addons/detail/abc",
@@ -546,6 +557,7 @@ describe("isBrowserStoreUrl", () => {
   })
 
   it("CWS-05: returns false for other pages of the Edge Add-ons host", () => {
+    stubBrowser("Microsoft Edge")
     expect(
       isBrowserStoreUrl("https://microsoftedge.microsoft.com/addonsfoo"),
     ).toBe(false)
@@ -557,6 +569,19 @@ describe("isBrowserStoreUrl", () => {
         "https://example.com/addons/?q=microsoftedge.microsoft.com",
       ),
     ).toBe(false)
+  })
+
+  it("CWS-06: Edge Add-ons is not a store on other browsers", () => {
+    // Chrome runs content scripts on Edge Add-ons.
+    stubBrowser("Google Chrome")
+    expect(
+      isBrowserStoreUrl(
+        "https://microsoftedge.microsoft.com/addons/detail/abc",
+      ),
+    ).toBe(false)
+    expect(
+      isBrowserStoreUrl("https://chromewebstore.google.com/detail/abc"),
+    ).toBe(true)
   })
 })
 
