@@ -43,7 +43,7 @@ sequenceDiagram
 - アイテムがポリシー違反で削除されている
 - `--build` 時、リリースビルドに必要な環境変数（`EXTENSION_KEY` `VITE_MEASUREMENT_ID` `VITE_API_SECRET` `VITE_SENTRY_DSN`）が無い。無いままビルドすると、計測・Sentry・拡張機能 ID の固定が抜けたパッケージが公開されるため。意図して省く場合は `--allow-missing-build-env`
 
-拡張機能の版は `packages/extension/package.json` の `version` だけに書く。`manifest.json` には書かず、ビルド時に `vite.config.ts` が `dist/manifest.json` に入れる。
+拡張機能の版は `packages/extension/package.json` の `version` だけに書く。`manifest.json` には書かず、ビルド時に `vite.config.ts` が `dist/manifest.json` に入れる。ルートの `package.json`（モノレポ全体）には版を持たない。
 
 アップロードする zip の中の `manifest.json` の版も、ローカルの版（`package.json`）と一致するかを確かめる（`--zip` で別の版の zip を渡したときに止まる）。`manifest.json` の `key`（ビルド時の `EXTENSION_KEY`）から計算した拡張機能 ID が `CWS_EXTENSION_ID` と一致するかも確かめる。`key` が無い zip は、リリース用の環境変数なしでビルドされた（計測や Sentry も抜けている）可能性が高いので止める。意図したものなら `--allow-missing-build-env` を付ける。ストアは更新するアイテムと合わない key の zip を拒むため。`--build` のときは、ビルドの前に `EXTENSION_KEY` でも同じことを確かめる。アップロード後、ストアが読み取った版が返ってきてローカルの版と違う場合も提出しない。
 
