@@ -34,6 +34,12 @@ type TranslatorEntry = {
 }
 const translators = new Map<string, TranslatorEntry>()
 
+/** The pair and the cache entry of each translator created here. */
+const entries = new WeakMap<
+  AITranslator,
+  { key: string; entry: TranslatorEntry }
+>()
+
 const release = ({ promise }: TranslatorEntry) => {
   promise.then(
     (t) => t.destroy(),
@@ -107,6 +113,7 @@ async function getTranslator(
           translator.destroy()
           return
         }
+        entries.set(translator, { key, entry })
         resolve(translator)
       }, reject)
       .finally(() => {
@@ -149,6 +156,55 @@ const CLAUSE_DASH = new RegExp(
 const replaceClauseDashes = (text: string) => text.replace(CLAUSE_DASH, ", ")
 
 /**
+ * The calls in progress on each translator, counted per load by its signal.
+ */
+const pendingCalls = new WeakMap<AITranslator, Map<AbortSignal, number>>()
+
+/**
+ * Discard the translator when a load is cancelled while its calls are in
+ * progress, so that the next load creates a new one. Some browsers (seen on
+ * Opera) keep translating a call whose signal is aborted, and later calls
+ * wait behind it; destroy() stops them. Creating a translator again takes
+ * about a millisecond once the model is loaded. A translator that another
+ * load is using is kept.
+ */
+function discardIfAbandoned(translator: AITranslator, signal: AbortSignal) {
+  const pending = pendingCalls.get(translator)
+  if (!pending || !(pending.get(signal) ?? 0)) return
+  pending.delete(signal)
+  if ([...pending.values()].some((count) => count > 0)) return
+  const owner = entries.get(translator)
+  if (owner && translators.get(owner.key) === owner.entry) {
+    translators.delete(owner.key)
+  }
+  logHoverCard("translator discarded after a cancel:", owner?.key)
+  translator.destroy()
+}
+
+/** Count a call in progress on the translator for the load of the signal. */
+function trackCall(translator: AITranslator, signal: AbortSignal) {
+  let pending = pendingCalls.get(translator)
+  if (!pending) {
+    pending = new Map()
+    pendingCalls.set(translator, pending)
+  }
+  if (!pending.has(signal)) {
+    signal.addEventListener(
+      "abort",
+      () => discardIfAbandoned(translator, signal),
+      { once: true },
+    )
+  }
+  pending.set(signal, (pending.get(signal) ?? 0) + 1)
+  return () => {
+    const count = pending.get(signal)
+    if (count == null) return
+    if (count > 1) pending.set(signal, count - 1)
+    else pending.delete(signal)
+  }
+}
+
+/**
  * Translate one text with one call of the API, logging exactly what is given
  * to it and what it returns. JSON makes the line breaks visible.
  */
@@ -163,7 +219,14 @@ async function translateUnit(
   const text =
     sourceLanguage === "en" ? replaceClauseDashes(original) : original
   logHoverCard(`translate() ${label} in:`, text.length, JSON.stringify(text))
-  const translated = await translator.translate(text, { signal })
+  signal.throwIfAborted()
+  const done = trackCall(translator, signal)
+  let translated: string
+  try {
+    translated = await translator.translate(text, { signal })
+  } finally {
+    done()
+  }
   logHoverCard(
     `translate() ${label} out:`,
     translated.length,

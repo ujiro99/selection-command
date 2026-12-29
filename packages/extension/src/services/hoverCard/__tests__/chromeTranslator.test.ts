@@ -658,6 +658,95 @@ describe("translator speed", () => {
   })
 })
 
+describe("cancelled loads", () => {
+  const ctx = { targetLanguage: "ja" }
+  let created: number
+  let destroyed: number
+
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "en", source: "pageLang" },
+    ])
+    created = 0
+    destroyed = 0
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => {
+        created++
+        // A call returns only when it is told to, or rejects on the abort.
+        return {
+          translate: (text: string, { signal }: { signal: AbortSignal }) =>
+            new Promise<string>((resolve, reject) => {
+              pending.push(() => resolve(`訳:${text}`))
+              signal.addEventListener("abort", () => reject(signal.reason))
+            }),
+          destroy: () => {
+            destroyed++
+          },
+        }
+      },
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    pending = []
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  let pending: (() => void)[] = []
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  const load = (signal: AbortSignal, text = "Good morning, everyone") =>
+    chromeTranslatorBackend.run({ text }, { signal, ctx })
+
+  it("HC-T-41: 正常系: 呼び出しの途中で中断したら翻訳器を破棄し、次の読み込みで作り直す", async () => {
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    await flush()
+    first.abort()
+    expect(await cancelled).toBeInstanceOf(DOMException)
+    expect(destroyed).toBe(1)
+
+    const second = load(new AbortController().signal)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    expect((await second).text).toBe("訳:Good morning, everyone")
+    expect(created).toBe(2)
+  })
+
+  it("HC-T-42: 異常系: 別の読み込みが使っている翻訳器は、中断しても破棄しない", async () => {
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    const other = load(new AbortController().signal, "See you tomorrow")
+    await flush()
+    first.abort()
+    await cancelled
+    expect(destroyed).toBe(0)
+
+    pending.forEach((resolve) => resolve())
+    expect((await other).text).toBe("訳:See you tomorrow")
+  })
+
+  it("HC-T-43: 境界値: 呼び出しが終わった後の中断では、翻訳器を破棄しない", async () => {
+    const controller = new AbortController()
+    const done = load(controller.signal)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    await done
+    controller.abort()
+    expect(destroyed).toBe(0)
+
+    pending = []
+    const next = load(new AbortController().signal)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    await next
+    expect(created).toBe(1)
+  })
+})
+
 describe("replaceClauseDashes", () => {
   it.each(["a—b", "a — b", "a – b", "a - b", "a -- b", "a--b"])(
     "HC-T-24: 正常系: 節の間のダッシュを置き換える: %s",
