@@ -35,13 +35,27 @@ export default defineConfig(({ mode }) => {
   const extensionKey = !isDevelopment ? env.EXTENSION_KEY : undefined
 
   // The version lives only in package.json; manifest.json has none.
-  const version = packageJson.version
+  // Chrome accepts only 1 to 4 dot-separated integers (0-65535), so an npm
+  // pre-release such as "1.6.1-0" must fail here rather than in Chrome.
+  const { version } = packageJson
+  if (
+    !/^\d+(\.\d+){0,3}$/.test(version) ||
+    version.split(".").some((part) => Number(part) > 65535)
+  ) {
+    throw new Error(
+      `Invalid extension version in package.json: "${version}". ` +
+        "Use 1 to 4 dot-separated integers (0-65535).",
+    )
+  }
+  const baseManifest = {
+    ...manifest,
+    version,
+    ...(extensionKey ? { key: extensionKey } : {}),
+  }
 
   const activeManifest = isProduction
     ? {
-        ...manifest,
-        version,
-        ...(extensionKey ? { key: extensionKey } : {}),
+        ...baseManifest,
         content_scripts: manifest.content_scripts.map((cs) => ({
           ...cs,
           matches: cs.matches.filter((m) => !m.includes("localhost")),
@@ -54,9 +68,7 @@ export default defineConfig(({ mode }) => {
         },
       }
     : {
-        ...manifest,
-        version,
-        ...(extensionKey ? { key: extensionKey } : {}),
+        ...baseManifest,
         externally_connectable: {
           ...manifest.externally_connectable,
           matches: [
