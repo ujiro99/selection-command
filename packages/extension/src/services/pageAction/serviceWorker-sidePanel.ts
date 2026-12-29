@@ -154,6 +154,12 @@ const originToTabIdQueue = new Map<string, number[]>()
 let lastOpenedTabId: number | null = null
 // The URL registered with lastOpenedTabId, resolved with the clipboard text.
 let lastOpenedUrl: string | null = null
+// The clipboard text read to resolve lastOpenedUrl, used once by the pending
+// page action so that the clipboard is not read again for its steps.
+let lastOpenedClipboard: { text: string; at: number } | undefined
+// The side panel connects within a few seconds of being opened. An older text
+// belongs to an earlier command.
+const OPENED_CLIPBOARD_TTL_MS = 10_000
 
 /**
  * Tab IDs of side panels hosted as tabs (e.g. Vivaldi).
@@ -221,9 +227,15 @@ export const isSidePanelHostTab = async (tabId: number): Promise<boolean> => {
  * Called from ActionHelper.openSidePanel when a side panel is about to open.
  * Registers the tab ID so the next port connection from this origin maps to the correct tab.
  */
-export const registerSidePanelTab = (tabId: number, url: string): void => {
+export const registerSidePanelTab = (
+  tabId: number,
+  url: string,
+  clipboardText?: string,
+): void => {
   lastOpenedTabId = tabId
   lastOpenedUrl = url
+  lastOpenedClipboard =
+    clipboardText != null ? { text: clipboardText, at: Date.now() } : undefined
   try {
     const origin = new URL(url).origin
     const queue = originToTabIdQueue.get(origin) ?? []
@@ -240,6 +252,7 @@ export const resetSidePanelState = (): void => {
   originToTabIdQueue.clear()
   lastOpenedTabId = null
   lastOpenedUrl = null
+  lastOpenedClipboard = undefined
   sidePanelHostTabIds = null
 }
 
@@ -253,6 +266,22 @@ const getPendingAction = async (): Promise<SidePanelPendingAction | null> => {
   )
   if (!pending?.url || !pending?.steps?.length) return null
   return pending
+}
+
+/**
+ * The clipboard text read when the side panel was last opened, if that page
+ * has the given origin and was opened just now. It is used only once.
+ */
+const takeOpenedClipboardText = (origin: string): string | undefined => {
+  const clipboard = lastOpenedClipboard
+  lastOpenedClipboard = undefined
+  if (clipboard == null || lastOpenedUrl == null) return undefined
+  if (Date.now() - clipboard.at > OPENED_CLIPBOARD_TTL_MS) return undefined
+  try {
+    return new URL(lastOpenedUrl).origin === origin ? clipboard.text : undefined
+  } catch {
+    return undefined
+  }
 }
 
 /**
@@ -275,11 +304,17 @@ const runPendingSidePanelAction = async (
   }
   await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, null)
   if (pending.selectionFromClipboard || pending.clipboardForSteps) {
-    try {
-      const clipboard = await readClipboard()
-      pending.clipboardText = clipboard.clipboardText
-    } catch (e) {
-      console.warn("Failed to read clipboard in background:", e)
+    const clipboardText = takeOpenedClipboardText(origin)
+    if (clipboardText != null) {
+      // Read when the side panel opened: the steps get the same text as the URL.
+      pending.clipboardText = clipboardText
+    } else {
+      try {
+        const clipboard = await readClipboard()
+        pending.clipboardText = clipboard.clipboardText
+      } catch (e) {
+        console.warn("Failed to read clipboard in background:", e)
+      }
     }
     if (pending.selectionFromClipboard) {
       pending.selectedText = pending.clipboardText

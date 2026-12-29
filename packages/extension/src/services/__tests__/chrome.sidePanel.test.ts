@@ -122,7 +122,11 @@ describe("chrome.ts side panel functions", () => {
           path: buildRelayPath(expectedUrl, 1),
           enabled: true,
         })
-        expect(result).toEqual({ tabId: 1, url: expectedUrl })
+        expect(result).toEqual({
+          tabId: 1,
+          url: expectedUrl,
+          clipboardText: "clip text",
+        })
       })
 
       it("CSP-OP-06: 正常系: 事前オープン済みなら open せず、クリップボードで path を設定する", async () => {
@@ -135,7 +139,11 @@ describe("chrome.ts side panel functions", () => {
           path: buildRelayPath(expectedUrl, 1),
           enabled: true,
         })
-        expect(result).toEqual({ tabId: 1, url: expectedUrl })
+        expect(result).toEqual({
+          tabId: 1,
+          url: expectedUrl,
+          clipboardText: "clip text",
+        })
       })
 
       it("CSP-OP-07: 異常系: クリップボードを読めなければトーストを表示する", async () => {
@@ -146,7 +154,9 @@ describe("chrome.ts side panel functions", () => {
         const connection = vi.spyOn(Ipc, "ensureConnection").mockResolvedValue()
         const sendTab = vi.spyOn(Ipc, "sendTab").mockResolvedValue(undefined)
         try {
-          await openSidePanel({ url: urlParam, tabId: 1 }, true)
+          const result = await openSidePanel({ url: urlParam, tabId: 1 }, true)
+          // The failed read is not passed on, so the page action reads again.
+          expect(result).not.toHaveProperty("clipboardText")
           await vi.waitFor(() =>
             expect(sendTab).toHaveBeenCalledWith(
               1,
@@ -216,7 +226,11 @@ describe("chrome.ts side panel functions", () => {
         ).rejects.toThrow("no user gesture")
         resolveClipboard({ data: "clip text" })
 
-        expect(await first).toEqual({ tabId: 1, url: expectedUrl })
+        expect(await first).toEqual({
+          tabId: 1,
+          url: expectedUrl,
+          clipboardText: "clip text",
+        })
         expect(sidePanel.setOptions).toHaveBeenLastCalledWith({
           tabId: 1,
           path: buildRelayPath(expectedUrl, 1),

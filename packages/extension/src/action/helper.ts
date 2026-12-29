@@ -167,7 +167,7 @@ export const openSidePanel = (
           : [...data.sidePanelTabs, newEntry],
       }))
       // The URL with the clipboard text, read when opening the side panel.
-      registerSidePanelTab(tabId, result.url)
+      registerSidePanelTab(tabId, result.url, result.clipboardText)
       return true
     }
     run()

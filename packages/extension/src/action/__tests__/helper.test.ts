@@ -477,6 +477,30 @@ describe("helper", () => {
       expect(ServiceWorkerData.update).not.toHaveBeenCalled()
     })
 
+    it("OSP-06-b: Should register the clipboard text read to open the side panel", async () => {
+      const param = { url: "https://example.com", isLinkCommand: false }
+      const sender = { tab: { id: 123 } } as chrome.runtime.MessageSender
+      const response = vi.fn()
+
+      vi.mocked(ServiceWorkerData.update).mockResolvedValue(true)
+      vi.mocked(_openSidePanel).mockResolvedValue({
+        tabId: 123,
+        url: "https://example.com/?q=copied",
+        clipboardText: "copied",
+      })
+
+      openSidePanel(param, sender, response)
+
+      await vi.waitFor(() => {
+        expect(response).toHaveBeenCalledWith(true)
+      })
+      expect(registerSidePanelTab).toHaveBeenCalledWith(
+        123,
+        "https://example.com/?q=copied",
+        "copied",
+      )
+    })
+
     it("OSP-07: Should wait for ServiceWorkerData and use the loaded activeTabId", async () => {
       const activeTabId = 456
       const param = { url: "https://example.com", isLinkCommand: false }
