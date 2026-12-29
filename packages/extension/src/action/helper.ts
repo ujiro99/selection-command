@@ -149,14 +149,16 @@ export const openSidePanel = (
     // The side panel may have been opened by the service worker before the
     // command ran, when the command started from the browser UI.
     const preOpened = consumePreOpenedSidePanel(tabId)
-    const run = async () => {
+    // Resolves to whether the side panel was opened and registered for this
+    // command, so that a pending page action runs only on its own page.
+    const run = async (): Promise<boolean> => {
       const result = await _openSidePanel({ ...param, tabId }, preOpened)
       incrementCommandExecutionCount(tabId)
       // No tab ID when, while the clipboard was read, a later command
       // replaced the page of this side panel, which registers the tab
       // instead, or the user closed the side panel, which must not be
       // registered as open.
-      if (result.tabId == null) return
+      if (result.tabId == null) return false
       // Register the tab ID for tracking
       const newEntry = { tabId, isLinkCommand: param.isLinkCommand ?? false }
       await ServiceWorkerData.update((data) => ({
@@ -166,9 +168,10 @@ export const openSidePanel = (
       }))
       // The URL with the clipboard text, read when opening the side panel.
       registerSidePanelTab(tabId, result.url)
+      return true
     }
     run()
-      .then(() => response(true))
+      .then(response)
       .catch((error) => {
         console.error("Error during side panel operations:", error)
         response(false)

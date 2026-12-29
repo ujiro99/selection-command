@@ -152,8 +152,7 @@ const sidePanelPorts = new Map<number, chrome.runtime.Port>()
 const originToTabIdQueue = new Map<string, number[]>()
 // The tabId most recently registered via registerSidePanelTab, used by handleSidePanelOpened.
 let lastOpenedTabId: number | null = null
-// The URL registered with lastOpenedTabId: the page the side panel was opened
-// with, resolved with the clipboard text when it was needed.
+// The URL registered with lastOpenedTabId, resolved with the clipboard text.
 let lastOpenedUrl: string | null = null
 
 /**
@@ -334,9 +333,9 @@ export const handleSidePanelOpened = async (): Promise<void> => {
   const pending = await getPendingAction()
   if (!pending) return
 
-  // With selectionFromClipboard, pending.url may lack the clipboard text, which
-  // is only read in the service worker when the side panel opens. The URL
-  // registered for the tab is the one resolved with it.
+  // With selectionFromClipboard, pending.url lacks the clipboard text, which
+  // only the service worker reads when it opens the side panel. The URL
+  // registered for this open has it.
   const url =
     pending.selectionFromClipboard && lastOpenedUrl
       ? lastOpenedUrl

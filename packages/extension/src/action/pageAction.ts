@@ -64,28 +64,30 @@ export const PageAction = {
         ),
     )
 
+    // The start URL and the values for its placeholders (%s, %pageUrl).
+    const startUrl = command.pageActionOption.startUrl
+    const baseUrl = {
+      searchUrl: startUrl,
+      selectionText,
+      pageUrl: pageUrl ?? "",
+    }
+
     // Handle side panel mode: store pending steps in session storage, then open
     // the side panel. The service worker onConnect handler will pick up the pending
     // steps when the side panel content script establishes a port connection.
     if (
       command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL
     ) {
-      // The start URL with its placeholders (%s, %pageUrl) replaced, as in the
-      // other open modes. clipboardForSteps is left out: the clipboard for the
-      // steps is read when the side panel connects (serviceWorker-sidePanel).
-      // The URL itself needs it only when %s takes the clipboard text.
-      const startUrl = command.pageActionOption.startUrl
+      // No clipboardForSteps: the steps get the clipboard when the side panel
+      // connects (serviceWorker-sidePanel.ts). The URL needs it only for %s.
       const sidePanelUrl: UrlParam = {
-        searchUrl: startUrl,
-        selectionText,
+        ...baseUrl,
         selectionFromClipboard:
           !!selectionFromClipboard && startUrl.includes("%s"),
-        pageUrl: pageUrl ?? "",
       }
       const pending: SidePanelPendingAction = {
-        // When %s takes the clipboard text, it is still empty here, since only
-        // the service worker can read the clipboard. The side panel opens the
-        // URL resolved there, and this one is used for its origin.
+        // Without the clipboard text, which only the service worker can read
+        // (see handleSidePanelOpened).
         url: toUrl(sidePanelUrl),
         steps,
         selectedText: selectionText,
@@ -116,11 +118,9 @@ export const PageAction = {
     }
 
     const url: UrlParam = {
-      searchUrl: command.pageActionOption.startUrl,
-      selectionText,
+      ...baseUrl,
       selectionFromClipboard,
       clipboardForSteps,
-      pageUrl: pageUrl ?? "",
     }
 
     const openMode = useSecondary

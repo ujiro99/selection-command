@@ -18,7 +18,10 @@ import {
 } from "@/services/chrome"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { incrementCommandExecutionCount } from "@/services/commandMetrics"
-import { registerSidePanelHostTab as _registerSidePanelHostTab } from "@/services/pageAction/serviceWorker-sidePanel"
+import {
+  registerSidePanelTab,
+  registerSidePanelHostTab as _registerSidePanelHostTab,
+} from "@/services/pageAction/serviceWorker-sidePanel"
 import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import {
   preOpenSidePanel,
@@ -453,6 +456,25 @@ describe("helper", () => {
         false,
       )
       expect(ServiceWorkerData.ready).not.toHaveBeenCalled()
+    })
+
+    it("OSP-06-a: Should respond false without registering when the side panel was not opened for this command", async () => {
+      const param = { url: "https://example.com", isLinkCommand: false }
+      const sender = { tab: { id: 123 } } as chrome.runtime.MessageSender
+      const response = vi.fn()
+
+      // A later command replaced the page while the clipboard was read.
+      vi.mocked(_openSidePanel).mockResolvedValue({
+        tabId: undefined,
+      } as unknown as Awaited<ReturnType<typeof _openSidePanel>>)
+
+      openSidePanel(param, sender, response)
+
+      await vi.waitFor(() => {
+        expect(response).toHaveBeenCalledWith(false)
+      })
+      expect(registerSidePanelTab).not.toHaveBeenCalled()
+      expect(ServiceWorkerData.update).not.toHaveBeenCalled()
     })
 
     it("OSP-07: Should wait for ServiceWorkerData and use the loaded activeTabId", async () => {
