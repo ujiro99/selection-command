@@ -80,3 +80,43 @@ describe("PageRuleList: page_rule_create analytics", () => {
     )
   })
 })
+
+describe("PageRuleList: favicon", () => {
+  const faviconSrcs = () =>
+    screen.getAllByAltText("favicon").map((img) => img.getAttribute("src"))
+
+  it("PR-03: builds the favicon URL from the origin of the URL pattern", () => {
+    render(
+      <Wrapper
+        pageRules={[
+          { ...existingRule, urlPattern: "https://example.com/a?b=1&c=2" },
+        ]}
+      />,
+    )
+
+    const srcs = faviconSrcs()
+    expect(srcs.length).toBeGreaterThan(0)
+    for (const src of srcs) {
+      expect(src).toBe(
+        "https://www.google.com/s2/favicons?sz=64&domain_url=https%3A%2F%2Fexample.com",
+      )
+    }
+  })
+
+  it("PR-04: encodes a URL pattern that is not an absolute URL", () => {
+    render(
+      <Wrapper
+        pageRules={[{ ...existingRule, urlPattern: "example.com/*&x=1" }]}
+      />,
+    )
+
+    const srcs = faviconSrcs()
+    expect(srcs.length).toBeGreaterThan(0)
+    for (const src of srcs) {
+      expect(src).toBe(
+        "https://www.google.com/s2/favicons?sz=64&domain_url=" +
+          encodeURIComponent("example.com/*&x=1"),
+      )
+    }
+  })
+})

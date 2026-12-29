@@ -46,6 +46,7 @@ const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { POPUP_ENABLED, LINK_COMMAND_ENABLED, INHERIT, SCREEN } from "@/const"
 import { e2a, cn, scrollToSelector } from "@/lib/utils"
+import { getGoogleFaviconUrl } from "@/lib/favicon"
 import type { PageRule, PopupPlacementOrInherit } from "@/types"
 import { popupPlacementSchema } from "@/types/schema"
 import { TEST_IDS } from "@/testIds"
@@ -348,7 +349,7 @@ export const PageRuleList = ({
                     <div className="flex-1 px-1 py-2 overflow-hidden">
                       <p className="flex items-center">
                         <img
-                          src={`https://www.google.com/s2/favicons?sz=64&domain_url=${field.urlPattern}`}
+                          src={getGoogleFaviconUrl(field.urlPattern)}
                           alt="favicon"
                           className="w-5 h-5 inline-block mr-2 rounded-sm"
                         />
@@ -384,7 +385,7 @@ export const PageRuleList = ({
                       />
                       <RemoveButton
                         title={field.urlPattern}
-                        iconUrl={`https://www.google.com/s2/favicons?sz=64&domain_url=${field.urlPattern}`}
+                        iconUrl={getGoogleFaviconUrl(field.urlPattern)}
                         onRemove={() => pageRuleArray.remove(originalIndex)}
                       />
                     </div>
