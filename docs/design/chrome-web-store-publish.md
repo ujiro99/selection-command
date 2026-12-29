@@ -45,7 +45,7 @@ sequenceDiagram
 
 アップロードする zip の中の `manifest.json` の版も、ローカルの版と一致するかを確かめる（`--zip` で別の版の zip を渡したときに止まる）。`manifest.json` に `key`（ビルド時の `EXTENSION_KEY`）があれば、そこから計算した拡張機能 ID が `CWS_EXTENSION_ID` と一致するかも確かめる。ストアは更新するアイテムと合わない key の zip を拒むため。`--build` のときは、ビルドの前に `EXTENSION_KEY` でも同じことを確かめる。アップロード後、ストアが読み取った版が返ってきてローカルの版と違う場合も提出しない。
 
-アクセストークンはビルドと確認プロンプトの後に取り直す（取得から1時間で失効するため）。`CWS_ACCESS_TOKEN` で渡した場合は取り直せないので、ビルドを挟むときは期限に注意する。
+アクセストークンはビルドと確認プロンプトの後に取り直す（取得から1時間で失効するため）。
 
 ## 3. オプション
 
@@ -75,6 +75,8 @@ yarn publish:store
 
 ## 4. 認証情報の設定
 
+認証にはサービスアカウントを使う。
+
 環境変数、または `packages/extension/.env`（git 管理外）に書く。
 スクリプトは本番ビルドと同じ `.env` 系のファイル（`.env` `.env.local` `.env.production` `.env.production.local`）と環境変数を読み（同じ変数は後のファイルほど優先、環境変数が最優先）、認証には `CWS_` で始まる値を使う（`--build` 時はビルド用の値の有無も確かめる）。
 
@@ -82,13 +84,7 @@ yarn publish:store
 # packages/extension/.env
 CWS_PUBLISHER_ID=...
 CWS_EXTENSION_ID=...
-
-# 認証は次のいずれか 1 つ（上から優先）
-CWS_ACCESS_TOKEN=...                   # (c) 取得済みのアクセストークン
-CWS_SERVICE_ACCOUNT_KEY_FILE=...       # (b) サービスアカウントの JSON 鍵のパス
-CWS_CLIENT_ID=...                      # (a) OAuth クライアント + リフレッシュトークン
-CWS_CLIENT_SECRET=...
-CWS_REFRESH_TOKEN=...
+CWS_SERVICE_ACCOUNT_KEY_FILE=...       # サービスアカウントの JSON 鍵のパス
 ```
 
 `.env.production` は `.gitignore` に入っていないため、認証情報を書くとコミットされてしまう。`.env` に書くこと。
@@ -98,30 +94,12 @@ CWS_REFRESH_TOKEN=...
 - `CWS_PUBLISHER_ID`: デベロッパー ダッシュボードの「Publisher」→「Settings」
 - `CWS_EXTENSION_ID`: アイテムの「パッケージ」タブ、または `chrome://extensions`（デベロッパーモード）に出る 32 文字の ID
 
-### (a) OAuth クライアント + リフレッシュトークン
+### サービスアカウントの作成
 
 1. Google Cloud Console でプロジェクトを選び、「Chrome Web Store API」を有効にする
-2. 「OAuth 同意画面」で「外部」を選び、テストユーザーにアイテムを所有する Google アカウントを追加する
-3. 「認証情報」で OAuth クライアント ID（種類: ウェブ アプリケーション）を作り、承認済みのリダイレクト URI に `https://developers.google.com/oauthplayground` を追加する
-4. [OAuth 2.0 Playground](https://developers.google.com/oauthplayground) の設定で「Use your own OAuth credentials」にクライアント ID とシークレットを入れる
-5. スコープに `https://www.googleapis.com/auth/chromewebstore` を入力して「Authorize APIs」→ アイテムを所有するアカウントでログイン
-6. 「Exchange authorization code for tokens」でリフレッシュトークンを得る
-
-同意画面が「テスト」のままだと、リフレッシュトークンは 7 日で失効する。継続して使う場合は同意画面を「本番」に公開するか、(b) を使う。
-
-### (b) サービスアカウント
-
-1. 同じ Google Cloud プロジェクトでサービスアカウントを作る（ロールの付与は不要）
-2. デベロッパー ダッシュボードの「Account」にサービスアカウントのメールアドレスを追加する（1 パブリッシャーにつき 1 つまで）
-3. JSON 鍵を作成し、リポジトリの外（または `cws-service-account*.json` の名前。git 管理外）に置いて、そのパスを `CWS_SERVICE_ACCOUNT_KEY_FILE` に設定する。相対パスは `packages/extension/` からの位置
-
-鍵ファイルを作りたくない場合は、gcloud でサービスアカウントになりすまして取得したトークンを (c) で渡せる。
-
-```bash
-CWS_ACCESS_TOKEN=$(gcloud auth print-access-token \
-  --impersonate-service-account=SERVICE_ACCOUNT_EMAIL \
-  --scopes=https://www.googleapis.com/auth/chromewebstore) yarn release:store
-```
+2. 同じプロジェクトでサービスアカウントを作る（ロールの付与は不要）
+3. デベロッパー ダッシュボードの「Account」にサービスアカウントのメールアドレスを追加する（1 パブリッシャーにつき 1 つまで）
+4. JSON 鍵を作成し、リポジトリの外（または `cws-service-account*.json` の名前。git 管理外）に置いて、そのパスを `CWS_SERVICE_ACCOUNT_KEY_FILE` に設定する。相対パスは `packages/extension/` からの位置
 
 ## 5. 注意
 
