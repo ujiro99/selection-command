@@ -26,10 +26,21 @@ jobs:
         with:
           node-version: "lts/*"
           cache: "yarn"
-      - name: Install dependencies and build
-        run: |
-          yarn install --frozen-lockfile
-          yarn build:extension
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      # Fail before the build when a secret is missing or renamed. The build
+      # itself succeeds without them, and the release would then publish a
+      # package without analytics, Sentry or the fixed extension key.
+      # Keep the list in sync with packages/extension/scripts/buildEnv.ts.
+      - name: Check the env for the release build
+        run: yarn workspace @selection-command/extension check:build-env
+        env:
+          EXTENSION_KEY: ${{ secrets.EXTENSION_KEY }}
+          VITE_MEASUREMENT_ID: ${{ secrets.VITE_MEASUREMENT_ID }}
+          VITE_API_SECRET: ${{ secrets.VITE_API_SECRET }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+      - name: Build
+        run: yarn build:extension
         env:
           CI: true
           EXTENSION_KEY: ${{ secrets.EXTENSION_KEY }}

@@ -47,21 +47,11 @@ import {
   uploadAndPublish,
 } from "./chromeWebStore/publish"
 import { assertKeyMatchesItem, assertPackage } from "./chromeWebStore/zip"
+import { findMissingBuildEnv } from "./buildEnv"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")
 const BUILD_DIR = path.join(EXTENSION_DIR, "build")
-
-/**
- * Env the release build needs (see .github/workflows/release.yml). Without
- * them, the published package would lack analytics, Sentry or the fixed key.
- */
-const BUILD_ENV_KEYS = [
-  "EXTENSION_KEY",
-  "VITE_MEASUREMENT_ID",
-  "VITE_API_SECRET",
-  "VITE_SENTRY_DSN",
-]
 
 function fail(message: string): never {
   console.error(`\n✖ ${message}`)
@@ -190,7 +180,7 @@ function checkBuildEnv(
   env: Record<string, string>,
   allowMissing: boolean,
 ): void {
-  const missing = BUILD_ENV_KEYS.filter((key) => !env[key])
+  const missing = findMissingBuildEnv(env)
   if (missing.length > 0) {
     const message = `Env for the release build is missing: ${missing.join(", ")}.`
     if (!allowMissing) {
