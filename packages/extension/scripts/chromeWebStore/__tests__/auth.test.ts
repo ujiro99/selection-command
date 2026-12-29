@@ -37,7 +37,7 @@ beforeAll(async () => {
 
 describe("createServiceAccountAssertion", () => {
   it("signs a JWT for the Chrome Web Store scope", async () => {
-    const jwt = await createServiceAccountAssertion(key, 1_000)
+    const jwt = createServiceAccountAssertion(key, 1_000)
     const [header, claims, signature] = jwt.split(".")
 
     expect(decodeBase64Url(header)).toEqual({ alg: "RS256", typ: "JWT" })
@@ -109,7 +109,10 @@ describe("parseServiceAccountKey", () => {
     ).toEqual({ client_email: "a@b", private_key: "pem" })
   })
 
-  it.each(["not json", "{}"])("rejects %s", (json) => {
-    expect(() => parseServiceAccountKey(json)).toThrow()
-  })
+  it.each(["not json", "{}", '{"client_email":"a@b","private_key":""}'])(
+    "rejects %s",
+    (json) => {
+      expect(() => parseServiceAccountKey(json)).toThrow()
+    },
+  )
 })

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest"
-import type { CwsClient, FetchStatusResponse } from "../api"
+import type { CwsClient, FetchStatusResponse, ItemState } from "../api"
 import {
   assertCanUpload,
   compareVersions,
@@ -11,6 +11,17 @@ const published = (version: string): FetchStatusResponse => ({
   publishedItemRevisionStatus: {
     state: "PUBLISHED",
     distributionChannels: [{ crxVersion: version, deployPercentage: 100 }],
+  },
+})
+
+const withSubmitted = (
+  state: ItemState,
+  version: string,
+): FetchStatusResponse => ({
+  ...published("1.5.1"),
+  submittedItemRevisionStatus: {
+    state,
+    distributionChannels: [{ crxVersion: version }],
   },
 })
 
@@ -41,15 +52,7 @@ describe("compareVersions", () => {
 
 describe("summarizeStatus", () => {
   it("picks the versions and states", () => {
-    expect(
-      summarizeStatus({
-        ...published("1.5.1"),
-        submittedItemRevisionStatus: {
-          state: "PENDING_REVIEW",
-          distributionChannels: [{ crxVersion: "1.6.0" }],
-        },
-      }),
-    ).toEqual({
+    expect(summarizeStatus(withSubmitted("PENDING_REVIEW", "1.6.0"))).toEqual({
       publishedVersion: "1.5.1",
       publishedState: "PUBLISHED",
       submittedVersion: "1.6.0",
@@ -74,46 +77,19 @@ describe("assertCanUpload", () => {
 
   it("rejects while a submission is pending review", () => {
     expect(() =>
-      assertCanUpload(
-        {
-          ...published("1.5.1"),
-          submittedItemRevisionStatus: {
-            state: "PENDING_REVIEW",
-            distributionChannels: [{ crxVersion: "1.5.2" }],
-          },
-        },
-        "1.6.0",
-      ),
+      assertCanUpload(withSubmitted("PENDING_REVIEW", "1.5.2"), "1.6.0"),
     ).toThrow(/pending review/)
   })
 
   it("rejects a version not higher than a staged one", () => {
     expect(() =>
-      assertCanUpload(
-        {
-          ...published("1.5.1"),
-          submittedItemRevisionStatus: {
-            state: "STAGED",
-            distributionChannels: [{ crxVersion: "1.6.0" }],
-          },
-        },
-        "1.6.0",
-      ),
+      assertCanUpload(withSubmitted("STAGED", "1.6.0"), "1.6.0"),
     ).toThrow(/must be higher/)
   })
 
   it("allows the version of a rejected submission again", () => {
     expect(() =>
-      assertCanUpload(
-        {
-          ...published("1.5.1"),
-          submittedItemRevisionStatus: {
-            state: "REJECTED",
-            distributionChannels: [{ crxVersion: "1.6.0" }],
-          },
-        },
-        "1.6.0",
-      ),
+      assertCanUpload(withSubmitted("REJECTED", "1.6.0"), "1.6.0"),
     ).not.toThrow()
   })
 
@@ -139,7 +115,7 @@ describe("uploadAndPublish", () => {
     expect(client.publish).toHaveBeenCalledWith({
       publishType: "STAGED_PUBLISH",
     })
-    expect(result.publish?.state).toBe("PENDING_REVIEW")
+    expect(result?.state).toBe("PENDING_REVIEW")
   })
 
   it("does not submit with uploadOnly", async () => {
@@ -153,7 +129,7 @@ describe("uploadAndPublish", () => {
     })
 
     expect(client.publish).not.toHaveBeenCalled()
-    expect(result.publish).toBeUndefined()
+    expect(result).toBeUndefined()
   })
 
   it("does not upload when the version is not higher", async () => {

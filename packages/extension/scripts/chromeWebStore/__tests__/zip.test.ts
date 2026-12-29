@@ -1,5 +1,12 @@
-import { describe, it, expect, vi } from "vitest"
-import { extensionIdFromKey, readPackageManifest, readZipEntry } from "../zip"
+import { deflateRawSync } from "zlib"
+import { describe, it, expect } from "vitest"
+import {
+  assertKeyMatchesItem,
+  assertPackage,
+  extensionIdFromKey,
+  readPackageManifest,
+  readZipEntry,
+} from "../zip"
 
 type Entry = { name: string; data: Uint8Array; method?: number }
 
@@ -58,9 +65,6 @@ const bytes = (s: string) => new TextEncoder().encode(s)
 // does not treat as equal to a new Uint8Array.
 const text = (b: Uint8Array | undefined) =>
   b ? new TextDecoder().decode(b) : undefined
-const noInflate = () => {
-  throw new Error("not expected")
-}
 
 describe("readZipEntry", () => {
   it("reads a stored entry", () => {
@@ -68,25 +72,25 @@ describe("readZipEntry", () => {
       { name: "a.txt", data: bytes("A") },
       { name: "manifest.json", data: bytes("{}") },
     ])
-    expect(text(readZipEntry(zip, "manifest.json", noInflate))).toBe("{}")
+    expect(text(readZipEntry(zip, "manifest.json"))).toBe("{}")
   })
 
   it("inflates a deflated entry", () => {
-    const zip = buildZip([{ name: "x", data: bytes("raw"), method: 8 }])
-    const inflate = vi.fn((data: Uint8Array) => bytes(`inflated ${text(data)}`))
-
-    expect(text(readZipEntry(zip, "x", inflate))).toBe("inflated raw")
+    const zip = buildZip([
+      { name: "x", data: deflateRawSync(bytes("raw")), method: 8 },
+    ])
+    expect(text(readZipEntry(zip, "x"))).toBe("raw")
   })
 
   it("returns undefined for a missing entry", () => {
     const zip = buildZip([{ name: "a.txt", data: bytes("A") }])
-    expect(readZipEntry(zip, "manifest.json", noInflate)).toBeUndefined()
+    expect(readZipEntry(zip, "manifest.json")).toBeUndefined()
   })
 
   it("throws for a non-ZIP file", () => {
-    expect(() =>
-      readZipEntry(new Uint8Array(30), "manifest.json", noInflate),
-    ).toThrow(/Not a ZIP/)
+    expect(() => readZipEntry(new Uint8Array(30), "manifest.json")).toThrow(
+      /Not a ZIP/,
+    )
   })
 })
 
@@ -98,7 +102,7 @@ describe("readPackageManifest", () => {
         data: bytes('{"version":"1.6.0","key":"KEY"}'),
       },
     ])
-    expect(readPackageManifest(zip, noInflate)).toEqual({
+    expect(readPackageManifest(zip)).toEqual({
       version: "1.6.0",
       key: "KEY",
     })
@@ -108,30 +112,70 @@ describe("readPackageManifest", () => {
     const zip = buildZip([
       { name: "manifest.json", data: bytes('{"version":"1.6.0"}') },
     ])
-    expect(readPackageManifest(zip, noInflate).key).toBeUndefined()
+    expect(readPackageManifest(zip).key).toBeUndefined()
   })
 
   it("ignores a manifest.json that is not at the root", () => {
     const zip = buildZip([
       { name: "src/manifest.json", data: bytes('{"version":"1.6.0"}') },
     ])
-    expect(() => readPackageManifest(zip, noInflate)).toThrow(/no manifest/)
+    expect(() => readPackageManifest(zip)).toThrow(/no manifest/)
   })
 })
 
 describe("extensionIdFromKey", () => {
-  it("derives the ID from the SHA-256 of the key", async () => {
+  it("derives the ID from the SHA-256 of the key", () => {
     // Bytes "abc": SHA-256 starts with ba7816bf8f01cfea414140de5dae2223.
-    const id = await extensionIdFromKey(btoa("abc"))
+    const id = extensionIdFromKey(btoa("abc"))
     expect(id).toBe("lkhibglpipabmpokebebeanofnkocccd")
     expect(id).toMatch(/^[a-p]{32}$/)
   })
 
-  it("ignores line breaks in the key", async () => {
+  it("ignores line breaks in the key", () => {
     const key = btoa("abcdefghijklmnop")
     const wrapped = `${key.slice(0, 8)}\n${key.slice(8)}`
-    expect(await extensionIdFromKey(wrapped)).toBe(
-      await extensionIdFromKey(key),
-    )
+    expect(extensionIdFromKey(wrapped)).toBe(extensionIdFromKey(key))
+  })
+})
+
+describe("assertKeyMatchesItem", () => {
+  const key = btoa("abc")
+
+  it("accepts the ID of the key", () => {
+    expect(() =>
+      assertKeyMatchesItem(key, extensionIdFromKey(key)),
+    ).not.toThrow()
+  })
+
+  it("rejects another ID", () => {
+    expect(() => assertKeyMatchesItem(key, "other")).toThrow(/not other/)
+  })
+})
+
+describe("assertPackage", () => {
+  const key = btoa("abc")
+  const itemId = extensionIdFromKey(key)
+  const packageZip = (manifest: object) =>
+    buildZip([{ name: "manifest.json", data: bytes(JSON.stringify(manifest)) }])
+
+  it.each([{ version: "1.6.0" }, { version: "1.6.0", key }])(
+    "accepts %o",
+    (manifest) => {
+      expect(() =>
+        assertPackage(packageZip(manifest), "1.6.0", itemId),
+      ).not.toThrow()
+    },
+  )
+
+  it("rejects another version", () => {
+    expect(() =>
+      assertPackage(packageZip({ version: "1.5.9" }), "1.6.0", itemId),
+    ).toThrow(/version 1.5.9/)
+  })
+
+  it("rejects the key of another item", () => {
+    expect(() =>
+      assertPackage(packageZip({ version: "1.6.0", key }), "1.6.0", "other"),
+    ).toThrow(/not other/)
   })
 })

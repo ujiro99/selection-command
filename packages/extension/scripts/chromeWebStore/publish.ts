@@ -12,15 +12,11 @@ import {
   type ItemRevisionStatus,
   type PublishOptions,
   type PublishResponse,
-  type UploadResponse,
 } from "./api"
 
-export class CwsPublishError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = "CwsPublishError"
-  }
-}
+/** Interval and limit of polling an async upload. */
+const POLL_INTERVAL_MS = 3_000
+const POLL_TIMEOUT_MS = 5 * 60_000
 
 /**
  * Compares Chrome extension versions ("1.6.0", "1.6.0.1").
@@ -47,7 +43,7 @@ function revisionVersion(
   return versions.sort(compareVersions).pop()
 }
 
-export type StoreSummary = {
+type StoreSummary = {
   publishedVersion?: string
   publishedState?: string
   submittedVersion?: string
@@ -65,20 +61,20 @@ export function summarizeStatus(status: FetchStatusResponse): StoreSummary {
 
 /**
  * Checks that the version can be uploaded, before building or uploading.
- * Throws a CwsPublishError with the reason when it cannot.
+ * Throws an error with the reason when it cannot.
  */
 export function assertCanUpload(
   status: FetchStatusResponse,
   localVersion: string,
 ): void {
   if (status.takenDown) {
-    throw new CwsPublishError(
+    throw new Error(
       "The item was taken down for a policy violation. See the developer dashboard.",
     )
   }
   const summary = summarizeStatus(status)
   if (summary.submittedState === ITEM_STATE.PENDING_REVIEW) {
-    throw new CwsPublishError(
+    throw new Error(
       `Version ${summary.submittedVersion ?? "(unknown)"} is pending review. ` +
         "Wait for the review, or cancel the submission in the developer dashboard.",
     )
@@ -94,7 +90,7 @@ export function assertCanUpload(
   ]
   for (const version of versions) {
     if (version && compareVersions(localVersion, version) <= 0) {
-      throw new CwsPublishError(
+      throw new Error(
         `Version ${localVersion} must be higher than ${version} on the store. ` +
           "Bump the version in manifest.json and package.json.",
       )
@@ -102,7 +98,7 @@ export function assertCanUpload(
   }
 }
 
-export type PublishFlowOptions = {
+type PublishFlowOptions = {
   client: CwsClient
   zip: Uint8Array
   localVersion: string
@@ -110,20 +106,13 @@ export type PublishFlowOptions = {
   uploadOnly?: boolean
   publishOptions?: PublishOptions
   log?: (message: string) => void
-  /** Interval and limit of polling an async upload. */
-  pollIntervalMs?: number
-  pollTimeoutMs?: number
   sleep?: (ms: number) => Promise<void>
-}
-
-export type PublishFlowResult = {
-  upload: UploadResponse
-  publish?: PublishResponse
 }
 
 /**
  * Checks the store status, uploads the ZIP, and submits it for review.
  * After approval, the item is published (or staged, with STAGED_PUBLISH).
+ * Returns the publish response, or undefined with uploadOnly.
  */
 export async function uploadAndPublish({
   client,
@@ -132,10 +121,8 @@ export async function uploadAndPublish({
   uploadOnly = false,
   publishOptions,
   log = () => {},
-  pollIntervalMs = 3_000,
-  pollTimeoutMs = 5 * 60_000,
   sleep = defaultSleep,
-}: PublishFlowOptions): Promise<PublishFlowResult> {
+}: PublishFlowOptions): Promise<PublishResponse | undefined> {
   // Checked again here, even when the caller checked before a build: the
   // store may have changed while the build and the confirmation ran.
   assertCanUpload(await client.fetchStatus(), localVersion)
@@ -145,16 +132,16 @@ export async function uploadAndPublish({
 
   // An async upload is polled through fetchStatus until it ends.
   let state = normalizeUploadState(upload.uploadState)
-  const deadline = Date.now() + pollTimeoutMs
+  const deadline = Date.now() + POLL_TIMEOUT_MS
   while (state === UPLOAD_STATE.IN_PROGRESS) {
     if (Date.now() >= deadline) {
-      throw new CwsPublishError(
-        `The upload did not finish in ${Math.round(pollTimeoutMs / 1000)} seconds. ` +
+      throw new Error(
+        `The upload did not finish in ${Math.round(POLL_TIMEOUT_MS / 1000)} seconds. ` +
           "Check the developer dashboard before running again.",
       )
     }
     log("Upload is still being processed...")
-    await sleep(pollIntervalMs)
+    await sleep(POLL_INTERVAL_MS)
     // lastAsyncUploadState may lag behind the upload, so an unset state
     // keeps polling.
     state =
@@ -162,12 +149,12 @@ export async function uploadAndPublish({
       UPLOAD_STATE.IN_PROGRESS
   }
   if (state !== UPLOAD_STATE.SUCCEEDED) {
-    throw new CwsPublishError(
+    throw new Error(
       `The upload failed (${state ?? "unknown state"}). See the developer dashboard for the details.`,
     )
   }
   if (upload.crxVersion && upload.crxVersion !== localVersion) {
-    throw new CwsPublishError(
+    throw new Error(
       `The uploaded package is version ${upload.crxVersion}, not ${localVersion}. ` +
         "It was not submitted for review.",
     )
@@ -175,10 +162,9 @@ export async function uploadAndPublish({
   log("Upload succeeded.")
 
   if (uploadOnly) {
-    return { upload }
+    return undefined
   }
 
   log("Submitting for review...")
-  const publish = await client.publish(publishOptions)
-  return { upload, publish }
+  return client.publish(publishOptions)
 }

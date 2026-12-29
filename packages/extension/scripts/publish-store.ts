@@ -32,7 +32,6 @@ import path from "path"
 import readline from "readline/promises"
 import { parseArgs } from "util"
 import { spawnSync } from "child_process"
-import { inflateRawSync } from "zlib"
 import { fileURLToPath } from "url"
 import { loadEnv } from "vite"
 import { createCwsClient, PUBLISH_TYPE } from "./chromeWebStore/api"
@@ -45,7 +44,7 @@ import {
   summarizeStatus,
   uploadAndPublish,
 } from "./chromeWebStore/publish"
-import { extensionIdFromKey, readPackageManifest } from "./chromeWebStore/zip"
+import { assertKeyMatchesItem, assertPackage } from "./chromeWebStore/zip"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")
@@ -157,34 +156,13 @@ function findZip(version: string): string {
   return path.join(BUILD_DIR, files[0])
 }
 
-/**
- * Reads the ZIP and checks its manifest.json: the version must be the local
- * one, and a "key" must give the extension ID of the store item.
- */
-async function readZip(
-  zipPath: string,
-  version: string,
-  itemId: string,
-): Promise<Buffer> {
+/** Reads the ZIP and checks that it is the package to upload. */
+function readZip(zipPath: string, version: string, itemId: string): Buffer {
   if (!fs.existsSync(zipPath)) {
     fail(`ZIP not found: ${zipPath}`)
   }
   const zip = fs.readFileSync(zipPath)
-  const manifest = readPackageManifest(zip, inflateRawSync)
-  if (manifest.version !== version) {
-    fail(
-      `The ZIP is version ${manifest.version}, but manifest.json here is ${version}: ${zipPath}`,
-    )
-  }
-  if (manifest.key) {
-    const keyId = await extensionIdFromKey(manifest.key)
-    if (keyId !== itemId) {
-      fail(
-        `The key in the ZIP's manifest.json is for extension ${keyId}, not ${itemId}. ` +
-          "Check EXTENSION_KEY and CWS_EXTENSION_ID.",
-      )
-    }
-  }
+  assertPackage(zip, version, itemId)
   return zip
 }
 
@@ -277,20 +255,17 @@ async function main(): Promise<void> {
   }
 
   const version = readLocalVersion()
-  if (args.build) {
-    checkBuildEnv(env, args.allowMissingBuildEnv)
-  }
-
   // Check the ZIP, the credentials and the store before spending time on a
   // build or the confirmation.
-  if (!args.build) {
+  if (args.build) {
+    checkBuildEnv(env, args.allowMissingBuildEnv)
+    if (env.EXTENSION_KEY) {
+      assertKeyMatchesItem(env.EXTENSION_KEY, itemId)
+    }
+  } else {
     const zipPath = args.zip ?? findZip(version)
-    await readZip(zipPath, version, itemId)
-  } else if (
-    env.EXTENSION_KEY &&
-    (await extensionIdFromKey(env.EXTENSION_KEY)) !== itemId
-  ) {
-    fail("EXTENSION_KEY is not the key of CWS_EXTENSION_ID. Check both values.")
+    console.log(`ZIP: ${zipPath}`)
+    readZip(zipPath, version, itemId)
   }
   const createClient = async () =>
     createCwsClient({
@@ -340,9 +315,9 @@ async function main(): Promise<void> {
   // changed while the confirmation waited.
   const zipPath = args.zip ?? findZip(version)
   console.log(`\nZIP: ${zipPath}`)
-  const zip = await readZip(zipPath, version, itemId)
+  const zip = readZip(zipPath, version, itemId)
 
-  const result = await uploadAndPublish({
+  const submission = await uploadAndPublish({
     // A new token, since the build and the confirmation can take long.
     client: await createClient(),
     zip,
@@ -356,9 +331,9 @@ async function main(): Promise<void> {
     log: console.log,
   })
 
-  if (result.publish) {
+  if (submission) {
     console.log(
-      `\n✔ Submitted version ${version}. State: ${result.publish.state ?? "unknown"}`,
+      `\n✔ Submitted version ${version}. State: ${submission.state ?? "unknown"}`,
     )
   } else {
     console.log(`\n✔ Uploaded version ${version}. Not submitted for review.`)

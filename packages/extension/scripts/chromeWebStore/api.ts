@@ -1,12 +1,9 @@
 /**
  * Minimal client of the Chrome Web Store API v2.
  * https://developer.chrome.com/docs/webstore/api/reference/rest
- *
- * Only uses fetch, so it runs on Node.js (scripts/publish-store.ts) and can be
- * tested with a mocked fetch.
  */
 
-export const CWS_API_ORIGIN = "https://chromewebstore.googleapis.com"
+const CWS_API_ORIGIN = "https://chromewebstore.googleapis.com"
 
 /** Scope needed for upload and publish. */
 export const CWS_SCOPE = "https://www.googleapis.com/auth/chromewebstore"
@@ -38,9 +35,9 @@ export const PUBLISH_TYPE = {
   /** Staged after approval, and published from the dashboard later. */
   STAGED: "STAGED_PUBLISH",
 } as const
-export type PublishType = (typeof PUBLISH_TYPE)[keyof typeof PUBLISH_TYPE]
+type PublishType = (typeof PUBLISH_TYPE)[keyof typeof PUBLISH_TYPE]
 
-export type DistributionChannel = {
+type DistributionChannel = {
   deployPercentage?: number
   crxVersion?: string
 }
@@ -96,7 +93,7 @@ export class CwsApiError extends Error {
   }
 }
 
-export type CwsClientOptions = {
+type CwsClientOptions = {
   accessToken: string
   publisherId: string
   itemId: string

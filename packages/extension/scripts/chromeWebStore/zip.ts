@@ -1,10 +1,10 @@
 /**
- * Reads one file from a ZIP archive, to check the manifest.json version of the
- * package before it is uploaded. Supports stored and deflated entries, which
- * covers what npm-build-zip writes. The raw-deflate decoder is passed in, so
- * this module stays free of Node.js APIs (the publish script passes
- * zlib.inflateRawSync).
+ * Reads and checks the manifest.json of the package ZIP before it is uploaded.
+ * The ZIP reader supports stored and deflated entries, which covers what
+ * npm-build-zip writes.
  */
+import { createHash } from "crypto"
+import { inflateRawSync } from "zlib"
 
 const EOCD_SIGNATURE = 0x06054b50
 const CENTRAL_SIGNATURE = 0x02014b50
@@ -12,29 +12,19 @@ const LOCAL_SIGNATURE = 0x04034b50
 const METHOD_STORED = 0
 const METHOD_DEFLATED = 8
 
-export class ZipReadError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = "ZipReadError"
-  }
-}
-
-export type InflateRaw = (data: Uint8Array) => Uint8Array
-
 function findEndOfCentralDirectory(view: DataView): number {
   // The record is 22 bytes plus a comment of up to 65535 bytes.
   const min = Math.max(0, view.byteLength - 22 - 0xffff)
   for (let i = view.byteLength - 22; i >= min; i--) {
     if (view.getUint32(i, true) === EOCD_SIGNATURE) return i
   }
-  throw new ZipReadError("Not a ZIP file (no end of central directory).")
+  throw new Error("Not a ZIP file (no end of central directory).")
 }
 
 /** Returns the content of the entry, or undefined when there is none. */
 export function readZipEntry(
   zip: Uint8Array,
   name: string,
-  inflateRaw: InflateRaw,
 ): Uint8Array | undefined {
   const view = new DataView(zip.buffer, zip.byteOffset, zip.byteLength)
   const eocd = findEndOfCentralDirectory(view)
@@ -44,7 +34,7 @@ export function readZipEntry(
 
   for (let i = 0; i < entryCount; i++) {
     if (view.getUint32(offset, true) !== CENTRAL_SIGNATURE) {
-      throw new ZipReadError("Broken ZIP central directory.")
+      throw new Error("Broken ZIP central directory.")
     }
     const method = view.getUint16(offset + 10, true)
     const compressedSize = view.getUint32(offset + 20, true)
@@ -58,7 +48,7 @@ export function readZipEntry(
 
     if (entryName === name) {
       if (view.getUint32(localOffset, true) !== LOCAL_SIGNATURE) {
-        throw new ZipReadError(`Broken ZIP local header of ${name}.`)
+        throw new Error(`Broken ZIP local header of ${name}.`)
       }
       const dataStart =
         localOffset +
@@ -67,35 +57,32 @@ export function readZipEntry(
         view.getUint16(localOffset + 28, true)
       const data = zip.subarray(dataStart, dataStart + compressedSize)
       if (method === METHOD_STORED) return data
-      if (method === METHOD_DEFLATED) return inflateRaw(data)
-      throw new ZipReadError(`Unsupported ZIP compression method ${method}.`)
+      if (method === METHOD_DEFLATED) return inflateRawSync(data)
+      throw new Error(`Unsupported ZIP compression method ${method}.`)
     }
     offset += 46 + nameLength + extraLength + commentLength
   }
   return undefined
 }
 
-export type PackageManifest = {
+type PackageManifest = {
   version: string
   /** The public key that fixes the extension ID, when the build added one. */
   key?: string
 }
 
 /** The version and key of manifest.json at the root of the ZIP. */
-export function readPackageManifest(
-  zip: Uint8Array,
-  inflateRaw: InflateRaw,
-): PackageManifest {
-  const manifest = readZipEntry(zip, "manifest.json", inflateRaw)
+export function readPackageManifest(zip: Uint8Array): PackageManifest {
+  const manifest = readZipEntry(zip, "manifest.json")
   if (!manifest) {
-    throw new ZipReadError("The ZIP has no manifest.json at its root.")
+    throw new Error("The ZIP has no manifest.json at its root.")
   }
   const json = JSON.parse(new TextDecoder().decode(manifest)) as {
     version?: unknown
     key?: unknown
   }
   if (typeof json.version !== "string") {
-    throw new ZipReadError("manifest.json in the ZIP has no version.")
+    throw new Error("manifest.json in the ZIP has no version.")
   }
   return {
     version: json.version,
@@ -107,14 +94,42 @@ export function readPackageManifest(
  * The extension ID that Chrome derives from a manifest "key": the first 32
  * hex digits of the SHA-256 of the public key, with 0-f mapped to a-p.
  */
-export async function extensionIdFromKey(key: string): Promise<string> {
-  const der = Uint8Array.from(atob(key.replace(/\s+/g, "")), (c) =>
-    c.charCodeAt(0),
-  )
-  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", der))
-  let id = ""
-  for (const b of hash.subarray(0, 16)) {
-    id += String.fromCharCode(97 + (b >> 4), 97 + (b & 0x0f))
+export function extensionIdFromKey(key: string): string {
+  const hex = createHash("sha256")
+    .update(Buffer.from(key, "base64"))
+    .digest("hex")
+  return hex
+    .slice(0, 32)
+    .replace(/./g, (c) => String.fromCharCode(97 + Number.parseInt(c, 16)))
+}
+
+/** Checks that the manifest "key" gives the extension ID of the store item. */
+export function assertKeyMatchesItem(key: string, itemId: string): void {
+  const keyId = extensionIdFromKey(key)
+  if (keyId !== itemId) {
+    throw new Error(
+      `The extension key is for ${keyId}, not ${itemId}. ` +
+        "Check EXTENSION_KEY and CWS_EXTENSION_ID.",
+    )
   }
-  return id
+}
+
+/**
+ * Checks the manifest.json in the ZIP: the version must be the local one, and
+ * a "key" must be the one of the store item.
+ */
+export function assertPackage(
+  zip: Uint8Array,
+  localVersion: string,
+  itemId: string,
+): void {
+  const { version, key } = readPackageManifest(zip)
+  if (version !== localVersion) {
+    throw new Error(
+      `The ZIP is version ${version}, but manifest.json here is ${localVersion}.`,
+    )
+  }
+  if (key) {
+    assertKeyMatchesItem(key, itemId)
+  }
 }

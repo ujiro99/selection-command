@@ -87,8 +87,6 @@ CWS_EXTENSION_ID=...
 CWS_SERVICE_ACCOUNT_KEY_FILE=...       # サービスアカウントの JSON 鍵のパス
 ```
 
-`.env.production` は `.gitignore` に入っていないため、認証情報を書くとコミットされてしまう。`.env` に書くこと。
-
 ### ID の確認場所
 
 - `CWS_PUBLISHER_ID`: デベロッパー ダッシュボードの「Publisher」→「Settings」
