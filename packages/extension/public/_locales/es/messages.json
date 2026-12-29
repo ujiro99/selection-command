@@ -1261,7 +1261,7 @@
     "message": "Definir atajos de teclado para ejecutar comandos."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Puede cambiar las teclas en la configuración de extensiones de Chrome."
+    "message": "Puede cambiar las teclas en la configuración de extensiones del navegador."
   },
   "Option_shortcuts_settings_link": {
     "message": "Configuración de Teclas"
@@ -1664,7 +1664,7 @@
     "message": "A continuación, preguntemos a la IA sobre el siguiente texto."
   },
   "onboarding_step2TargetText": {
-    "message": "Piensa en algunas ideas de lo que podrías hacer con una extensión de Chrome que te permite insertar texto de la web en un prompt y ejecutarlo."
+    "message": "Piensa en algunas ideas de lo que podrías hacer con una extensión del navegador que te permite insertar texto de la web en un prompt y ejecutarlo."
   },
   "onboarding_step2Callout": {
     "message": "Ejecuta este comando para enviar tu texto seleccionado + un prompt a la IA."
@@ -1805,7 +1805,7 @@
     "message": "Se muestra en una ventana encima de las demás. Si la cierras, también se cerrará esta ventana."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Las definiciones de Wiktionary se traducen al $lang$ con el traductor integrado de Chrome.",
+    "message": "Las definiciones de Wiktionary se traducen al $lang$ con el traductor integrado del navegador.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "Si es una sola palabra, la busca en el diccionario."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Traductor integrado de Chrome"
+    "message": "Traductor integrado del navegador"
   },
   "HoverCard_translateSite_message": {
     "message": "Este texto no se puede traducir en este dispositivo. Al abrir el enlace, el texto seleccionado se enviará a Google."

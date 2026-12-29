@@ -1261,7 +1261,7 @@
     "message": "定义执行命令的快捷键。"
   },
   "Option_shortcuts_settings_desc": {
-    "message": "您可以在Chrome扩展设置中更改按键。"
+    "message": "您可以在浏览器的扩展设置中更改按键。"
   },
   "Option_shortcuts_settings_link": {
     "message": "配置按键"
@@ -1664,7 +1664,7 @@
     "message": "接下来，让我们向 AI 询问下面这段文字。"
   },
   "onboarding_step2TargetText": {
-    "message": "想想你能用这个可以把网页文字嵌入提示词并执行的 Chrome 扩展程序做些什么。"
+    "message": "想想你能用这个可以把网页文字嵌入提示词并执行的浏览器扩展程序做些什么。"
   },
   "onboarding_step2Callout": {
     "message": "运行此命令，即可将选中文本 + 提示词发送给 AI。"
@@ -1805,7 +1805,7 @@
     "message": "正在置顶窗口中显示。关闭它也会关闭此窗口。"
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary 的释义已通过 Chrome 内置翻译翻译为$lang$。",
+    "message": "Wiktionary 的释义已通过浏览器内置翻译翻译为$lang$。",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "只选中一个词时，显示该词的词典释义。"
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Chrome 内置翻译"
+    "message": "浏览器内置翻译"
   },
   "HoverCard_translateSite_message": {
     "message": "此文本无法在本设备上翻译。打开链接后，选中的文本会发送给 Google。"
