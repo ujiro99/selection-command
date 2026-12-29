@@ -148,6 +148,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
 
           <div className="flex gap-2">
             <button
+              type="button"
               className={css.button}
               onClick={() => finish()}
               data-testid={TEST_IDS.pageActionCompleteButton}
@@ -160,6 +161,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
 
             {isRunning ? (
               <button
+                type="button"
                 className={css.button}
                 onClick={() => Ipc.send(ServiceWorkerCommand.stopPageAction)}
               >
@@ -169,14 +171,22 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
                 </span>
               </button>
             ) : (
-              <button className={css.button} onClick={() => preview()}>
+              <button
+                type="button"
+                className={css.button}
+                onClick={() => preview()}
+              >
                 <Play className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
                 <span className={css.buttonLabel}>
                   {t("PageAction_Controller_preview")}
                 </span>
               </button>
             )}
-            <button className={css.button} onClick={() => reset()}>
+            <button
+              type="button"
+              className={css.button}
+              onClick={() => reset()}
+            >
               <RotateCcw className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
               <span className={css.buttonLabel}>
                 {t("PageAction_Controller_reset")}

@@ -41,6 +41,7 @@ export function showReviewRequestToast(onAccept: () => void): void {
         <div className="text-sm mb-4">{t("review_request_message")}</div>
         <div className="flex flex-row gap-3">
           <button
+            type="button"
             className="flex-1 h-9 px-3 rounded-md border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm font-medium transition hover:bg-gray-50 dark:hover:bg-gray-800"
             onClick={() => {
               toast.dismiss(toastId)
@@ -49,6 +50,7 @@ export function showReviewRequestToast(onAccept: () => void): void {
             {t("review_request_later")}
           </button>
           <button
+            type="button"
             className={cn(
               "flex items-center justify-center gap-2 flex-1 h-9 px-3 rounded-md transition",
               "text-sm text-white border border-sky-500 bg-sky-400 hover:bg-sky-500 font-medium hover:scale-110",

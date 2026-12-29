@@ -228,6 +228,7 @@ export function PageActionItem(props: Props): JSX.Element {
                 <EditButton onClick={handleClickEdit} classNameIcon="size-4" />
               ) : (
                 <button
+                  type="button"
                   className={cn(
                     "outline-gray-200 dark:outline-gray-800 p-2 rounded-md transition hover:bg-gray-200 dark:hover:bg-gray-700 hover:scale-125 group/edit-button",
                   )}

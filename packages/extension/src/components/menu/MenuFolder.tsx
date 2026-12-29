@@ -162,6 +162,7 @@ export const MenuFolder = (props: {
     <Popover open={open}>
       <PopoverAnchor asChild>
         <button
+          type="button"
           className={cn(zc.roundedSm, css.item, css.folder, {
             [css.itemHorizontal]: isHorizontal,
             [css.folderHorizontal]: isHorizontal,

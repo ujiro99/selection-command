@@ -83,6 +83,7 @@ export function PageActionRunner(): JSX.Element {
       </div>
       {hasError && (
         <button
+          type="button"
           className="absolute right-1 top-1.5 pointer-events-auto bg-white/80 dark:bg-gray-700/80 rounded-full p-1"
           onClick={() => setResults([])}
         >

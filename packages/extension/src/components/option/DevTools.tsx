@@ -44,6 +44,7 @@ export function DevTools() {
         <span>Developer Tools</span>
       </p>
       <button
+        type="button"
         className={css.menuButton}
         onClick={() => run(false)}
         disabled={running}
@@ -56,6 +57,7 @@ export function DevTools() {
         AI Selector Check
       </button>
       <button
+        type="button"
         className={css.menuButton}
         onClick={() => run(true)}
         disabled={running}
