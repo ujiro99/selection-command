@@ -1,6 +1,6 @@
 /**
  * Env the release build needs. Without them, the package would lack analytics,
- * Sentry or the fixed extension key.
+ * Sentry (or its source maps) or the fixed extension key.
  *
  * Checked before the release build in .github/workflows/release.yml (via
  * check-build-env.ts) and in `yarn release:store` (publish-store.ts). The local
@@ -12,6 +12,8 @@ export const BUILD_ENV_KEYS = [
   "VITE_MEASUREMENT_ID",
   "VITE_API_SECRET",
   "VITE_SENTRY_DSN",
+  // Uploads the source maps to Sentry; without it, stack traces are unreadable.
+  "SENTRY_AUTH_TOKEN",
 ] as const
 
 type BuildEnvKey = (typeof BUILD_ENV_KEYS)[number]

@@ -180,12 +180,10 @@ function checkBuildEnv(
     }
     console.warn(`⚠ ${message}`)
   }
-  if (
-    process.env.UPLOAD_SOURCEMAP_TO_SENTRY !== "true" ||
-    !process.env.SENTRY_AUTH_TOKEN
-  ) {
+  // SENTRY_AUTH_TOKEN is checked above; the upload also needs this switch.
+  if (process.env.UPLOAD_SOURCEMAP_TO_SENTRY !== "true") {
     console.warn(
-      "⚠ Source maps are not uploaded to Sentry. Set UPLOAD_SOURCEMAP_TO_SENTRY=true and SENTRY_AUTH_TOKEN to upload them.",
+      "⚠ Source maps are not uploaded to Sentry. Set UPLOAD_SOURCEMAP_TO_SENTRY=true to upload them.",
     )
   }
 }
