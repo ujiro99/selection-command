@@ -38,21 +38,18 @@ import { spawnSync } from "child_process"
 import { inflateRawSync } from "zlib"
 import { fileURLToPath } from "url"
 import { loadEnv } from "vite"
-import { createCwsClient, PUBLISH_TYPE } from "@/services/chromeWebStore/api"
+import { createCwsClient, PUBLISH_TYPE } from "./chromeWebStore/api"
 import {
   getAccessTokenByRefreshToken,
   getAccessTokenByServiceAccount,
   parseServiceAccountKey,
-} from "@/services/chromeWebStore/auth"
+} from "./chromeWebStore/auth"
 import {
   assertCanUpload,
   summarizeStatus,
   uploadAndPublish,
-} from "@/services/chromeWebStore/publish"
-import {
-  extensionIdFromKey,
-  readPackageManifest,
-} from "@/services/chromeWebStore/zip"
+} from "./chromeWebStore/publish"
+import { extensionIdFromKey, readPackageManifest } from "./chromeWebStore/zip"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")

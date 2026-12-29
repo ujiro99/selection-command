@@ -14,7 +14,7 @@ yarn publish:store --check    # 認証・ストアの状態・バージョンの
 ```
 
 - 使う API: Chrome Web Store API v2（`fetchStatus` / `media.upload` / `publish`）
-- 実装: `packages/extension/scripts/publish-store.ts`（CLI）、`packages/extension/src/services/chromeWebStore/`（API 呼び出し・認証・手順）
+- 実装: `packages/extension/scripts/publish-store.ts`（CLI）、`packages/extension/scripts/chromeWebStore/`（API 呼び出し・認証・手順）
 - 掲載情報（説明文・スクリーンショットなど）は API では変更できない。従来どおりダッシュボードで編集する
 
 ## 2. 処理の流れ

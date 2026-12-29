@@ -32,17 +32,19 @@ type Entry = { title: string; locale: string; searchUrl: string }
 const allEntries: Entry[] = []
 
 for (const cmd of DefaultCommands) {
-  const c = cmd as Record<string, string>
-  if (c.searchUrl) {
-    allEntries.push({ title: c.title, locale: "en", searchUrl: c.searchUrl })
+  if ("searchUrl" in cmd && cmd.searchUrl) {
+    allEntries.push({
+      title: cmd.title,
+      locale: "en",
+      searchUrl: cmd.searchUrl,
+    })
   }
 }
 
 for (const [locale, cmds] of Object.entries(LOCALE_COMMANDS)) {
   for (const cmd of cmds) {
-    const c = cmd as Record<string, string>
-    if (c.searchUrl) {
-      allEntries.push({ title: c.title, locale, searchUrl: c.searchUrl })
+    if ("searchUrl" in cmd && cmd.searchUrl) {
+      allEntries.push({ title: cmd.title, locale, searchUrl: cmd.searchUrl })
     }
   }
 }
