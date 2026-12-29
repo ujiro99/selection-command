@@ -119,4 +119,18 @@ describe("PageRuleList: favicon", () => {
       )
     }
   })
+
+  it("PR-05: unescapes the dots of a regular expression pattern", () => {
+    render(
+      <Wrapper
+        pageRules={[
+          { ...existingRule, urlPattern: "https://www\\.example\\.com/.*" },
+        ]}
+      />,
+    )
+
+    expect(faviconSrcs()).toEqual([
+      "https://www.google.com/s2/favicons?sz=64&domain_url=https%3A%2F%2Fwww.example.com",
+    ])
+  })
 })

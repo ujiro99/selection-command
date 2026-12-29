@@ -124,6 +124,14 @@ const extractDomain = (urlPattern: string): string => {
   }
 }
 
+/**
+ * The favicon of the site a URL pattern points at. Patterns are regular
+ * expressions, and the URL parser reads the backslash of an escaped dot
+ * (`www\.example\.com`) as a path separator, so the dots are unescaped first.
+ */
+const getPatternFaviconUrl = (urlPattern: string): string =>
+  getGoogleFaviconUrl(urlPattern.replaceAll("\\.", "."))
+
 export const PageRuleList = ({
   control,
   linkCommandEnabled,
@@ -337,60 +345,64 @@ export const PageRuleList = ({
           <FormControl>
             <ul>
               {sortedFilteredFields.map(
-                ({ field, index: originalIndex }, renderIndex) => (
-                  <li
-                    key={field._id}
-                    id={`pageRule-${field.urlPattern}`}
-                    className={cn(
-                      "flex items-center gap-2 px-2 py-1",
-                      renderIndex !== 0 ? "border-t" : "",
-                    )}
-                  >
-                    <div className="flex-1 px-1 py-2 overflow-hidden">
-                      <p className="flex items-center">
-                        <img
-                          src={getGoogleFaviconUrl(field.urlPattern)}
-                          alt="favicon"
-                          className="w-5 h-5 inline-block mr-2 rounded-sm"
+                ({ field, index: originalIndex }, renderIndex) => {
+                  const faviconUrl = getPatternFaviconUrl(field.urlPattern)
+                  return (
+                    <li
+                      key={field._id}
+                      id={`pageRule-${field.urlPattern}`}
+                      className={cn(
+                        "flex items-center gap-2 px-2 py-1",
+                        renderIndex !== 0 ? "border-t" : "",
+                      )}
+                    >
+                      <div className="flex-1 px-1 py-2 overflow-hidden">
+                        <p className="flex items-center">
+                          <img
+                            src={faviconUrl}
+                            alt="favicon"
+                            className="w-5 h-5 inline-block mr-2 rounded-sm"
+                          />
+                          <span className="text-base font-mono truncate">
+                            {field.urlPattern}
+                          </span>
+                        </p>
+                        <ul className="mt-1 text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-3 gap-y-1">
+                          <li>
+                            {t("popupEnabled")}: {t(`${field.popupEnabled}`)}
+                          </li>
+                          <li>
+                            {t("popupPlacement")}:{" "}
+                            {field.popupPlacement === INHERIT
+                              ? t("inherit")
+                              : `${field.popupPlacement.side} ${field.popupPlacement.align}`}
+                          </li>
+                          <li>
+                            {t("linkCommandEnabled")}:{" "}
+                            {t(
+                              `linkCommand_enabled${field.linkCommandEnabled}`,
+                              [t(`linkCommand_enabled${linkCommandEnabled}`)],
+                            )}
+                          </li>
+                        </ul>
+                      </div>
+                      <div className="flex gap-0.5 items-center">
+                        <EditButton
+                          data-testid={TEST_IDS.pageRuleEditButton}
+                          onClick={() => {
+                            editorRef.current = field
+                            setDialogOpen(true)
+                          }}
                         />
-                        <span className="text-base font-mono truncate">
-                          {field.urlPattern}
-                        </span>
-                      </p>
-                      <ul className="mt-1 text-gray-500 dark:text-gray-400 flex flex-wrap gap-x-3 gap-y-1">
-                        <li>
-                          {t("popupEnabled")}: {t(`${field.popupEnabled}`)}
-                        </li>
-                        <li>
-                          {t("popupPlacement")}:{" "}
-                          {field.popupPlacement === INHERIT
-                            ? t("inherit")
-                            : `${field.popupPlacement.side} ${field.popupPlacement.align}`}
-                        </li>
-                        <li>
-                          {t("linkCommandEnabled")}:{" "}
-                          {t(`linkCommand_enabled${field.linkCommandEnabled}`, [
-                            t(`linkCommand_enabled${linkCommandEnabled}`),
-                          ])}
-                        </li>
-                      </ul>
-                    </div>
-                    <div className="flex gap-0.5 items-center">
-                      <EditButton
-                        data-testid={TEST_IDS.pageRuleEditButton}
-                        onClick={() => {
-                          editorRef.current = field
-                          setDialogOpen(true)
-                        }}
-                      />
-                      <RemoveButton
-                        title={field.urlPattern}
-                        iconUrl={getGoogleFaviconUrl(field.urlPattern)}
-                        onRemove={() => pageRuleArray.remove(originalIndex)}
-                      />
-                    </div>
-                  </li>
-                ),
+                        <RemoveButton
+                          title={field.urlPattern}
+                          iconUrl={faviconUrl}
+                          onRemove={() => pageRuleArray.remove(originalIndex)}
+                        />
+                      </div>
+                    </li>
+                  )
+                },
               )}
             </ul>
           </FormControl>
