@@ -331,11 +331,14 @@ const notationsFor = (sourceLanguage: string): Notation[] =>
  * Translate the text of a block, keeping its inline styles. When the
  * translation does not keep their marks, the other notation is tried, then
  * without the links, then with the code only, and then without any.
+ * On a slow translator, only the first notation is tried before the text
+ * without styles: each retry makes every block wait.
  */
 async function translateInline(
   { text, spans }: TextBlock,
   sourceLanguage: string,
   translate: (text: string) => Promise<string>,
+  isSlow: () => boolean,
 ): Promise<Pick<TextBlock, "text" | "spans">> {
   if (spans == null) return { text: await translate(text) }
   const uniform = uniformStyle(spans)
@@ -359,6 +362,8 @@ async function translateInline(
   const tried = new Set<string>()
   for (const markup of markups) {
     if (markup == null || tried.has(markup.text)) continue
+    // Checked at each retry: the speed is known once a text is returned.
+    if (tried.size > 0 && isSlow()) break
     tried.add(markup.text)
     const translated = fromMarkup(await translate(markup.text), markup)
     if (translated != null) {
@@ -398,17 +403,22 @@ function translateBlocks(
       ...block,
       // Not those of the source, when the translation has none.
       spans: undefined,
-      ...(await translateInline(block, sourceLanguage, async (text) => {
-        const translated = await translateUnit(
-          translator,
-          text,
-          sourceLanguage,
-          signal,
-          `${block.kind} ${i + 1}/${blocks.length}`,
-        )
-        speed.record(text.length)
-        return translated
-      })),
+      ...(await translateInline(
+        block,
+        sourceLanguage,
+        async (text) => {
+          const translated = await translateUnit(
+            translator,
+            text,
+            sourceLanguage,
+            signal,
+            `${block.kind} ${i + 1}/${blocks.length}`,
+          )
+          speed.record(text.length)
+          return translated
+        },
+        speed.isSlow,
+      )),
     })),
   )
 }

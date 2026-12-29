@@ -588,6 +588,62 @@ describe("translator speed", () => {
     expect(slowPairs.get("en>ja")).toBe(false)
   })
 
+  const styled = [
+    { text: "Important", bold: true },
+    { text: ": see the " },
+    { text: "docs", link: true },
+  ]
+  const runStyled = async () => {
+    const text = spansText(styled)
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans: styled }] },
+      { signal, ctx },
+    )
+    return output.blocks[0]
+  }
+  const given = () => translate.mock.calls.map(([text]) => text)
+
+  it("HC-T-38: 異常系: 遅い翻訳器では、記号が崩れたら書式なしで訳し直す", async () => {
+    slowPairs.set("en>ja", true)
+    translate
+      .mockResolvedValueOnce("**重要**: 文書]を参照")
+      .mockResolvedValueOnce("重要: 文書を参照")
+    const block = await runStyled()
+    expect(given()).toEqual([
+      "**Important**: see the [docs]",
+      "Important: see the docs",
+    ])
+    expect(block).toEqual({ kind: "paragraph", text: "重要: 文書を参照" })
+  })
+
+  it("HC-T-39: 異常系: 1回目で遅いと分かったら、ほかの書き方を試さない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 20
+    translate.mockImplementation(async (text: string) => {
+      clock += text.length * msPerChar
+      // The marks are always lost.
+      return text.includes("[") ? "**重要**: 文書]を参照" : "重要: 文書を参照"
+    })
+    const block = await runStyled()
+    expect(given()).toEqual([
+      "**Important**: see the [docs]",
+      "Important: see the docs",
+    ])
+    expect(block.spans).toBeUndefined()
+  })
+
+  it("HC-T-40: 正常系: 遅い翻訳器でも、1回目で記号が残れば書式を保つ", async () => {
+    slowPairs.set("en>ja", true)
+    translate.mockResolvedValue("**重要**: [文書]を参照")
+    const block = await runStyled()
+    expect(given()).toEqual(["**Important**: see the [docs]"])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": " },
+      { text: "文書", link: true },
+      { text: "を参照" },
+    ])
+  })
+
   it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {
     msPerChar = SLOW_MS_PER_CHAR * 3
     await runBlocks([{ kind: "paragraph", text: "Hello" }])
