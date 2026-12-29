@@ -588,6 +588,68 @@ describe("translator speed", () => {
     expect(slowPairs.get("en>ja")).toBe(false)
   })
 
+  const styled = [
+    { text: "Important", bold: true },
+    { text: ": see the " },
+    { text: "docs", link: true },
+  ]
+  const runStyled = async () => {
+    const text = spansText(styled)
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans: styled }] },
+      { signal, ctx },
+    )
+    return output.blocks[0]
+  }
+  const given = () => translate.mock.calls.map(([text]) => text)
+
+  it("HC-T-38: 正常系: 遅い翻訳器では、リンクの記号を付けずに訳す", async () => {
+    slowPairs.set("en>ja", true)
+    translate.mockImplementation(async () => "**重要**: 文書を参照")
+    const block = await runStyled()
+    expect(given()).toEqual(["**Important**: see the docs"])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 文書を参照" },
+    ])
+  })
+
+  it("HC-T-39: 異常系: 1回目で遅いと分かったら、リンクの記号を付けた再試行を飛ばす", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 20
+    translate.mockImplementation(async (text: string) => {
+      clock += text.length * msPerChar
+      // The first attempt loses the marks of the link.
+      return text.includes("[")
+        ? "**重要**: 文書]を参照"
+        : "**重要**: 文書を参照"
+    })
+    const block = await runStyled()
+    expect(given()).toEqual([
+      "**Important**: see the [docs]",
+      "**Important**: see the docs",
+    ])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 文書を参照" },
+    ])
+  })
+
+  it("HC-T-40: 正常系: 遅い翻訳器でも、リンクのない段落は書式を保つ", async () => {
+    slowPairs.set("en>ja", true)
+    translate.mockImplementation(async () => "**重要**: 実行する")
+    const spans = [{ text: "Important", bold: true }, { text: ": run it" }]
+    const text = spansText(spans)
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans }] },
+      { signal, ctx },
+    )
+    expect(given()).toEqual(["**Important**: run it"])
+    expect(output.blocks[0].spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 実行する" },
+    ])
+  })
+
   it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {
     msPerChar = SLOW_MS_PER_CHAR * 3
     await runBlocks([{ kind: "paragraph", text: "Hello" }])
