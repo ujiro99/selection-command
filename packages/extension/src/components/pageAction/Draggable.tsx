@@ -58,7 +58,6 @@ export function Draggable(props: Props) {
     >
       {props.children}
       <button
-        type="button"
         className={cn(
           css.dragHandle,
           "pointer-events-auto absolute px-0.5 py-1 ml-1 top-[50%] translate-x-0.5 translate-y-[-50%]",

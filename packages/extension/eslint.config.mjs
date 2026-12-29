@@ -24,7 +24,8 @@ export default tseslint.config(...rootConfig, {
   // A <button> without a type submits the form it is in, also when Enter is
   // pressed in one of its fields (#705). Use <Button>, which defaults to
   // type="button", or set the type.
-  files: ["src/**/*.tsx"],
+  // The option page; its settings were in a <form> until #705.
+  files: ["src/components/option/**/*.tsx", "src/components/ui/**/*.tsx"],
   ignores: ["src/**/__tests__/**"],
   rules: {
     "no-restricted-syntax": [
