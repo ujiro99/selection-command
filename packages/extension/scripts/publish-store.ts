@@ -35,7 +35,6 @@ import readline from "readline/promises"
 import { parseArgs } from "util"
 import { spawnSync } from "child_process"
 import { fileURLToPath } from "url"
-import { loadEnv } from "vite"
 import { createCwsClient, PUBLISH_TYPE } from "./chromeWebStore/api"
 import {
   getAccessTokenByServiceAccount,
@@ -48,6 +47,7 @@ import {
 } from "./chromeWebStore/publish"
 import { assertKeyMatchesItem, assertPackage } from "./chromeWebStore/zip"
 import { findMissingBuildEnv } from "./buildEnv"
+import { loadProductionEnv } from "./productionEnv"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")
@@ -164,16 +164,6 @@ function readZip(args: Args, version: string, itemId: string): Buffer {
     allowMissingKey: args.allowMissingBuildEnv,
   })
   return zip
-}
-
-/**
- * Same files as the production build (.env, .env.production, *.local), plus
- * process.env. vite-node copies the env files of its own mode into process.env,
- * which wins here and in the build, so package.json runs this script with
- * `--mode production`. Otherwise .env.development would leak into the release.
- */
-function loadProductionEnv(): Record<string, string> {
-  return loadEnv("production", EXTENSION_DIR, "")
 }
 
 function checkBuildEnv(

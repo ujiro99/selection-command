@@ -5,6 +5,7 @@
  * Checked before the release build in .github/workflows/release.yml (via
  * check-build-env.ts) and in `yarn release:store` (publish-store.ts). The local
  * `yarn build` does not require them, so vite.config.ts does not check them.
+ * When the release build takes a new secret, add it here too.
  */
 export const BUILD_ENV_KEYS = [
   "EXTENSION_KEY",
@@ -13,11 +14,14 @@ export const BUILD_ENV_KEYS = [
   "VITE_SENTRY_DSN",
 ] as const
 
-export type BuildEnvKey = (typeof BUILD_ENV_KEYS)[number]
+type BuildEnvKey = (typeof BUILD_ENV_KEYS)[number]
 
-/** The names of the build env that are unset or empty. Never the values. */
+/**
+ * The names of the build env that are unset, empty or only whitespace.
+ * Never the values.
+ */
 export function findMissingBuildEnv(
   env: Record<string, string | undefined>,
 ): BuildEnvKey[] {
-  return BUILD_ENV_KEYS.filter((key) => !env[key])
+  return BUILD_ENV_KEYS.filter((key) => !env[key]?.trim())
 }
