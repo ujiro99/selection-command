@@ -7,6 +7,7 @@ import type { OpenSidePanelProps } from "@/services/chrome"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { getWindowPosition } from "@/services/screen"
 import { isValidString } from "@/lib/utils"
+import { toUrl } from "@/lib/url"
 import { isPageActionCommand } from "@/lib/commandGuards"
 import { PAGE_ACTION_OPEN_MODE, PAGE_ACTION_EVENT } from "@/const"
 import { resolvePopupSize } from "@/services/option/defaultSettings"
@@ -69,8 +70,23 @@ export const PageAction = {
     if (
       command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL
     ) {
+      // The start URL with its placeholders (%s, %pageUrl) replaced, as in the
+      // other open modes. clipboardForSteps is left out: the clipboard for the
+      // steps is read when the side panel connects (serviceWorker-sidePanel).
+      // The URL itself needs it only when %s takes the clipboard text.
+      const startUrl = command.pageActionOption.startUrl
+      const sidePanelUrl: UrlParam = {
+        searchUrl: startUrl,
+        selectionText,
+        selectionFromClipboard:
+          !!selectionFromClipboard && startUrl.includes("%s"),
+        pageUrl: pageUrl ?? "",
+      }
       const pending: SidePanelPendingAction = {
-        url: command.pageActionOption.startUrl,
+        // When %s takes the clipboard text, it is still empty here, since only
+        // the service worker can read the clipboard. The side panel opens the
+        // URL resolved there, and this one is used for its origin.
+        url: toUrl(sidePanelUrl),
         steps,
         selectedText: selectionText,
         srcUrl: pageUrl ?? "",
@@ -89,7 +105,7 @@ export const PageAction = {
         return
       }
       Ipc.send<OpenSidePanelProps>(ServiceWorkerCommand.openSidePanel, {
-        url: command.pageActionOption.startUrl,
+        url: sidePanelUrl,
       })
       return
     }

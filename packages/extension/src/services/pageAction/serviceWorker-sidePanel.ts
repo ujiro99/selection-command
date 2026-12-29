@@ -152,6 +152,9 @@ const sidePanelPorts = new Map<number, chrome.runtime.Port>()
 const originToTabIdQueue = new Map<string, number[]>()
 // The tabId most recently registered via registerSidePanelTab, used by handleSidePanelOpened.
 let lastOpenedTabId: number | null = null
+// The URL registered with lastOpenedTabId: the page the side panel was opened
+// with, resolved with the clipboard text when it was needed.
+let lastOpenedUrl: string | null = null
 
 /**
  * Tab IDs of side panels hosted as tabs (e.g. Vivaldi).
@@ -221,6 +224,7 @@ export const isSidePanelHostTab = async (tabId: number): Promise<boolean> => {
  */
 export const registerSidePanelTab = (tabId: number, url: string): void => {
   lastOpenedTabId = tabId
+  lastOpenedUrl = url
   try {
     const origin = new URL(url).origin
     const queue = originToTabIdQueue.get(origin) ?? []
@@ -236,6 +240,7 @@ export const resetSidePanelState = (): void => {
   sidePanelPorts.clear()
   originToTabIdQueue.clear()
   lastOpenedTabId = null
+  lastOpenedUrl = null
   sidePanelHostTabIds = null
 }
 
@@ -329,11 +334,19 @@ export const handleSidePanelOpened = async (): Promise<void> => {
   const pending = await getPendingAction()
   if (!pending) return
 
+  // With selectionFromClipboard, pending.url may lack the clipboard text, which
+  // is only read in the service worker when the side panel opens. The URL
+  // registered for the tab is the one resolved with it.
+  const url =
+    pending.selectionFromClipboard && lastOpenedUrl
+      ? lastOpenedUrl
+      : pending.url
+
   // Navigate to trigger a page reload and port reconnect.
   // The pending steps remain in storage and will be executed by
   // runPendingSidePanelAction when the panel reconnects.
   runViaPort(port, {
-    url: pending.url,
+    url,
     steps: [
       {
         id: generateRandomID(),
@@ -342,7 +355,7 @@ export const handleSidePanelOpened = async (): Promise<void> => {
         param: {
           type: PAGE_ACTION_CONTROL.navigate,
           label: "",
-          url: pending.url,
+          url,
         },
       },
     ],

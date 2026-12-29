@@ -563,6 +563,39 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
       )
     })
 
+    it("SP-16: Navigates to the registered URL when %s took the clipboard text", async () => {
+      const port = createMockPort("https://chatgpt.com")
+      mockStorage.get.mockResolvedValueOnce(null) // No pending during connect
+
+      // The URL resolved with the clipboard text when the side panel opened.
+      const resolvedUrl = "https://chatgpt.com/?q=from+clipboard"
+      registerSidePanelTab(TAB_ID, resolvedUrl)
+      await handleSidePanelConnect(port as any)
+
+      mockStorage.get.mockResolvedValue({
+        ...createPendingAction(),
+        // The clipboard text is not known when the pending action is stored.
+        url: "https://chatgpt.com/?q=",
+        selectionFromClipboard: true,
+      })
+
+      await handleSidePanelOpened()
+
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          command: "execPageAction",
+          param: expect.objectContaining({
+            step: expect.objectContaining({
+              param: expect.objectContaining({
+                type: "navigate",
+                url: resolvedUrl,
+              }),
+            }),
+          }),
+        }),
+      )
+    })
+
     it("SP-15: Passes userVariables when handleSidePanelOpened navigates", async () => {
       const port = createMockPort("https://chatgpt.com")
       const tabId = 42
