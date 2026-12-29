@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeAll } from "vitest"
 import {
   createServiceAccountAssertion,
-  getAccessTokenByRefreshToken,
   getAccessTokenByServiceAccount,
   parseServiceAccountKey,
   type ServiceAccountKey,
@@ -34,44 +33,6 @@ beforeAll(async () => {
   const pem = `-----BEGIN PRIVATE KEY-----\n${b64.match(/.{1,64}/g)!.join("\n")}\n-----END PRIVATE KEY-----\n`
   key = { client_email: "sa@example.iam.gserviceaccount.com", private_key: pem }
   publicKey = pair.publicKey
-})
-
-describe("getAccessTokenByRefreshToken", () => {
-  it("exchanges the refresh token", async () => {
-    const fetchFn = vi.fn(async () => tokenResponse())
-
-    const token = await getAccessTokenByRefreshToken(
-      { clientId: "id", clientSecret: "secret", refreshToken: "refresh" },
-      fetchFn as unknown as typeof fetch,
-    )
-
-    expect(token).toBe("access")
-    const [url, init] = fetchFn.mock.calls[0] as unknown as [
-      string,
-      RequestInit,
-    ]
-    expect(url).toBe("https://oauth2.googleapis.com/token")
-    const params = new URLSearchParams(init.body as string)
-    expect(Object.fromEntries(params)).toEqual({
-      client_id: "id",
-      client_secret: "secret",
-      refresh_token: "refresh",
-      grant_type: "refresh_token",
-    })
-  })
-
-  it("throws on an error response", async () => {
-    const fetchFn = vi.fn(
-      async () => new Response('{"error":"invalid_grant"}', { status: 400 }),
-    )
-
-    await expect(
-      getAccessTokenByRefreshToken(
-        { clientId: "id", clientSecret: "secret", refreshToken: "bad" },
-        fetchFn as unknown as typeof fetch,
-      ),
-    ).rejects.toThrow(/HTTP 400.*invalid_grant/)
-  })
 })
 
 describe("createServiceAccountAssertion", () => {
@@ -121,6 +82,16 @@ describe("getAccessTokenByServiceAccount", () => {
       "urn:ietf:params:oauth:grant-type:jwt-bearer",
     )
     expect(params.get("assertion")?.split(".")).toHaveLength(3)
+  })
+
+  it("throws on an error response", async () => {
+    const fetchFn = vi.fn(
+      async () => new Response('{"error":"invalid_grant"}', { status: 400 }),
+    )
+
+    await expect(
+      getAccessTokenByServiceAccount(key, fetchFn as unknown as typeof fetch),
+    ).rejects.toThrow(/HTTP 400.*invalid_grant/)
   })
 })
 

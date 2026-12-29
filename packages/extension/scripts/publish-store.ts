@@ -8,11 +8,8 @@
  *
  * Credentials are read from the environment, or from
  * packages/extension/.env (git-ignored):
- *   CWS_PUBLISHER_ID, CWS_EXTENSION_ID   (required)
- *   and one of:
- *   - CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN
- *   - CWS_SERVICE_ACCOUNT_KEY_FILE (path to the JSON key)
- *   - CWS_ACCESS_TOKEN (e.g. from `gcloud auth print-access-token`)
+ *   CWS_PUBLISHER_ID, CWS_EXTENSION_ID
+ *   CWS_SERVICE_ACCOUNT_KEY_FILE (path to the service account JSON key)
  *
  * Usage:
  *   yarn publish:store [options]          upload build/*_<version>.zip and submit
@@ -40,7 +37,6 @@ import { fileURLToPath } from "url"
 import { loadEnv } from "vite"
 import { createCwsClient, PUBLISH_TYPE } from "./chromeWebStore/api"
 import {
-  getAccessTokenByRefreshToken,
   getAccessTokenByServiceAccount,
   parseServiceAccountKey,
 } from "./chromeWebStore/auth"
@@ -225,31 +221,15 @@ function checkBuildEnv(
 }
 
 async function getAccessToken(env: Record<string, string>): Promise<string> {
-  if (env.CWS_ACCESS_TOKEN) {
-    return env.CWS_ACCESS_TOKEN
+  if (!env.CWS_SERVICE_ACCOUNT_KEY_FILE) {
+    fail("No credentials. Set CWS_SERVICE_ACCOUNT_KEY_FILE.")
   }
-  if (env.CWS_SERVICE_ACCOUNT_KEY_FILE) {
-    const keyFile = path.resolve(
-      EXTENSION_DIR,
-      env.CWS_SERVICE_ACCOUNT_KEY_FILE,
-    )
-    if (!fs.existsSync(keyFile)) {
-      fail(`CWS_SERVICE_ACCOUNT_KEY_FILE not found: ${keyFile}`)
-    }
-    const key = parseServiceAccountKey(fs.readFileSync(keyFile, "utf-8"))
-    return getAccessTokenByServiceAccount(key)
+  const keyFile = path.resolve(EXTENSION_DIR, env.CWS_SERVICE_ACCOUNT_KEY_FILE)
+  if (!fs.existsSync(keyFile)) {
+    fail(`CWS_SERVICE_ACCOUNT_KEY_FILE not found: ${keyFile}`)
   }
-  if (env.CWS_CLIENT_ID && env.CWS_CLIENT_SECRET && env.CWS_REFRESH_TOKEN) {
-    return getAccessTokenByRefreshToken({
-      clientId: env.CWS_CLIENT_ID,
-      clientSecret: env.CWS_CLIENT_SECRET,
-      refreshToken: env.CWS_REFRESH_TOKEN,
-    })
-  }
-  fail(
-    "No credentials. Set CWS_CLIENT_ID, CWS_CLIENT_SECRET and CWS_REFRESH_TOKEN, " +
-      "or CWS_SERVICE_ACCOUNT_KEY_FILE, or CWS_ACCESS_TOKEN.",
-  )
+  const key = parseServiceAccountKey(fs.readFileSync(keyFile, "utf-8"))
+  return getAccessTokenByServiceAccount(key)
 }
 
 async function confirm(question: string): Promise<boolean> {

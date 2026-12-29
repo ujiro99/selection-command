@@ -1,9 +1,6 @@
 /**
- * Gets an OAuth access token for the Chrome Web Store API.
- *
- * Supported credentials:
- *   - OAuth client + refresh token (the owner's Google account)
- *   - Service account JSON key (registered in the developer dashboard)
+ * Gets an OAuth access token for the Chrome Web Store API with a service
+ * account JSON key (registered in the developer dashboard).
  *
  * Uses only fetch and WebCrypto, both available on Node.js 20+.
  */
@@ -52,27 +49,6 @@ async function requestToken(
     throw new CwsAuthError(`The token response has no access_token: ${text}`)
   }
   return json.access_token
-}
-
-export type RefreshTokenCredentials = {
-  clientId: string
-  clientSecret: string
-  refreshToken: string
-}
-
-export function getAccessTokenByRefreshToken(
-  { clientId, clientSecret, refreshToken }: RefreshTokenCredentials,
-  fetchFn: typeof fetch = fetch,
-): Promise<string> {
-  return requestToken(
-    {
-      client_id: clientId,
-      client_secret: clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
-    },
-    fetchFn,
-  )
 }
 
 /** The fields used from a service account JSON key file. */
