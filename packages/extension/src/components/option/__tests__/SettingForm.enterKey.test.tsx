@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SettingForm } from "../SettingForm"
@@ -30,8 +30,8 @@ vi.mock("@/components/option/editor/PopupSpeed", () => ({
   PopupSpeed: () => null,
 }))
 // Stands in for the command list: a button without a type, like the edit
-// buttons of the list, and a dialog that is rendered inside the form (the
-// dialogs of the option page do not use a portal).
+// buttons of the list, and a dialog rendered inside the settings (most dialogs
+// of the option page do not use a portal).
 const { onEditClick } = vi.hoisted(() => ({ onEditClick: vi.fn() }))
 vi.mock("@/components/option/editor/CommandList", () => ({
   CommandList: () => (
@@ -68,20 +68,37 @@ describe("SettingForm: Enter key", () => {
       async () => structuredClone(stored) as never,
     )
     render(<SettingForm />)
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 150))
-    })
+    await waitFor(() => expect(enhancedSettings.get).toHaveBeenCalled())
   })
 
-  it("SF-05: Enter in an input of a dialog does not press a button of the form", async () => {
+  /** Counts the clicks on any button of the page while `run` runs. */
+  const countButtonClicks = async (run: () => Promise<void>) => {
+    let clicks = 0
+    const onClick = (e: MouseEvent) => {
+      if ((e.target as Element).closest("button")) clicks++
+    }
+    document.addEventListener("click", onClick, true)
+    try {
+      await run()
+    } finally {
+      document.removeEventListener("click", onClick, true)
+    }
+    return clicks
+  }
+
+  it("SF-05: 正常系: ダイアログの入力欄で Enter を押しても、ボタンが押されない", async () => {
     const user = userEvent.setup()
-    await user.type(screen.getByLabelText("folder title"), "abc{Enter}")
+    const input = screen.getByLabelText("folder title")
+    await user.type(input, "abc")
 
+    const clicks = await countButtonClicks(() => user.keyboard("{Enter}"))
+
+    expect(clicks).toBe(0)
     expect(onEditClick).not.toHaveBeenCalled()
-    expect(screen.getByLabelText("folder title")).toHaveValue("abc")
+    expect(input).toHaveValue("abc")
   })
 
-  it("SF-06: Enter still adds a new line in a textarea", async () => {
+  it("SF-06: 正常系: テキストエリアの Enter は改行になる", async () => {
     const user = userEvent.setup()
     await user.type(screen.getByLabelText("folder note"), "a{Enter}b")
 
@@ -89,7 +106,7 @@ describe("SettingForm: Enter key", () => {
     expect(onEditClick).not.toHaveBeenCalled()
   })
 
-  it("SF-07: Enter on a focused button still presses it", async () => {
+  it("SF-07: 正常系: フォーカスのあるボタンは Enter で押せる", async () => {
     const user = userEvent.setup()
     screen.getByText("edit command").focus()
     await user.keyboard("{Enter}")

@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from "react"
-import type { KeyboardEvent } from "react"
 import { CSSTransition } from "react-transition-group"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -79,28 +78,6 @@ const sidePanelSupported = isSidePanelSupported()
 
 // How long the saving indicator stays after a save finishes.
 const SAVING_INDICATOR_MS = 1000
-
-/** Input types whose Enter key has a default action other than submitting. */
-const BUTTON_INPUT_TYPES = ["button", "submit", "reset", "image"]
-
-/**
- * The settings are saved automatically, so the form is never submitted.
- * Enter in a text field would submit it implicitly, which clicks the first
- * button of the form without a type, e.g. an edit button of the command list.
- * The dialogs of this page are rendered inside the form, so this also happens
- * for Enter in a field of a dialog. Buttons, textareas and IME composition
- * keep their Enter key.
- */
-const preventImplicitSubmit = (e: KeyboardEvent<HTMLFormElement>) => {
-  if (e.key !== "Enter" || e.nativeEvent.isComposing) return
-  const target = e.target
-  if (
-    target instanceof HTMLInputElement &&
-    !BUTTON_INPUT_TYPES.includes(target.type)
-  ) {
-    e.preventDefault()
-  }
-}
 
 const formSchema = z
   .object({
@@ -504,10 +481,15 @@ export function SettingForm({ className }: { className?: string }) {
         </LoadingIcon>
       </CSSTransition>
 
-      <form
+      {/*
+        Not a <form>: the settings are saved automatically and never
+        submitted. In a form, Enter in a text field submits it implicitly,
+        which clicks the first button without a type, e.g. an edit button of
+        the command list. Most dialogs of this page render inside this element,
+        so that happened for Enter in their fields too (#705).
+      */}
+      <div
         id="InputForm"
-        onKeyDown={preventImplicitSubmit}
-        onSubmit={(e) => e.preventDefault()}
         className={cn(
           "space-y-10 w-[600px] mx-auto pb-20 text-gray-700 dark:text-gray-300",
           className,
@@ -815,7 +797,7 @@ export function SettingForm({ className }: { className?: string }) {
         </section>
         <hr />
         <PrivacySection onSave={showSaving} />
-      </form>
+      </div>
     </Form>
   )
 }
