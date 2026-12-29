@@ -128,7 +128,7 @@ export function assertPackage(
   const { version, key } = readPackageManifest(zip)
   if (version !== localVersion) {
     throw new Error(
-      `The ZIP is version ${version}, but manifest.json here is ${localVersion}.`,
+      `The ZIP is version ${version}, but package.json here is ${localVersion}.`,
     )
   }
   if (key) {

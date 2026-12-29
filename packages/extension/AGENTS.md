@@ -42,7 +42,7 @@ This file provides guidance to AI Agent when working with code in this repositor
 
 **Chrome拡張機能の構造:**
 
-- `manifest.json` - 権限、コンテンツスクリプト、Service Workerを定義する拡張機能マニフェスト
+- `manifest.json` - 権限、コンテンツスクリプト、Service Workerを定義する拡張機能マニフェスト。`version` は持たず、ビルド時に `package.json` の `version` が入る（`vite.config.ts`）
 - `src/service_worker.ts` - 拡張機能のライフサイクルとService Worker側の処理を担うエントリーポイント
 - `src/content_script.tsx` - Webページに注入されるメインのコンテンツスクリプト
 - `src/options_page.tsx` - 拡張機能のオプション/設定ページ

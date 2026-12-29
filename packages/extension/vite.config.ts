@@ -34,9 +34,13 @@ export default defineConfig(({ mode }) => {
   // pins the Chrome extension ID so it stays consistent across installs and updates.
   const extensionKey = !isDevelopment ? env.EXTENSION_KEY : undefined
 
+  // The version lives only in package.json; manifest.json has none.
+  const version = packageJson.version
+
   const activeManifest = isProduction
     ? {
         ...manifest,
+        version,
         ...(extensionKey ? { key: extensionKey } : {}),
         content_scripts: manifest.content_scripts.map((cs) => ({
           ...cs,
@@ -51,6 +55,7 @@ export default defineConfig(({ mode }) => {
       }
     : {
         ...manifest,
+        version,
         ...(extensionKey ? { key: extensionKey } : {}),
         externally_connectable: {
           ...manifest.externally_connectable,

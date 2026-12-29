@@ -126,18 +126,16 @@ function readJson(file: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(file, "utf-8"))
 }
 
-/** The version in manifest.json, which must match package.json. */
+/**
+ * The version of the extension. It lives only in package.json; the build
+ * writes it into dist/manifest.json (vite.config.ts).
+ */
 function readLocalVersion(): string {
-  const manifestVersion = readJson(path.join(EXTENSION_DIR, "manifest.json"))
-    .version as string
-  const packageVersion = readJson(path.join(EXTENSION_DIR, "package.json"))
-    .version as string
-  if (manifestVersion !== packageVersion) {
-    fail(
-      `Versions differ: manifest.json ${manifestVersion}, package.json ${packageVersion}.`,
-    )
+  const version = readJson(path.join(EXTENSION_DIR, "package.json")).version
+  if (typeof version !== "string" || version === "") {
+    fail("package.json has no version.")
   }
-  return manifestVersion
+  return version
 }
 
 /**

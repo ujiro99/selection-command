@@ -98,7 +98,7 @@ export function assertCanUpload(
     if (version && compareVersions(localVersion, version) <= 0) {
       throw new Error(
         `Version ${localVersion} must be higher than ${version} on the store. ` +
-          "Bump the version in manifest.json and package.json.",
+          "Bump the version in package.json.",
       )
     }
   }
