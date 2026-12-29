@@ -5,6 +5,7 @@ import {
   toTranslatorLanguage,
   type DetectedLanguage,
 } from "../language"
+import { translatorSetupNeeded } from "../translatorSetup"
 import { logHoverCard } from "../log"
 import {
   TRANSLATE_MAX_LENGTH,
@@ -563,12 +564,18 @@ export const chromeTranslatorBackend: HoverCardBackend<
 > = {
   id: "chromeTranslator",
 
-  async isAvailable() {
+  async isAvailable(ctx) {
     const available = typeof Translator !== "undefined"
     logHoverCard("Translator API exposed:", available, {
       languageDetector: typeof LanguageDetector !== "undefined",
     })
-    return available
+    // On Opera, the API cannot translate until it is set up in the
+    // settings: the translation site is shown with how to set it up.
+    // Every language would be "unavailable" otherwise, and the text taken
+    // as already in the user's language.
+    return (
+      available && (await translatorSetupNeeded(ctx.targetLanguage)) == null
+    )
   },
 
   async run(input, { signal, ctx, onPartial }) {

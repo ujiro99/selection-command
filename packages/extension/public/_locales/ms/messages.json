@@ -1843,6 +1843,15 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat dalam Google Terjemah"
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "Untuk menterjemah di sini, pada peranti ini, hidupkan “Enable Web AI API” dalam tetapan Opera, di bawah Opera AI."
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "Untuk menterjemah di sini, pada peranti ini, muat turun model AI dalam tetapan Opera, di bawah Opera AI."
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Buka tetapan Opera AI"
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
   },

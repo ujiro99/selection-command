@@ -5,8 +5,10 @@ import type { HoverCardAttempt, HoverCardErrorKind } from "./types"
  * User actions on a hover card.
  * - translate_site: opened the translation site (Google Translate).
  * - picture_in_picture: moved the content into Picture-in-Picture.
+ * - opera_ai_settings: opened the settings of Opera's on-device AI.
  */
-export type HoverCardAction = "translate_site" | "picture_in_picture"
+export type HoverCardAction =
+  "translate_site" | "picture_in_picture" | "opera_ai_settings"
 
 // GA4 truncates parameter values at 100 characters.
 const MAX_PARAM_LENGTH = 100

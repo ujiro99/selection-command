@@ -1840,6 +1840,15 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Google Translate में देखें"
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "इस डिवाइस पर यहीं अनुवाद करने के लिए, Opera की सेटिंग में Opera AI के अंतर्गत “Enable Web AI API” चालू करें।"
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "इस डिवाइस पर यहीं अनुवाद करने के लिए, Opera की सेटिंग में Opera AI के अंतर्गत AI मॉडल डाउनलोड करें।"
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Opera AI सेटिंग खोलें"
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
   },
