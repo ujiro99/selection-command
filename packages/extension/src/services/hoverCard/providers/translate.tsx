@@ -10,7 +10,6 @@ import {
 } from "./translateTypes"
 import { headerClass, messageClass } from "@/components/hoverCard/styles"
 import { TranslateSiteLink } from "@/components/hoverCard/TranslateSiteLink"
-import { TranslatorSetupNotice } from "@/components/hoverCard/TranslatorSetupNotice"
 import { TranslatedBlocks } from "@/components/hoverCard/TranslatedBlocks"
 import { t } from "@/services/i18n"
 
@@ -61,9 +60,6 @@ export const translateProvider: HoverCardProvider<
           <TranslateSiteLink url={output.siteUrl}>
             {t("HoverCard_openGoogleTranslate")}
           </TranslateSiteLink>
-          {output.setup != null && (
-            <TranslatorSetupNotice setup={output.setup} />
-          )}
         </div>
       )
     }

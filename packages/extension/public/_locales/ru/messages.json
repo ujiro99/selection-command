@@ -1840,15 +1840,6 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Открыть в Google Переводчике"
   },
-  "HoverCard_operaSetup_enableAi": {
-    "message": "Чтобы переводить здесь, на этом устройстве, включите «Enable Web AI API» в настройках Opera, в разделе Opera AI."
-  },
-  "HoverCard_operaSetup_downloadModel": {
-    "message": "Чтобы переводить здесь, на этом устройстве, скачайте модель ИИ в настройках Opera, в разделе Opera AI."
-  },
-  "HoverCard_openOperaAiSettings": {
-    "message": "Открыть настройки Opera AI"
-  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
   },

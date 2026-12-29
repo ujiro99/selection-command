@@ -1843,15 +1843,6 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Ver no Google Tradutor"
   },
-  "HoverCard_operaSetup_enableAi": {
-    "message": "Para traduzir aqui, neste dispositivo, ative “Enable Web AI API” nas definições do Opera, em Opera AI."
-  },
-  "HoverCard_operaSetup_downloadModel": {
-    "message": "Para traduzir aqui, neste dispositivo, transfira o modelo de IA nas definições do Opera, em Opera AI."
-  },
-  "HoverCard_openOperaAiSettings": {
-    "message": "Abrir definições do Opera AI"
-  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Ao selecionar uma única palavra, é apresentada a entrada do dicionário Wiktionary em vez de uma tradução. A palavra é enviada para o Wiktionary."
   },

@@ -70,7 +70,6 @@ import {
   type FetchWiktionaryProps,
 } from "@/services/hoverCard/wiktionaryApi"
 import { refreshExchangeRates } from "@/services/currency/exchangeRateStore"
-import { OPERA_AI_SETTINGS_URL } from "@/services/hoverCard/translatorSetup"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -298,13 +297,6 @@ const commandFuncs = {
     chrome.tabs.create({
       url: "chrome://extensions/shortcuts",
     })
-    return false
-  },
-
-  [ServiceWorkerCommand.openOperaAiSettings]: (): boolean => {
-    chrome.tabs
-      .create({ url: OPERA_AI_SETTINGS_URL })
-      .catch((e) => console.error("Failed to open the settings of Opera AI", e))
     return false
   },
 

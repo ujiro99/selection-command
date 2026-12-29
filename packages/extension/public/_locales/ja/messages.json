@@ -1837,15 +1837,6 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Google 翻訳で見る"
   },
-  "HoverCard_operaSetup_enableAi": {
-    "message": "このカードで端末内翻訳を使うには、Opera の設定の「Opera AI」で「Enable Web AI API」をオンにしてください。"
-  },
-  "HoverCard_operaSetup_downloadModel": {
-    "message": "このカードで端末内翻訳を使うには、Opera の設定の「Opera AI」で AI モデルをダウンロードしてください。"
-  },
-  "HoverCard_openOperaAiSettings": {
-    "message": "Opera AI の設定を開く"
-  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "1単語を選択したときは、翻訳の代わりに Wiktionary の辞書の項目を表示します。単語は Wiktionary に送信されます。"
   },
