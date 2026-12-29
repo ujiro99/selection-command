@@ -12,6 +12,7 @@ import {
   CalendarArrowDown,
   CalendarArrowUp,
   Search,
+  Globe,
 } from "lucide-react"
 import {
   Select,
@@ -46,7 +47,7 @@ const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { POPUP_ENABLED, LINK_COMMAND_ENABLED, INHERIT, SCREEN } from "@/const"
 import { e2a, cn, scrollToSelector } from "@/lib/utils"
-import { getGoogleFaviconUrl } from "@/lib/favicon"
+import { getGoogleFaviconUrl, isPrivateHost } from "@/lib/favicon"
 import type { PageRule, PopupPlacementOrInherit } from "@/types"
 import { popupPlacementSchema } from "@/types/schema"
 import { TEST_IDS } from "@/testIds"
@@ -125,12 +126,22 @@ const extractDomain = (urlPattern: string): string => {
 }
 
 /**
- * The favicon of the site a URL pattern points at. Patterns are regular
- * expressions, and the URL parser reads the backslash of an escaped dot
- * (`www\.example\.com`) as a path separator, so the dots are unescaped first.
+ * The favicon of the site a URL pattern points at, or undefined when the
+ * pattern must not be sent to the external favicon service: a private host
+ * (see isPrivateHost), or a pattern that is not an absolute URL, whose host
+ * cannot be judged. Patterns are regular expressions, and the URL parser reads
+ * the backslash of an escaped dot (`www\.example\.com`) as a path separator,
+ * so the dots are unescaped first.
  */
-const getPatternFaviconUrl = (urlPattern: string): string =>
-  getGoogleFaviconUrl(urlPattern.replaceAll("\\.", "."))
+const getPatternFaviconUrl = (urlPattern: string): string | undefined => {
+  const url = urlPattern.replaceAll("\\.", ".")
+  try {
+    new URL(url)
+  } catch {
+    return undefined
+  }
+  return isPrivateHost(url) ? undefined : getGoogleFaviconUrl(url)
+}
 
 export const PageRuleList = ({
   control,
@@ -358,11 +369,19 @@ export const PageRuleList = ({
                     >
                       <div className="flex-1 px-1 py-2 overflow-hidden">
                         <p className="flex items-center">
-                          <img
-                            src={faviconUrl}
-                            alt="favicon"
-                            className="w-5 h-5 inline-block mr-2 rounded-sm"
-                          />
+                          {faviconUrl != null ? (
+                            <img
+                              src={faviconUrl}
+                              alt="favicon"
+                              className="w-5 h-5 inline-block mr-2 rounded-sm"
+                            />
+                          ) : (
+                            <Globe
+                              aria-hidden="true"
+                              data-testid={TEST_IDS.pageRuleFallbackIcon}
+                              className="w-5 h-5 inline-block mr-2 shrink-0 stroke-gray-400 dark:stroke-gray-500"
+                            />
+                          )}
                           <span className="text-base font-mono truncate">
                             {field.urlPattern}
                           </span>
