@@ -12,6 +12,9 @@ const {
   MAX_TRANSLATORS,
   releaseTranslators,
   replaceClauseDashes,
+  SLOW_MS_PER_CHAR,
+  SLOW_MIN_MS,
+  slowPairs,
 } = __test
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
@@ -525,6 +528,71 @@ describe("inline styles", () => {
     translate.mockResolvedValue("**些細**、しかし")
     await run([{ text: "Trivial", bold: true }, { text: "—but it adds up" }])
     expect(given()).toEqual(["**Trivial**, but it adds up"])
+  })
+})
+
+describe("translator speed", () => {
+  const signal = new AbortController().signal
+  const ctx = { targetLanguage: "ja" }
+  let clock: number
+  let msPerChar: number
+  let translate: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "en", source: "pageLang" },
+    ])
+    clock = 0
+    msPerChar = 0
+    vi.spyOn(performance, "now").mockImplementation(() => clock)
+    // Each call takes msPerChar per character, one call at a time.
+    translate = vi.fn(async (text: string) => {
+      clock += text.length * msPerChar
+      return `訳:${text}`
+    })
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => ({ translate, destroy: () => {} }),
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    slowPairs.clear()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const paragraphs = (count: number, length: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const text = `${i} ${"word ".repeat(length / 5)}`.trim()
+      return { kind: "paragraph" as const, text }
+    })
+
+  const runBlocks = (blocks: { kind: "paragraph"; text: string }[]) =>
+    chromeTranslatorBackend.run(
+      { text: blocks.map((b) => b.text).join("\n"), blocks },
+      { signal, ctx },
+    )
+
+  it("HC-T-35: 正常系: 1文字あたりの時間が長い翻訳器を遅いと判定する", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    await runBlocks(paragraphs(3, 100))
+    expect(slowPairs.get("en>ja")).toBe(true)
+  })
+
+  it("HC-T-36: 正常系: 速い翻訳器は、段落が多くても遅いと判定しない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR / 10
+    await runBlocks(paragraphs(15, 100))
+    expect(slowPairs.get("en>ja")).toBe(false)
+  })
+
+  it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    await runBlocks([{ kind: "paragraph", text: "Hello" }])
+    expect(clock).toBeLessThan(SLOW_MIN_MS)
+    expect(slowPairs.has("en>ja")).toBe(false)
   })
 })
 

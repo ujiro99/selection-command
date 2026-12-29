@@ -271,6 +271,53 @@ function isUntranslated(original: string, translated: string): boolean {
 const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
 
 /**
+ * A translator slower than this, in milliseconds per character, is slow.
+ * Measured on a MacBook: Opera's takes about 10, Chrome's well under 1.
+ * Opera also translates one text at a time, so each retry of the inline
+ * styles makes every block wait longer.
+ */
+const SLOW_MS_PER_CHAR = 3
+// Below this, a batch is not judged: short texts have a fixed cost.
+const SLOW_MIN_MS = 300
+
+/**
+ * Whether the translator of each language pair was slow in the latest batch
+ * of blocks, e.g. "en>ja". The next batch starts from it.
+ */
+const slowPairs = new Map<string, boolean>()
+
+/**
+ * Measures the speed of the translator over a batch of blocks: the time
+ * since the batch started divided by the characters translated so far. It
+ * is the throughput, whether the browser translates the texts one at a time
+ * or in parallel, so a queued call is not taken for a slow one.
+ */
+function createSpeedMeter(pair: string) {
+  const started = performance.now()
+  let chars = 0
+  return {
+    /** Whether the translator is slow, as far as measured. */
+    isSlow: () => slowPairs.get(pair) ?? false,
+    /** Records a text that the translator has returned. */
+    record(length: number) {
+      chars += length
+      const elapsed = performance.now() - started
+      // Too little to judge: keep what the last batch found.
+      if (elapsed < SLOW_MIN_MS) return
+      const slow = elapsed / Math.max(chars, 1) >= SLOW_MS_PER_CHAR
+      if (slow !== slowPairs.get(pair)) {
+        logHoverCard("translator speed:", pair, {
+          elapsed: Math.round(elapsed),
+          chars,
+          slow,
+        })
+      }
+      slowPairs.set(pair, slow)
+    },
+  }
+}
+
+/**
  * The notations of inline styles, the best one first. Measured on Chrome:
  * - From English, Markdown reads better: a tag may repeat the word in it
  *   ("最高の <b>Best</b> の本"), which cannot be detected.
@@ -342,22 +389,26 @@ function translateBlocks(
   translator: AITranslator,
   blocks: TextBlock[],
   sourceLanguage: string,
+  targetLanguage: string,
   signal: AbortSignal,
 ): Promise<TextBlock[]> {
+  const speed = createSpeedMeter(`${sourceLanguage}>${targetLanguage}`)
   return Promise.all(
     blocks.map(async (block, i) => ({
       ...block,
       // Not those of the source, when the translation has none.
       spans: undefined,
-      ...(await translateInline(block, sourceLanguage, (text) =>
-        translateUnit(
+      ...(await translateInline(block, sourceLanguage, async (text) => {
+        const translated = await translateUnit(
           translator,
           text,
           sourceLanguage,
           signal,
           `${block.kind} ${i + 1}/${blocks.length}`,
-        ),
-      )),
+        )
+        speed.record(text.length)
+        return translated
+      })),
     })),
   )
 }
@@ -461,6 +512,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
         translator,
         sourceBlocks,
         source,
+        targetLanguage,
         signal,
       )
       const text = joinBlocks(blocks)
@@ -504,6 +556,9 @@ export const chromeTranslatorBackend: HoverCardBackend<
 export const __test = {
   MAX_TRANSLATORS,
   CREATE_STALL_TIMEOUT_MS,
+  SLOW_MS_PER_CHAR,
+  SLOW_MIN_MS,
+  slowPairs,
   releaseTranslators,
   getTranslator,
   replaceClauseDashes,
