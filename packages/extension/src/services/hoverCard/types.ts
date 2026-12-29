@@ -75,7 +75,16 @@ export interface HoverCardBackend<I, O> {
   isAvailable(ctx: HoverCardContext): Promise<boolean>
   run(
     input: I,
-    opts: { signal: AbortSignal; ctx: HoverCardContext },
+    opts: {
+      signal: AbortSignal
+      ctx: HoverCardContext
+      /**
+       * Reports the result so far, while the rest is loading, e.g. the
+       * blocks translated first on a slow translator. The result that run
+       * returns replaces it.
+       */
+      onPartial?: (output: O) => void
+    },
   ): Promise<O>
 }
 

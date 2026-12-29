@@ -27,6 +27,17 @@ describe("HoverCardBody", () => {
     expect(screen.getByText("HoverCard_loading")).not.toHaveClass("sr-only")
   })
 
+  it("HCP-11: shows the content so far with the loading message under it", () => {
+    render(
+      <HoverCardBody state={{ status: "loading", content: <p>Bonjour</p> }} />,
+    )
+    const region = screen.getByRole("status")
+    expect(region).toHaveTextContent("Bonjour")
+    expect(screen.getByText("HoverCard_loading")).toBeInTheDocument()
+    // Announced once, with the whole result.
+    expect(region).toHaveAttribute("aria-busy", "true")
+  })
+
   it("HCP-04: shows the message of the error", () => {
     render(
       <HoverCardBody state={{ status: "error", kind: "needsActivation" }} />,

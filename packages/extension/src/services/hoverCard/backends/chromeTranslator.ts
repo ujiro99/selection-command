@@ -484,6 +484,9 @@ function translatableBlocks(blocks: TextBlock[]): TextBlock[] {
  * Until the speed of the translator is known, the blocks are translated one
  * at a time: the blocks given before it is known would be translated with
  * the links even on a slow translator. Then the rest are given at once.
+ * On a slow translator, each time the blocks from the first one are
+ * translated further, they are reported with onPartial, to be shown while
+ * the rest is translated: it takes a second or more for each block.
  */
 async function translateBlocks(
   translator: AITranslator,
@@ -491,6 +494,7 @@ async function translateBlocks(
   sourceLanguage: string,
   targetLanguage: string,
   signal: AbortSignal,
+  onPartial?: (blocks: TextBlock[]) => void,
 ): Promise<TextBlock[]> {
   const pair = `${sourceLanguage}>${targetLanguage}`
   await loadSlowPairs()
@@ -520,16 +524,33 @@ async function translateBlocks(
     )),
   })
 
-  const translated: TextBlock[] = []
-  while (translated.length < blocks.length && !slowPairs.has(pair)) {
-    const i = translated.length
-    translated.push(await translateBlock(blocks[i], i))
+  const translated: (TextBlock | undefined)[] = []
+  // The number of blocks translated from the first one, as last reported.
+  let reported = 0
+  const done = (block: TextBlock, i: number) => {
+    translated[i] = block
+    let leading = reported
+    while (translated[leading] != null) leading++
+    // The last block is not partial: run returns all of them.
+    if (leading === reported || leading === blocks.length) return
+    reported = leading
+    // Only on a slow translator: a fast one would flash each part.
+    if (signal.aborted || !slowPairs.get(pair)) return
+    onPartial?.(translated.slice(0, leading) as TextBlock[])
   }
-  const start = translated.length
-  const rest = await Promise.all(
-    blocks.slice(start).map((block, j) => translateBlock(block, start + j)),
+  let start = 0
+  while (start < blocks.length && !slowPairs.has(pair)) {
+    done(await translateBlock(blocks[start], start), start)
+    start++
+  }
+  await Promise.all(
+    blocks
+      .slice(start)
+      .map(async (block, j) =>
+        done(await translateBlock(block, start + j), start + j),
+      ),
   )
-  return [...translated, ...rest]
+  return translated as TextBlock[]
 }
 
 /**
@@ -550,7 +571,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
     return available
   },
 
-  async run(input, { signal, ctx }) {
+  async run(input, { signal, ctx, onPartial }) {
     if (input.text.length > TRANSLATE_MAX_LENGTH) {
       throw new HoverCardError("tooLong", `Longer than ${TRANSLATE_MAX_LENGTH}`)
     }
@@ -633,6 +654,20 @@ export const chromeTranslatorBackend: HoverCardBackend<
         source,
         targetLanguage,
         signal,
+        onPartial &&
+          ((partial) => {
+            // Not the text as it is: the source language may be wrong, and
+            // the next candidate is tried then.
+            const text = joinBlocks(partial)
+            const sourceText = joinBlocks(sourceBlocks.slice(0, partial.length))
+            if (isUntranslated(sourceText, text)) return
+            onPartial({
+              text,
+              blocks: partial,
+              sourceLanguage: source,
+              targetLanguage,
+            })
+          }),
       )
       const text = joinBlocks(blocks)
       logHoverCard(

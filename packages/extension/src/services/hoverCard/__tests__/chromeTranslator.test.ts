@@ -712,6 +712,76 @@ describe("translator speed", () => {
     expect(most).toBeGreaterThan(1)
   })
 
+  const runPartial = (blocks: { kind: "paragraph"; text: string }[]) => {
+    const partials: string[][] = []
+    const run = chromeTranslatorBackend.run(
+      { text: blocks.map((b) => b.text).join("\n"), blocks },
+      {
+        signal,
+        ctx,
+        onPartial: (output) => partials.push(output.blocks.map((b) => b.text)),
+      },
+    )
+    return { run, partials }
+  }
+
+  it("HC-T-48: 正常系: 遅い翻訳器では、先頭から訳せた段落を順に知らせる", async () => {
+    stored = { "en>ja": true }
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    const blocks = paragraphs(4, 100)
+    const { run, partials } = runPartial(blocks)
+    const output = await run
+    // The last is not partial: it is the result.
+    expect(partials).toEqual([
+      [`訳:${blocks[0].text}`],
+      [`訳:${blocks[0].text}`, `訳:${blocks[1].text}`],
+      [`訳:${blocks[0].text}`, `訳:${blocks[1].text}`, `訳:${blocks[2].text}`],
+    ])
+    expect(output.blocks).toHaveLength(4)
+  })
+
+  it("HC-T-49: 正常系: 後の段落が先に訳せても、先頭から続く段落だけを知らせる", async () => {
+    stored = { "en>ja": true }
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    const blocks = paragraphs(3, 100)
+    // The second is returned first, then the first, then the third.
+    const order = [1, 0, 2]
+    const waiting = new Map<string, () => void>()
+    translate.mockImplementation(
+      (text: string) =>
+        new Promise<string>((resolve) => {
+          waiting.set(text, () => {
+            clock += text.length * msPerChar
+            resolve(`訳:${text}`)
+          })
+        }),
+    )
+    const { run, partials } = runPartial(blocks)
+    for (const i of order) {
+      await vi.waitFor(() => expect(waiting.has(blocks[i].text)).toBe(true))
+      waiting.get(blocks[i].text)!()
+      await new Promise((r) => setTimeout(r))
+      if (i === 1) expect(partials).toEqual([])
+    }
+    await run
+    expect(partials).toEqual([[`訳:${blocks[0].text}`, `訳:${blocks[1].text}`]])
+  })
+
+  it("HC-T-50: 正常系: 速い翻訳器では、途中の段落を知らせない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR / 10
+    const { run, partials } = runPartial(paragraphs(6, 100))
+    await run
+    expect(partials).toEqual([])
+  })
+
+  it("HC-T-51: 異常系: そのまま返った段落は、途中でも知らせない", async () => {
+    stored = { "en>ja": true }
+    translate.mockImplementation(async (text: string) => text)
+    const { run, partials } = runPartial(paragraphs(3, 100))
+    await expect(run).rejects.toMatchObject({ kind: "unsupported" })
+    expect(partials).toEqual([])
+  })
+
   it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {
     msPerChar = SLOW_MS_PER_CHAR * 3
     await runBlocks([{ kind: "paragraph", text: "Hello" }])

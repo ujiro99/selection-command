@@ -13,7 +13,12 @@ import type { HoverCardSelection } from "@/services/hoverCard/selection"
 
 export type HoverCardState =
   | { status: "idle" }
-  | { status: "loading"; progress?: number }
+  | {
+      status: "loading"
+      progress?: number
+      /** The content so far, shown while the rest is loading. */
+      content?: React.ReactNode
+    }
   | { status: "success"; content: React.ReactNode }
   | { status: "empty" }
   | {
@@ -75,6 +80,9 @@ export function useHoverCardLoader(
           onProgress: (progress) => {
             if (!ac.signal.aborted) setState({ status: "loading", progress })
           },
+        },
+        onPartial: (content) => {
+          if (!ac.signal.aborted) setState({ status: "loading", content })
         },
       })
       if (ac.signal.aborted) return

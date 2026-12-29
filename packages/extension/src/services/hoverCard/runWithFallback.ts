@@ -38,8 +38,14 @@ const isAbort = (e: unknown): boolean =>
 export async function runWithFallback<I, O>(
   backends: HoverCardBackend<I, O>[],
   input: I,
-  opts: { signal: AbortSignal; ctx: HoverCardContext },
+  opts: {
+    signal: AbortSignal
+    ctx: HoverCardContext
+    /** The result so far of a backend, while the rest is loading. */
+    onPartial?: (output: O, backendId: string) => void
+  },
 ): Promise<FallbackResult<O>> {
+  const { onPartial, ...runOpts } = opts
   const attempts: HoverCardAttempt[] = []
   const errors: HoverCardError[] = []
 
@@ -58,7 +64,12 @@ export async function runWithFallback<I, O>(
     }
 
     try {
-      const output = await backend.run(input, opts)
+      const output = await backend.run(input, {
+        ...runOpts,
+        ...(onPartial && {
+          onPartial: (partial: O) => onPartial(partial, backend.id),
+        }),
+      })
       attempts.push({ backendId: backend.id, outcome: "succeeded" })
       return { output, backendId: backend.id, attempts }
     } catch (e) {
