@@ -5,6 +5,7 @@ import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
 import type { DetectedLanguage } from "../language"
 import { spansText, type TextSpan } from "../textBlocks"
+import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 
 const {
   CREATE_STALL_TIMEOUT_MS,
@@ -15,6 +16,7 @@ const {
   SLOW_MS_PER_CHAR,
   SLOW_MIN_MS,
   slowPairs,
+  resetSlowPairsLoaded,
 } = __test
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
@@ -537,6 +539,7 @@ describe("translator speed", () => {
   let clock: number
   let msPerChar: number
   let translate: ReturnType<typeof vi.fn>
+  let stored: Record<string, boolean> | undefined
 
   beforeEach(() => {
     vi.spyOn(console, "info").mockImplementation(() => {})
@@ -546,6 +549,10 @@ describe("translator speed", () => {
     clock = 0
     msPerChar = 0
     vi.spyOn(performance, "now").mockImplementation(() => clock)
+    resetSlowPairsLoaded()
+    stored = undefined
+    vi.spyOn(Storage, "get").mockImplementation(async () => stored)
+    vi.spyOn(Storage, "set").mockResolvedValue(true)
     // Each call takes msPerChar per character, one call at a time.
     translate = vi.fn(async (text: string) => {
       clock += text.length * msPerChar
@@ -560,6 +567,7 @@ describe("translator speed", () => {
   afterEach(() => {
     releaseTranslators()
     slowPairs.clear()
+    resetSlowPairsLoaded()
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
   })
@@ -648,6 +656,60 @@ describe("translator speed", () => {
       { text: "重要", bold: true },
       { text: ": 実行する" },
     ])
+  })
+
+  it("HC-T-44: 正常系: 遅いと判定したら、言語の組ごとに保存する", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    await runBlocks(paragraphs(3, 100))
+    expect(Storage.set).toHaveBeenCalledWith(
+      LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
+      { "en>ja": true },
+    )
+  })
+
+  it("HC-T-45: 正常系: 保存した判定を読み込み、最初からリンクの記号を付けずに訳す", async () => {
+    stored = { "en>ja": true }
+    translate.mockImplementation(async () => "**重要**: 文書を参照")
+    await runStyled()
+    expect(given()).toEqual(["**Important**: see the docs"])
+  })
+
+  it("HC-T-46: 正常系: 速さが分かるまでは1段落ずつ訳し、遅ければ残りはリンクなしで訳す", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 20
+    translate.mockImplementation(async (text: string) => {
+      clock += text.length * msPerChar
+      return text.includes("[")
+        ? "**重要**: [文書]を参照"
+        : "**重要**: 文書を参照"
+    })
+    const text = spansText(styled)
+    const block = { kind: "listItem" as const, text, spans: styled }
+    await chromeTranslatorBackend.run(
+      { text: [text, text, text].join("\n"), blocks: [block, block, block] },
+      { signal, ctx },
+    )
+    expect(given()).toEqual([
+      "**Important**: see the [docs]",
+      "**Important**: see the docs",
+      "**Important**: see the docs",
+    ])
+  })
+
+  it("HC-T-47: 正常系: 速さが分かってからは、残りの段落をまとめて渡す", async () => {
+    msPerChar = SLOW_MS_PER_CHAR / 10
+    let inProgress = 0
+    let most = 0
+    translate.mockImplementation(async (text: string) => {
+      inProgress++
+      most = Math.max(most, inProgress)
+      clock += text.length * msPerChar
+      await Promise.resolve()
+      inProgress--
+      return `訳:${text}`
+    })
+    await runBlocks(paragraphs(6, 100))
+    expect(slowPairs.get("en>ja")).toBe(false)
+    expect(most).toBeGreaterThan(1)
   })
 
   it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {

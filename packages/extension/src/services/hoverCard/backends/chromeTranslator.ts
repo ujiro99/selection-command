@@ -19,6 +19,7 @@ import {
   type Notation,
 } from "../inlineMarkup"
 import { blocksFromText, spansText, type TextBlock } from "../textBlocks"
+import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -340,14 +341,42 @@ const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
  * styles makes every block wait longer.
  */
 const SLOW_MS_PER_CHAR = 3
-// Below this, a batch is not judged: short texts have a fixed cost.
+// A batch is judged once it took this long, or translated this many
+// characters: short texts have a fixed cost.
 const SLOW_MIN_MS = 300
+const SLOW_MIN_CHARS = 200
 
 /**
  * Whether the translator of each language pair was slow in the latest batch
  * of blocks, e.g. "en>ja". The next batch starts from it.
  */
 const slowPairs = new Map<string, boolean>()
+
+/**
+ * The judgements are kept in the storage too: the hover card window is a new
+ * page each time it opens, and would otherwise start unjudged every time.
+ */
+let slowPairsLoaded: Promise<void> | null = null
+function loadSlowPairs(): Promise<void> {
+  slowPairsLoaded ??= Storage.get<Record<string, boolean> | undefined>(
+    LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
+  )
+    .then((stored) => {
+      for (const [pair, slow] of Object.entries(stored ?? {})) {
+        // A judgement made on this page meanwhile is newer.
+        if (!slowPairs.has(pair)) slowPairs.set(pair, slow)
+      }
+    })
+    .catch((e) => logHoverCard("failed to load the translator speed:", e))
+  return slowPairsLoaded
+}
+
+function saveSlowPairs() {
+  Storage.set(
+    LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
+    Object.fromEntries(slowPairs),
+  ).catch((e) => logHoverCard("failed to save the translator speed:", e))
+}
 
 /**
  * Measures the speed of the translator over a batch of blocks: the time
@@ -366,16 +395,16 @@ function createSpeedMeter(pair: string) {
       chars += length
       const elapsed = performance.now() - started
       // Too little to judge: keep what the last batch found.
-      if (elapsed < SLOW_MIN_MS) return
+      if (elapsed < SLOW_MIN_MS && chars < SLOW_MIN_CHARS) return
       const slow = elapsed / Math.max(chars, 1) >= SLOW_MS_PER_CHAR
-      if (slow !== slowPairs.get(pair)) {
-        logHoverCard("translator speed:", pair, {
-          elapsed: Math.round(elapsed),
-          chars,
-          slow,
-        })
-      }
+      if (slow === slowPairs.get(pair)) return
+      logHoverCard("translator speed:", pair, {
+        elapsed: Math.round(elapsed),
+        chars,
+        slow,
+      })
       slowPairs.set(pair, slow)
+      saveSlowPairs()
     },
   }
 }
@@ -452,38 +481,55 @@ function translatableBlocks(blocks: TextBlock[]): TextBlock[] {
 /**
  * Translate each block on its own, keeping its kind and marker: given the
  * whole text, the Translator API joins its lines into one sentence.
+ * Until the speed of the translator is known, the blocks are translated one
+ * at a time: the blocks given before it is known would be translated with
+ * the links even on a slow translator. Then the rest are given at once.
  */
-function translateBlocks(
+async function translateBlocks(
   translator: AITranslator,
   blocks: TextBlock[],
   sourceLanguage: string,
   targetLanguage: string,
   signal: AbortSignal,
 ): Promise<TextBlock[]> {
-  const speed = createSpeedMeter(`${sourceLanguage}>${targetLanguage}`)
-  return Promise.all(
-    blocks.map(async (block, i) => ({
-      ...block,
-      // Not those of the source, when the translation has none.
-      spans: undefined,
-      ...(await translateInline(
-        block,
-        sourceLanguage,
-        async (text) => {
-          const translated = await translateUnit(
-            translator,
-            text,
-            sourceLanguage,
-            signal,
-            `${block.kind} ${i + 1}/${blocks.length}`,
-          )
-          speed.record(text.length)
-          return translated
-        },
-        speed.isSlow,
-      )),
-    })),
+  const pair = `${sourceLanguage}>${targetLanguage}`
+  await loadSlowPairs()
+  const speed = createSpeedMeter(pair)
+  const translateBlock = async (
+    block: TextBlock,
+    i: number,
+  ): Promise<TextBlock> => ({
+    ...block,
+    // Not those of the source, when the translation has none.
+    spans: undefined,
+    ...(await translateInline(
+      block,
+      sourceLanguage,
+      async (text) => {
+        const translated = await translateUnit(
+          translator,
+          text,
+          sourceLanguage,
+          signal,
+          `${block.kind} ${i + 1}/${blocks.length}`,
+        )
+        speed.record(text.length)
+        return translated
+      },
+      speed.isSlow,
+    )),
+  })
+
+  const translated: TextBlock[] = []
+  while (translated.length < blocks.length && !slowPairs.has(pair)) {
+    const i = translated.length
+    translated.push(await translateBlock(blocks[i], i))
+  }
+  const start = translated.length
+  const rest = await Promise.all(
+    blocks.slice(start).map((block, j) => translateBlock(block, start + j)),
   )
+  return [...translated, ...rest]
 }
 
 /**
@@ -631,7 +677,11 @@ export const __test = {
   CREATE_STALL_TIMEOUT_MS,
   SLOW_MS_PER_CHAR,
   SLOW_MIN_MS,
+  SLOW_MIN_CHARS,
   slowPairs,
+  resetSlowPairsLoaded: () => {
+    slowPairsLoaded = null
+  },
   releaseTranslators,
   getTranslator,
   replaceClauseDashes,

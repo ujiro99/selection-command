@@ -35,6 +35,11 @@ export enum LOCAL_STORAGE_KEY {
   INSTALLED_VERSION = "installedVersion",
   /** See IconColorAnswers. Written only by the service worker (#675). */
   ICON_COLOR_ANSWERS = "iconColorAnswers",
+  /**
+   * Whether the Translator API of each language pair is slow, e.g.
+   * { "en>ja": true }, so that a new page or window starts from it.
+   */
+  SLOW_TRANSLATORS = "slowTranslators",
 }
 
 export enum SESSION_STORAGE_KEY {
