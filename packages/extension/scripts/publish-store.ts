@@ -7,7 +7,7 @@
  * Setup and credentials: docs/design/chrome-web-store-publish.md
  *
  * Credentials are read from the environment, or from
- * packages/extension/.env.production.local (git-ignored):
+ * packages/extension/.env (git-ignored):
  *   CWS_PUBLISHER_ID, CWS_EXTENSION_ID   (required)
  *   and one of:
  *   - CWS_CLIENT_ID, CWS_CLIENT_SECRET, CWS_REFRESH_TOKEN

@@ -75,11 +75,11 @@ yarn publish:store
 
 ## 4. 認証情報の設定
 
-環境変数、または `packages/extension/.env.production.local`（git 管理外）に書く。
-スクリプトは本番ビルドと同じ `.env` 系のファイル（`.env` `.env.local` `.env.production` `.env.production.local`）と環境変数を読み、認証には `CWS_` で始まる値を使う（`--build` 時はビルド用の値の有無も確かめる）。
+環境変数、または `packages/extension/.env`（git 管理外）に書く。
+スクリプトは本番ビルドと同じ `.env` 系のファイル（`.env` `.env.local` `.env.production` `.env.production.local`）と環境変数を読み（同じ変数は後のファイルほど優先、環境変数が最優先）、認証には `CWS_` で始まる値を使う（`--build` 時はビルド用の値の有無も確かめる）。
 
 ```bash
-# packages/extension/.env.production.local
+# packages/extension/.env
 CWS_PUBLISHER_ID=...
 CWS_EXTENSION_ID=...
 
@@ -91,7 +91,7 @@ CWS_CLIENT_SECRET=...
 CWS_REFRESH_TOKEN=...
 ```
 
-`.env.production` は `.gitignore` に入っていないため、認証情報を書くとコミットされてしまう。`.env.production.local` に書くこと。
+`.env.production` は `.gitignore` に入っていないため、認証情報を書くとコミットされてしまう。`.env` に書くこと。
 
 ### ID の確認場所
 
