@@ -50,6 +50,10 @@ yarn build                 # 全パッケージのビルド
 yarn build:extension       # extensionのみビルド
 yarn build:pages           # pagesのみビルド
 
+# Chrome Web Store への公開（docs/design/chrome-web-store-publish.md）
+yarn release:store         # ビルド → zip → アップロード → 審査に提出
+yarn publish:store         # 作成済みのzipをアップロード → 審査に提出
+
 # 品質チェック
 yarn lint                  # 全パッケージのlint実行
 yarn test                  # 全パッケージのテスト実行
@@ -219,7 +223,7 @@ interface PageActionOption {
 
 **ビルド・配布:**
 
-- Extension: `yarn zip`で配布用zipファイル作成
+- Extension: `yarn zip`で配布用zipファイル作成。Chrome Web Store への公開は `yarn release:store`（詳細は [docs/design/chrome-web-store-publish.md](docs/design/chrome-web-store-publish.md)）
 - Pages: GitHub Pages（`.github/workflows/pages.yml`）で静的サイト配布
 - Video: `packages/video` を変更したブランチを push すると、`.github/workflows/video-preview.yml` が動画を書き出し、GitHub Pages の `/videos/` に一覧を公開する（詳細は `packages/video/README.md`）
 - Shared: TypeScript declarations自動生成

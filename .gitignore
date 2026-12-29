@@ -22,6 +22,7 @@
 .env.development
 .env.development.local
 .env.test.local
+.env.production
 .env.production.local
 .env.e2e
 .git
@@ -54,6 +55,9 @@ yarn-error.log*
 packages/extension/.env.development
 
 .claude/settings.local.json
+
+# Chrome Web Store service account key (yarn publish:store)
+**/cws-service-account*.json
 
 # Release notes preview (yarn release-notes)
 RELEASE_NOTES.md
