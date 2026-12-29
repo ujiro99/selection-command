@@ -20,7 +20,7 @@
     "pretty-quick": "pretty-quick",
     "precommit": "pretty-quick --staged",
     "zip": "npm-build-zip --source=dist --destination=build",
-    "publish:store": "vite-node --config scripts/vite.config.ts scripts/publish-store.ts --",
+    "publish:store": "vite-node --config scripts/vite.config.ts --mode production scripts/publish-store.ts --",
     "release:store": "yarn publish:store --build"
   },
   "dependencies": {

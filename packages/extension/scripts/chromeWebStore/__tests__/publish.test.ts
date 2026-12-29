@@ -165,6 +165,73 @@ describe("uploadAndPublish", () => {
     expect(client.publish).toHaveBeenCalled()
   })
 
+  it.each([undefined, "NOT_FOUND", "UPLOAD_STATE_UNSPECIFIED"])(
+    "keeps waiting while the store has not registered the upload (%s)",
+    async (lastAsyncUploadState) => {
+      const fetchStatus = vi
+        .fn()
+        .mockResolvedValueOnce({ ...published("1.5.1"), lastAsyncUploadState })
+        .mockResolvedValueOnce({ lastAsyncUploadState })
+        .mockResolvedValueOnce({ lastAsyncUploadState: "SUCCEEDED" })
+      const client = createClient({
+        fetchStatus,
+        upload: vi.fn(async () => ({ uploadState: "IN_PROGRESS" as const })),
+      })
+
+      await uploadAndPublish({
+        client,
+        zip,
+        localVersion: "1.6.0",
+        sleep: noSleep,
+      })
+
+      expect(fetchStatus).toHaveBeenCalledTimes(3)
+      expect(client.publish).toHaveBeenCalledTimes(1)
+    },
+  )
+
+  it("does not take the result of an earlier upload for this one", async () => {
+    const client = createClient({
+      fetchStatus: vi
+        .fn()
+        .mockResolvedValueOnce({
+          ...published("1.5.1"),
+          lastAsyncUploadState: "SUCCEEDED",
+        })
+        .mockResolvedValueOnce({ lastAsyncUploadState: "SUCCEEDED" })
+        .mockResolvedValueOnce({ lastAsyncUploadState: "IN_PROGRESS" })
+        .mockResolvedValueOnce({ lastAsyncUploadState: "FAILED" }),
+      upload: vi.fn(async () => ({ uploadState: "IN_PROGRESS" as const })),
+    })
+
+    await expect(
+      uploadAndPublish({ client, zip, localVersion: "1.6.0", sleep: noSleep }),
+    ).rejects.toThrow(/upload failed/)
+    expect(client.publish).not.toHaveBeenCalled()
+  })
+
+  it("accepts an unchanged result after waiting long enough", async () => {
+    const fetchStatus = vi.fn(async () => ({
+      ...published("1.5.1"),
+      lastAsyncUploadState: "SUCCEEDED",
+    }))
+    const client = createClient({
+      fetchStatus,
+      upload: vi.fn(async () => ({ uploadState: "IN_PROGRESS" as const })),
+    })
+
+    await uploadAndPublish({
+      client,
+      zip,
+      localVersion: "1.6.0",
+      sleep: noSleep,
+    })
+
+    // Once before the upload, and 10 polls.
+    expect(fetchStatus).toHaveBeenCalledTimes(11)
+    expect(client.publish).toHaveBeenCalledTimes(1)
+  })
+
   it("stops when the async upload fails", async () => {
     const client = createClient({
       fetchStatus: vi

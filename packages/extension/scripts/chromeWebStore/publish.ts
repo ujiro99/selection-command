@@ -19,6 +19,12 @@ const POLL_INTERVAL_MS = 3_000
 const POLL_TIMEOUT_MS = 5 * 60_000
 
 /**
+ * How many polls a result equal to the one before the upload is distrusted
+ * (30 seconds). See waitForAsyncUpload().
+ */
+const STALE_RESULT_POLLS = 10
+
+/**
  * Compares Chrome extension versions ("1.6.0", "1.6.0.1").
  * Returns a negative number when a < b, 0 when equal, positive when a > b.
  */
@@ -98,6 +104,43 @@ export function assertCanUpload(
   }
 }
 
+/**
+ * Polls fetchStatus until the async upload ends, and returns its final state.
+ *
+ * lastAsyncUploadState keeps the result of the last async upload for 24 hours
+ * and has no timestamp, so right after an upload it may still be the result of
+ * an earlier one. A result equal to previousState is therefore trusted only
+ * after another state was seen, or after STALE_RESULT_POLLS.
+ */
+async function waitForAsyncUpload(
+  client: CwsClient,
+  previousState: string | undefined,
+  log: (message: string) => void,
+  sleep: (ms: number) => Promise<void>,
+): Promise<string> {
+  const deadline = Date.now() + POLL_TIMEOUT_MS
+  let maybeStale = previousState != null
+  for (let polls = 1; Date.now() < deadline; polls++) {
+    log("Upload is still being processed...")
+    await sleep(POLL_INTERVAL_MS)
+    const state = normalizeUploadState(
+      (await client.fetchStatus()).lastAsyncUploadState,
+    )
+    if (state !== previousState || polls >= STALE_RESULT_POLLS) {
+      maybeStale = false
+    }
+    // An unset or NOT_FOUND state means that the store has not registered the
+    // upload yet, so it keeps polling.
+    const ended =
+      state === UPLOAD_STATE.SUCCEEDED || state === UPLOAD_STATE.FAILED
+    if (ended && !maybeStale) return state
+  }
+  throw new Error(
+    `The upload did not finish in ${Math.round(POLL_TIMEOUT_MS / 1000)} seconds. ` +
+      "Check the developer dashboard before running again.",
+  )
+}
+
 type PublishFlowOptions = {
   client: CwsClient
   zip: Uint8Array
@@ -125,28 +168,20 @@ export async function uploadAndPublish({
 }: PublishFlowOptions): Promise<PublishResponse | undefined> {
   // Checked again here, even when the caller checked before a build: the
   // store may have changed while the build and the confirmation ran.
-  assertCanUpload(await client.fetchStatus(), localVersion)
+  const statusBefore = await client.fetchStatus()
+  assertCanUpload(statusBefore, localVersion)
 
   log(`Uploading version ${localVersion} (${zip.byteLength} bytes)...`)
   const upload = await client.upload(zip)
 
-  // An async upload is polled through fetchStatus until it ends.
   let state = normalizeUploadState(upload.uploadState)
-  const deadline = Date.now() + POLL_TIMEOUT_MS
-  while (state === UPLOAD_STATE.IN_PROGRESS) {
-    if (Date.now() >= deadline) {
-      throw new Error(
-        `The upload did not finish in ${Math.round(POLL_TIMEOUT_MS / 1000)} seconds. ` +
-          "Check the developer dashboard before running again.",
-      )
-    }
-    log("Upload is still being processed...")
-    await sleep(POLL_INTERVAL_MS)
-    // lastAsyncUploadState may lag behind the upload, so an unset state
-    // keeps polling.
-    state =
-      normalizeUploadState((await client.fetchStatus()).lastAsyncUploadState) ??
-      UPLOAD_STATE.IN_PROGRESS
+  if (state === UPLOAD_STATE.IN_PROGRESS) {
+    state = await waitForAsyncUpload(
+      client,
+      normalizeUploadState(statusBefore.lastAsyncUploadState),
+      log,
+      sleep,
+    )
   }
   if (state !== UPLOAD_STATE.SUCCEEDED) {
     throw new Error(

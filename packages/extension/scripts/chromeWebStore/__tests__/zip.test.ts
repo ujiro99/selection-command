@@ -158,14 +158,19 @@ describe("assertPackage", () => {
   const packageZip = (manifest: object) =>
     buildZip([{ name: "manifest.json", data: bytes(JSON.stringify(manifest)) }])
 
-  it.each([{ version: "1.6.0" }, { version: "1.6.0", key }])(
-    "accepts %o",
-    (manifest) => {
-      expect(() =>
-        assertPackage(packageZip(manifest), "1.6.0", itemId),
-      ).not.toThrow()
-    },
-  )
+  it("accepts the version and key of the store item", () => {
+    expect(() =>
+      assertPackage(packageZip({ version: "1.6.0", key }), "1.6.0", itemId),
+    ).not.toThrow()
+  })
+
+  it("rejects a package without a key unless it is allowed", () => {
+    const keyless = packageZip({ version: "1.6.0" })
+    expect(() => assertPackage(keyless, "1.6.0", itemId)).toThrow(/no key/)
+    expect(() =>
+      assertPackage(keyless, "1.6.0", itemId, { allowMissingKey: true }),
+    ).not.toThrow()
+  })
 
   it("rejects another version", () => {
     expect(() =>

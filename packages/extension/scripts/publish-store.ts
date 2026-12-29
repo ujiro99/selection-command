@@ -17,14 +17,16 @@
  *
  * Options:
  *   --check                    Only check credentials, store status and version
- *                              (with --build, the build env too). Uploads nothing.
+ *                              (with --build, the build env too; without it, the
+ *                              ZIP if there is one). Uploads nothing.
  *   --build                    Run `yarn build` and `yarn zip` before uploading.
  *   --zip=<path>               ZIP to upload instead of build/*_<version>.zip.
  *   --upload-only              Upload without submitting for review.
  *   --staged                   Stage after approval instead of publishing.
  *   --deploy-percentage=<n>    Initial rollout percentage (0-100).
  *   --skip-review              Try to skip the review (fails if one is needed).
- *   --allow-missing-build-env  Build even if analytics/Sentry/key env is missing.
+ *   --allow-missing-build-env  Build even if analytics/Sentry/key env is missing,
+ *                              and accept a ZIP without the extension key.
  *   --yes                      Do not ask for confirmation.
  */
 import fs from "fs"
@@ -138,37 +140,47 @@ function readLocalVersion(): string {
   return manifestVersion
 }
 
-/** build/*_<version>.zip, as written by `yarn zip` (npm-build-zip). */
-function findZip(version: string): string {
+/**
+ * build/*_<version>.zip, as written by `yarn zip` (npm-build-zip), or
+ * undefined when there is none.
+ */
+function findZip(version: string): string | undefined {
   const suffix = `_${version}.zip`
   const files = fs.existsSync(BUILD_DIR)
     ? fs.readdirSync(BUILD_DIR).filter((f) => f.endsWith(suffix))
     : []
-  if (files.length === 0) {
-    fail(
-      `No ZIP for version ${version} in ${BUILD_DIR}. ` +
-        "Run with --build, or `yarn build && yarn zip` first.",
-    )
-  }
+  if (files.length === 0) return undefined
   if (files.length > 1) {
     fail(`Several ZIPs for ${version} in ${BUILD_DIR}. Pick one with --zip.`)
   }
   return path.join(BUILD_DIR, files[0])
 }
 
-/** Reads the ZIP and checks that it is the package to upload. */
-function readZip(zipPath: string, version: string, itemId: string): Buffer {
+/** Finds and reads the ZIP, and checks that it is the package to upload. */
+function readZip(args: Args, version: string, itemId: string): Buffer {
+  const zipPath = args.zip ?? findZip(version)
+  if (!zipPath) {
+    fail(
+      `No ZIP for version ${version} in ${BUILD_DIR}. ` +
+        "Run with --build, or download the ZIP of the GitHub Release.",
+    )
+  }
+  console.log(`\nZIP: ${zipPath}`)
   if (!fs.existsSync(zipPath)) {
     fail(`ZIP not found: ${zipPath}`)
   }
   const zip = fs.readFileSync(zipPath)
-  assertPackage(zip, version, itemId)
+  assertPackage(zip, version, itemId, {
+    allowMissingKey: args.allowMissingBuildEnv,
+  })
   return zip
 }
 
 /**
  * Same files as the production build (.env, .env.production, *.local), plus
- * process.env.
+ * process.env. vite-node copies the env files of its own mode into process.env,
+ * which wins here and in the build, so package.json runs this script with
+ * `--mode production`. Otherwise .env.development would leak into the release.
  */
 function loadProductionEnv(): Record<string, string> {
   return loadEnv("production", EXTENSION_DIR, "")
@@ -193,7 +205,7 @@ function checkBuildEnv(
     !process.env.SENTRY_AUTH_TOKEN
   ) {
     console.warn(
-      "⚠ Source maps are not uploaded to Sentry. Export UPLOAD_SOURCEMAP_TO_SENTRY=true and SENTRY_AUTH_TOKEN to upload them.",
+      "⚠ Source maps are not uploaded to Sentry. Set UPLOAD_SOURCEMAP_TO_SENTRY=true and SENTRY_AUTH_TOKEN to upload them.",
     )
   }
 }
@@ -228,6 +240,9 @@ function run(command: string, args: string[]): void {
   const result = spawnSync(command, args, {
     cwd: EXTENSION_DIR,
     stdio: "inherit",
+    // vite-node sets NODE_ENV to "development" when it is unset. Inheriting it
+    // would put the development build of React into the package.
+    env: { ...process.env, NODE_ENV: "production" },
   })
   if (result.status !== 0) {
     fail(`\`${command} ${args.join(" ")}\` failed.`)
@@ -255,17 +270,13 @@ async function main(): Promise<void> {
   }
 
   const version = readLocalVersion()
-  // Check the ZIP, the credentials and the store before spending time on a
-  // build or the confirmation.
+  // Check the build env, the credentials, the store and the ZIP before spending
+  // time on a build or the confirmation.
   if (args.build) {
     checkBuildEnv(env, args.allowMissingBuildEnv)
     if (env.EXTENSION_KEY) {
       assertKeyMatchesItem(env.EXTENSION_KEY, itemId)
     }
-  } else {
-    const zipPath = args.zip ?? findZip(version)
-    console.log(`ZIP: ${zipPath}`)
-    readZip(zipPath, version, itemId)
   }
   const createClient = async () =>
     createCwsClient({
@@ -290,8 +301,16 @@ async function main(): Promise<void> {
   console.log(`Local version: ${version}`)
   assertCanUpload(status, version)
 
+  if (args.check && !args.build && !args.zip && !findZip(version)) {
+    console.warn(
+      `⚠ No ZIP for version ${version} in ${BUILD_DIR}, so the package was not checked.`,
+    )
+  } else if (!args.build) {
+    readZip(args, version, itemId)
+  }
+
   if (args.check) {
-    console.log("\n✔ Ready to upload.")
+    console.log("\n✔ Check passed. Nothing was uploaded.")
     return
   }
 
@@ -313,9 +332,7 @@ async function main(): Promise<void> {
 
   // Read again: with --build the ZIP is new, and without it the file may have
   // changed while the confirmation waited.
-  const zipPath = args.zip ?? findZip(version)
-  console.log(`\nZIP: ${zipPath}`)
-  const zip = readZip(zipPath, version, itemId)
+  const zip = readZip(args, version, itemId)
 
   const submission = await uploadAndPublish({
     // A new token, since the build and the confirmation can take long.

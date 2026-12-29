@@ -116,12 +116,14 @@ export function assertKeyMatchesItem(key: string, itemId: string): void {
 
 /**
  * Checks the manifest.json in the ZIP: the version must be the local one, and
- * a "key" must be the one of the store item.
+ * the "key" must be the one of the store item. A ZIP without a key was built
+ * without the release env, so it is rejected unless allowMissingKey is set.
  */
 export function assertPackage(
   zip: Uint8Array,
   localVersion: string,
   itemId: string,
+  { allowMissingKey = false }: { allowMissingKey?: boolean } = {},
 ): void {
   const { version, key } = readPackageManifest(zip)
   if (version !== localVersion) {
@@ -131,5 +133,11 @@ export function assertPackage(
   }
   if (key) {
     assertKeyMatchesItem(key, itemId)
+  } else if (!allowMissingKey) {
+    throw new Error(
+      "manifest.json in the ZIP has no key, so it was probably built without " +
+        "the release env (EXTENSION_KEY, analytics, Sentry). " +
+        "Use --build or the ZIP of the GitHub Release, or pass --allow-missing-build-env.",
+    )
   }
 }
