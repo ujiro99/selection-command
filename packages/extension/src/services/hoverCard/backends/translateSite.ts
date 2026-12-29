@@ -1,5 +1,6 @@
 import { googleTranslateUrl, TRANSLATE_SITE_MAX_LENGTH } from "../translateSite"
 import { HoverCardError, type HoverCardBackend } from "../types"
+import { translatorSetupNeeded } from "../translatorSetup"
 import {
   TRANSLATE_MAX_LENGTH,
   type TranslateInput,
@@ -28,11 +29,17 @@ export const translateSiteBackend: HoverCardBackend<
     if (input.text.length > TRANSLATE_SITE_MAX_LENGTH) {
       throw new HoverCardError("tooLong", "Too long for the translation site")
     }
+    if (input.text.length > TRANSLATE_MAX_LENGTH) {
+      return {
+        siteUrl: googleTranslateUrl(input.text, ctx.targetLanguage),
+        reason: "tooLong",
+      }
+    }
+    // The setup that would translate it here, e.g. on Opera.
+    const setup = await translatorSetupNeeded(ctx.targetLanguage)
     return {
       siteUrl: googleTranslateUrl(input.text, ctx.targetLanguage),
-      ...(input.text.length > TRANSLATE_MAX_LENGTH
-        ? { reason: "tooLong" as const }
-        : {}),
+      ...(setup != null && { setup }),
     }
   },
 }

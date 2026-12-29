@@ -1840,6 +1840,15 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Google 번역에서 보기"
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "이 기기에서 여기서 바로 번역하려면 Opera 설정의 Opera AI에서 “Enable Web AI API”를 켜세요."
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "이 기기에서 여기서 바로 번역하려면 Opera 설정의 Opera AI에서 AI 모델을 다운로드하세요."
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Opera AI 설정 열기"
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "단어 하나를 선택하면 번역 대신 Wiktionary 사전 항목을 표시합니다. 단어는 Wiktionary로 전송됩니다."
   },
