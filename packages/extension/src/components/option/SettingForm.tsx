@@ -53,6 +53,7 @@ import { toCommandTree, toFlatten } from "@/services/option/commandTree"
 import { removeUnstoredParam } from "@/services/option/commandUtils"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { Settings } from "@/services/settings/settings"
+import { recordSettingsChanges } from "@/services/optionScreenAnalytics"
 import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import DefaultSettings, {
   emptySettings,
@@ -320,6 +321,7 @@ export function SettingForm({ className }: { className?: string }) {
         return
       }
       setIsSaving(true)
+      recordSettingsChanges(current, settings)
       const linkCommands = current.commands.filter(isLinkCommand).map((c) => ({
         ...c,
         openMode: settings.linkCommand.openMode,

@@ -13,7 +13,7 @@ import {
   toErrorMessageParam,
 } from "@/services/analytics"
 import { isAnalyticsAllowedIn } from "@/services/analyticsSetting"
-import { Storage, STORAGE_KEY } from "@/services/storage"
+import { Storage, STORAGE_KEY, LOCAL_STORAGE_KEY } from "@/services/storage"
 import { getInstallEnvironmentParams } from "@/services/installEnvironment"
 import { ensureOnboardingAssignment } from "@/services/experiments"
 import { openWhatsNewTab } from "@/services/whatsNew"
@@ -135,6 +135,16 @@ const onPrivacySettingsChanged = (
   void updateUninstallUrl()
 }
 
+// Save when the extension was installed on this device. Never rejects: the
+// time is only used for analytics.
+const saveInstalledAt = async (): Promise<void> => {
+  try {
+    await Storage.set(LOCAL_STORAGE_KEY.INSTALLED_AT, Date.now())
+  } catch (error) {
+    console.error("Failed to save the install time:", error)
+  }
+}
+
 const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
   const isInstall = details.reason === chrome.runtime.OnInstalledReason.INSTALL
   // Last step reached, reported as install_init_error if the initialization
@@ -154,6 +164,9 @@ const onInstalled = async (details: chrome.runtime.InstalledDetails) => {
         clientIdReady = false
         console.error("Failed to create client_id:", error)
       }
+
+      // Lets the options page report how long after the install it is used.
+      await saveInstalledAt()
 
       // Counted alongside the initialization so it does not delay the tab.
       const windowCount = getWindowCount()

@@ -32,6 +32,13 @@ import {
   sendEvent,
   getCommandCreateEvent,
 } from "@/services/analytics"
+import {
+  getCommandCreateParams,
+  getCommandRemoveParams,
+  recordOptionAction,
+  sendCommandTypeAbandon,
+  setOptionDialog,
+} from "@/services/optionScreenAnalytics"
 import { SCREEN, COMMAND_TYPE } from "@/const"
 import type { Command, CommandFolder, SelectionCommand } from "@/types"
 
@@ -158,7 +165,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
   flatten = commandsFilter(flatten, draggingId, folderArray.fields)
   const activeNode = flatten.find((f) => f.id === draggingId)
 
-  const setCommandDialogOpen = (open: boolean) => {
+  const setCommandDialogOpen = (open: boolean, type?: COMMAND_TYPE) => {
     if (!open) {
       editDataRef.current = null
       setSyncHubOnSave(false)
@@ -167,11 +174,35 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
         ANALYTICS_EVENTS.OPEN_DIALOG,
         {
           event_label: "command_edit",
+          is_new: String(editDataRef.current == null),
+          command_type: type ?? selectedType ?? COMMAND_TYPE.SEARCH,
         },
         SCREEN.OPTION,
       )
     }
     _setCommandDialogOpen(open)
+  }
+
+  // When the type selection was opened, to report it when closed with no
+  // choice. Null while it is closed.
+  const typeSelectionOpenedAtRef = useRef<number | null>(null)
+
+  const setTypeSelectionOpen = (open: boolean, selected = false) => {
+    if (open && typeSelectionOpenedAtRef.current == null) {
+      typeSelectionOpenedAtRef.current = Date.now()
+      setOptionDialog("command_type")
+      sendEvent(
+        ANALYTICS_EVENTS.OPEN_DIALOG,
+        { event_label: "command_type" },
+        SCREEN.OPTION,
+      )
+    } else if (!open && typeSelectionOpenedAtRef.current != null) {
+      const openedAt = typeSelectionOpenedAtRef.current
+      typeSelectionOpenedAtRef.current = null
+      setOptionDialog("none")
+      if (!selected) sendCommandTypeAbandon(openedAt)
+    }
+    setTypeSelectionDialogOpen(open)
   }
 
   const setFolderDialogOpen = (open: boolean) => {
@@ -183,14 +214,14 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
 
   const handleTypeSelect = (type: COMMAND_TYPE) => {
     setSelectedType(type)
-    setTypeSelectionDialogOpen(false)
-    setCommandDialogOpen(true)
+    setTypeSelectionOpen(false, true)
+    setCommandDialogOpen(true, type)
   }
 
   const handleTypeClick = () => {
     setSelectedType(undefined)
-    setTypeSelectionDialogOpen(true)
     setCommandDialogOpen(false)
+    setTypeSelectionOpen(true)
   }
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -247,9 +278,11 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
           getCommandCreateEvent(data.openMode),
           {
             event_label: data.openMode,
+            ...getCommandCreateParams(data),
           },
           SCREEN.OPTION,
         )
+        recordOptionAction("command_create")
         enhancedSettings
           .getSection(CACHE_SECTIONS.USER_STATS)
           .then((userStats) => {
@@ -364,9 +397,11 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
         ANALYTICS_EVENTS.COMMAND_REMOVE,
         {
           event_label: node.content.openMode,
+          ...getCommandRemoveParams(node.content),
         },
         SCREEN.OPTION,
       )
+      recordOptionAction("command_remove")
     } else {
       commandActions.commandRemove(node.id)
     }
@@ -382,7 +417,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
   return (
     <>
       <CommandListMenu
-        onAddCommand={() => setTypeSelectionDialogOpen(true)}
+        onAddCommand={() => setTypeSelectionOpen(true)}
         onAddFolder={() => setFolderDialogOpen(true)}
         addCommandButtonRef={addCommandButtonRef}
         addFolderButtonRef={addFolderButtonRef}
@@ -390,7 +425,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
       />
       <CommandTypeSelectionDialog
         open={typeSelectionDialogOpen}
-        onOpenChange={setTypeSelectionDialogOpen}
+        onOpenChange={(open) => setTypeSelectionOpen(open)}
         onSelect={handleTypeSelect}
       />
       <CommandEditDialog

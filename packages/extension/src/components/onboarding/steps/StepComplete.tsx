@@ -6,6 +6,10 @@ import { OnboardingConfetti } from "../OnboardingConfetti"
 import { closeOnboardingTab } from "../onboardingWindow"
 import { renderMultiline } from "../textUtils"
 import type { UseOnboardingState } from "../useOnboardingState"
+import {
+  OPTION_OPEN_SOURCE,
+  recordOptionOpenSource,
+} from "@/services/optionOpenSource"
 
 type Props = {
   onboarding: UseOnboardingState
@@ -78,7 +82,12 @@ export function StepComplete({ onboarding }: Props) {
             <button
               type="button"
               className="flex items-center gap-3 min-h-14 rounded-xl px-5 text-[15px] font-medium text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-700 dark:hover:text-slate-300"
-              onClick={() => chrome.runtime.openOptionsPage()}
+              onClick={async () => {
+                await recordOptionOpenSource(
+                  OPTION_OPEN_SOURCE.ONBOARDING_COMPLETE,
+                )
+                await chrome.runtime.openOptionsPage()
+              }}
             >
               <Settings className="inline-block size-4" />
               {t("onboarding_openSettingsButton")}

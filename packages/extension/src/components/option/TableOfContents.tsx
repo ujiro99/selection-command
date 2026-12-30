@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 import { ZapMotion } from "@/components/icon/ZapMotion"
+import { OPTION_SECTIONS } from "@/const"
 import styles from "./TableOfContents.module.css"
 import optionCss from "./Option.module.css"
 
@@ -19,17 +20,7 @@ type Props = {
 }
 
 export const TableOfContents = (props: Props) => {
-  const properties = [
-    "startupMethod",
-    "commands",
-    "shortcuts",
-    "instantCommand",
-    "linkCommand",
-    "windowSettings",
-    "pageRules",
-    "userStyles",
-    "privacy",
-  ]
+  const properties = OPTION_SECTIONS
 
   const labels = properties.reduce(
     (a, p) => ({ ...a, [p]: t(`Option_${p}`) }),

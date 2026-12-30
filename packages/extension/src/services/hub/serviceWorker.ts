@@ -6,6 +6,10 @@ import {
 } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { openOptionPage } from "@/services/chrome"
+import {
+  OPTION_OPEN_SOURCE,
+  recordOptionOpenSource,
+} from "@/services/optionOpenSource"
 import type { Sender, ConfirmCommandUpdateProps } from "@/services/ipc"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import type { SubmitCommandInput } from "@/services/hubShare"
@@ -614,6 +618,7 @@ export function handleEditCommand(
     sendResponse({ result: false, error: "Failed to create edit tab" })
   }
 
+  void recordOptionOpenSource(OPTION_OPEN_SOURCE.HUB_EDIT)
   openOptionPage(
     `${OPTION_PAGE_PATH}?editCommand=${encodeURIComponent(id)}&syncHub=1#commands`,
     closingTabId,
@@ -780,6 +785,7 @@ function onMessageExternal(
   }
 
   if (action === "OpenOptionsPage") {
+    void recordOptionOpenSource(OPTION_OPEN_SOURCE.HUB)
     chrome.runtime.openOptionsPage().finally(() => {
       sendResponse({ result: true })
     })

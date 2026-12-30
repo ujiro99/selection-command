@@ -108,6 +108,14 @@ export const ANALYTICS_EVENTS = {
   BANNER_IMPRESSION: "banner_impression",
   BANNER_CLICK: "banner_click",
   BANNER_DISMISS: "banner_dismiss",
+  // Options page behavior, to tell why users who open the options page stop
+  // using the extension. Never what the user typed: only choices, counts and
+  // durations (see services/optionScreenAnalytics.ts).
+  OPTION_SECTION_VIEW: "option_section_view",
+  OPTION_SETTING_CHANGE: "option_setting_change",
+  OPTION_SCREEN_LEAVE: "option_screen_leave",
+  COMMAND_ADD_ABANDON: "command_add_abandon",
+  COMMAND_SAVE_ERROR: "command_save_error",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const
@@ -341,9 +349,23 @@ export async function prepareUnloadEventSender(
   }
 }
 
+// Called on every HUB_LINK_CLICK, so the options page can record it as its
+// last action without this module depending on the page's tracking.
+const hubLinkClickListeners = new Set<(route: HubLinkRoute) => void>()
+
+export function addHubLinkClickListener(
+  listener: (route: HubLinkRoute) => void,
+): () => void {
+  hubLinkClickListeners.add(listener)
+  return () => {
+    hubLinkClickListeners.delete(listener)
+  }
+}
+
 // Sends HUB_LINK_CLICK for the given route. Every route to the Hub lives on
 // the options page, so the screen is fixed here.
 export function sendHubLinkClick(route: HubLinkRoute) {
+  hubLinkClickListeners.forEach((listener) => listener(route))
   return sendEvent(
     ANALYTICS_EVENTS.HUB_LINK_CLICK,
     { event_label: route },

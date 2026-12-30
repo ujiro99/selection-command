@@ -2,7 +2,7 @@ import React from "react"
 import { render } from "@testing-library/react"
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { Option } from "../Option"
-import { sendEvent } from "@/services/analytics"
+import { startOptionScreenTracking } from "@/services/optionScreenAnalytics"
 import { scrollToSelector } from "@/lib/utils"
 
 vi.mock("@/services/settings/settings", () => ({
@@ -33,39 +33,32 @@ vi.mock("@/lib/utils", async (importOriginal) => ({
   scrollToSelector: vi.fn(),
 }))
 
-vi.mock("@/services/analytics", () => ({
-  ANALYTICS_EVENTS: {
-    OPTION_SCREEN_OPENED: "option_screen_opened",
-  },
-  sendEvent: vi.fn(),
+vi.mock("@/services/optionScreenAnalytics", () => ({
+  startOptionScreenTracking: vi.fn().mockResolvedValue(undefined),
+  noteTocClick: vi.fn(),
 }))
 
-const mockSendEvent = vi.mocked(sendEvent)
+const mockStartTracking = vi.mocked(startOptionScreenTracking)
 
-describe("Option: option_screen_opened analytics", () => {
+describe("Option: option page analytics", () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  it("OPT-01: sends the event exactly once on mount", () => {
+  it("OPT-01: starts tracking the page exactly once on mount", () => {
     render(<Option />)
 
-    expect(mockSendEvent).toHaveBeenCalledTimes(1)
-    expect(mockSendEvent).toHaveBeenCalledWith(
-      "option_screen_opened",
-      {},
-      "Option",
-    )
+    expect(mockStartTracking).toHaveBeenCalledTimes(1)
   })
 
-  it("OPT-02: still sends the event only once under StrictMode's double effect invocation", () => {
+  it("OPT-02: still starts tracking only once under StrictMode's double effect invocation", () => {
     render(
       <React.StrictMode>
         <Option />
       </React.StrictMode>,
     )
 
-    expect(mockSendEvent).toHaveBeenCalledTimes(1)
+    expect(mockStartTracking).toHaveBeenCalledTimes(1)
   })
 })
 
