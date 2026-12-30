@@ -91,6 +91,10 @@ export enum ServiceWorkerCommand {
   savePictureInPictureSize = "savePictureInPictureSize",
   fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   fetchExchangeRates = "fetchExchangeRates",
+  // Visual Search
+  captureRegion = "captureRegion",
+  discardVisualCapture = "discardVisualCapture",
+  executeVisualSearch = "executeVisualSearch",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
@@ -128,6 +132,8 @@ export enum TabCommand {
   // PageAction
   sendWindowSize = "sendWindowSize",
   execPageAction = "execPageAction",
+  // Visual Search
+  startRegionSelection = "startRegionSelection",
   // Developer tools
   checkAiSelectors = "checkAiSelectors",
 }

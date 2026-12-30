@@ -3,7 +3,12 @@ import type { SettingsType, Command, CommandTrigger } from "@/types"
 import { OPTION_FOLDER, STARTUP_METHOD } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { capitalize } from "@/lib/utils"
-import { isSelectionCommand } from "@/lib/commandGuards"
+import {
+  isSelectionCommand,
+  commandSupportsInput,
+  isVisualSearchCommand,
+} from "@/lib/commandGuards"
+import { startVisualSearchInTab } from "@/services/visualSearch/serviceWorker"
 import { APP_ID } from "@/const"
 import {
   usesSidePanel,
@@ -42,6 +47,7 @@ const callbacks = new Map<number | string, Callback>()
  * asynchronously after the service worker wakes up by the click.
  */
 const SIDE_PANEL_MENU_PREFIX = "sidePanel:"
+const VISUAL_SEARCH_MENU_ID = `${APP_ID}-visual-search-region`
 
 /**
  * Get the context menu ID of the command.
@@ -98,6 +104,10 @@ export const ContextMenu = {
         if (settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU) {
           ContextMenu.addMenus(settings)
         }
+        // Keep the region-selection entry point available regardless of the
+        // text-selection startup method, but only when a VISUAL_SEARCH command
+        // is configured (opt-in).
+        ContextMenu.addVisualSearchMenu(settings)
         resolve()
       }, 10)
     })
@@ -107,7 +117,9 @@ export const ContextMenu = {
 
   addMenus: (settings: SettingsType) => {
     const contexts = ["selection"] as Contexts
-    const commands = settings.commands.filter(isSelectionCommand)
+    const commands = settings.commands.filter((cmd) =>
+      commandSupportsInput(cmd, "text"),
+    )
     const folders = settings.folders
 
     // Add the root menu using app name.
@@ -122,6 +134,17 @@ export const ContextMenu = {
     const tree = toCommandTree(commands, folders)
     // Recursively add menus based on tree structure
     ContextMenu.addMenusRecursive(tree, rootId, contexts, callbacks)
+  },
+
+  addVisualSearchMenu: (settings: SettingsType) => {
+    if (!settings.commands.some(isVisualSearchCommand)) {
+      return
+    }
+    createMenu({
+      id: VISUAL_SEARCH_MENU_ID,
+      title: "Visual Search Region",
+      contexts: ["page", "image", "video", "selection"],
+    })
   },
 
   addMenusRecursive: (
@@ -234,6 +257,12 @@ export const ContextMenu = {
     tab?: chrome.tabs.Tab,
   ) => {
     if (tab && tab.id) {
+      if (info.menuItemId === VISUAL_SEARCH_MENU_ID) {
+        await startVisualSearchInTab(tab.id).catch((e) =>
+          console.debug("Failed to start region selection:", e),
+        )
+        return
+      }
       const command = ContextMenu.commandIdObj[info.menuItemId]
       if (!command) {
         console.warn("Command not found for menu item:", info.menuItemId)

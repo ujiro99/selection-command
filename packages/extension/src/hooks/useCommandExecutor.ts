@@ -15,6 +15,7 @@ type ExecuteCommandParams = {
   target: Element | null
   useSecondary?: boolean
   selectionFromClipboard?: boolean
+  captureId?: string
   trigger: CommandTrigger
 }
 
@@ -35,6 +36,7 @@ export function useCommandExecutor() {
     target,
     useSecondary = false,
     selectionFromClipboard = false,
+    captureId,
     trigger,
   }: ExecuteCommandParams) => {
     if (itemState.state !== ExecState.NONE) {
@@ -48,6 +50,7 @@ export function useCommandExecutor() {
       target,
       useSecondary,
       selectionFromClipboard,
+      captureId,
       changeState: onChangeState,
       trigger,
     })

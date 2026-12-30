@@ -350,6 +350,8 @@ export type ExecuteCommandParams = {
    * actions must not check selectionText again.
    */
   selectionFromClipboard?: boolean
+  /** Capture cache ID for region-based visual search commands. */
+  captureId?: string
   changeState?: (state: ExecState, message?: string) => void
   pageUrl?: string
 }

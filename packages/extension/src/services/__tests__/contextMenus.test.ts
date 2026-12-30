@@ -725,4 +725,92 @@ describe("Context Menu Multi-level Hierarchy", () => {
       warnSpy.mockRestore()
     })
   })
+
+  describe("Visual Search context menu registration", () => {
+    const createVisualCommand = () => ({
+      id: "vs-test-google-lens",
+      title: "Google Lens",
+      iconUrl: "https://example.com/lens.png",
+      openMode: OPEN_MODE.VISUAL_SEARCH,
+      visualSearchOption: {
+        provider: "googleLens" as const,
+        openMode: OPEN_MODE.SIDE_PANEL,
+      },
+    })
+
+    it("CM-20: registers Visual Search Region under textSelection mode when a VISUAL_SEARCH command exists", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(enhancedSettingsModule.enhancedSettings, "get").mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          createCommand("cmd-1", "Google"),
+          createVisualCommand(),
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created.some((c: any) => c.id === "selection-command-root")).toBe(
+        false,
+      )
+      expect(
+        created.some(
+          (c: any) =>
+            c.id === "selection-command-visual-search-region" &&
+            c.title === "Visual Search Region",
+        ),
+      ).toBe(true)
+    })
+
+    it("CM-21: does not register Visual Search Region under textSelection mode when no VISUAL_SEARCH command exists", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(enhancedSettingsModule.enhancedSettings, "get").mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [createCommand("cmd-1", "Google")],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      expect(chrome.contextMenus.create).not.toHaveBeenCalled()
+    })
+
+    it("CM-22: registers Visual Search Region under contextMenu mode and excludes it from the text-selection submenu", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(enhancedSettingsModule.enhancedSettings, "get").mockResolvedValue({
+        startupMethod: { method: "contextMenu" },
+        commands: [
+          createCommand("cmd-1", "Google"),
+          createVisualCommand(),
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created.some((c: any) => c.id === "selection-command-root")).toBe(
+        true,
+      )
+      expect(
+        created.some(
+          (c: any) => c.id === "selection-command-visual-search-region",
+        ),
+      ).toBe(true)
+      expect(created.some((c: any) => c.title === "Google Lens")).toBe(false)
+      expect(created.some((c: any) => c.title === "Google")).toBe(true)
+    })
+  })
 })

@@ -13,6 +13,7 @@ import { Option } from "./option"
 import { GetStyles as GetTextStyles } from "./getStyles"
 import { AddPageRule } from "./addPageRule"
 import { HoverCard } from "./hoverCard"
+import { VisualSearch } from "./visualSearch"
 import { executeAction } from "./executor"
 import type { RunCommandParams } from "@/types"
 
@@ -31,6 +32,7 @@ export const actions = {
   [OPEN_MODE.OPTION]: Option,
   [OPEN_MODE.ADD_PAGE_RULE]: AddPageRule,
   [OPEN_MODE.HOVER_CARD]: HoverCard,
+  [OPEN_MODE.VISUAL_SEARCH]: VisualSearch,
 }
 
 export async function execute({
@@ -40,6 +42,7 @@ export async function execute({
   target,
   useSecondary = false,
   selectionFromClipboard = false,
+  captureId,
   changeState,
   trigger,
 }: RunCommandParams) {
@@ -50,6 +53,7 @@ export async function execute({
     target,
     useSecondary,
     selectionFromClipboard,
+    captureId,
     changeState,
     trigger,
     // This module only ever runs in the content script's page context, so
