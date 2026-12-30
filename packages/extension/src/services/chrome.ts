@@ -294,7 +294,12 @@ const updateServiceWorkerData = async (
  */
 const updateRules = async (tabIds: number[]) => {
   const oldRules = await chrome.declarativeNetRequest.getSessionRules()
-  const oldRuleIds = oldRules.map((rule) => rule.id)
+  // Only remove rules owned by Content-Disposition handling so unrelated
+  // session rules (e.g. Visual Search DNR rule ID 9001) are preserved.
+  const MANAGED_RULE_IDS = new Set([1, 2, 3])
+  const oldRuleIds = oldRules
+    .map((rule) => rule.id)
+    .filter((id) => MANAGED_RULE_IDS.has(id))
   chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: oldRuleIds,
     addRules: [

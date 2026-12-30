@@ -57,6 +57,7 @@
   "permissions": [
     "storage",
     "tabs",
+    "activeTab",
     "contextMenus",
     "declarativeNetRequest",
     "clipboardRead",

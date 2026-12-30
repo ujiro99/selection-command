@@ -3,9 +3,16 @@ import type { SettingsType, Command, CommandTrigger } from "@/types"
 import { OPTION_FOLDER, STARTUP_METHOD } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { capitalize } from "@/lib/utils"
-import { isSelectionCommand, isPageActionCommand, isAiPromptCommand } from "@/lib/commandGuards"
+import {
+  isSelectionCommand,
+  isPageActionCommand,
+  isAiPromptCommand,
+  commandSupportsInput,
+  isVisualSearchCommand,
+} from "@/lib/commandGuards"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
 import { paramToStr } from "@/services/pageAction/helper"
+import { startVisualSearchInTab } from "@/services/visualSearch/serviceWorker"
 import { APP_ID } from "@/const"
 import {
   usesSidePanel,
@@ -55,10 +62,13 @@ const SELECTED_TEXT_TEMPLATE = toInsertTemplate(INSERT.SELECTED_TEXT)
 
 /**
  * Whether a command can genuinely execute from a page-level context menu
- * without selected text. AI Prompt and Page Action commands that reference
- * {{SelectedText}} are treated as selection-only.
+ * without selected text. Visual Search always can; AI Prompt and Page Action
+ * commands that reference {{SelectedText}} are treated as selection-only.
  */
 export const supportsPageContext = (command: Command): boolean => {
+  if (isVisualSearchCommand(command)) {
+    return true
+  }
   if (isAiPromptCommand(command)) {
     return !command.aiPromptOption.prompt.includes(SELECTED_TEXT_TEMPLATE)
   }
@@ -79,6 +89,11 @@ export const getPinnedMenuContexts = (
   command: Command,
   hasContextMenuSubmenu: boolean = false,
 ): Contexts | null => {
+  if (isVisualSearchCommand(command)) {
+    // Visual Search commands are excluded from the text-selection submenu, so
+    // all four contexts are safe without duplicating an entry.
+    return ["page", "image", "video", "selection"]
+  }
   const canRunOnPage = supportsPageContext(command)
   if (hasContextMenuSubmenu) {
     // Already listed inside the Selection Command submenu for "selection".
@@ -152,7 +167,9 @@ export const ContextMenu = {
 
   addMenus: (settings: SettingsType) => {
     const contexts = ["selection"] as Contexts
-    const commands = settings.commands.filter(isSelectionCommand)
+    const commands = settings.commands.filter((cmd) =>
+      commandSupportsInput(cmd, "text"),
+    )
     const folders = settings.folders
 
     // Add the root menu using app name.
@@ -311,6 +328,13 @@ export const ContextMenu = {
       if (!command) {
         console.warn("Command not found for menu item:", info.menuItemId)
         cancelPreOpenedSidePanel(tab.id)
+        return
+      }
+      if (isVisualSearchCommand(command)) {
+        await startVisualSearchInTab(tab.id, command).catch((e) => {
+          cancelPreOpenedSidePanel(tab.id)
+          console.debug("Failed to start region selection:", e)
+        })
         return
       }
       const res = await Ipc.sendTab<executeActionProps>(

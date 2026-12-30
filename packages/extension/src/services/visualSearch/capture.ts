@@ -1,0 +1,182 @@
+import { storeCapture, type CachedCapture } from "./captureCache"
+import {
+  computeCropRect,
+  isRegionValid,
+  type ViewportMetrics,
+  type ViewportRect,
+} from "./geometry"
+
+/**
+ * Minimum spacing between captureVisibleTab calls to stay within Chromium's
+ * MAX_CAPTURE_VISIBLE_TAB_CALLS_PER_SECOND (2 calls/sec) quota.
+ */
+export const MIN_CAPTURE_INTERVAL_MS = 550
+
+export type VisualSearchCaptureErrorCode =
+  | "INVALID_REGION"
+  | "CAPTURE_IN_PROGRESS"
+  | "TAB_CHANGED"
+  | "CAPTURE_FAILED"
+
+export class VisualSearchCaptureError extends Error {
+  readonly code: VisualSearchCaptureErrorCode
+
+  constructor(code: VisualSearchCaptureErrorCode, message: string) {
+    super(message)
+    this.name = "VisualSearchCaptureError"
+    this.code = code
+  }
+}
+
+export interface CaptureRegionRequest {
+  tabId: number
+  windowId: number
+  region: ViewportRect
+  viewport: ViewportMetrics
+}
+
+let captureInFlight = false
+let lastCaptureTimestamp = 0
+
+const sleep = (ms: number): Promise<void> =>
+  new Promise((resolve) => setTimeout(resolve, ms))
+
+const getActiveTabId = async (windowId: number): Promise<number | undefined> => {
+  const [activeTab] = await chrome.tabs.query({ active: true, windowId })
+  return activeTab?.id
+}
+
+const cropDataUrlToBlob = async (
+  dataUrl: string,
+  region: ViewportRect,
+  viewport: ViewportMetrics,
+): Promise<{ blob: Blob; width: number; height: number }> => {
+  const response = await fetch(dataUrl)
+  const fullBlob = await response.blob()
+  const bitmap = await createImageBitmap(fullBlob)
+
+  try {
+    const crop = computeCropRect(region, viewport, bitmap.width, bitmap.height)
+    if (!crop) {
+      throw new VisualSearchCaptureError(
+        "INVALID_REGION",
+        "Selected region falls outside the captured viewport.",
+      )
+    }
+
+    const canvas = new OffscreenCanvas(crop.sw, crop.sh)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) {
+      throw new VisualSearchCaptureError(
+        "CAPTURE_FAILED",
+        "Failed to acquire 2D context for cropping.",
+      )
+    }
+
+    ctx.drawImage(
+      bitmap,
+      crop.sx,
+      crop.sy,
+      crop.sw,
+      crop.sh,
+      0,
+      0,
+      crop.sw,
+      crop.sh,
+    )
+    const blob = await canvas.convertToBlob({ type: "image/png" })
+    return { blob, width: crop.sw, height: crop.sh }
+  } finally {
+    bitmap.close()
+  }
+}
+
+/**
+ * Capture the visible viewport for `tabId`, crop the requested region, and
+ * store the resulting PNG blob in the tab-specific capture cache.
+ */
+export const captureAndCropRegion = async (
+  request: CaptureRegionRequest,
+): Promise<CachedCapture> => {
+  const { tabId, windowId, region, viewport } = request
+
+  if (!isRegionValid(region)) {
+    throw new VisualSearchCaptureError(
+      "INVALID_REGION",
+      "Selected region is too small.",
+    )
+  }
+
+  if (captureInFlight) {
+    throw new VisualSearchCaptureError(
+      "CAPTURE_IN_PROGRESS",
+      "A region capture is already in progress.",
+    )
+  }
+
+  captureInFlight = true
+  try {
+    const activeBefore = await getActiveTabId(windowId)
+    if (activeBefore !== tabId) {
+      throw new VisualSearchCaptureError(
+        "TAB_CHANGED",
+        "Active tab changed before screenshot capture started.",
+      )
+    }
+
+    const waitMs = Math.max(
+      0,
+      MIN_CAPTURE_INTERVAL_MS - (Date.now() - lastCaptureTimestamp),
+    )
+    if (waitMs > 0) {
+      await sleep(waitMs)
+    }
+
+    const activeAfterWait = await getActiveTabId(windowId)
+    if (activeAfterWait !== tabId) {
+      throw new VisualSearchCaptureError(
+        "TAB_CHANGED",
+        "Active tab changed before screenshot capture executed.",
+      )
+    }
+
+    lastCaptureTimestamp = Date.now()
+    let dataUrl: string
+    try {
+      dataUrl = await chrome.tabs.captureVisibleTab(windowId, {
+        format: "png",
+      })
+    } catch (error) {
+      throw new VisualSearchCaptureError(
+        "CAPTURE_FAILED",
+        error instanceof Error ? error.message : String(error),
+      )
+    }
+
+    const activeAfterCapture = await getActiveTabId(windowId)
+    if (activeAfterCapture !== tabId) {
+      throw new VisualSearchCaptureError(
+        "TAB_CHANGED",
+        "Active tab changed during screenshot capture.",
+      )
+    }
+
+    const { blob, width, height } = await cropDataUrlToBlob(
+      dataUrl,
+      region,
+      viewport,
+    )
+
+    return storeCapture({ tabId, blob, width, height, region })
+  } finally {
+    captureInFlight = false
+  }
+}
+
+/** Test-only reset helper for module state. */
+export const __test = {
+  reset: () => {
+    captureInFlight = false
+    lastCaptureTimestamp = 0
+  },
+}

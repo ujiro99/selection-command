@@ -1,6 +1,8 @@
 import { SHORTCUT_NO_SELECTION_BEHAVIOR, SCREEN } from "@/const"
 import type { executeActionProps } from "@/services/contextMenus"
 import { Ipc, TabCommand } from "@/services/ipc"
+import { isVisualSearchCommand } from "@/lib/commandGuards"
+import { startVisualSearchInTab } from "@/services/visualSearch/serviceWorker"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { getCurrentTab } from "@/services/chrome"
 import { isEmpty } from "@/lib/utils"
@@ -136,6 +138,17 @@ async function handleShortcutCommand(
     }
     const enableSendTab =
       tab?.id && !tab.url?.startsWith("chrome") && !isChromeWebStoreUrl(tab.url)
+
+    // Region-based visual search shortcuts trigger the drag overlay instead of
+    // reading text selection. The popup click provides the user gesture for
+    // opening the side panel later.
+    if (isVisualSearchCommand(command)) {
+      if (enableSendTab && tab?.id != null) {
+        await startVisualSearchInTab(tab.id)
+        executed = true
+      }
+      return
+    }
 
     // A global shortcut can be pressed while another app has focus. Then the
     // selection left in the page is ignored, as the user may have copied

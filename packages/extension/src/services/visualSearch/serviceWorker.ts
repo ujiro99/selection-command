@@ -1,0 +1,208 @@
+import { OPEN_MODE, POPUP_TYPE } from "@/const"
+import { isVisualSearchCommand } from "@/lib/commandGuards"
+import {
+  closeSidePanel,
+  openPopupWindow,
+  openTab,
+} from "@/services/chrome"
+import { Ipc, TabCommand } from "@/services/ipc"
+import { SIDE_PANEL_RELAY_PATH } from "@/services/sidePanelUrl"
+import { isSidePanelSupported } from "@/services/sidePanelSupport"
+import {
+  captureAndCropRegion,
+  VisualSearchCaptureError,
+} from "./capture"
+import { clearTabCaptures, consumeCapture } from "./captureCache"
+import type { ViewportMetrics, ViewportRect } from "./geometry"
+import { GoogleLensError, GoogleLensProvider } from "./providers/googleLens"
+import type { VisualSearchProvider } from "./types"
+import type { VisualSearchProviderId } from "./providerIds"
+import type { ShowToastParam, VisualSearchCommand } from "@/types"
+
+type Sender = chrome.runtime.MessageSender
+
+export type CaptureRegionParam = {
+  region: ViewportRect
+  viewport: ViewportMetrics
+}
+
+export type CaptureRegionResult =
+  | { ok: true; captureId: string; width: number; height: number }
+  | { ok: false; code: string; message: string }
+
+export type ExecuteVisualSearchParam = {
+  command: VisualSearchCommand
+  captureId: string
+  position?: { x: number; y: number } | null
+}
+
+const PROVIDERS: Record<VisualSearchProviderId, VisualSearchProvider> = {
+  googleLens: GoogleLensProvider,
+}
+
+const sendErrorToast = (tabId: number, title: string, description: string) => {
+  Ipc.sendTab<ShowToastParam>(tabId, TabCommand.showToast, {
+    title,
+    description,
+    action: "",
+  }).catch(() => {})
+}
+
+export const handleCaptureRegion = (
+  param: CaptureRegionParam,
+  sender: Sender,
+  response: (res: CaptureRegionResult) => void,
+): boolean => {
+  const tabId = sender.tab?.id
+  const windowId = sender.tab?.windowId
+  if (tabId == null || windowId == null) {
+    response({
+      ok: false,
+      code: "NO_TAB",
+      message: "Active tab is unavailable for region capture.",
+    })
+    return false
+  }
+
+  captureAndCropRegion({
+    tabId,
+    windowId,
+    region: param.region,
+    viewport: param.viewport,
+  })
+    .then((entry) => {
+      response({
+        ok: true,
+        captureId: entry.captureId,
+        width: entry.width,
+        height: entry.height,
+      })
+    })
+    .catch((err) => {
+      const code =
+        err instanceof VisualSearchCaptureError ? err.code : "CAPTURE_FAILED"
+      const message = err instanceof Error ? err.message : String(err)
+      console.error("[VisualSearch] captureRegion failed:", code, message)
+      response({ ok: false, code, message })
+    })
+  return true
+}
+
+export const handleDiscardVisualCapture = (
+  _param: unknown,
+  sender: Sender,
+  response: (res: boolean) => void,
+): boolean => {
+  const tabId = sender.tab?.id
+  if (tabId != null) {
+    clearTabCaptures(tabId)
+  }
+  response(true)
+  return false
+}
+
+export const handleExecuteVisualSearch = (
+  param: ExecuteVisualSearchParam,
+  sender: Sender,
+  response: (res: { ok: boolean; error?: string }) => void,
+): boolean => {
+  const tabId = sender.tab?.id
+  if (tabId == null) {
+    response({ ok: false, error: "No tab ID available." })
+    return false
+  }
+
+  if (!isVisualSearchCommand(param.command)) {
+    response({ ok: false, error: "Invalid visual search command." })
+    return false
+  }
+
+  const { provider: providerId, openMode } = param.command.visualSearchOption
+  const provider = PROVIDERS[providerId]
+  if (!provider) {
+    sendErrorToast(tabId, "Visual Search", `Unknown provider: ${providerId}`)
+    response({ ok: false, error: `Unknown provider: ${providerId}` })
+    return false
+  }
+
+  // Open the native side panel synchronously before any await so the popup
+  // click's user gesture is preserved. The region was already captured before
+  // the popup opened, so opening the side panel now causes no resize shift.
+  const openedSidePanel =
+    openMode === OPEN_MODE.SIDE_PANEL && isSidePanelSupported()
+  if (openedSidePanel) {
+    chrome.sidePanel
+      .setOptions({ tabId, path: SIDE_PANEL_RELAY_PATH, enabled: true })
+      .catch((e) => console.warn("[VisualSearch] setOptions failed:", e))
+    chrome.sidePanel
+      .open({ tabId })
+      .catch((e) => console.error("[VisualSearch] sidePanel.open failed:", e))
+  }
+
+  const capture = consumeCapture(param.captureId, tabId)
+  if (!capture) {
+    if (openedSidePanel) {
+      closeSidePanel(tabId).catch(() => {})
+    }
+    sendErrorToast(
+      tabId,
+      "Visual Search",
+      "Captured region expired. Please select a region again.",
+    )
+    response({ ok: false, error: "Capture missing or expired." })
+    return false
+  }
+
+  provider
+    .searchByBlob(capture.blob)
+    .then(async (resultUrl) => {
+      if (openedSidePanel) {
+        await chrome.sidePanel.setOptions({
+          tabId,
+          path: resultUrl,
+          enabled: true,
+        })
+      } else if (openMode === OPEN_MODE.BACKGROUND_TAB) {
+        await openTab({ url: resultUrl, active: false })
+      } else if (
+        openMode === OPEN_MODE.POPUP ||
+        openMode === OPEN_MODE.WINDOW
+      ) {
+        await openPopupWindow({
+          commandId: param.command.id,
+          url: resultUrl,
+          left: Math.round(param.position?.x ?? 100),
+          top: Math.round(param.position?.y ?? 100),
+          width: param.command.popupOption?.width,
+          height: param.command.popupOption?.height,
+          type:
+            openMode === OPEN_MODE.WINDOW ? POPUP_TYPE.NORMAL : POPUP_TYPE.POPUP,
+        })
+      } else {
+        await openTab({ url: resultUrl, active: true })
+      }
+      response({ ok: true })
+    })
+    .catch((err) => {
+      if (openedSidePanel) {
+        closeSidePanel(tabId).catch(() => {})
+      }
+      const message =
+        err instanceof GoogleLensError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : "Visual search failed."
+      sendErrorToast(tabId, "Visual Search", message)
+      response({ ok: false, error: message })
+    })
+
+  return true
+}
+
+/**
+ * Trigger region selection overlay in the specified tab.
+ */
+export const startVisualSearchInTab = async (tabId: number): Promise<void> => {
+  await Ipc.sendTab(tabId, TabCommand.startRegionSelection, undefined)
+}
