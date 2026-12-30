@@ -64,6 +64,8 @@ describe("visualSearch schema and guards", () => {
     expect(commandSupportsInput(textCmd, "region")).toBe(false)
 
     expect(commandSupportsInput(visualCmd, "region")).toBe(true)
-    expect(commandSupportsInput(visualCmd, "text")).toBe(false)
+    // Visual Search is also listed in the normal text-selection popup as an
+    // invocation trigger (ignoring the selected text itself).
+    expect(commandSupportsInput(visualCmd, "text")).toBe(true)
   })
 })

@@ -7,7 +7,6 @@ import {
   isSelectionCommand,
   isPageActionCommand,
   isAiPromptCommand,
-  commandSupportsInput,
   isVisualSearchCommand,
 } from "@/lib/commandGuards"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
@@ -167,8 +166,8 @@ export const ContextMenu = {
 
   addMenus: (settings: SettingsType) => {
     const contexts = ["selection"] as Contexts
-    const commands = settings.commands.filter((cmd) =>
-      commandSupportsInput(cmd, "text"),
+    const commands = settings.commands.filter(
+      (cmd) => isSelectionCommand(cmd) && !isVisualSearchCommand(cmd),
     )
     const folders = settings.folders
 
@@ -331,8 +330,9 @@ export const ContextMenu = {
         return
       }
       if (isVisualSearchCommand(command)) {
-        await startVisualSearchInTab(tab.id, command).catch((e) => {
-          cancelPreOpenedSidePanel(tab.id)
+        const tabId = tab.id
+        await startVisualSearchInTab(tabId, command).catch((e) => {
+          cancelPreOpenedSidePanel(tabId)
           console.debug("Failed to start region selection:", e)
         })
         return

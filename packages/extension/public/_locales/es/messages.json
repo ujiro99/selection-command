@@ -1985,5 +1985,25 @@
   "Option_showInContextMenu_desc": {
     "message": "Add this command directly to the browser right-click menu regardless of the startup method.",
     "description": "Tooltip describing the showInContextMenu option"
+  },
+  "Option_commandType_visualSearch_title": {
+    "message": "Visual Search",
+    "description": "Title of the Visual Search command type"
+  },
+  "Option_commandType_visualSearch_desc": {
+    "message": "Select a screen region and search it visually with Google Lens.",
+    "description": "Description of the Visual Search command type"
+  },
+  "Option_visualSearch_provider": {
+    "message": "Provider",
+    "description": "Label for visual search provider selector"
+  },
+  "Option_visualSearch_provider_googleLens": {
+    "message": "Google Lens",
+    "description": "Name of the Google Lens visual search provider"
+  },
+  "Option_visualSearch_openMode": {
+    "message": "Open results in",
+    "description": "Label for visual search output destination selector"
   }
 }

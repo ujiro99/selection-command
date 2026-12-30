@@ -127,7 +127,10 @@ export function commandSupportsInput(
   if (inputMode === "region") {
     return isVisualSearchCommand(command)
   }
-  return isSelectionCommand(command) && !isVisualSearchCommand(command)
+  // Normal text-selection popup lists Visual Search commands as an invocation
+  // trigger (ignoring the selected text itself) so users can launch them from
+  // the popup they already know.
+  return isSelectionCommand(command)
 }
 
 /** A HOVER_CARD command that converts an amount of money. */

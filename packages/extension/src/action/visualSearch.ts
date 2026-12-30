@@ -2,6 +2,9 @@ import { isVisualSearchCommand } from "@/lib/commandGuards"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import type { ActionExecuteParams, VisualSearchCommand } from "@/types"
 
+export const VISUAL_SEARCH_LOCAL_START_EVENT =
+  "selection-command:start-region-selection"
+
 export type ExecuteVisualSearchParams = {
   command: VisualSearchCommand
   captureId: string
@@ -14,8 +17,16 @@ export const VisualSearch = {
       console.error("Invalid visual search command.")
       return
     }
+
+    // When invoked from the normal text-selection popup (no captureId yet),
+    // start region selection with this command pre-selected so the user does
+    // not have to pick the same command twice.
     if (!captureId) {
-      console.error("Missing captureId for visual search execution.")
+      window.dispatchEvent(
+        new CustomEvent(VISUAL_SEARCH_LOCAL_START_EVENT, {
+          detail: { command },
+        }),
+      )
       return
     }
 

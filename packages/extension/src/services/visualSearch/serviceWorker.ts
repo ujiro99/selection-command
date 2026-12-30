@@ -7,6 +7,10 @@ import {
 } from "@/services/chrome"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { SIDE_PANEL_RELAY_PATH } from "@/services/sidePanelUrl"
+import {
+  cancelPreOpenedSidePanel,
+  consumePreOpenedSidePanel,
+} from "@/services/sidePanelPreOpen"
 import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import {
   captureAndCropRegion,
@@ -128,9 +132,10 @@ export const handleExecuteVisualSearch = (
   // Open the native side panel synchronously before any await so the popup
   // click's user gesture is preserved. The region was already captured before
   // the popup opened, so opening the side panel now causes no resize shift.
+  const preOpened = consumePreOpenedSidePanel(tabId)
   const openedSidePanel =
     openMode === OPEN_MODE.SIDE_PANEL && isSidePanelSupported()
-  if (openedSidePanel) {
+  if (openedSidePanel && !preOpened) {
     chrome.sidePanel
       .setOptions({ tabId, path: SIDE_PANEL_RELAY_PATH, enabled: true })
       .catch((e) => console.warn("[VisualSearch] setOptions failed:", e))
@@ -202,7 +207,21 @@ export const handleExecuteVisualSearch = (
 
 /**
  * Trigger region selection overlay in the specified tab.
+ * When `command` is provided, completing the drag immediately executes that
+ * command without showing a second command popup.
  */
-export const startVisualSearchInTab = async (tabId: number): Promise<void> => {
-  await Ipc.sendTab(tabId, TabCommand.startRegionSelection, undefined)
+export const startVisualSearchInTab = async (
+  tabId: number,
+  command?: VisualSearchCommand,
+): Promise<void> => {
+  try {
+    await Ipc.sendTab(
+      tabId,
+      TabCommand.startRegionSelection,
+      command ? { command } : undefined,
+    )
+  } catch (error) {
+    cancelPreOpenedSidePanel(tabId)
+    throw error
+  }
 }

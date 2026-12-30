@@ -975,5 +975,45 @@ describe("Context Menu Multi-level Hierarchy", () => {
       )
       expect(roundTripped.showInContextMenu).toBe(true)
     })
+
+    it("CM-27: pins VISUAL_SEARCH command across all contexts and excludes it from text submenu", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "contextMenu" },
+        commands: [
+          createCommand("cmd-1", "Google"),
+          {
+            id: "vs-1",
+            title: "Google Lens",
+            iconUrl: "https://example.com/lens.png",
+            openMode: OPEN_MODE.VISUAL_SEARCH,
+            showInContextMenu: true,
+            visualSearchOption: {
+              provider: "googleLens" as const,
+              openMode: OPEN_MODE.SIDE_PANEL,
+            },
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(
+        created.find((c: any) => c.id === "sidePanel:pinned:vs-1")?.contexts,
+      ).toEqual(["page", "image", "video", "selection"])
+      // Excluded from the text-selection submenu so there is no duplicate.
+      expect(
+        created.filter((c: any) => c.title === "Google Lens"),
+      ).toHaveLength(1)
+    })
   })
 })

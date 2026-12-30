@@ -7,7 +7,8 @@ import { useSettingsWithImageCache } from "@/hooks/useSettingsWithImageCache"
 import { useThemeContext } from "@/hooks/useTheme"
 import { usesIconColor } from "@/services/option/userStyles"
 import { popupContext, type ContextType } from "@/hooks/usePopupContext"
-import { commandSupportsInput } from "@/lib/commandGuards"
+import { commandSupportsInput, isVisualSearchCommand } from "@/lib/commandGuards"
+import { VISUAL_SEARCH_LOCAL_START_EVENT } from "@/action/visualSearch"
 import { Ipc, ServiceWorkerCommand, TabCommand } from "@/services/ipc"
 import {
   cancelActiveRegionSelection,
@@ -16,8 +17,10 @@ import {
 import type {
   CaptureRegionParam,
   CaptureRegionResult,
+  ExecuteVisualSearchParam,
 } from "@/services/visualSearch/serviceWorker"
 import type { ViewportRect } from "@/services/visualSearch/geometry"
+import type { VisualSearchCommand } from "@/types"
 import css from "@/components/Popup.module.css"
 
 type ActiveRegionPopup = {
@@ -53,26 +56,23 @@ export function RegionSearchController(): JSX.Element | null {
   }, [])
 
   useEffect(() => {
-    const handleStart = (
-      _param: unknown,
-      _sender: unknown,
-      response: (res: boolean) => void,
-    ) => {
-      response(true)
+    const runFlow = (preselectedCommand?: VisualSearchCommand) => {
       closeAndDiscard(true)
 
       startRegionSelection()
         .then(async (selection) => {
           if (!selection) return
 
-          const regionCommands = commandsRef.current.filter((cmd) =>
-            commandSupportsInput(cmd, "region"),
-          )
-          if (regionCommands.length === 0) {
-            toast("Visual Search", {
-              description: "No visual search commands are configured.",
-            })
-            return
+          if (!preselectedCommand) {
+            const regionCommands = commandsRef.current.filter((cmd) =>
+              commandSupportsInput(cmd, "region"),
+            )
+            if (regionCommands.length === 0) {
+              toast("Visual Search", {
+                description: "No visual search commands are configured.",
+              })
+              return
+            }
           }
 
           const result = await Ipc.send<
@@ -91,6 +91,24 @@ export function RegionSearchController(): JSX.Element | null {
             return
           }
 
+          // When a specific Visual Search command was already chosen (from a
+          // pinned context menu, shortcut slot, or normal popup), execute it
+          // immediately without requiring a second command selection.
+          if (preselectedCommand) {
+            await Ipc.send<ExecuteVisualSearchParam>(
+              ServiceWorkerCommand.executeVisualSearch,
+              {
+                command: preselectedCommand,
+                captureId: result.captureId,
+                position: {
+                  x: selection.region.x,
+                  y: selection.region.y + selection.region.height,
+                },
+              },
+            )
+            return
+          }
+
           setActive({
             captureId: result.captureId,
             region: selection.region,
@@ -102,15 +120,41 @@ export function RegionSearchController(): JSX.Element | null {
             description: "Failed to start region selection.",
           })
         })
+    }
+
+    const handleStart = (
+      param: { command?: VisualSearchCommand } | undefined,
+      _sender: unknown,
+      response: (res: boolean) => void,
+    ) => {
+      response(true)
+      const cmd = isVisualSearchCommand(param?.command)
+        ? param.command
+        : undefined
+      runFlow(cmd)
       return false
+    }
+
+    const handleLocalStart = (event: Event) => {
+      const detail = (event as CustomEvent<{ command?: VisualSearchCommand }>)
+        .detail
+      const cmd = isVisualSearchCommand(detail?.command)
+        ? detail.command
+        : undefined
+      runFlow(cmd)
     }
 
     const unsubscribe = Ipc.addListener(
       TabCommand.startRegionSelection,
       handleStart,
     )
+    window.addEventListener(VISUAL_SEARCH_LOCAL_START_EVENT, handleLocalStart)
     return () => {
       unsubscribe()
+      window.removeEventListener(
+        VISUAL_SEARCH_LOCAL_START_EVENT,
+        handleLocalStart,
+      )
       cancelActiveRegionSelection()
     }
   }, [closeAndDiscard])

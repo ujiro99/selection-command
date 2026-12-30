@@ -122,12 +122,10 @@ export const COMMAND_TYPE_METADATA = {
     titleKey: "commandType_currency_title",
     descKey: "commandType_currency_desc",
   },
-  // Phase 1 placeholder metadata; locale keys are added in Phase 4 when the
-  // editor exposes visual search commands.
   [COMMAND_TYPE.VISUAL_SEARCH]: {
     iconName: "ScanSearch",
-    titleKey: "",
-    descKey: "",
+    titleKey: "commandType_visualSearch_title",
+    descKey: "commandType_visualSearch_desc",
   },
   [COMMAND_TYPE.API]: {
     iconName: "Code",
@@ -150,6 +148,7 @@ export const COMMAND_TYPE_GROUPS = [
       COMMAND_TYPE.SEARCH,
       COMMAND_TYPE.AI_PROMPT,
       COMMAND_TYPE.PAGE_ACTION,
+      COMMAND_TYPE.VISUAL_SEARCH,
     ],
   },
   {

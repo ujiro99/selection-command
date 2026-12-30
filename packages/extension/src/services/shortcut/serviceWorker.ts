@@ -144,7 +144,7 @@ async function handleShortcutCommand(
     // opening the side panel later.
     if (isVisualSearchCommand(command)) {
       if (enableSendTab && tab?.id != null) {
-        await startVisualSearchInTab(tab.id)
+        await startVisualSearchInTab(tab.id, command)
         executed = true
       }
       return
