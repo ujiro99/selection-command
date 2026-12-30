@@ -1,4 +1,5 @@
 import type { HoverCardProviderId } from "@/services/hoverCard/providerIds"
+import type { VisualSearchProviderId } from "@/services/visualSearch/providerIds"
 import type {
   OPEN_MODE,
   DRAG_OPEN_MODE,
@@ -48,6 +49,7 @@ export type SelectionCommand =
   | AiPromptCommand
   | LinkPopupCommand
   | HoverCardCommand
+  | VisualSearchCommand
 
 export type SearchCommand = {
   id: string
@@ -133,6 +135,24 @@ export type HoverCardOption = {
 
 export type HoverCardCommand = SearchCommand & {
   hoverCardOption: HoverCardOption
+}
+
+/** Identifier of the backend that handles a visual search command. */
+export type { VisualSearchProviderId }
+
+export type VisualSearchOption = {
+  provider: VisualSearchProviderId
+  /** Output destination mode used to display the visual search result URL. */
+  openMode:
+    | OPEN_MODE.POPUP
+    | OPEN_MODE.TAB
+    | OPEN_MODE.BACKGROUND_TAB
+    | OPEN_MODE.WINDOW
+    | OPEN_MODE.SIDE_PANEL
+}
+
+export type VisualSearchCommand = SearchCommand & {
+  visualSearchOption: VisualSearchOption
 }
 
 export type LinkCommand = Omit<SelectionCommand, "openMode"> & {

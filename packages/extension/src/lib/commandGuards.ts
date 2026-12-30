@@ -15,8 +15,10 @@ import type {
   CopyCommand,
   ApiCommand,
   HoverCardCommand,
+  VisualSearchCommand,
 } from "@/types"
 import { TEXT_STYLE_PROVIDER_ID } from "@/services/hoverCard/providerIds"
+import type { CommandInputMode } from "@/services/visualSearch/types"
 
 type SearchOpenMode = (typeof SEARCH_OPEN_MODE)[number]
 
@@ -100,6 +102,32 @@ export function isHoverCardCommand(
     "hoverCardOption" in data &&
     data.hoverCardOption != null
   )
+}
+
+export function isVisualSearchCommand(
+  data: unknown,
+): data is WithOpenMode<VisualSearchCommand, OPEN_MODE.VISUAL_SEARCH> {
+  return (
+    hasOpenMode(data) &&
+    data.openMode === OPEN_MODE.VISUAL_SEARCH &&
+    "visualSearchOption" in data &&
+    data.visualSearchOption != null
+  )
+}
+
+/**
+ * Whether a command supports the given input capability.
+ * Existing commands operate on selected text ("text"); visual search commands
+ * operate on captured image regions ("region").
+ */
+export function commandSupportsInput(
+  command: unknown,
+  inputMode: CommandInputMode,
+): boolean {
+  if (inputMode === "region") {
+    return isVisualSearchCommand(command)
+  }
+  return isSelectionCommand(command) && !isVisualSearchCommand(command)
 }
 
 /** A HOVER_CARD command that converts an amount of money. */
