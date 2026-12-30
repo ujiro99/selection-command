@@ -25,11 +25,14 @@ let debounceTO: NodeJS.Timeout
 
 // Setup command change listener
 chrome.storage.onChanged.addListener((changes) => {
-  const commands = [] as Command[]
-  for (const [k, { newValue }] of Object.entries(changes)) {
-    if (k.startsWith(CMD_PREFIX)) commands.push(newValue as Command)
+  let hasCommandChange = false
+  for (const [k, { newValue, oldValue }] of Object.entries(changes)) {
+    if (k.startsWith(CMD_PREFIX) && (newValue != null || oldValue != null)) {
+      hasCommandChange = true
+      break
+    }
   }
-  if (commands.filter((c) => c).length > 0) {
+  if (hasCommandChange) {
     clearTimeout(debounceTO)
     debounceTO = setTimeout(() => {
       commandChangedCallbacks.forEach((cb) => cb())

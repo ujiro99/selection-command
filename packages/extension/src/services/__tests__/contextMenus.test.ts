@@ -725,4 +725,255 @@ describe("Context Menu Multi-level Hierarchy", () => {
       warnSpy.mockRestore()
     })
   })
+
+  describe("Pinned per-command context menus (showInContextMenu)", () => {
+    it("CM-20: pins opted-in selection command under textSelection mode without root submenu", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-pinned", "Pinned Search"),
+            showInContextMenu: true,
+          },
+          createCommand("cmd-normal", "Normal Search"),
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created.some((c: any) => c.id === "selection-command-root")).toBe(
+        false,
+      )
+      expect(created).toHaveLength(1)
+      expect(created[0]).toMatchObject({
+        id: "pinned:cmd-pinned",
+        title: "Pinned Search",
+        contexts: ["selection"],
+      })
+    })
+
+    it("CM-21: uses sidePanel prefix for pinned SIDE_PANEL commands so preOpenSidePanel works", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-sp", "Pinned Panel"),
+            openMode: OPEN_MODE.SIDE_PANEL,
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created[0]).toMatchObject({
+        id: "sidePanel:pinned:cmd-sp",
+        title: "Pinned Panel",
+        contexts: ["selection"],
+      })
+    })
+
+    it("CM-22: offers page and selection contexts for pinned PAGE_ACTION and AI_PROMPT commands", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-pa", "My Action"),
+            openMode: OPEN_MODE.PAGE_ACTION,
+            pageActionOption: { startUrl: "https://example.com", steps: [] },
+            showInContextMenu: true,
+          },
+          {
+            ...createCommand("cmd-ai", "My Prompt"),
+            openMode: OPEN_MODE.AI_PROMPT,
+            aiPromptOption: {
+              serviceId: "chatgpt",
+              prompt: "hi",
+              openMode: OPEN_MODE.TAB,
+            },
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created.find((c: any) => c.title === "My Action")?.contexts).toEqual(
+        ["page", "selection"],
+      )
+      expect(created.find((c: any) => c.title === "My Prompt")?.contexts).toEqual(
+        ["page", "selection"],
+      )
+    })
+
+    it("CM-23: syncCommandIdObj restores pinned commands when startupMethod is textSelection", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-sp", "Pinned Panel"),
+            openMode: OPEN_MODE.SIDE_PANEL,
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.syncCommandIdObj()
+
+      expect(ContextMenu.commandIdObj["sidePanel:pinned:cmd-sp"]?.id).toBe(
+        "cmd-sp",
+      )
+    })
+
+    it("CM-24: avoids duplicate selection entry when startupMethod is contextMenu", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "contextMenu" },
+        commands: [
+          {
+            ...createCommand("cmd-pinned", "Pinned Search"),
+            showInContextMenu: true,
+          },
+          {
+            ...createCommand("cmd-ai-page", "Standalone AI"),
+            openMode: OPEN_MODE.AI_PROMPT,
+            aiPromptOption: {
+              serviceId: "chatgpt",
+              prompt: "Summarize page",
+              openMode: OPEN_MODE.TAB,
+            },
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      // Selection-only pinned search must NOT be duplicated outside submenu.
+      expect(created.some((c: any) => c.id === "pinned:cmd-pinned")).toBe(false)
+      // Page-capable pinned AI prompt appears on "page" only (no selection duplicate).
+      expect(
+        created.find((c: any) => c.id === "pinned:cmd-ai-page")?.contexts,
+      ).toEqual(["page"])
+    })
+
+    it("CM-25: restricts AI Prompt / Page Action using SelectedText to selection context only", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-ai-sel", "Translate Selection"),
+            openMode: OPEN_MODE.AI_PROMPT,
+            aiPromptOption: {
+              serviceId: "chatgpt",
+              prompt: "Translate: {{SelectedText}}",
+              openMode: OPEN_MODE.TAB,
+            },
+            showInContextMenu: true,
+          },
+          {
+            ...createCommand("cmd-pa-sel", "Type Selection"),
+            openMode: OPEN_MODE.PAGE_ACTION,
+            pageActionOption: {
+              startUrl: "https://example.com",
+              steps: [
+                {
+                  id: "s1",
+                  delayMs: 0,
+                  skipRenderWait: false,
+                  param: { type: "input", value: "{{SelectedText}}" },
+                },
+              ],
+            },
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(
+        created.find((c: any) => c.id === "pinned:cmd-ai-sel")?.contexts,
+      ).toEqual(["selection"])
+      expect(
+        created.find((c: any) => c.id === "pinned:cmd-pa-sel")?.contexts,
+      ).toEqual(["selection"])
+    })
+
+    it("CM-26: preserves showInContextMenu through schema parsing", async () => {
+      const { commandSchema } = await import("@/types/schema")
+      const parsed = commandSchema.parse({
+        id: "cmd-persist",
+        title: "Pinned",
+        iconUrl: "https://example.com/icon.png",
+        openMode: OPEN_MODE.TAB,
+        openModeSecondary: OPEN_MODE.TAB,
+        spaceEncoding: "plus",
+        searchUrl: "https://example.com/?q=%s",
+        showInContextMenu: true,
+      })
+      expect(parsed.showInContextMenu).toBe(true)
+
+      const roundTripped = commandSchema.parse(
+        JSON.parse(JSON.stringify(parsed)),
+      )
+      expect(roundTripped.showInContextMenu).toBe(true)
+    })
+  })
 })
