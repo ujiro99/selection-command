@@ -66,4 +66,34 @@ describe("ShortcutList", () => {
     // The same element is kept, so a select the user has open stays open.
     expect(screen.getByTestId(testId)).toBe(trigger)
   })
+
+  it("SL-02: appends missing slots from chrome.commands while preserving existing assignments", () => {
+    vi.stubGlobal("chrome", {
+      ...chrome,
+      commands: {
+        getAll: (callback: (commands: chrome.commands.Command[]) => void) =>
+          callback([
+            { name: "slot_1", description: "Command slot 1", shortcut: "" },
+            { name: "slot_2", description: "Command slot 2", shortcut: "" },
+            { name: "slot_3", description: "Command slot 3", shortcut: "" },
+            { name: "slot_4", description: "Command slot 4", shortcut: "" },
+          ]),
+      },
+    })
+
+    render(<Wrapper />)
+
+    const values = form.getValues("shortcuts.shortcuts")
+    expect(values.map((s) => s.id)).toEqual([
+      "slot_1",
+      "slot_2",
+      "slot_3",
+      "slot_4",
+    ])
+    expect(values[0]).toEqual({
+      id: "slot_1",
+      commandId: "cmd-1",
+      noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.DO_NOTHING,
+    })
+  })
 })
