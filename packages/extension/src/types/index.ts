@@ -55,6 +55,8 @@ export type SearchCommand = {
   iconUrl: string
   /** When true, excludes this command's icon from being recolored by the global icon color setting. */
   excludeFromGlobalIconColor?: boolean
+  /** When true, pins this command to the browser context menu independently of startupMethod. */
+  showInContextMenu?: boolean
   sourceType?: COMMAND_SOURCE_TYPE
   sourceId?: string
   /** When the content shared through the Hub was last changed (ISO 8601). */

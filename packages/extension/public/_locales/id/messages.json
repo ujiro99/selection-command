@@ -1980,5 +1980,13 @@
   "HoverCard_textStyle_loading": {
     "message": "Membaca gaya…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "Tampilkan di menu konteks",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "Tambahkan perintah ini langsung ke menu klik kanan browser tanpa bergantung pada metode mulai.",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }

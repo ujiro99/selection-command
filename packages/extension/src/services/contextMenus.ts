@@ -3,7 +3,9 @@ import type { SettingsType, Command, CommandTrigger } from "@/types"
 import { OPTION_FOLDER, STARTUP_METHOD } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { capitalize } from "@/lib/utils"
-import { isSelectionCommand } from "@/lib/commandGuards"
+import { isSelectionCommand, isPageActionCommand, isAiPromptCommand } from "@/lib/commandGuards"
+import { INSERT, toInsertTemplate } from "@/services/pageAction"
+import { paramToStr } from "@/services/pageAction/helper"
 import { APP_ID } from "@/const"
 import {
   usesSidePanel,
@@ -42,6 +44,48 @@ const callbacks = new Map<number | string, Callback>()
  * asynchronously after the service worker wakes up by the click.
  */
 const SIDE_PANEL_MENU_PREFIX = "sidePanel:"
+const PINNED_MENU_PREFIX = "pinned:"
+
+const toPinnedMenuId = (command: Command): string =>
+  usesSidePanel(command)
+    ? `${SIDE_PANEL_MENU_PREFIX}${PINNED_MENU_PREFIX}${command.id}`
+    : `${PINNED_MENU_PREFIX}${command.id}`
+
+const SELECTED_TEXT_TEMPLATE = toInsertTemplate(INSERT.SELECTED_TEXT)
+
+/**
+ * Whether a command can genuinely execute from a page-level context menu
+ * without selected text. AI Prompt and Page Action commands that reference
+ * {{SelectedText}} are treated as selection-only.
+ */
+export const supportsPageContext = (command: Command): boolean => {
+  if (isAiPromptCommand(command)) {
+    return !command.aiPromptOption.prompt.includes(SELECTED_TEXT_TEMPLATE)
+  }
+  if (isPageActionCommand(command)) {
+    return !command.pageActionOption.steps.some((step) =>
+      paramToStr(step.param).includes(SELECTED_TEXT_TEMPLATE),
+    )
+  }
+  return false
+}
+
+/**
+ * Determine valid browser context-menu contexts based on a command's input
+ * requirements and whether the full selection submenu is already registered.
+ * Returns null when adding a pinned entry would duplicate an existing entry.
+ */
+export const getPinnedMenuContexts = (
+  command: Command,
+  hasContextMenuSubmenu: boolean = false,
+): Contexts | null => {
+  const canRunOnPage = supportsPageContext(command)
+  if (hasContextMenuSubmenu) {
+    // Already listed inside the Selection Command submenu for "selection".
+    return canRunOnPage ? ["page"] : null
+  }
+  return canRunOnPage ? ["page", "selection"] : ["selection"]
+}
 
 /**
  * Get the context menu ID of the command.
@@ -81,6 +125,19 @@ const createMenu = (
 let initDelayTO: NodeJS.Timeout
 let initResolve: () => void
 
+const ROOT_MENU_ID = `${APP_ID}-root`
+const ROOT_MENU_TITLE = APP_ID.split("-")
+  .map((n) => capitalize(n))
+  .join(" ")
+
+const collectUnionContexts = (groups: Contexts[]): Contexts => {
+  const seen = new Set<`${chrome.contextMenus.ContextType}`>()
+  for (const group of groups) {
+    for (const ctx of group) seen.add(ctx)
+  }
+  return Array.from(seen) as Contexts
+}
+
 export const ContextMenu = {
   init: async () => {
     if (initResolve) {
@@ -95,8 +152,43 @@ export const ContextMenu = {
 
         // Reinitialize context menus based on settings.
         const settings = await enhancedSettings.get()
-        if (settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU) {
-          ContextMenu.addMenus(settings)
+        const hasContextMenuSubmenu =
+          settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU
+        const pinnedEntries = settings.commands
+          .filter(
+            (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu === true,
+          )
+          .map((command) => ({
+            command,
+            contexts: getPinnedMenuContexts(command, hasContextMenuSubmenu),
+          }))
+          .filter(
+            (entry): entry is { command: Command; contexts: Contexts } =>
+              entry.contexts != null,
+          )
+
+        if (hasContextMenuSubmenu) {
+          const rootContexts = collectUnionContexts([
+            ["selection"],
+            ...pinnedEntries.map((e) => e.contexts),
+          ])
+          const rootId = ContextMenu.addMenus(settings, rootContexts)
+          ContextMenu.addPinnedMenus(settings, rootId, pinnedEntries)
+        } else if (pinnedEntries.length > 1) {
+          // Group multiple top-level items under an explicit "Selection Command"
+          // parent so Chrome/Brave does not auto-wrap them using manifest.name's
+          // full store tagline.
+          const rootContexts = collectUnionContexts(
+            pinnedEntries.map((e) => e.contexts),
+          )
+          const rootId = createMenu({
+            id: ROOT_MENU_ID,
+            title: ROOT_MENU_TITLE,
+            contexts: rootContexts,
+          })
+          ContextMenu.addPinnedMenus(settings, rootId, pinnedEntries)
+        } else {
+          ContextMenu.addPinnedMenus(settings, undefined, pinnedEntries)
         }
         resolve()
       }, 10)
@@ -105,23 +197,57 @@ export const ContextMenu = {
 
   commandIdObj: {} as { [key: string | number]: Command },
 
-  addMenus: (settings: SettingsType) => {
+  addMenus: (
+    settings: SettingsType,
+    rootContexts: Contexts = ["selection"],
+  ): string | number => {
     const contexts = ["selection"] as Contexts
     const commands = settings.commands.filter(isSelectionCommand)
     const folders = settings.folders
 
-    // Add the root menu using app name.
+    // Add the root menu using app name (without store tagline).
     const rootId = createMenu({
-      id: `${APP_ID}-root`,
-      title: APP_ID.split("-")
-        .map((n) => capitalize(n))
-        .join(" "),
-      contexts,
+      id: ROOT_MENU_ID,
+      title: ROOT_MENU_TITLE,
+      contexts: rootContexts,
     })
     // Create hierarchical tree structure
     const tree = toCommandTree(commands, folders)
     // Recursively add menus based on tree structure
     ContextMenu.addMenusRecursive(tree, rootId, contexts, callbacks)
+    return rootId
+  },
+
+  addPinnedMenus: (
+    settings: SettingsType,
+    parentId?: string | number,
+    precomputed?: Array<{ command: Command; contexts: Contexts }>,
+  ) => {
+    const hasContextMenuSubmenu =
+      settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU
+    const entries =
+      precomputed ??
+      settings.commands
+        .filter(
+          (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu === true,
+        )
+        .map((command) => ({
+          command,
+          contexts: getPinnedMenuContexts(command, hasContextMenuSubmenu),
+        }))
+        .filter(
+          (entry): entry is { command: Command; contexts: Contexts } =>
+            entry.contexts != null,
+        )
+    for (const { command, contexts } of entries) {
+      const menuId = createMenu({
+        id: toPinnedMenuId(command),
+        title: command.title,
+        contexts,
+        ...(parentId != null ? { parentId } : {}),
+      })
+      ContextMenu.commandIdObj[menuId] = command
+    }
   },
 
   addMenusRecursive: (
@@ -179,6 +305,9 @@ export const ContextMenu = {
   syncCommandIdObj: async () => {
     try {
       const settings = await enhancedSettings.get()
+      // Clear existing commandIdObj
+      ContextMenu.commandIdObj = {}
+
       if (settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU) {
         const commands = settings.commands.filter(isSelectionCommand)
         const folders = settings.folders
@@ -186,11 +315,18 @@ export const ContextMenu = {
         // Create hierarchical tree structure
         const tree = toCommandTree(commands, folders)
 
-        // Clear existing commandIdObj
-        ContextMenu.commandIdObj = {}
-
         // Build commandIdObj from tree structure
         ContextMenu.buildCommandIdObj(tree)
+      }
+
+      const hasContextMenuSubmenu =
+        settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU
+      const pinnedCommands = settings.commands.filter(
+        (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu === true,
+      )
+      for (const command of pinnedCommands) {
+        if (!getPinnedMenuContexts(command, hasContextMenuSubmenu)) continue
+        ContextMenu.commandIdObj[toPinnedMenuId(command)] = command
       }
     } catch (error) {
       // Ignore errors during initialization (e.g., in test environment)

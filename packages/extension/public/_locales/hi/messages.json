@@ -1977,5 +1977,13 @@
   "HoverCard_textStyle_loading": {
     "message": "स्टाइल पढ़ी जा रही है…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "कॉन्टेक्स्ट मेनू में दिखाएं",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "स्टार्टअप विधि की परवाह किए बिना इस कमांड को सीधे ब्राउज़र के राइट-क्लिक मेनू में जोड़ें।",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }

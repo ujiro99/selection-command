@@ -1977,5 +1977,13 @@
   "HoverCard_textStyle_loading": {
     "message": "正在读取样式…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "在右键菜单中显示",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "无论启动方式如何，都将此命令直接添加到浏览器右键菜单中。",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }
