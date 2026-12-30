@@ -192,6 +192,31 @@ export default {
         commandId: SHORTCUT_PLACEHOLDER,
         noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
       },
+      {
+        id: "slot_4",
+        commandId: SHORTCUT_PLACEHOLDER,
+        noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
+      },
+      {
+        id: "slot_5",
+        commandId: SHORTCUT_PLACEHOLDER,
+        noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
+      },
+      {
+        id: "slot_6",
+        commandId: SHORTCUT_PLACEHOLDER,
+        noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
+      },
+      {
+        id: "slot_7",
+        commandId: SHORTCUT_PLACEHOLDER,
+        noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
+      },
+      {
+        id: "slot_8",
+        commandId: SHORTCUT_PLACEHOLDER,
+        noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
+      },
     ],
   },
   windowOption: {
