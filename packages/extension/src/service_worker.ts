@@ -70,6 +70,7 @@ import {
   type FetchWiktionaryProps,
 } from "@/services/hoverCard/wiktionaryApi"
 import { refreshExchangeRates } from "@/services/currency/exchangeRateStore"
+import { getExtensionShortcutsUrl } from "@/lib/browser"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -295,7 +296,7 @@ const commandFuncs = {
 
   [ServiceWorkerCommand.openShortcuts]: (): boolean => {
     chrome.tabs.create({
-      url: "chrome://extensions/shortcuts",
+      url: getExtensionShortcutsUrl(),
     })
     return false
   },
