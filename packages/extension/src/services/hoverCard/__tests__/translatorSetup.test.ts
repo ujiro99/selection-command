@@ -5,7 +5,7 @@ import { translateSiteBackend } from "../backends/translateSite"
 import { translateProvider } from "../providers/translate"
 import { dictionaryProvider } from "../providers/dictionary"
 
-const { isOpera, clearChecked } = __test
+const { clearChecked } = __test
 
 const OPERA_BRANDS = [
   { brand: "Chromium", version: "140" },
@@ -39,18 +39,6 @@ describe("translatorSetup", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
-  })
-
-  it("HC-OS-01: Opera をブランドで判定する", () => {
-    stubBrowser(OPERA_BRANDS)
-    expect(isOpera()).toBe(true)
-    stubBrowser([{ brand: "Google Chrome", version: "140" }])
-    expect(isOpera()).toBe(false)
-  })
-
-  it("HC-OS-02: ブランドがないときは User-Agent の OPR で判定する", () => {
-    stubBrowser(null)
-    expect(isOpera()).toBe(true)
   })
 
   it("HC-OS-03: 正常系: Opera で AI がオフなら、オンにするよう案内する", async () => {

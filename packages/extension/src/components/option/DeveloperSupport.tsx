@@ -1,11 +1,7 @@
 import { Coffee, ShoppingBag } from "lucide-react"
 import { t } from "@/services/i18n"
-import {
-  CHROME_WEB_STORE_REVIEWS_URL,
-  UTM_SOURCE,
-  UTM_MEDIUM,
-  withUtmParams,
-} from "@shared"
+import { UTM_SOURCE, UTM_MEDIUM, withUtmParams } from "@shared"
+import { getStoreUrls } from "@/services/installStore"
 import css from "./Option.module.css"
 
 const UTM_PARAMS = {
@@ -13,7 +9,8 @@ const UTM_PARAMS = {
   medium: UTM_MEDIUM.LINK,
   campaign: "developer-support",
 }
-const CHROME_STORE_URL = withUtmParams(CHROME_WEB_STORE_REVIEWS_URL, UTM_PARAMS)
+// The review page of the store the extension was installed from (#692).
+const STORE_REVIEW_URL = withUtmParams(getStoreUrls().reviews, UTM_PARAMS)
 const GITHUB_URL = "https://github.com/ujiro99/selection-command"
 const COFFEE_URL = withUtmParams(
   "https://buymeacoffee.com/yujiro.takeda",
@@ -30,7 +27,7 @@ export function DeveloperSupport() {
         <span>{t("developersupport_title")}</span>
       </p>
       <a
-        href={CHROME_STORE_URL}
+        href={STORE_REVIEW_URL}
         target="_blank"
         rel="noopener noreferrer"
         className={css.menuButton}

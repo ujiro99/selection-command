@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
+    "types": ["node", "vitest/globals"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@shared": ["../shared/src"],
+      "@shared/*": ["../shared/src/*"]
+    },
+    "noEmit": true
+  },
+  "include": ["scripts/**/*.ts", "src/types/*.d.ts"]
+}

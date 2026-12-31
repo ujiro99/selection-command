@@ -1,6 +1,6 @@
 import { logHoverCard } from "./log"
 import { toTranslatorLanguage } from "./language"
-import type { NavigatorWithUAData } from "@/services/analytics"
+import { isOperaBrowser } from "@/lib/browser"
 
 /**
  * What the user has to do in the browser before its Translator API can
@@ -13,14 +13,6 @@ export type TranslatorSetup = "enableAi" | "downloadModel" | "modelDownloading"
 
 /** Opera's settings page of its AI features. */
 export const OPERA_AI_SETTINGS_URL = "opera://settings/ai"
-
-/** Whether the browser is Opera, which names itself in the brands. */
-function isOpera(): boolean {
-  const nav = globalThis.navigator as NavigatorWithUAData | undefined
-  const brands = nav?.userAgentData?.brands
-  if (brands != null) return brands.some((b) => /\bOpera\b/.test(b.brand))
-  return /\bOPR\//.test(nav?.userAgent ?? "")
-}
 
 // A pair that Opera's model translates once it is set up, to tell whether
 // the model is not set up, or the target language is not supported.
@@ -52,7 +44,7 @@ const checked = new Map<
 export function translatorSetupNeeded(
   targetLanguage: string,
 ): Promise<TranslatorSetup | null> {
-  if (typeof Translator === "undefined" || !isOpera()) {
+  if (typeof Translator === "undefined" || !isOperaBrowser()) {
     return Promise.resolve(null)
   }
   const target = toTranslatorLanguage(targetLanguage)
@@ -96,6 +88,5 @@ async function toSetup(
 
 /** Test-only exports. Do not use in production code. */
 export const __test = {
-  isOpera,
   clearChecked: () => checked.clear(),
 }

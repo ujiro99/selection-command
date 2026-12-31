@@ -71,6 +71,7 @@ import {
 } from "@/services/hoverCard/wiktionaryApi"
 import { refreshExchangeRates } from "@/services/currency/exchangeRateStore"
 import { OPERA_AI_SETTINGS_URL } from "@/services/hoverCard/translatorSetup"
+import { getExtensionShortcutsUrl } from "@/lib/browser"
 
 import { importIf } from "@import-if"
 importIf("production", "./lib/sentry/initialize")
@@ -296,7 +297,7 @@ const commandFuncs = {
 
   [ServiceWorkerCommand.openShortcuts]: (): boolean => {
     chrome.tabs.create({
-      url: "chrome://extensions/shortcuts",
+      url: getExtensionShortcutsUrl(),
     })
     return false
   },
