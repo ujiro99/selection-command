@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Lecture des styles…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Ajoute les nouvelles commandes et dossiers du fichier tout en conservant vos paramètres, raccourcis et IDs en conflit existants."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Fusionner (par défaut)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Conserver les commandes, paramètres et raccourcis existants ; ignorer les IDs en double."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Remplacer"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Remplacer les commandes, dossiers et paramètres existants par le fichier."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "Nouvelles commandes à ajouter : $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Doublons identiques ignorés : $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "IDs en conflit (existant conservé) : $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "Nouveaux dossiers à ajouter : $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Références de dossier manquantes redirigées vers la racine : $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Importation terminée (Fusionner) :"
+  },
+  "Option_Import_readError": {
+    "message": "Impossible de lire le fichier de configuration."
   }
 }

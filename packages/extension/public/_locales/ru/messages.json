@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Чтение стилей…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Добавляет новые команды и папки из файла, сохраняя существующие настройки, сочетания клавиш и конфликтующие ID."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Объединить (по умолчанию)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Сохранять существующие команды, настройки и сочетания клавиш; пропускать дублирующиеся ID."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Заменить"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Заменить существующие команды, папки и настройки данными из файла."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "Будет добавлено команд: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Пропущено идентичных дубликатов: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "Конфликтующих ID (сохранены текущие): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "Будет добавлено папок: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Отсутствующих ссылок на папки перенесено в корень: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Импорт завершён (объединение):"
+  },
+  "Option_Import_readError": {
+    "message": "Не удалось прочитать файл конфигурации."
   }
 }

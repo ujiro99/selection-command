@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "스타일을 읽는 중…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "기존 설정, 단축키 및 충돌하는 ID를 유지하면서 파일의 새 명령과 폴더를 추가합니다."
+  },
+  "Option_Import_mode_merge": {
+    "message": "병합 (기본값)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "기존 명령, 설정 및 단축키를 유지하고 중복 ID는 건너뜁니다."
+  },
+  "Option_Import_mode_replace": {
+    "message": "바꾸기"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "기존 명령, 폴더 및 설정을 파일 내용으로 바꿉니다."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "추가할 새 명령: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "건너뛴 동일 중복: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "충돌하는 ID(기존 유지): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "추가할 새 폴더: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "루트로 이동된 누락된 폴더 참조: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "가져오기 완료(병합):"
+  },
+  "Option_Import_readError": {
+    "message": "구성 파일을 읽지 못했습니다."
   }
 }

@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Stile werden gelesen…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Fügt neue Befehle und Ordner aus der Datei hinzu und behält vorhandene Einstellungen, Tastenkombinationen und ID-Konflikte bei."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Zusammenführen (Standard)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Vorhandene Befehle, Einstellungen und Tastenkombinationen behalten; doppelte IDs überspringen."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Ersetzen"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Vorhandene Befehle, Ordner und Einstellungen durch die Datei ersetzen."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "Neue Befehle zum Hinzufügen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Identische Duplikate übersprungen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "ID-Konflikte (vorhandene behalten): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "Neue Ordner zum Hinzufügen: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Fehlende Ordnerverweise auf Stammordner verschoben: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Import abgeschlossen (Zusammenführen):"
+  },
+  "Option_Import_readError": {
+    "message": "Konfigurationsdatei konnte nicht gelesen werden."
   }
 }

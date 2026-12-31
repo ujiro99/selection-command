@@ -1974,5 +1974,66 @@
   "HoverCard_textStyle_loading": {
     "message": "スタイルを取得しています…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "既存の設定・ショートカット・重複IDを保持したまま、ファイル内の新しいコマンドとフォルダを追加します。"
+  },
+  "Option_Import_mode_merge": {
+    "message": "マージ（デフォルト）"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "既存のコマンド・設定・ショートカットを保持し、重複するIDはスキップします。"
+  },
+  "Option_Import_mode_replace": {
+    "message": "置き換え"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "既存のコマンド・フォルダ・設定をファイルの内容で置き換えます。"
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "追加されるコマンド: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "スキップされる同一重複: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "競合するID（既存を保持）: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "追加されるフォルダ: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "ルートに移動される不明なフォルダ参照: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "インポート完了（マージ）:"
+  },
+  "Option_Import_readError": {
+    "message": "設定ファイルの読み込みに失敗しました。"
   }
 }

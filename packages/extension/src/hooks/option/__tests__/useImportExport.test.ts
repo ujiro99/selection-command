@@ -4,6 +4,7 @@ import { useImportExport } from "../useImportExport"
 import {
   checkBackupStatus,
   readSettingsFile,
+  previewMergeImport,
   INITIAL_BACKUP_STATUS,
 } from "@/services/settings/importExport"
 
@@ -14,11 +15,13 @@ vi.mock("@/services/settings/importExport", async (importOriginal) => {
     ...actual,
     checkBackupStatus: vi.fn(),
     readSettingsFile: vi.fn(),
+    previewMergeImport: vi.fn(),
   }
 })
 
 const mockCheckBackupStatus = vi.mocked(checkBackupStatus)
 const mockReadSettingsFile = vi.mocked(readSettingsFile)
+const mockPreviewMergeImport = vi.mocked(previewMergeImport)
 
 describe("useImportExport", () => {
   let alertSpy: ReturnType<typeof vi.spyOn>
@@ -27,6 +30,14 @@ describe("useImportExport", () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockCheckBackupStatus.mockResolvedValue(INITIAL_BACKUP_STATUS)
+    mockPreviewMergeImport.mockResolvedValue({
+      addedCommands: 0,
+      identicalDuplicates: 0,
+      conflictingIds: [],
+      addedFolders: 0,
+      skippedFolders: 0,
+      remappedFolderRefs: 0,
+    })
     alertSpy = vi.spyOn(window, "alert").mockImplementation(() => {})
     consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {})
   })
@@ -63,7 +74,7 @@ describe("useImportExport", () => {
       ).resolves.not.toThrow()
 
       expect(result.current.importJson).toBeUndefined()
-      expect(alertSpy).toHaveBeenCalledWith("Failed to read settings file.")
+      expect(alertSpy).toHaveBeenCalledWith("Option_Import_readError")
     })
 
     it("UIE-03: should clear the previous file when an invalid file is selected", async () => {

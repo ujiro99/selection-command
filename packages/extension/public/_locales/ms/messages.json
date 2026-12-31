@@ -1980,5 +1980,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Membaca gaya…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Tambah arahan dan folder baharu daripada fail sambil mengekalkan tetapan, pintasan dan ID yang bercanggah."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Gabung (lalai)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Kekalkan arahan, tetapan dan pintasan sedia ada; langkau ID pendua."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Ganti"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Ganti arahan, folder dan tetapan sedia ada dengan fail."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "Arahan baharu untuk ditambah: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Pendua seiras dilangkau: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "ID bercanggah (sedia ada dikekalkan): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "Folder baharu untuk ditambah: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Rujukan folder hilang dipetakan ke akar: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Import selesai (Gabung):"
+  },
+  "Option_Import_readError": {
+    "message": "Gagal membaca fail tetapan."
   }
 }
