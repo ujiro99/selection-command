@@ -819,6 +819,8 @@ describe("handleEditCommand", () => {
     const sender = { tab: { id: 10 } as chrome.tabs.Tab }
     handleEditCommand("cmd-1", sender, vi.fn())
     await vi.mocked(openOptionPage).mock.results.at(-1)?.value
+    // The tab is known once openOptionPageFrom() returns it.
+    for (let i = 0; i < 5; i++) await Promise.resolve()
 
     handleEditCommand("cmd-2", sender, vi.fn())
 

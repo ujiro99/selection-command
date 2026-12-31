@@ -60,6 +60,10 @@ vi.mock("@/services/storage", () => ({
 const mockSendEvent = vi.mocked(sendEvent)
 const NOW = new Date("2026-12-30T00:00:00Z").getTime()
 
+const flushMicrotasks = async () => {
+  for (let i = 0; i < 5; i++) await Promise.resolve()
+}
+
 const eventsNamed = (name: string) =>
   mockSendEvent.mock.calls.filter(([n]) => n === name).map(([, p]) => p)
 
@@ -339,6 +343,9 @@ describe("optionScreenAnalytics: page tracking", () => {
     // The record was cleared by this page: not a new open.
     onChange(null, { source: "hub", at: NOW })
     await vi.advanceTimersByTimeAsync(1000)
+    await vi.waitFor(() =>
+      expect(eventsNamed("option_screen_opened")).toHaveLength(2),
+    )
 
     expect(eventsNamed("option_screen_opened")).toEqual([
       expect.objectContaining({ tab_reused: "false" }),
@@ -359,7 +366,9 @@ describe("optionScreenAnalytics: page tracking", () => {
 
     onChange({ source: "hub", at: NOW }, null)
     await vi.advanceTimersByTimeAsync(1000)
+    await flushMicrotasks()
 
+    expect(consumeOptionOpenSource).toHaveBeenCalledTimes(2)
     expect(eventsNamed("option_screen_opened")).toHaveLength(1)
   })
 
