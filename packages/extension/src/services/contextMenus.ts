@@ -192,7 +192,7 @@ export const ContextMenu = {
     const hasContextMenuSubmenu =
       settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU
     const pinnedCommands = settings.commands.filter(
-      (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu === true,
+      (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu !== false,
     )
     for (const command of pinnedCommands) {
       const contexts = getPinnedMenuContexts(command, hasContextMenuSubmenu)

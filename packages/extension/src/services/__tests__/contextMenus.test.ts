@@ -727,7 +727,7 @@ describe("Context Menu Multi-level Hierarchy", () => {
   })
 
   describe("Pinned per-command context menus (showInContextMenu)", () => {
-    it("CM-20: pins opted-in selection command under textSelection mode without root submenu", async () => {
+    it("CM-20: shows true and undefined commands by default and hides explicit false", async () => {
       const enhancedSettingsModule = await import(
         "@/services/settings/enhancedSettings"
       )
@@ -741,7 +741,11 @@ describe("Context Menu Multi-level Hierarchy", () => {
             ...createCommand("cmd-pinned", "Pinned Search"),
             showInContextMenu: true,
           },
-          createCommand("cmd-normal", "Normal Search"),
+          createCommand("cmd-default", "Default Search"),
+          {
+            ...createCommand("cmd-hidden", "Hidden Search"),
+            showInContextMenu: false,
+          },
         ],
         folders: [],
       } as any)
@@ -754,12 +758,18 @@ describe("Context Menu Multi-level Hierarchy", () => {
       expect(created.some((c: any) => c.id === "selection-command-root")).toBe(
         false,
       )
-      expect(created).toHaveLength(1)
+      expect(created).toHaveLength(2)
       expect(created[0]).toMatchObject({
         id: "pinned:cmd-pinned",
         title: "Pinned Search",
         contexts: ["selection"],
       })
+      expect(created[1]).toMatchObject({
+        id: "pinned:cmd-default",
+        title: "Default Search",
+        contexts: ["selection"],
+      })
+      expect(created.some((c: any) => c.id === "pinned:cmd-hidden")).toBe(false)
     })
 
     it("CM-21: uses sidePanel prefix for pinned SIDE_PANEL commands so preOpenSidePanel works", async () => {

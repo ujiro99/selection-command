@@ -173,13 +173,13 @@ const getDefault = (
         sourceType: base?.sourceType ?? COMMAND_SOURCE_TYPE.SELF_CREATED,
         sourceId: base?.sourceId ?? COMMAND_SOURCE_ID.SELF_CREATED,
         excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
-        showInContextMenu: base?.showInContextMenu ?? false,
+        showInContextMenu: base?.showInContextMenu ?? true,
       }
     : {
         sourceType: base?.sourceType,
         sourceId: base?.sourceId,
         excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
-        showInContextMenu: base?.showInContextMenu ?? false,
+        showInContextMenu: base?.showInContextMenu ?? true,
       }
 
   if (isSearchOpenMode(openMode)) {
