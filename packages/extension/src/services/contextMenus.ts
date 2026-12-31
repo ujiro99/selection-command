@@ -334,7 +334,10 @@ export const ContextMenu = {
       }
       if (commandUsesRegionCapture(command)) {
         const tabId = tab.id
-        await startVisualSearchInTab(tabId, command).catch((e) => {
+        await startVisualSearchInTab(tabId, command, {
+          selectionText: info.selectionText ?? "",
+          pageUrl: tab.url ?? "",
+        }).catch((e) => {
           cancelPreOpenedSidePanel(tabId)
           console.debug("Failed to start region selection:", e)
         })

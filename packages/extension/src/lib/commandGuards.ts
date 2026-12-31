@@ -23,6 +23,7 @@ import { INSERT, toInsertTemplate } from "@/services/pageAction/insertSymbols"
 import type { CommandInputMode } from "@/services/visualSearch/types"
 
 const CAPTURED_IMAGE_TEMPLATE = toInsertTemplate(INSERT.CAPTURED_IMAGE)
+const SELECTED_TEXT_TEMPLATE = toInsertTemplate(INSERT.SELECTED_TEXT)
 
 type SearchOpenMode = (typeof SEARCH_OPEN_MODE)[number]
 
@@ -131,6 +132,20 @@ export function pageActionUsesCapturedImage(
     (step) =>
       step.param.type === PAGE_ACTION_EVENT.filePaste &&
       step.param.value.trim() === CAPTURED_IMAGE_TEMPLATE,
+  )
+}
+
+/**
+ * Whether a Page Action command references the `{{SelectedText}}` placeholder
+ * in any input/filePaste step value.
+ */
+export function pageActionUsesSelectedText(command: unknown): boolean {
+  if (!isPageActionCommand(command)) return false
+  return command.pageActionOption.steps.some(
+    (step) =>
+      (step.param.type === PAGE_ACTION_EVENT.input ||
+        step.param.type === PAGE_ACTION_EVENT.filePaste) &&
+      step.param.value.includes(SELECTED_TEXT_TEMPLATE),
   )
 }
 

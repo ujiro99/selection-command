@@ -234,6 +234,9 @@ export function RegionSearchController(): JSX.Element | null {
             command?: RegionCaptureCommand
             snapshotId?: string
             dataUrl?: string
+            selectionText?: string
+            selectionFromClipboard?: boolean
+            pageUrl?: string
           }
         | undefined,
       _sender: unknown,
@@ -247,7 +250,11 @@ export function RegionSearchController(): JSX.Element | null {
         param?.snapshotId && param?.dataUrl
           ? { snapshotId: param.snapshotId, dataUrl: param.dataUrl }
           : undefined
-      void runFlow(cmd, initialSnapshot)
+      void runFlow(cmd, initialSnapshot, {
+        selectionText: param?.selectionText,
+        selectionFromClipboard: param?.selectionFromClipboard,
+        pageUrl: param?.pageUrl,
+      })
       return false
     }
 

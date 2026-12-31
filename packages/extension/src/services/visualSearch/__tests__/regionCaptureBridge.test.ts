@@ -9,7 +9,13 @@ import {
   commandSupportsInput,
   commandUsesRegionCapture,
   pageActionUsesCapturedImage,
+  pageActionUsesSelectedText,
 } from "@/lib/commandGuards"
+import {
+  enqueuePendingSidePanelAction,
+  removePendingSidePanelAction,
+} from "@/services/pageAction/serviceWorker-sidePanel"
+import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { INSERT, toInsertTemplate } from "@/services/pageAction/insertSymbols"
 import { clearAllCaptures, storeSnapshot } from "../captureCache"
 import * as captureModule from "../capture"
@@ -284,5 +290,60 @@ describe("Region-capture bridge for CapturedImage Page Actions", () => {
     expect(callArg.srcUrl).toBe("https://origin.example/article")
     expect(callArg.capturedImage).toEqual(encoded)
     expect(response).toHaveBeenCalledWith({ ok: true })
+  })
+
+  it("detects Page Actions using both SelectedText and CapturedImage", () => {
+    const both = makeCapturedImagePageAction(PAGE_ACTION_OPEN_MODE.TAB, [
+      {
+        id: "step-text",
+        delayMs: 0,
+        skipRenderWait: false,
+        param: {
+          type: PAGE_ACTION_EVENT.input,
+          label: "Prompt",
+          selector: "#prompt",
+          selectorType: SelectorType.css,
+          value: toInsertTemplate(INSERT.SELECTED_TEXT),
+        },
+      },
+    ])
+    expect(pageActionUsesCapturedImage(both)).toBe(true)
+    expect(pageActionUsesSelectedText(both)).toBe(true)
+    expect(pageActionUsesSelectedText(makeCapturedImagePageAction())).toBe(false)
+  })
+
+  it("queues concurrent side-panel pending actions without silently overwriting", async () => {
+    const mem: Record<string, unknown> = {}
+    vi.spyOn(Storage, "get").mockImplementation(
+      async (key) => (mem[key] ?? null) as never,
+    )
+    vi.spyOn(Storage, "set").mockImplementation(async (key, val) => {
+      mem[key] = val
+      return true
+    })
+
+    const a = {
+      url: "https://site-a.example/upload",
+      steps: makeCapturedImagePageAction().pageActionOption.steps,
+      selectedText: "first",
+      srcUrl: "",
+      clipboardText: "",
+    }
+    const b = {
+      url: "https://site-b.example/upload",
+      steps: makeCapturedImagePageAction().pageActionOption.steps,
+      selectedText: "second",
+      srcUrl: "",
+      clipboardText: "",
+    }
+
+    await enqueuePendingSidePanelAction(a)
+    expect(mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]).toEqual(a)
+
+    await enqueuePendingSidePanelAction(b)
+    expect(mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]).toEqual([a, b])
+
+    await removePendingSidePanelAction(a)
+    expect(mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]).toEqual(b)
   })
 })

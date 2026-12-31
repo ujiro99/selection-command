@@ -247,37 +247,94 @@ export const resetSidePanelState = (): void => {
   sidePanelHostTabIds = null
 }
 
+const isValidPending = (
+  entry: SidePanelPendingAction | null | undefined,
+): entry is SidePanelPendingAction => Boolean(entry?.url && entry?.steps?.length)
+
+const readPendingQueue = async (): Promise<SidePanelPendingAction[]> => {
+  const raw = await Storage.get<
+    SidePanelPendingAction | SidePanelPendingAction[] | null
+  >(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING)
+  if (!raw) return []
+  return (Array.isArray(raw) ? raw : [raw]).filter(isValidPending)
+}
+
+const writePendingQueue = async (
+  queue: SidePanelPendingAction[],
+): Promise<void> => {
+  const value =
+    queue.length === 0 ? null : queue.length === 1 ? queue[0] : queue
+  await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, value)
+}
+
 /**
- * Read a pending side panel action from session storage.
+ * Enqueue a pending side panel action without silently overwriting existing
+ * pending actions from concurrent invocations. Backward-compatible with the
+ * single-object storage shape when only one action is queued.
+ */
+export const enqueuePendingSidePanelAction = async (
+  action: SidePanelPendingAction,
+): Promise<void> => {
+  const queue = await readPendingQueue()
+  queue.push(action)
+  await writePendingQueue(queue)
+}
+
+/**
+ * Remove a specific pending action (e.g., if sidePanel.setOptions fails)
+ * without clearing unrelated queued actions.
+ */
+export const removePendingSidePanelAction = async (
+  target: SidePanelPendingAction,
+): Promise<void> => {
+  const queue = await readPendingQueue()
+  const remaining = queue.filter(
+    (item) => !(item.url === target.url && item.capturedImage?.dataUrl === target.capturedImage?.dataUrl && item.steps.length === target.steps.length),
+  )
+  await writePendingQueue(remaining)
+}
+
+/**
+ * Dequeue the oldest pending side panel action matching `origin` (FIFO).
+ */
+const dequeuePendingActionForOrigin = async (
+  origin: string,
+): Promise<SidePanelPendingAction | null> => {
+  const queue = await readPendingQueue()
+  const index = queue.findIndex((item) => {
+    try {
+      return new URL(item.url).origin === origin
+    } catch {
+      return false
+    }
+  })
+  if (index < 0) return null
+  const [matched] = queue.splice(index, 1)
+  await writePendingQueue(queue)
+  return matched
+}
+
+/**
+ * Read the next pending side panel action from session storage.
  * Returns the action if valid, otherwise null.
  */
 const getPendingAction = async (): Promise<SidePanelPendingAction | null> => {
-  const pending = await Storage.get<SidePanelPendingAction | null>(
-    SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
-  )
-  if (!pending?.url || !pending?.steps?.length) return null
-  return pending
+  const queue = await readPendingQueue()
+  return queue[0] ?? null
 }
 
 /**
  * Check for a pending side panel action in session storage.
- * If a pending action exists for the port's origin, clears the stored action
- * and runs the steps through the port.
+ * If a pending action exists for the port's origin, dequeues only that entry
+ * (preserving any other concurrent pending actions) and runs it via the port.
  */
 const runPendingSidePanelAction = async (
   port: chrome.runtime.Port,
 ): Promise<void> => {
   const origin = port.sender?.origin
   if (!origin) return
-  const pending = await getPendingAction()
+  const pending = await dequeuePendingActionForOrigin(origin)
   if (!pending) return
-  try {
-    const pendingOrigin = new URL(pending.url).origin
-    if (origin !== pendingOrigin) return
-  } catch {
-    return
-  }
-  await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, null)
   if (pending.selectionFromClipboard || pending.clipboardForSteps) {
     try {
       const clipboard = await readClipboard()

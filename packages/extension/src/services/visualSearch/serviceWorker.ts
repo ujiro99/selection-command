@@ -3,9 +3,12 @@ import {
   isVisualSearchCommand,
   pageActionUsesCapturedImage,
 } from "@/lib/commandGuards"
-import { registerSidePanelTab } from "@/services/pageAction/serviceWorker-sidePanel"
+import {
+  enqueuePendingSidePanelAction,
+  registerSidePanelTab,
+  removePendingSidePanelAction,
+} from "@/services/pageAction/serviceWorker-sidePanel"
 import { withClearBeforeFirstInput } from "@/services/pageAction/helper"
-import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { resolvePopupSize } from "@/services/option/defaultSettings"
 import {
   closeSidePanel,
@@ -363,10 +366,7 @@ export const handleExecuteVisualSearchFromSnapshot = (
             userVariables: userVariables ?? [],
             capturedImage,
           }
-          await Storage.set<SidePanelPendingAction>(
-            SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
-            pending,
-          )
+          await enqueuePendingSidePanelAction(pending)
           registerSidePanelTab(tabId, startUrl)
           try {
             await chrome.sidePanel.setOptions({
@@ -375,7 +375,7 @@ export const handleExecuteVisualSearchFromSnapshot = (
               enabled: true,
             })
           } catch (navErr) {
-            await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, null)
+            await removePendingSidePanelAction(pending)
             throw navErr
           }
           response({ ok: true })
@@ -386,10 +386,18 @@ export const handleExecuteVisualSearchFromSnapshot = (
         const { openAndRun } = await import(
           "@/services/pageAction/serviceWorker"
         )
+        const targetUrl = param.selectionFromClipboard
+          ? {
+              searchUrl: startUrl,
+              selectionText: param.selectedText ?? "",
+              selectionFromClipboard: true,
+              pageUrl: param.pageUrl || sender.tab?.url || "",
+            }
+          : startUrl
         openAndRun(
           {
             commandId: pageActionCmd.id,
-            url: startUrl,
+            url: targetUrl,
             pageUrl: pageActionCmd.pageActionOption.pageUrl,
             steps,
             left: Math.round(param.position?.x ?? 100),
@@ -519,9 +527,16 @@ export const handleExecuteVisualSearchFromSnapshot = (
  * context-menu and shortcut invocations, and before any side panel opens),
  * then displays the frozen snapshot inside the drag overlay.
  */
+export type RegionInvocationContext = {
+  selectionText?: string
+  selectionFromClipboard?: boolean
+  pageUrl?: string
+}
+
 export const startVisualSearchInTab = async (
   tabId: number,
   command?: VisualSearchCommand | PageActionCommand,
+  invocation?: RegionInvocationContext,
 ): Promise<void> => {
   try {
     const tab = await chrome.tabs.get(tabId)
@@ -530,6 +545,9 @@ export const startVisualSearchInTab = async (
       command,
       snapshotId: snapshot.snapshotId,
       dataUrl: snapshot.dataUrl,
+      selectionText: invocation?.selectionText,
+      selectionFromClipboard: invocation?.selectionFromClipboard,
+      pageUrl: invocation?.pageUrl,
     })
   } catch (error) {
     cancelPreOpenedSidePanel(tabId)
