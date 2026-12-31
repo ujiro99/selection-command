@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Specifica la scala del padding. Predefinito: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Opacità dello sfondo"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Opacità dello sfondo del menu (da 0,5 a 1). Sotto 1 la pagina traspare. Predefinito: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Sfocatura dello sfondo"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Sfocatura della pagina dietro il menu (px). Ha effetto quando l'opacità dello sfondo è inferiore a 1. Predefinito: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Raggio degli angoli"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Raggio degli angoli del menu (px). Predefinito: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Ritardo Visualizzazione Popup"
   },

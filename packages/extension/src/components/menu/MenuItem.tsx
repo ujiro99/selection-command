@@ -17,7 +17,6 @@ import { MenuImage } from "@/components/menu/MenuImage"
 import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import css from "./Menu.module.css"
-import zc from "@/components/zoomCompensation.module.css"
 
 type MenuItemProps = {
   menuRef: React.RefObject<Element>
@@ -132,7 +131,7 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
           // Blocked while the popup or a folder around it animates, and
           // until the pointer moves over it (see useHoverGate).
           "hover:not-in-data-[hover-blocked]:bg-accent",
-          zc.roundedSm,
+          css.itemRounded,
         )}
         role="menuitem"
         aria-label={valueLabel ? `${title}: ${valueLabel}` : title}

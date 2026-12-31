@@ -20,7 +20,11 @@ import { useHoverGate } from "@/hooks/useHoverGate"
 import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { isMac, isPointerOnPopup, onHover, cn } from "@/lib/utils"
 import { getSelectionText } from "@/services/dom"
-import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
+import {
+  usesIconColor,
+  usesBackdropBlur,
+  toCssVariables,
+} from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
 import { Ipc, TabCommand } from "@/services/ipc"
 import {
@@ -157,6 +161,7 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
       userSettings?.userStyles,
       useThemeContext() === "dark",
     )
+    const hasBackdropBlur = usesBackdropBlur(userSettings?.userStyles)
     // Stable while these are, so that the folders' contexts built on it
     // are too.
     const inOnboarding = props.inOnboarding
@@ -198,11 +203,12 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
               alignOffset={alignOffset * zoomCompensation}
               className={cn(
                 css.popup,
-                zc.rounded,
+                css.rounded,
                 zc.shadowXl,
                 isPreview && "z-10",
               )}
               style={userStyles}
+              data-sc-blur={hasBackdropBlur || undefined}
               {...onHover(handleOnHover, true)}
               {...hoverGate}
             >

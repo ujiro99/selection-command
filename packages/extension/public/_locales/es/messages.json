@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Especifique la escala de tamaño de margen. Predeterminado: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Opacidad del fondo"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Opacidad del fondo del menú (de 0,5 a 1). Por debajo de 1, la página se ve a través. Predeterminado: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Desenfoque del fondo"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Desenfoque de la página detrás del menú (px). Funciona cuando la opacidad del fondo es menor que 1. Predeterminado: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Radio de las esquinas"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Radio de las esquinas del menú (px). Predeterminado: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Retraso de Visualización del Popup"
   },

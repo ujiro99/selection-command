@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "पैडिंग का स्केल निर्दिष्ट करें। डिफ़ॉल्ट: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "पृष्ठभूमि अपारदर्शिता"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "मेनू पृष्ठभूमि की अपारदर्शिता निर्दिष्ट करें (0.5 से 1)। 1 से कम होने पर पेज दिखाई देता है। डिफ़ॉल्ट: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "पृष्ठभूमि धुंधलापन"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "मेनू के पीछे के पेज का धुंधलापन निर्दिष्ट करें (px)। पृष्ठभूमि अपारदर्शिता 1 से कम होने पर लागू होता है। डिफ़ॉल्ट: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "कोनों की गोलाई"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "मेनू के कोनों की गोलाई निर्दिष्ट करें (px)। डिफ़ॉल्ट: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "पॉपअप प्रदर्शन विलंब"
   },

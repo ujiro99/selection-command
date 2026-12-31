@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "指定内边距的缩放。默认：1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "背景不透明度"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "指定菜单背景的不透明度（0.5～1）。小于 1 时可透出页面。默认：1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "背景模糊"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "指定菜单后方页面的模糊程度（px）。背景不透明度小于 1 时生效。默认：0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "圆角半径"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "指定菜单的圆角半径（px）。默认：6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "弹窗显示延迟"
   },

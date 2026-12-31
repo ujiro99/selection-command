@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "余白サイズの倍率を指定します。デフォルト: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "背景の不透明度"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "メニュー背景の不透明度を指定します（0.5〜1）。1未満にするとページが透けて見えます。デフォルト: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "背景のぼかし"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "メニューの後ろに見えるページのぼかしの強さを指定します（px）。背景の不透明度が1未満のときに効きます。デフォルト: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "角の丸み"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "メニューの角の丸みを指定します（px）。デフォルト: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "ポップアップ表示遅延"
   },

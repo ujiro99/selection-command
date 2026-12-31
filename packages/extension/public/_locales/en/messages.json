@@ -975,6 +975,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Specify the margin size scaling. Default: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Background opacity"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Opacity of the menu background (0.5 to 1). Below 1, the page shows through. Default: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Background blur"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Blur of the page behind the menu (px). Takes effect when the background opacity is below 1. Default: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Corner radius"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Corner radius of the menu (px). Default: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Popup Display Delay"
   },

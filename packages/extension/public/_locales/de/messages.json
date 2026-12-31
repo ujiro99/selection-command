@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Geben Sie die Abstands-Skalierung an. Standard: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Hintergrund-Deckkraft"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Deckkraft des Menühintergrunds (0,5 bis 1). Unter 1 scheint die Seite durch. Standard: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Hintergrund-Unschärfe"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Unschärfe der Seite hinter dem Menü (px). Wirkt, wenn die Hintergrund-Deckkraft unter 1 liegt. Standard: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Eckenradius"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Eckenradius des Menüs (px). Standard: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Popup-Anzeigeverzögerung"
   },

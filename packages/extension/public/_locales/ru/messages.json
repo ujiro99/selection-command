@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Укажите масштаб отступов. По умолчанию: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Непрозрачность фона"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Непрозрачность фона меню (от 0,5 до 1). Ниже 1 страница просвечивает. По умолчанию: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Размытие фона"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Размытие страницы за меню (px). Действует, когда непрозрачность фона меньше 1. По умолчанию: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Радиус углов"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Радиус скругления углов меню (px). По умолчанию: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Задержка Отображения Попапа"
   },

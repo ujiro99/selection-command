@@ -35,10 +35,10 @@ export function Menu(): JSX.Element {
   return (
     <div
       className={cn(
-        "border bg-background",
+        "border",
+        css.surface,
         css.menubar,
         zc.border,
-        zc.rounded,
         { [css.menuVertical]: !isHorizontal },
       )}
       ref={menuRef}
