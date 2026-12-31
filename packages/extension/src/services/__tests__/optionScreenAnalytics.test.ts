@@ -336,6 +336,8 @@ describe("optionScreenAnalytics: page tracking", () => {
     await startOptionScreenTracking()
     const onChange = vi.mocked(Storage.addListener).mock.calls[0][1]
     vi.mocked(consumeOptionOpenSource).mockResolvedValueOnce("hub")
+    // Fake setTimeout too: only Date is faked so far.
+    vi.useRealTimers()
     vi.useFakeTimers()
     vi.setSystemTime(NOW + 60 * 1000)
 
@@ -343,9 +345,7 @@ describe("optionScreenAnalytics: page tracking", () => {
     // The record was cleared by this page: not a new open.
     onChange(null, { source: "hub", at: NOW })
     await vi.advanceTimersByTimeAsync(1000)
-    await vi.waitFor(() =>
-      expect(eventsNamed("option_screen_opened")).toHaveLength(2),
-    )
+    await flushMicrotasks()
 
     expect(eventsNamed("option_screen_opened")).toEqual([
       expect.objectContaining({ tab_reused: "false" }),
@@ -362,6 +362,7 @@ describe("optionScreenAnalytics: page tracking", () => {
     await startOptionScreenTracking()
     const onChange = vi.mocked(Storage.addListener).mock.calls[0][1]
     vi.mocked(consumeOptionOpenSource).mockResolvedValueOnce("direct")
+    vi.useRealTimers()
     vi.useFakeTimers()
 
     onChange({ source: "hub", at: NOW }, null)
