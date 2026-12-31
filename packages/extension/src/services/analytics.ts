@@ -16,6 +16,8 @@ import {
 } from "@/const"
 import { SessionData, HubUser, PrivacySettings } from "@/types"
 import { isAllowedIn, type PrivacySettingKey } from "./analyticsSetting"
+import { getCurrentInstallStore } from "./installStore"
+import { getBrowserBrands } from "@/lib/browser"
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect"
 const GA_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect"
@@ -284,6 +286,8 @@ async function postEvent(
               ...params,
               page_title: APP_ID,
               app_version: VERSION,
+              // The store installed from (#692), to compare stores in GA4.
+              install_store: getCurrentInstallStore(),
               screen: screen,
               session_id: sessionId,
               engagement_time_msec: DEFAULT_ENGAGEMENT_TIME_IN_MSEC,
@@ -429,10 +433,6 @@ export const toErrorMessageParam = (error: unknown): string =>
     ),
   )
 
-type NavigatorWithUAData = Navigator & {
-  userAgentData?: { brands?: { brand: string; version: string }[] }
-}
-
 /**
  * Browser details that Measurement Protocol does not collect on its own
  * (device/browser are "(not set)" in GA4), used to tell Chromium-based
@@ -443,8 +443,7 @@ export function getBrowserEnvironmentParams(): {
   browser_brands: string
   is_webdriver: string
 } {
-  const nav = globalThis.navigator as NavigatorWithUAData | undefined
-  const brands = (nav?.userAgentData?.brands ?? [])
+  const brands = getBrowserBrands()
     // Skip GREASE entries such as "Not A(Brand" or "Not)A;Brand". Their
     // spelling varies by version; a missed one only adds noise to the value.
     .filter(({ brand }) => !/not.a.brand/i.test(brand))
@@ -452,7 +451,7 @@ export function getBrowserEnvironmentParams(): {
     .join(",")
   return {
     browser_brands: truncateParam(brands || "unknown"),
-    is_webdriver: String(nav?.webdriver ?? "unknown"),
+    is_webdriver: String(globalThis.navigator?.webdriver ?? "unknown"),
   }
 }
 
