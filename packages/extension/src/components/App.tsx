@@ -9,6 +9,7 @@ import { PopupControls } from "@/components/PopupControls"
 import { PageActionRecorder } from "@/components/pageAction/PageActionRecorder"
 import { PageActionRunner } from "@/components/pageAction/PageActionRunner"
 import { showReviewRequestToast } from "@/components/ReviewRequestToast"
+import { CommandAddHint } from "@/components/CommandAddHint"
 import { InvisibleItem } from "@/components/menu/InvisibleItem"
 import { CommandUpdateConfirmDialog } from "@/components/CommandUpdateConfirmDialog"
 import { HoverCardWindowSync } from "@/components/hoverCard/HoverCardWindowSync"
@@ -109,6 +110,7 @@ export function App({ rootElm }: Props) {
             <PageActionRecorder />
             <CommandUpdateConfirmDialog />
             <HoverCardWindowSync />
+            <CommandAddHint />
             <Toaster cssContainer={rootElm} theme={theme} />
           </SelectContextProvider>
         </PageActionContextProvider>

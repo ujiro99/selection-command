@@ -156,6 +156,7 @@ async function prepareImport(importJson: UserSettings, current: UserStats) {
     hasDismissedPromptHistoryBanner = false,
     hasShownHubShareToast = false,
     hasShownOnboarding = false,
+    hasShownCommandAddHint = false,
   } = current
   return migrate({
     ...importJson,
@@ -164,6 +165,7 @@ async function prepareImport(importJson: UserSettings, current: UserStats) {
     hasDismissedPromptHistoryBanner,
     hasShownHubShareToast,
     hasShownOnboarding,
+    hasShownCommandAddHint,
   })
 }
 

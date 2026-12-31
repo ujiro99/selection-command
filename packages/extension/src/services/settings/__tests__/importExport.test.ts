@@ -309,6 +309,7 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: true,
         hasShownHubShareToast: true,
         hasShownOnboarding: true,
+        hasShownCommandAddHint: true,
       } as any)
       const importJson = {
         folders: [{ id: "f1" }],
@@ -325,6 +326,7 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: true,
         hasShownHubShareToast: true,
         hasShownOnboarding: true,
+        hasShownCommandAddHint: true,
       }
       expect(mockMigrate).toHaveBeenCalledWith(expected)
       expect(mockSettings.set).toHaveBeenCalledWith({
@@ -357,6 +359,7 @@ describe("importExport", () => {
         hasDismissedPromptHistoryBanner: false,
         hasShownHubShareToast: false,
         hasShownOnboarding: false,
+        hasShownCommandAddHint: false,
       })
     })
 
@@ -515,6 +518,7 @@ describe("importExport", () => {
       hasDismissedPromptHistoryBanner: true,
       hasShownHubShareToast: true,
       hasShownOnboarding: true,
+      hasShownCommandAddHint: true,
     }
     const localStates = {
       commandExecutionCount: 5,
@@ -522,6 +526,7 @@ describe("importExport", () => {
       hasDismissedPromptHistoryBanner: true,
       hasShownHubShareToast: true,
       hasShownOnboarding: true,
+      hasShownCommandAddHint: true,
     }
 
     beforeEach(() => {

@@ -79,6 +79,7 @@ const DEFAULTS = {
     hasDismissedPromptHistoryBanner: false,
     hasShownHubShareToast: false,
     hasShownOnboarding: false,
+    hasShownCommandAddHint: false,
   },
   [STORAGE_KEY.SHORTCUTS]: {
     shortcuts: [],
