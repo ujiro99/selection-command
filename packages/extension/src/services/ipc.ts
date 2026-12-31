@@ -3,6 +3,7 @@ import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
+import type { PageAction } from "@/services/pageAction/pageActionTypes"
 import { isServiceWorker } from "@/lib/utils"
 import { isChromeWebStoreUrl } from "@/lib/url"
 
@@ -194,6 +195,7 @@ export type RunPageAction = {
   userVariables?: Array<UserVariable>
   pageHtml?: string
   selectionHtml?: string
+  capturedImage?: PageAction.RuntimeImageInput
 }
 
 /**
@@ -213,6 +215,7 @@ export type SidePanelPendingAction = {
   clipboardForSteps?: boolean
   pageHtml?: string
   selectionHtml?: string
+  capturedImage?: PageAction.RuntimeImageInput
   userVariables?: Array<UserVariable>
 }
 
@@ -226,6 +229,7 @@ export namespace ExecPageAction {
     userVariables?: Array<UserVariable>
     pageHtml?: string
     selectionHtml?: string
+    capturedImage?: PageAction.RuntimeImageInput
   }
   export type Return = {
     result: boolean

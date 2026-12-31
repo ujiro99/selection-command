@@ -37,6 +37,8 @@ export const runViaPort = (
     selectionHtml,
     userVariables,
   } = param
+  // Scoped strictly to this side-panel session; released in `finally`.
+  let sessionCapturedImage = param.capturedImage
 
   const executeStep = (
     step: PageActionStep,
@@ -47,6 +49,7 @@ export const runViaPort = (
     const isFilePaste = step.param.type === PAGE_ACTION_EVENT.filePaste
     const stepPageHtml = isFilePaste ? pageHtml : undefined
     const stepSelectionHtml = isFilePaste ? selectionHtml : undefined
+    const stepCapturedImage = isFilePaste ? sessionCapturedImage : undefined
 
     const messageParam = {
       step,
@@ -57,6 +60,7 @@ export const runViaPort = (
       userVariables: userVariables || [],
       pageHtml: stepPageHtml,
       selectionHtml: stepSelectionHtml,
+      capturedImage: stepCapturedImage,
     }
 
     return new Promise<ExecPageAction.Return>((resolve, reject) => {
@@ -101,45 +105,49 @@ export const runViaPort = (
   }
 
   const _run = async () => {
-    // Set when an input step could not take its clear (e.g. a select);
-    // the clear then moves to the next input step.
-    let clearPending = false
-    for (const s of steps) {
-      const step = clearPending ? withClearBeforeIfPossible(s) : s
-      const delay = step.delayMs ?? 0
-      if (delay > 0) {
-        await sleep(delay)
-      }
+    try {
+      // Set when an input step could not take its clear (e.g. a select);
+      // the clear then moves to the next input step.
+      let clearPending = false
+      for (const s of steps) {
+        const step = clearPending ? withClearBeforeIfPossible(s) : s
+        const delay = step.delayMs ?? 0
+        if (delay > 0) {
+          await sleep(delay)
+        }
 
-      let result: ExecPageAction.Return
-      try {
-        result = await executeStep(step)
-      } catch (e) {
-        console.error("Side panel page action step error:", e)
-        break
-      }
+        let result: ExecPageAction.Return
+        try {
+          result = await executeStep(step)
+        } catch (e) {
+          console.error("Side panel page action step error:", e)
+          break
+        }
 
-      if (step.param.type === PAGE_ACTION_EVENT.input) {
-        clearPending = result.clearDeferred === true
-      }
+        if (step.param.type === PAGE_ACTION_EVENT.input) {
+          clearPending = result.clearDeferred === true
+        }
 
-      if (!result.result) {
-        console.error(
-          "Side panel page action step failed:",
-          result.message,
-          step,
-        )
-        break
-      }
+        if (!result.result) {
+          console.error(
+            "Side panel page action step failed:",
+            result.message,
+            step,
+          )
+          break
+        }
 
-      // Navigate causes page reload - remaining steps will run after reconnect
-      if (step.param.type === PAGE_ACTION_CONTROL.navigate) {
-        break
-      }
+        // Navigate causes page reload - remaining steps will run after reconnect
+        if (step.param.type === PAGE_ACTION_CONTROL.navigate) {
+          break
+        }
 
-      if (step.param.type === PAGE_ACTION_CONTROL.end) {
-        break
+        if (step.param.type === PAGE_ACTION_CONTROL.end) {
+          break
+        }
       }
+    } finally {
+      sessionCapturedImage = undefined
     }
   }
 

@@ -46,6 +46,7 @@ export function usePageActionRunner() {
       userVariables,
       pageHtml,
       selectionHtml,
+      capturedImage,
     } = message
     const type = step.param.type
 
@@ -107,6 +108,7 @@ export function usePageActionRunner() {
             ...step.param,
             pageHtml,
             selectionHtml,
+            capturedImage,
           } as PageAction.FilePasteExec)
           break
         case "scroll":
