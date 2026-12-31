@@ -1,6 +1,7 @@
 import { useState, ReactNode, useEffect, useCallback, useRef } from "react"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { getSelectionText } from "@/services/dom"
+import { recordSelectionActivity } from "@/services/selectionActivity"
 import { ContextType, selectContext } from "@/hooks/useSelectContext"
 
 export const SelectContextProvider = ({
@@ -27,7 +28,9 @@ export const SelectContextProvider = ({
   useEffect(() => {
     const onSelectionchange = () => {
       if (!detectSelectionEnabled) return
-      setSelectionText(getSelectionText())
+      const text = getSelectionText()
+      setSelectionText(text)
+      if (text) recordSelectionActivity("selectedAt")
     }
 
     document.addEventListener("selectionchange", onSelectionchange)

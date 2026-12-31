@@ -12,7 +12,8 @@ import {
 import { Button } from "@/components/ui/button"
 
 import { NEW_HUB_URL } from "@/const"
-import { sendHubLinkClick, HUB_LINK_ROUTE } from "@/services/analytics"
+import { HUB_LINK_ROUTE } from "@/services/analytics"
+import { recordHubLinkClick } from "@/services/optionScreenAnalytics"
 import { useHubUser } from "@/hooks/option/useHubUser"
 import { useThemeContext } from "@/hooks/useTheme"
 import { getHubLocale } from "@/services/hubShare"
@@ -69,7 +70,7 @@ export const CommandTypeSelectionDialog = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() =>
-                  sendHubLinkClick(HUB_LINK_ROUTE.COMMAND_TYPE_DIALOG)
+                  recordHubLinkClick(HUB_LINK_ROUTE.COMMAND_TYPE_DIALOG)
                 }
                 className="inline-block rounded-lg border px-3 pt-2 pb-1 transition dark:bg-(--sc-input-bg) dark:border-input hover:shadow-md hover:bg-hover hover:border-gray-300 dark:hover:border-gray-600"
               >

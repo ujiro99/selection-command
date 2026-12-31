@@ -44,6 +44,7 @@ export function Dialog(props: Props) {
           {props.children}
           <DialogFooter>
             <button
+              type="button"
               className={cn(css.button, "disabled:opacity-50")}
               onClick={() => props.onClose(true)}
               disabled={props.okDisabled}
@@ -52,6 +53,7 @@ export function Dialog(props: Props) {
               {props.okText}
             </button>
             <button
+              type="button"
               className={css.buttonCancel}
               onClick={() => props.onClose(false)}
               data-testid={TEST_IDS.optionDialogCancel}

@@ -1261,7 +1261,7 @@
     "message": "Tentukan tombol pintas untuk mengeksekusi perintah."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Anda dapat mengubah tombol di pengaturan ekstensi Chrome."
+    "message": "Anda dapat mengubah tombol di pengaturan ekstensi browser."
   },
   "Option_shortcuts_settings_link": {
     "message": "Pengaturan Tombol"
@@ -1667,7 +1667,7 @@
     "message": "Selanjutnya, mari tanyakan ke AI tentang teks di bawah ini."
   },
   "onboarding_step2TargetText": {
-    "message": "Pikirkan ide-ide tentang apa yang bisa Anda lakukan dengan ekstensi Chrome yang dapat menyematkan teks dari web ke dalam prompt dan menjalankannya."
+    "message": "Pikirkan ide-ide tentang apa yang bisa Anda lakukan dengan ekstensi browser yang dapat menyematkan teks dari web ke dalam prompt dan menjalankannya."
   },
   "onboarding_step2Callout": {
     "message": "Jalankan perintah ini untuk mengirim teks yang dipilih + sebuah prompt ke AI."
@@ -1808,7 +1808,7 @@
     "message": "Ditampilkan di jendela di atas jendela lain. Menutupnya juga menutup jendela ini."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan Chrome.",
+    "message": "Definisi dari Wiktionary diterjemahkan ke $lang$ dengan penerjemah bawaan browser.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1835,7 +1835,7 @@
     "message": "Jika hanya satu kata, akan dicari di kamus."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Penerjemah bawaan Chrome"
+    "message": "Penerjemah bawaan browser"
   },
   "HoverCard_translateSite_message": {
     "message": "Teks ini tidak dapat diterjemahkan di perangkat ini. Jika Anda membuka tautan, teks yang dipilih akan dikirim ke Google."

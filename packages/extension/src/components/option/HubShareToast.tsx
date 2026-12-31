@@ -6,8 +6,8 @@ import {
   ANALYTICS_EVENTS,
   HUB_LINK_ROUTE,
   sendEvent,
-  sendHubLinkClick,
 } from "@/services/analytics"
+import { recordHubLinkClick } from "@/services/optionScreenAnalytics"
 import { SCREEN } from "@/const"
 import { shareCommandToHub, isHubRegistered } from "@/services/hubShare"
 import type { SelectionCommand } from "@/types"
@@ -64,6 +64,7 @@ function showHubShareToastNow(
         </div>
         <div className="flex flex-row gap-3">
           <button
+            type="button"
             className="flex-1 h-9 px-3 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-sm font-medium transition hover:bg-hover"
             onClick={() => {
               toast.dismiss(toastId)
@@ -73,6 +74,7 @@ function showHubShareToastNow(
             {t("hub_share_toast_later")}
           </button>
           <button
+            type="button"
             className={cn(
               "flex items-center justify-center gap-2 flex-1 h-9 px-3 rounded-lg transition",
               "text-base text-white border border-sky-600 bg-sky-500 hover:bg-sky-600 font-medium hover-grow-lg",
@@ -94,7 +96,7 @@ function showHubShareToastNow(
                   SCREEN.OPTION,
                 )
               } else {
-                sendHubLinkClick(HUB_LINK_ROUTE.SHARE_TOAST)
+                recordHubLinkClick(HUB_LINK_ROUTE.SHARE_TOAST)
               }
 
               toast.dismiss(toastId)

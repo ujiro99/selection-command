@@ -22,11 +22,12 @@ import {
   closeWindow,
   windowExists,
   getCurrentTab,
-  openOptionPage,
   forgetSidePanelGeneration,
   markSidePanelClosed,
 } from "@/services/chrome"
 import { WindowStackManager } from "@/services/windowStackManager"
+import { OPTION_OPEN_SOURCE } from "@/services/optionOpenSource"
+import { openOptionPageFrom } from "@/services/optionOpenSource/serviceWorker"
 import { PopupAutoClose } from "@/services/popupAutoClose"
 import { findMatchingPageRule } from "@/lib/url"
 import * as ActionHelper from "@/action/helper"
@@ -289,7 +290,12 @@ const commandFuncs = {
     const path = id
       ? `${OPTION_PAGE_PATH}?editCommand=${encodeURIComponent(id)}#commands`
       : undefined
-    openOptionPage(path).catch((e) =>
+    // Without a source given, the edit dialog is opened only from the hover
+    // card's word lookup hint; otherwise this is the menu's settings item.
+    const source =
+      param?.source ??
+      (id ? OPTION_OPEN_SOURCE.HOVER_CARD : OPTION_OPEN_SOURCE.MENU_ITEM)
+    openOptionPageFrom(source, path).catch((e) =>
       console.error("Failed to open option page", e),
     )
     return false
@@ -320,11 +326,13 @@ const commandFuncs = {
       const pageRules = settings.pageRules ?? []
       const matchingRule = findMatchingPageRule(pageRules, param.url)
       if (matchingRule == null) {
-        await openOptionPage(
+        await openOptionPageFrom(
+          OPTION_OPEN_SOURCE.ADD_PAGE_RULE,
           `${OPTION_PAGE_PATH}?addPageRule=${encodeURIComponent(param.url)}#pageRules`,
         )
       } else {
-        await openOptionPage(
+        await openOptionPageFrom(
+          OPTION_OPEN_SOURCE.ADD_PAGE_RULE,
           `${OPTION_PAGE_PATH}?editPageRule=${encodeURIComponent(matchingRule.urlPattern)}#pageRules`,
         )
       }
@@ -633,7 +641,9 @@ const updateActiveTabId = async (activeTabId?: number) => {
 }
 
 chrome.action.onClicked.addListener(() => {
-  openOptionPage().catch((e) => console.error("Failed to open option page", e))
+  openOptionPageFrom(OPTION_OPEN_SOURCE.TOOLBAR_ICON).catch((e) =>
+    console.error("Failed to open option page", e),
+  )
 })
 
 const handleWindowFocusChanged = async (windowId: number) => {

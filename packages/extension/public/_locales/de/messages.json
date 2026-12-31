@@ -1261,7 +1261,7 @@
     "message": "Tastenkombinationen definieren, um Befehle auszuführen."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Sie können die Tasten in den Chrome-Erweiterungseinstellungen ändern."
+    "message": "Sie können die Tasten in den Erweiterungseinstellungen des Browsers ändern."
   },
   "Option_shortcuts_settings_link": {
     "message": "Tasteneinstellungen"
@@ -1664,7 +1664,7 @@
     "message": "Als Nächstes fragen wir die KI zum folgenden Text."
   },
   "onboarding_step2TargetText": {
-    "message": "Dies ist eine Chrome-Erweiterung, mit der du Text aus dem Web in einen Prompt einfügen und ausführen kannst - überlege dir ein paar Ideen, wofür du sie nutzen könntest."
+    "message": "Dies ist eine Browsererweiterung, mit der du Text aus dem Web in einen Prompt einfügen und ausführen kannst - überlege dir ein paar Ideen, wofür du sie nutzen könntest."
   },
   "onboarding_step2Callout": {
     "message": "Führe diesen Befehl aus, um deine Auswahl + einen Prompt an die KI zu senden."
@@ -1805,7 +1805,7 @@
     "message": "Wird in einem Fenster im Vordergrund angezeigt. Wenn du es schließt, wird auch dieses Fenster geschlossen."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Die Definitionen aus Wiktionary wurden mit dem integrierten Chrome-Übersetzer übersetzt. Zielsprache: $lang$.",
+    "message": "Die Definitionen aus Wiktionary wurden mit dem integrierten Übersetzer des Browsers übersetzt. Zielsprache: $lang$.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "Ein einzelnes Wort wird im Wörterbuch nachgeschlagen."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Integrierter Chrome-Übersetzer"
+    "message": "Integrierter Browser-Übersetzer"
   },
   "HoverCard_translateSite_message": {
     "message": "Dieser Text kann auf diesem Gerät nicht übersetzt werden. Wenn du den Link öffnest, wird der ausgewählte Text an Google gesendet."

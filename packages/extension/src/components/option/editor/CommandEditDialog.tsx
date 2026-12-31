@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react"
-import { useForm, useFieldArray, useWatch } from "react-hook-form"
+import {
+  useForm,
+  useFieldArray,
+  useWatch,
+  type FieldErrors,
+} from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   Plus,
@@ -89,6 +94,13 @@ import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import { getScreenSize } from "@/services/screen"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
+import {
+  beginCommandDialog,
+  endCommandDialog,
+  markCommandDialogAssistUsed,
+  sendCommandSaveError,
+  type CloseReason,
+} from "@/services/optionScreenAnalytics"
 
 import { isEmpty, e2a, cn, generateId } from "@/lib/utils"
 import {
@@ -324,6 +336,63 @@ const typeToOpenMode = (type: COMMAND_TYPE) => {
   return modes?.[0] ?? DEFAULT_MODE
 }
 
+// An error of react-hook-form, as opposed to an object of nested fields,
+// which may well have a field named "type".
+const isFieldError = (node: Record<string, unknown>): boolean =>
+  typeof node.type === "string" && ("message" in node || "ref" in node)
+
+/**
+ * The first invalid field of the form, as a path with list indexes replaced
+ * by "*" (e.g. "variables.*.name"), and the kind of its error.
+ */
+const findFirstError = (
+  errors: unknown,
+  path: string[] = [],
+): { field: string; reason: string } | null => {
+  if (errors == null || typeof errors !== "object") return null
+  const node = errors as Record<string, unknown>
+  if (path.length > 0 && isFieldError(node)) {
+    return { field: path.join("."), reason: node.type as string }
+  }
+  for (const [key, value] of Object.entries(node)) {
+    const segment = /^\d+$/.test(key) ? "*" : key
+    const found = findFirstError(value, [...path, segment])
+    if (found) return found
+  }
+  return null
+}
+
+// The icon is left out: the form fills it in by itself from the URL, or
+// with the AI service's icon.
+type MainFields = {
+  title?: unknown
+  searchUrl?: unknown
+  aiPromptOption?: { prompt?: unknown }
+  pageActionOption?: { startUrl?: unknown }
+}
+
+const mainFieldsOf = (values: unknown): unknown[] => {
+  const v = (values ?? {}) as MainFields
+  return [
+    v.title,
+    v.searchUrl,
+    v.aiPromptOption?.prompt,
+    v.pageActionOption?.startUrl,
+  ]
+}
+
+/**
+ * How many of the main fields the user filled, sent when the dialog is
+ * abandoned. Values the form presets for the command type do not count.
+ */
+const countFilledFields = (values: unknown, initialValues: unknown): number => {
+  const initial = mainFieldsOf(initialValues)
+  return mainFieldsOf(values).filter(
+    (value, i) =>
+      typeof value === "string" && value.trim() !== "" && value !== initial[i],
+  ).length
+}
+
 type OpenModeFromType = Exclude<
   ReturnType<typeof typeToOpenMode>,
   OPEN_MODE.OPTION | OPEN_MODE.LINK_POPUP
@@ -397,6 +466,32 @@ const CommandEditDialogInner = ({
   const isNew = mode === "new"
   const isEdit = mode === "edit" || mode === "hubEdit"
   const isHubEdit = mode === "hubEdit"
+
+  // How the dialog is being closed, reported with the dialog session.
+  const closeByRef = useRef<CloseReason>("other")
+
+  // Analytics of the dialog session, from opening to closing.
+  useEffect(() => {
+    if (!open) return
+    closeByRef.current = "other"
+    beginCommandDialog(selectedType, isNew)
+    return () => {
+      endCommandDialog(
+        closeByRef.current,
+        countFilledFields(getValues(), InitialValues),
+      )
+    }
+    // Only opening and closing the dialog starts and ends a session.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
+
+  // Reports a save stopped by the validation: the first invalid field and
+  // the kind of error, never the value.
+  const onInvalid = (errors: FieldErrors<CommandSchemaType>) => {
+    console.error(errors)
+    const first = findFirstError(errors)
+    if (first) sendCommandSaveError(selectedType, first.field, first.reason)
+  }
 
   // Process form data before submit: apply coercions and clean up unused fields.
   const processFormData = (data: CommandSchemaType): CommandSchemaType => {
@@ -626,6 +721,8 @@ const CommandEditDialogInner = ({
             "max-w-3xl pr-2",
             selectedType === COMMAND_TYPE.PAGE_ACTION && "max-w-4xl",
           )}
+          onEscapeKeyDown={() => (closeByRef.current = "escape")}
+          onInteractOutside={() => (closeByRef.current = "outside")}
         >
           <DialogHeader className="relative">
             <DialogTitle>
@@ -648,7 +745,10 @@ const CommandEditDialogInner = ({
                   <div className="w-4/6 relative">
                     <CommandType
                       type={selectedType}
-                      onClick={onTypeClick}
+                      onClick={() => {
+                        closeByRef.current = "change_type"
+                        onTypeClick()
+                      }}
                       compact={true}
                       disabled={isEdit}
                       ref={commandTypeRef}
@@ -732,6 +832,7 @@ const CommandEditDialogInner = ({
                             <SearchUrlAssistButton
                               onClick={() => {
                                 setAssistDialogOpen(true)
+                                markCommandDialogAssistUsed()
                                 sendEvent(
                                   ANALYTICS_EVENTS.OPEN_DIALOG,
                                   {
@@ -1049,7 +1150,12 @@ const CommandEditDialogInner = ({
 
           <DialogFooter className="pt-0 pr-4">
             <DialogClose asChild>
-              <Button type="button" variant="secondary" size="lg">
+              <Button
+                type="button"
+                variant="secondary"
+                size="lg"
+                onClick={() => (closeByRef.current = "cancel")}
+              >
                 {t("labelCancel")}
               </Button>
             </DialogClose>
@@ -1058,15 +1164,13 @@ const CommandEditDialogInner = ({
                 type="button"
                 size="lg"
                 className="px-5"
-                onClick={form.handleSubmit(
-                  (data) => {
-                    const processed = processFormData(data)
-                    onSubmitAndShare(processed)
-                    onOpenChange(false)
-                    reset(InitialValues)
-                  },
-                  (err) => console.error(err),
-                )}
+                onClick={form.handleSubmit((data) => {
+                  const processed = processFormData(data)
+                  closeByRef.current = "saved"
+                  onSubmitAndShare(processed)
+                  onOpenChange(false)
+                  reset(InitialValues)
+                }, onInvalid)}
               >
                 <CloudUpload />
                 {t("labelShare")}
@@ -1076,15 +1180,13 @@ const CommandEditDialogInner = ({
               type="button"
               size="lg"
               className="px-5"
-              onClick={form.handleSubmit(
-                (data) => {
-                  const processed = processFormData(data)
-                  onSubmit(processed)
-                  onOpenChange(false)
-                  reset(InitialValues)
-                },
-                (err) => console.error(err),
-              )}
+              onClick={form.handleSubmit((data) => {
+                const processed = processFormData(data)
+                closeByRef.current = "saved"
+                onSubmit(processed)
+                onOpenChange(false)
+                reset(InitialValues)
+              }, onInvalid)}
               data-testid={TEST_IDS.submitCommandButton}
             >
               {isHubEdit ? <CloudUpload /> : <Save />}

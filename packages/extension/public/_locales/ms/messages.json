@@ -1261,7 +1261,7 @@
     "message": "Tentukan kekunci pintas untuk melaksanakan arahan."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Anda boleh menukar kekunci dalam tetapan sambungan Chrome."
+    "message": "Anda boleh menukar kekunci dalam tetapan sambungan pelayar."
   },
   "Option_shortcuts_settings_link": {
     "message": "Tetapan Kekunci"
@@ -1667,7 +1667,7 @@
     "message": "Seterusnya, mari tanya AI tentang teks di bawah ini."
   },
   "onboarding_step2TargetText": {
-    "message": "Fikirkan beberapa idea tentang apa yang boleh anda lakukan dengan sambungan Chrome yang membolehkan anda menyisipkan teks daripada web ke dalam gesaan dan menjalankannya."
+    "message": "Fikirkan beberapa idea tentang apa yang boleh anda lakukan dengan sambungan pelayar yang membolehkan anda menyisipkan teks daripada web ke dalam gesaan dan menjalankannya."
   },
   "onboarding_step2Callout": {
     "message": "Jalankan arahan ini untuk menghantar teks yang dipilih + gesaan kepada AI."
@@ -1808,7 +1808,7 @@
     "message": "Dipaparkan dalam tetingkap di atas tetingkap lain. Menutupnya turut menutup tetingkap ini."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan penterjemah terbina dalam Chrome.",
+    "message": "Definisi daripada Wiktionary diterjemahkan ke $lang$ dengan penterjemah terbina dalam pelayar.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1835,7 +1835,7 @@
     "message": "Jika hanya satu perkataan, ia dicari dalam kamus."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Penterjemah terbina dalam Chrome"
+    "message": "Penterjemah terbina dalam pelayar"
   },
   "HoverCard_translateSite_message": {
     "message": "Teks ini tidak dapat diterjemahkan pada peranti ini. Jika anda membuka pautan, teks yang dipilih akan dihantar kepada Google."

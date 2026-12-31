@@ -1261,7 +1261,7 @@
     "message": "명령을 실행하기 위한 단축키를 정의합니다."
   },
   "Option_shortcuts_settings_desc": {
-    "message": "Chrome 확장 프로그램 설정에서 키를 변경할 수 있습니다."
+    "message": "브라우저의 확장 프로그램 설정에서 키를 변경할 수 있습니다."
   },
   "Option_shortcuts_settings_link": {
     "message": "키 설정"
@@ -1664,7 +1664,7 @@
     "message": "다음으로 아래 텍스트에 대해 AI에게 물어봅시다."
   },
   "onboarding_step2TargetText": {
-    "message": "웹의 텍스트를 프롬프트에 넣어 실행할 수 있는 Chrome 확장 프로그램으로 무엇을 할 수 있을지 아이디어를 생각해 보세요."
+    "message": "웹의 텍스트를 프롬프트에 넣어 실행할 수 있는 브라우저 확장 프로그램으로 무엇을 할 수 있을지 아이디어를 생각해 보세요."
   },
   "onboarding_step2Callout": {
     "message": "이 명령을 실행하면 선택한 텍스트 + 프롬프트를 AI에 보낼 수 있습니다."
@@ -1805,7 +1805,7 @@
     "message": "다른 창 위의 창에 표시하고 있습니다. 그 창을 닫으면 이 창도 닫힙니다."
   },
   "HoverCard_definitionsTranslated": {
-    "message": "Wiktionary의 뜻풀이를 Chrome 내장 번역기로 $lang$(으)로 번역했습니다.",
+    "message": "Wiktionary의 뜻풀이를 브라우저 내장 번역기로 $lang$(으)로 번역했습니다.",
     "placeholders": {
       "lang": {
         "content": "$1",
@@ -1832,7 +1832,7 @@
     "message": "단어 하나만 있으면 사전에서 찾습니다."
   },
   "HoverCard_source_chromeTranslator": {
-    "message": "Chrome 내장 번역기"
+    "message": "브라우저 내장 번역기"
   },
   "HoverCard_translateSite_message": {
     "message": "이 텍스트는 이 기기에서 번역할 수 없습니다. 링크를 열면 선택한 텍스트가 Google로 전송됩니다."

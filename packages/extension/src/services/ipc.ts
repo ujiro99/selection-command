@@ -3,6 +3,7 @@ import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
+import type { OptionOpenSource } from "@/services/optionOpenSource"
 import { isServiceWorker } from "@/lib/utils"
 import { isBrowserStoreUrl } from "@/lib/url"
 
@@ -136,6 +137,8 @@ export enum TabCommand {
 export type OpenOptionProps = {
   /** Opens the edit dialog of this command. */
   editCommandId?: string
+  /** How the page is opened, for analytics. See services/optionOpenSource. */
+  source?: OptionOpenSource
 }
 
 /** Asks the user whether to overwrite a locally edited command. */

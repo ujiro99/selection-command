@@ -330,6 +330,22 @@ export enum SCREEN {
   ONBOARDING = "Onboarding",
 }
 
+// The sections of the options page, in display order. Each is the id of the
+// section element and its entry in the table of contents.
+export const OPTION_SECTIONS = [
+  "startupMethod",
+  "commands",
+  "shortcuts",
+  "instantCommand",
+  "linkCommand",
+  "windowSettings",
+  "pageRules",
+  "userStyles",
+  "privacy",
+] as const
+
+export type OptionSection = (typeof OPTION_SECTIONS)[number]
+
 export const POPUP_OPTION = {
   width: 600,
   height: 700,

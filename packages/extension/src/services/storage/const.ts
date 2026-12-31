@@ -35,6 +35,11 @@ export enum LOCAL_STORAGE_KEY {
   INSTALLED_VERSION = "installedVersion",
   /** See IconColorAnswers. Written only by the service worker (#675). */
   ICON_COLOR_ANSWERS = "iconColorAnswers",
+  // When the extension was installed on this device (epoch ms). Saved only
+  // on install, so it is missing for installs made before it was added.
+  INSTALLED_AT = "installedAt",
+  // Whether the options page has been opened on this device.
+  OPTION_PAGE_OPENED = "optionPageOpened",
   /**
    * Whether the Translator API of each language pair is slow, e.g.
    * { "en>ja": true }, so that a new page or window starts from it.
@@ -57,6 +62,13 @@ export enum SESSION_STORAGE_KEY {
   HOVER_CARD_WINDOW = "hoverCardWindow",
   HOVER_CARD_HOVER_WINDOW = "hoverCardHoverWindow",
   EXCHANGE_RATES_FAILED_AT = "exchangeRatesFailedAt",
+  // How the options page is about to be opened, read by the page on load.
+  // See services/optionOpenSource.ts.
+  OPTION_OPEN_SOURCE = "optionOpenSource",
+  // When text was last selected, and the menu last shown, on a web page
+  // (epoch ms). See services/selectionActivity.ts.
+  LAST_SELECTED_AT = "lastSelectedAt",
+  LAST_MENU_SHOWN_AT = "lastMenuShownAt",
 }
 
 export type KEY =
