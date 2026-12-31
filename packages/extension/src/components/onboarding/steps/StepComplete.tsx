@@ -6,10 +6,16 @@ import { OnboardingConfetti } from "../OnboardingConfetti"
 import { closeOnboardingTab } from "../onboardingWindow"
 import { renderMultiline } from "../textUtils"
 import type { UseOnboardingState } from "../useOnboardingState"
-import {
-  OPTION_OPEN_SOURCE,
-  recordOptionOpenSource,
-} from "@/services/optionOpenSource"
+import { OPTION_OPEN_SOURCE } from "@/services/optionOpenSource"
+import { Ipc, ServiceWorkerCommand, type OpenOptionProps } from "@/services/ipc"
+
+// Opened by the service worker, which reports how the page was opened even
+// when an options page tab that is already open is reused.
+const openSettings = () => {
+  Ipc.send<OpenOptionProps>(ServiceWorkerCommand.openOption, {
+    source: OPTION_OPEN_SOURCE.ONBOARDING_COMPLETE,
+  }).catch((e) => console.error("Failed to open the option page", e))
+}
 
 type Props = {
   onboarding: UseOnboardingState
@@ -82,12 +88,7 @@ export function StepComplete({ onboarding }: Props) {
             <button
               type="button"
               className="flex items-center gap-3 min-h-14 rounded-xl px-5 text-[15px] font-medium text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-900 hover:text-slate-700 dark:hover:text-slate-300"
-              onClick={async () => {
-                await recordOptionOpenSource(
-                  OPTION_OPEN_SOURCE.ONBOARDING_COMPLETE,
-                )
-                await chrome.runtime.openOptionsPage()
-              }}
+              onClick={() => openSettings()}
             >
               <Settings className="inline-block size-4" />
               {t("onboarding_openSettingsButton")}

@@ -7,6 +7,7 @@ import {
   recordOptionAction,
   beginCommandDialog,
   endCommandDialog,
+  setOptionDialog,
   markCommandDialogAssistUsed,
   sendCommandSaveError,
   startOptionScreenTracking,
@@ -79,6 +80,12 @@ describe("optionScreenAnalytics: search hosts", () => {
       search_host: "other",
       host_scope: "not_default",
     })
+  })
+
+  it("OSA-04-a: 初期コマンドのサブドメインは初期メニューにあるとみなさない", () => {
+    expect(
+      getSearchHostParams("https://translate.google.com/?text=%s"),
+    ).toEqual({ search_host: "google.com", host_scope: "not_default" })
   })
 
   it("OSA-04: 表示言語が変われば同じサービスでも own_default になる", () => {
@@ -205,6 +212,14 @@ describe("optionScreenAnalytics: command dialog", () => {
     expect(__test.getState().dialog).toBe("none")
   })
 
+  it("OSA-09-a: 種類選びに戻ったあとは、編集ダイアログを閉じても種類選びが開いたまま", () => {
+    beginCommandDialog("search", true)
+    setOptionDialog("command_type")
+    endCommandDialog("change_type", 0)
+
+    expect(__test.getState().dialog).toBe("command_type")
+  })
+
   it("OSA-09: 保存・種類の変更・既存コマンドの編集では送らない", () => {
     beginCommandDialog("search", true)
     endCommandDialog("saved", 2)
@@ -263,6 +278,20 @@ describe("optionScreenAnalytics: page tracking", () => {
     expect(Storage.set).toHaveBeenCalledWith("optionPageOpened", true)
   })
 
+  it("OSA-10-a: 前に見たセクションに戻ると last_section はそのセクションになり、表示イベントは1回だけ", () => {
+    __test.markSectionViewed("startupMethod")
+    __test.markSectionViewed("commands")
+    __test.markSectionViewed("startupMethod")
+
+    expect(__test.getLeaveParams()).toEqual(
+      expect.objectContaining({
+        last_section: "startupMethod",
+        sections_viewed: 2,
+      }),
+    )
+    expect(eventsNamed("option_section_view")).toHaveLength(2)
+  })
+
   it("OSA-11: 2回目の呼び出しでは何もしない", async () => {
     await startOptionScreenTracking()
     await startOptionScreenTracking()
@@ -287,6 +316,8 @@ describe("optionScreenAnalytics: page tracking", () => {
         dialog_open: "command_edit",
         last_action: "dialog_open",
         sections_viewed: 0,
+        // Not measured until the page is scrolled.
+        max_scroll_pct: 0,
       }),
     )
   })

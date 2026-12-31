@@ -13,6 +13,13 @@ export type SelectionActivity = {
 
 type ActivityKind = keyof SelectionActivity
 
+// Each kind has a key of its own, so that a write is a plain set that never
+// overwrites the other kind.
+const KEYS = {
+  selectedAt: SESSION_STORAGE_KEY.LAST_SELECTED_AT,
+  menuShownAt: SESSION_STORAGE_KEY.LAST_MENU_SHOWN_AT,
+} as const satisfies Record<ActivityKind, SESSION_STORAGE_KEY>
+
 // Selections fire many events while dragging, so writes are throttled.
 const WRITE_INTERVAL_MS = 1000
 
@@ -28,7 +35,7 @@ const isExtensionPage = (): boolean =>
 
 /**
  * Record that text was selected or the menu was shown on this page. Never
- * rejects.
+ * throws or rejects.
  */
 export function recordSelectionActivity(kind: ActivityKind): void {
   if (isExtensionPage()) return
@@ -38,28 +45,31 @@ export function recordSelectionActivity(kind: ActivityKind): void {
   const onError = (e: unknown) =>
     console.debug("Failed to record selection activity:", e)
   try {
-    Promise.resolve(
-      Storage.update<SelectionActivity | null>(
-        SESSION_STORAGE_KEY.SELECTION_ACTIVITY,
-        (current) => ({ ...(current ?? {}), [kind]: now }),
-      ),
-    ).catch(onError)
+    Promise.resolve(Storage.set(KEYS[kind], now)).catch(onError)
   } catch (e) {
     onError(e)
   }
 }
 
-/** Read the last selection and menu times. Never rejects. */
-export async function readSelectionActivity(): Promise<SelectionActivity> {
+const readTime = async (kind: ActivityKind): Promise<number | undefined> => {
   try {
-    return (
-      (await Storage.get<SelectionActivity | null>(
-        SESSION_STORAGE_KEY.SELECTION_ACTIVITY,
-      )) ?? {}
-    )
+    const value = await Storage.get<number | null>(KEYS[kind])
+    return typeof value === "number" ? value : undefined
   } catch (e) {
     console.debug("Failed to read selection activity:", e)
-    return {}
+    return undefined
+  }
+}
+
+/** Read the last selection and menu times. Never rejects. */
+export async function readSelectionActivity(): Promise<SelectionActivity> {
+  const [selectedAt, menuShownAt] = await Promise.all([
+    readTime("selectedAt"),
+    readTime("menuShownAt"),
+  ])
+  return {
+    ...(selectedAt != null && { selectedAt }),
+    ...(menuShownAt != null && { menuShownAt }),
   }
 }
 

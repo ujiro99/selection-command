@@ -250,12 +250,14 @@ export function getSearchHostParams(searchUrl: string | undefined): {
   const { all, byLocale } = getKnownHosts()
   const ownKey = getDefaultCommandSetKey(getUILanguage())
   const own = byLocale.get(ownKey) ?? new Set<string>()
+  // The exact host: a default of google.com does not cover
+  // translate.google.com, a service the default menu lacks.
   let scope: HostScope = "not_default"
-  if (matchHost(host, own)) {
+  if (own.has(host)) {
     scope = "own_default"
   } else {
     for (const [key, hosts] of byLocale) {
-      if (key !== ownKey && matchHost(host, hosts)) {
+      if (key !== ownKey && hosts.has(host)) {
         scope = "other_locale_default"
         break
       }
@@ -467,7 +469,8 @@ export function endCommandDialog(
 ): void {
   const session = state.commandDialog
   state.commandDialog = null
-  setOptionDialog("none")
+  // The type selection may already be open in its place.
+  if (state.dialog === "command_edit") setOptionDialog("none")
   if (session == null || !session.isNew) return
   if (closeBy === "saved" || closeBy === "change_type") return
   send(ANALYTICS_EVENTS.COMMAND_ADD_ABANDON, {
@@ -516,9 +519,10 @@ const updateScroll = () => {
 }
 
 const markSectionViewed = (section: OptionSection) => {
+  // The section on screen when the page is closed, even one seen before.
+  state.lastSection = section
   if (state.sectionsViewed.has(section)) return
   state.sectionsViewed.add(section)
-  state.lastSection = section
   if (state.lastAction === "none") state.lastAction = "section_view"
   const toc = state.pendingToc
   const viaToc =
@@ -650,7 +654,8 @@ export async function startOptionScreenTracking(): Promise<void> {
 
   try {
     updateVisibility()
-    updateScroll()
+    // Measured on scroll only: before the settings render, the page is no
+    // taller than the window and would read as fully scrolled.
     document.addEventListener("visibilitychange", updateVisibility, { signal })
     window.addEventListener("scroll", updateScroll, {
       signal,
@@ -706,4 +711,5 @@ export const __test = {
   },
   getState: () => state,
   getLeaveParams,
+  markSectionViewed,
 }

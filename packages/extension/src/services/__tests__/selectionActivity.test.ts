@@ -10,12 +10,15 @@ const store = new Map<string, unknown>()
 vi.mock("@/services/storage", () => ({
   Storage: {
     get: vi.fn(async (key: string) => store.get(key) ?? null),
-    update: vi.fn(async (key: string, updater: (v: unknown) => unknown) => {
-      store.set(key, updater(store.get(key) ?? null))
+    set: vi.fn(async (key: string, value: unknown) => {
+      store.set(key, value)
       return true
     }),
   },
-  SESSION_STORAGE_KEY: { SELECTION_ACTIVITY: "selectionActivity" },
+  SESSION_STORAGE_KEY: {
+    LAST_SELECTED_AT: "lastSelectedAt",
+    LAST_MENU_SHOWN_AT: "lastMenuShownAt",
+  },
 }))
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -59,5 +62,18 @@ describe("selectionActivity", () => {
 
   it("SA-03: 何も記録されていなければ空のオブジェクトを返す", async () => {
     expect(await readSelectionActivity()).toEqual({})
+  })
+
+  it("SA-04: 選択とメニューは別のキーに書き、互いを上書きしない", async () => {
+    recordSelectionActivity("selectedAt")
+    recordSelectionActivity("menuShownAt")
+    await flush()
+
+    expect(store.get("lastSelectedAt")).toBe(
+      new Date("2026-12-30T00:00:00Z").getTime(),
+    )
+    expect(store.get("lastMenuShownAt")).toBe(
+      new Date("2026-12-30T00:00:00Z").getTime(),
+    )
   })
 })

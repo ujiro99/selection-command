@@ -336,6 +336,11 @@ const typeToOpenMode = (type: COMMAND_TYPE) => {
   return modes?.[0] ?? DEFAULT_MODE
 }
 
+// An error of react-hook-form, as opposed to an object of nested fields,
+// which may well have a field named "type".
+const isFieldError = (node: Record<string, unknown>): boolean =>
+  typeof node.type === "string" && ("message" in node || "ref" in node)
+
 /**
  * The first invalid field of the form, as a path with list indexes replaced
  * by "*" (e.g. "variables.*.name"), and the kind of its error.
@@ -346,11 +351,10 @@ const findFirstError = (
 ): { field: string; reason: string } | null => {
   if (errors == null || typeof errors !== "object") return null
   const node = errors as Record<string, unknown>
-  if (path.length > 0 && typeof node.type === "string") {
-    return { field: path.join("."), reason: node.type }
+  if (path.length > 0 && isFieldError(node)) {
+    return { field: path.join("."), reason: node.type as string }
   }
   for (const [key, value] of Object.entries(node)) {
-    if (["ref", "message", "type", "types", "root"].includes(key)) continue
     const segment = /^\d+$/.test(key) ? "*" : key
     const found = findFirstError(value, [...path, segment])
     if (found) return found
@@ -358,22 +362,38 @@ const findFirstError = (
   return null
 }
 
-/** How many of the main fields are filled, sent when the dialog is abandoned. */
-const countFilledFields = (values: Partial<CommandSchemaType>): number => {
-  const v = values as {
-    title?: unknown
-    searchUrl?: unknown
-    iconUrl?: unknown
-    aiPromptOption?: { prompt?: unknown }
-    pageActionOption?: { startUrl?: unknown }
-  }
+type MainFields = {
+  title?: unknown
+  searchUrl?: unknown
+  iconUrl?: unknown
+  aiPromptOption?: { prompt?: unknown }
+  pageActionOption?: { startUrl?: unknown }
+}
+
+const mainFieldsOf = (values: Partial<CommandSchemaType>): unknown[] => {
+  const v = values as MainFields
   return [
     v.title,
     v.searchUrl,
     v.iconUrl,
     v.aiPromptOption?.prompt,
     v.pageActionOption?.startUrl,
-  ].filter((value) => typeof value === "string" && value.trim() !== "").length
+  ]
+}
+
+/**
+ * How many of the main fields the user filled, sent when the dialog is
+ * abandoned. Values the form presets for the command type do not count.
+ */
+const countFilledFields = (
+  values: Partial<CommandSchemaType>,
+  initialValues: Partial<CommandSchemaType>,
+): number => {
+  const initial = mainFieldsOf(initialValues)
+  return mainFieldsOf(values).filter(
+    (value, i) =>
+      typeof value === "string" && value.trim() !== "" && value !== initial[i],
+  ).length
 }
 
 type OpenModeFromType = Exclude<
@@ -459,7 +479,10 @@ const CommandEditDialogInner = ({
     closeByRef.current = "other"
     beginCommandDialog(selectedType, isNew)
     return () => {
-      endCommandDialog(closeByRef.current, countFilledFields(getValues()))
+      endCommandDialog(
+        closeByRef.current,
+        countFilledFields(getValues(), InitialValues),
+      )
     }
     // Only opening and closing the dialog starts and ends a session.
     // eslint-disable-next-line react-hooks/exhaustive-deps

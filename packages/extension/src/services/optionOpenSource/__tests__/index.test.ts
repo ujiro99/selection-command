@@ -3,7 +3,7 @@ import {
   OPTION_OPEN_SOURCE,
   recordOptionOpenSource,
   consumeOptionOpenSource,
-} from "../optionOpenSource"
+} from ".."
 
 const store = new Map<string, unknown>()
 

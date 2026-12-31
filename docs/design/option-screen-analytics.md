@@ -28,18 +28,24 @@
 
 `toolbar_icon` / `onboarding_complete` / `menu_item` / `hover_card` / `add_page_rule` / `hub` / `hub_edit` / `direct`（再読み込みや `chrome://extensions` から）。
 
-開く側がセッションストレージ（`SESSION_STORAGE_KEY.OPTION_OPEN_SOURCE`）に `{ source, at }` を書き、設定画面が読み込み時に10秒以内のものを読んで消す（`services/optionOpenSource.ts`）。
+開く側がセッションストレージ（`SESSION_STORAGE_KEY.OPTION_OPEN_SOURCE`）に `{ source, at }` を書き、設定画面が読み込み時に10秒以内のものを読んで消す（`services/optionOpenSource/`）。
+アイコン・メニュー・Hub・オンボーディング完了画面など、どの経路も service worker の `openOptionPageFrom()` で開く。読み込みが終わったタブを前面に出しただけのときは、記録を消して service worker から `tab_reused=true` で送る。読み込み中のタブは再利用とみなさず、ページ自身が経路を読む。
 URL のパラメータで渡すと、既に開いているタブを再利用するときにページが読み直されるため使わない。
 
 ### ms_since_last_selection / ms_since_last_popup
 
-コンテンツスクリプトが「最後に文字を選んだ時刻」と「最後にメニューを出した時刻」をセッションストレージ（`SESSION_STORAGE_KEY.SELECTION_ACTIVITY`）に書く（1秒に1回まで、`services/selectionActivity.ts`）。
+コンテンツスクリプトが「最後に文字を選んだ時刻」と「最後にメニューを出した時刻」をセッションストレージ（`SESSION_STORAGE_KEY.LAST_SELECTED_AT` / `LAST_MENU_SHOWN_AT`、種類ごとに別のキー）に書く（1秒に1回まで、`services/selectionActivity.ts`）。
 設定画面は、開いた時点からの差だけを送る。10分より前のものは送らない。
 
 ### search_host / host_scope
 
 `search_host` は検索URLのホストを、全言語の初期コマンドのホストと、よく使われる公開サービスのリストに照らした結果。リストにないホストは `other` として送り、ホストそのものは送らない。
-`host_scope` は `own_default`（自分の表示言語の初期メニューにある） / `other_locale_default`（別の言語の初期メニューにだけある） / `not_default` / `none`（検索以外）。
+`host_scope` は初期メニューのホストと完全一致で判定する（google.com の初期コマンドがあっても translate.google.com は含まない）。`own_default`（自分の表示言語の初期メニューにある） / `other_locale_default`（別の言語の初期メニューにだけある） / `not_default` / `none`（検索以外）。
+
+### option_screen_leave の補足
+
+- `last_section` は閉じたときに見ていたセクション（前に見たセクションに戻った場合も含む）
+- `max_scroll_pct` はスクロールしたときだけ測る（25%刻み）。スクロールしなければ0
 
 ## プライバシー
 

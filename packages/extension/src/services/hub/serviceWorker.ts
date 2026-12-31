@@ -10,6 +10,7 @@ import {
   OPTION_OPEN_SOURCE,
   recordOptionOpenSource,
 } from "@/services/optionOpenSource"
+import { openOptionPageFrom } from "@/services/optionOpenSource/serviceWorker"
 import type { Sender, ConfirmCommandUpdateProps } from "@/services/ipc"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import type { SubmitCommandInput } from "@/services/hubShare"
@@ -785,10 +786,11 @@ function onMessageExternal(
   }
 
   if (action === "OpenOptionsPage") {
-    void recordOptionOpenSource(OPTION_OPEN_SOURCE.HUB)
-    chrome.runtime.openOptionsPage().finally(() => {
-      sendResponse({ result: true })
-    })
+    openOptionPageFrom(OPTION_OPEN_SOURCE.HUB)
+      .catch((e) => console.error("Failed to open option page", e))
+      .finally(() => {
+        sendResponse({ result: true })
+      })
     return true
   }
 

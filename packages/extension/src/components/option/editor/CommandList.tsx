@@ -254,7 +254,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
       const command = node.content as SelectionCommand
       const type = commandTypeOf(command)
       setSelectedType(type)
-      setCommandDialogOpen(true)
+      setCommandDialogOpen(true, type)
     } else {
       setFolderDialogOpen(true)
     }
@@ -363,9 +363,10 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
     history.replaceState(null, "", url)
 
     editDataRef.current = command as SelectionCommand
-    setSelectedType(commandTypeOf(command as SelectionCommand))
+    const type = commandTypeOf(command as SelectionCommand)
+    setSelectedType(type)
     setSyncHubOnSave(syncHub === "1")
-    setCommandDialogOpen(true)
+    setCommandDialogOpen(true, type)
   }, [commandArray.fields])
 
   const commandCopy = (idx: number, title: string) => {

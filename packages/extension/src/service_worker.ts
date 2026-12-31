@@ -1,5 +1,4 @@
-import { isDebug, OPTION_PAGE_PATH, SCREEN } from "@/const"
-import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
+import { isDebug, OPTION_PAGE_PATH } from "@/const"
 import {
   Ipc,
   ServiceWorkerCommand,
@@ -23,17 +22,12 @@ import {
   closeWindow,
   windowExists,
   getCurrentTab,
-  openOptionPage,
   forgetSidePanelGeneration,
   markSidePanelClosed,
 } from "@/services/chrome"
 import { WindowStackManager } from "@/services/windowStackManager"
-import {
-  OPTION_OPEN_SOURCE,
-  clearOptionOpenSource,
-  recordOptionOpenSource,
-  type OptionOpenSource,
-} from "@/services/optionOpenSource"
+import { OPTION_OPEN_SOURCE } from "@/services/optionOpenSource"
+import { openOptionPageFrom } from "@/services/optionOpenSource/serviceWorker"
 import { PopupAutoClose } from "@/services/popupAutoClose"
 import { findMatchingPageRule } from "@/lib/url"
 import * as ActionHelper from "@/action/helper"
@@ -257,38 +251,6 @@ const hoverCardHandler =
     return true
   }
 
-/**
- * openOptionPage() that also records how the page was opened. When an
- * options page tab that is already open is only brought to the front, the
- * page does not load again, so option_screen_opened is sent from here with
- * `tab_reused`.
- *
- * The page is opened without waiting for the record to be written: writing
- * the session storage is far quicker than loading the page, and callers
- * expect the tab to be opened right away.
- */
-function openOptionPageFrom(
-  source: OptionOpenSource,
-  path: string = OPTION_PAGE_PATH,
-): ReturnType<typeof openOptionPage> {
-  const recorded = recordOptionOpenSource(source)
-  // Promise.resolve keeps a value that is not a promise from throwing here.
-  return Promise.resolve(openOptionPage(path)).then(async (result) => {
-    // A navigation (path with parameters) loads the page, which reads the
-    // source itself.
-    if (result != null && !result.created && path === OPTION_PAGE_PATH) {
-      await recorded
-      await clearOptionOpenSource()
-      sendEvent(
-        ANALYTICS_EVENTS.OPTION_SCREEN_OPENED,
-        { open_source: source, tab_reused: "true" },
-        SCREEN.SERVICE_WORKER,
-      )
-    }
-    return result
-  })
-}
-
 const commandFuncs = {
   [ServiceWorkerCommand.openPopup]: ActionHelper.openPopup,
   [ServiceWorkerCommand.openPopups]: ActionHelper.openPopups,
@@ -326,11 +288,11 @@ const commandFuncs = {
     const path = id
       ? `${OPTION_PAGE_PATH}?editCommand=${encodeURIComponent(id)}#commands`
       : undefined
-    // The edit dialog is opened only from the hover card's word lookup hint;
-    // otherwise this is the menu's settings item.
-    const source = id
-      ? OPTION_OPEN_SOURCE.HOVER_CARD
-      : OPTION_OPEN_SOURCE.MENU_ITEM
+    // Without a source given, the edit dialog is opened only from the hover
+    // card's word lookup hint; otherwise this is the menu's settings item.
+    const source =
+      param?.source ??
+      (id ? OPTION_OPEN_SOURCE.HOVER_CARD : OPTION_OPEN_SOURCE.MENU_ITEM)
     openOptionPageFrom(source, path).catch((e) =>
       console.error("Failed to open option page", e),
     )

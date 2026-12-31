@@ -60,9 +60,10 @@ export enum SESSION_STORAGE_KEY {
   // How the options page is about to be opened, read by the page on load.
   // See services/optionOpenSource.ts.
   OPTION_OPEN_SOURCE = "optionOpenSource",
-  // When text was last selected and the menu last shown on a web page. See
-  // services/selectionActivity.ts.
-  SELECTION_ACTIVITY = "selectionActivity",
+  // When text was last selected, and the menu last shown, on a web page
+  // (epoch ms). See services/selectionActivity.ts.
+  LAST_SELECTED_AT = "lastSelectedAt",
+  LAST_MENU_SHOWN_AT = "lastMenuShownAt",
 }
 
 export type KEY =
