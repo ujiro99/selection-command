@@ -18,11 +18,18 @@ import { isCapturePermissionError } from "./permissions"
  */
 export const MIN_CAPTURE_INTERVAL_MS = 550
 
+/**
+ * Maximum data URL byte budget for passing a cropped region into a Page Action
+ * execution session (safely below Chrome's 10 MB `chrome.storage.session` limit).
+ */
+export const MAX_SESSION_IMAGE_BYTES = 6 * 1024 * 1024
+
 export type VisualSearchCaptureErrorCode =
   | "INVALID_REGION"
   | "CAPTURE_IN_PROGRESS"
   | "TAB_CHANGED"
   | "PERMISSION_REQUIRED"
+  | "IMAGE_TOO_LARGE"
   | "CAPTURE_FAILED"
 
 export class VisualSearchCaptureError extends Error {
@@ -259,6 +266,66 @@ export const captureViewportSnapshot = async (
   } finally {
     captureInFlight = false
   }
+}
+
+const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () =>
+      reject(reader.error ?? new Error("Failed to encode captured image."))
+    reader.readAsDataURL(blob)
+  })
+
+/**
+ * Encode a cropped image blob for a Page Action runtime image session.
+ * Keeps lossless PNG when within `MAX_SESSION_IMAGE_BYTES`; otherwise falls
+ * back to high-quality JPEG (0.92). Throws `IMAGE_TOO_LARGE` rather than
+ * silently discarding image data if even the compressed image exceeds budget.
+ */
+export const encodeBlobForSessionImage = async (
+  blob: Blob,
+): Promise<{ dataUrl: string; fileName: string; fileType: string }> => {
+  const pngUrl = await blobToDataUrl(blob)
+  if (pngUrl.length <= MAX_SESSION_IMAGE_BYTES) {
+    return {
+      dataUrl: pngUrl,
+      fileName: "captured-region.png",
+      fileType: blob.type || "image/png",
+    }
+  }
+
+  const bitmap = await createImageBitmap(blob)
+  try {
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+    const ctx = canvas.getContext("2d")
+    if (!ctx) {
+      throw new VisualSearchCaptureError(
+        "IMAGE_TOO_LARGE",
+        "Captured region exceeds the 6 MB session size limit. Please select a smaller region.",
+      )
+    }
+    ctx.drawImage(bitmap, 0, 0)
+    const jpegBlob = await canvas.convertToBlob({
+      type: "image/jpeg",
+      quality: 0.92,
+    })
+    const jpegUrl = await blobToDataUrl(jpegBlob)
+    if (jpegUrl.length <= MAX_SESSION_IMAGE_BYTES) {
+      return {
+        dataUrl: jpegUrl,
+        fileName: "captured-region.jpg",
+        fileType: "image/jpeg",
+      }
+    }
+  } finally {
+    bitmap.close()
+  }
+
+  throw new VisualSearchCaptureError(
+    "IMAGE_TOO_LARGE",
+    "Captured region exceeds the 6 MB session size limit. Please select a smaller region.",
+  )
 }
 
 /** Test-only reset helper for module state. */

@@ -155,4 +155,70 @@ describe("ShortcutList", () => {
       ),
     ).not.toBeInTheDocument()
   })
+
+  it("SL-04: does not mark CapturedImage Page Action as Text Selection Only", () => {
+    const imgPaSettings = {
+      commands: [
+        {
+          id: "pa-img",
+          title: "Upload Screenshot",
+          iconUrl: "https://example.com/icon.png",
+          openMode: OPEN_MODE.PAGE_ACTION,
+          pageActionOption: {
+            startUrl: "https://example.com/upload",
+            openMode: "currentTab",
+            steps: [
+              {
+                id: "s1",
+                delayMs: 0,
+                skipRenderWait: false,
+                param: {
+                  type: "filePaste",
+                  label: "Attach",
+                  selector: "#editor",
+                  selectorType: "css",
+                  value: "{{CapturedImage}}",
+                  fileName: "region.png",
+                  fileType: "image/png",
+                },
+              },
+            ],
+          },
+        },
+      ],
+      folders: [],
+      shortcuts: {
+        shortcuts: [
+          {
+            id: "slot_1",
+            commandId: "pa-img",
+            noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.DO_NOTHING,
+          },
+        ],
+      },
+    }
+
+    function PaWrapper() {
+      const f = useForm({ defaultValues: imgPaSettings })
+      return (
+        <FormProvider {...f}>
+          <ShortcutList control={f.control} />
+        </FormProvider>
+      )
+    }
+
+    render(<PaWrapper />)
+    const slotTrigger = screen.getByTestId(
+      TEST_IDS.selectTrigger("shortcuts.shortcuts.0.commandId"),
+    )
+    expect(slotTrigger).toHaveTextContent("Upload Screenshot")
+    expect(slotTrigger).not.toHaveTextContent(
+      "Option_shortcut_text_selection_only",
+    )
+    expect(
+      screen.queryByTestId(
+        TEST_IDS.selectTrigger("shortcuts.shortcuts.0.noSelectionBehavior"),
+      ),
+    ).not.toBeInTheDocument()
+  })
 })

@@ -4,6 +4,7 @@ import { OPTION_FOLDER, STARTUP_METHOD } from "@/const"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { capitalize } from "@/lib/utils"
 import {
+  commandUsesRegionCapture,
   isSelectionCommand,
   isPageActionCommand,
   isAiPromptCommand,
@@ -107,7 +108,7 @@ export const getPinnedMenuContexts = (
  * @returns {string} The menu ID.
  */
 const toMenuId = (command: Command): string =>
-  !isVisualSearchCommand(command) && usesSidePanel(command)
+  !commandUsesRegionCapture(command) && usesSidePanel(command)
     ? `${SIDE_PANEL_MENU_PREFIX}${command.id}`
     : command.id
 
@@ -331,7 +332,7 @@ export const ContextMenu = {
         cancelPreOpenedSidePanel(tab.id)
         return
       }
-      if (isVisualSearchCommand(command)) {
+      if (commandUsesRegionCapture(command)) {
         const tabId = tab.id
         await startVisualSearchInTab(tabId, command).catch((e) => {
           cancelPreOpenedSidePanel(tabId)

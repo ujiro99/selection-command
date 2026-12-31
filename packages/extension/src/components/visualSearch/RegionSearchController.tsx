@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { toast } from "sonner"
-import { ALIGN, OPEN_MODE, SIDE } from "@/const"
+import { ALIGN, OPEN_MODE, PAGE_ACTION_OPEN_MODE, SIDE } from "@/const"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { Menu } from "@/components/menu/Menu"
 import { useSettingsWithImageCache } from "@/hooks/useSettingsWithImageCache"
 import { useThemeContext } from "@/hooks/useTheme"
 import { usesIconColor } from "@/services/option/userStyles"
 import { popupContext, type ContextType } from "@/hooks/usePopupContext"
-import { commandSupportsInput, isVisualSearchCommand } from "@/lib/commandGuards"
+import {
+  commandSupportsInput,
+  commandUsesRegionCapture,
+  isPageActionCommand,
+  isVisualSearchCommand,
+} from "@/lib/commandGuards"
 import { VISUAL_SEARCH_LOCAL_START_EVENT } from "@/action/visualSearch"
 import { Ipc, ServiceWorkerCommand, TabCommand } from "@/services/ipc"
 import {
@@ -21,8 +26,10 @@ import type {
   ExecuteVisualSearchFromSnapshotParam,
 } from "@/services/visualSearch/serviceWorker"
 import type { ViewportMetrics, ViewportRect } from "@/services/visualSearch/geometry"
-import type { VisualSearchCommand } from "@/types"
+import type { PageActionCommand, VisualSearchCommand } from "@/types"
 import css from "@/components/Popup.module.css"
+
+type RegionCaptureCommand = VisualSearchCommand | PageActionCommand
 
 type ActiveRegionPopup = {
   captureId: string
@@ -30,7 +37,7 @@ type ActiveRegionPopup = {
 }
 
 type PendingGestureConfirm = {
-  command: VisualSearchCommand
+  command: RegionCaptureCommand
   snapshotId: string
   region: ViewportRect
   viewport: ViewportMetrics
@@ -82,7 +89,7 @@ export function RegionSearchController(): JSX.Element | null {
 
   useEffect(() => {
     const runFlow = async (
-      preselectedCommand?: VisualSearchCommand,
+      preselectedCommand?: RegionCaptureCommand,
       initialSnapshot?: { snapshotId: string; dataUrl: string },
     ) => {
       closeAndDiscard(true)
@@ -117,9 +124,14 @@ export function RegionSearchController(): JSX.Element | null {
         if (preselectedCommand && snapshot) {
           let dispatched = false
           let deferredConfirm = false
-          const needsSidePanelGesture =
-            preselectedCommand.visualSearchOption?.openMode ===
-            OPEN_MODE.SIDE_PANEL
+          const needsSidePanelGesture = isVisualSearchCommand(
+            preselectedCommand,
+          )
+            ? preselectedCommand.visualSearchOption?.openMode ===
+              OPEN_MODE.SIDE_PANEL
+            : isPageActionCommand(preselectedCommand) &&
+              preselectedCommand.pageActionOption?.openMode ===
+                PAGE_ACTION_OPEN_MODE.SIDE_PANEL
           const selection = await startRegionSelection({
             frozenSnapshotUrl: snapshot.dataUrl,
             onValidPointerUp: (res) => {
@@ -207,7 +219,7 @@ export function RegionSearchController(): JSX.Element | null {
     const handleStart = (
       param:
         | {
-            command?: VisualSearchCommand
+            command?: RegionCaptureCommand
             snapshotId?: string
             dataUrl?: string
           }
@@ -216,7 +228,7 @@ export function RegionSearchController(): JSX.Element | null {
       response: (res: boolean) => void,
     ) => {
       response(true)
-      const cmd = isVisualSearchCommand(param?.command)
+      const cmd = commandUsesRegionCapture(param?.command)
         ? param.command
         : undefined
       const initialSnapshot =
@@ -228,9 +240,9 @@ export function RegionSearchController(): JSX.Element | null {
     }
 
     const handleLocalStart = (event: Event) => {
-      const detail = (event as CustomEvent<{ command?: VisualSearchCommand }>)
+      const detail = (event as CustomEvent<{ command?: RegionCaptureCommand }>)
         .detail
-      const cmd = isVisualSearchCommand(detail?.command)
+      const cmd = commandUsesRegionCapture(detail?.command)
         ? detail.command
         : undefined
       void runFlow(cmd)

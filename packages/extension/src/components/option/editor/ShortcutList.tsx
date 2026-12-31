@@ -19,6 +19,7 @@ import {
   isSearchCommand,
   isPageActionCommand,
   isVisualSearchCommand,
+  pageActionUsesCapturedImage,
 } from "@/lib/commandGuards"
 import css from "./ShortcutList.module.css"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
@@ -90,9 +91,12 @@ const isTextSelectionOnly = (command: Command) => {
   }
 
   if (isPageActionCommand(command)) {
+    const usesImageOnly = pageActionUsesCapturedImage(command)
     return (
       command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.CURRENT_TAB &&
-      willUseClipboard(command)
+      (usesImageOnly
+        ? referencesPlaceholder(command, hasSelectionPlaceholder)
+        : willUseClipboard(command))
     )
   }
 

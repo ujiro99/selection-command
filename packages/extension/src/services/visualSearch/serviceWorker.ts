@@ -1,5 +1,12 @@
-import { OPEN_MODE, POPUP_TYPE } from "@/const"
-import { isVisualSearchCommand } from "@/lib/commandGuards"
+import { OPEN_MODE, PAGE_ACTION_OPEN_MODE, POPUP_TYPE } from "@/const"
+import {
+  isVisualSearchCommand,
+  pageActionUsesCapturedImage,
+} from "@/lib/commandGuards"
+import { registerSidePanelTab } from "@/services/pageAction/serviceWorker-sidePanel"
+import { withClearBeforeFirstInput } from "@/services/pageAction/helper"
+import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
+import { resolvePopupSize } from "@/services/option/defaultSettings"
 import {
   closeSidePanel,
   openPopupWindow,
@@ -17,6 +24,7 @@ import {
   captureAndCropRegion,
   captureViewportSnapshot,
   cropDataUrlToBlob,
+  encodeBlobForSessionImage,
   VisualSearchCaptureError,
 } from "./capture"
 import {
@@ -36,7 +44,12 @@ import {
 } from "./providers/bingVisualSearch"
 import type { VisualSearchProvider } from "./types"
 import type { VisualSearchProviderId } from "./providerIds"
-import type { ShowToastParam, VisualSearchCommand } from "@/types"
+import type {
+  PageActionCommand,
+  ShowToastParam,
+  VisualSearchCommand,
+} from "@/types"
+import type { SidePanelPendingAction } from "@/services/ipc"
 
 type Sender = chrome.runtime.MessageSender
 
@@ -247,7 +260,7 @@ export type CaptureSnapshotResult =
   | { ok: false; code: string; message: string }
 
 export type ExecuteVisualSearchFromSnapshotParam = {
-  command: VisualSearchCommand
+  command: VisualSearchCommand | PageActionCommand
   snapshotId: string
   region: ViewportRect
   viewport: ViewportMetrics
@@ -297,6 +310,106 @@ export const handleExecuteVisualSearchFromSnapshot = (
   if (tabId == null) {
     response({ ok: false, error: "No tab ID available." })
     return false
+  }
+
+  if (pageActionUsesCapturedImage(param.command)) {
+    const pageActionCmd = param.command
+    const { openMode, startUrl, userVariables, clearFirstInput } =
+      pageActionCmd.pageActionOption
+    const steps =
+      clearFirstInput === false
+        ? pageActionCmd.pageActionOption.steps
+        : withClearBeforeFirstInput(pageActionCmd.pageActionOption.steps)
+    const openedSidePanel =
+      openMode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL && isSidePanelSupported()
+    if (openedSidePanel) {
+      // Open synchronously before any await so pointerup preserves the gesture.
+      chrome.sidePanel
+        .setOptions({ tabId, path: SIDE_PANEL_RELAY_PATH, enabled: true })
+        .catch((e) => console.warn("[VisualSearch] setOptions failed:", e))
+      chrome.sidePanel
+        .open({ tabId })
+        .catch((e) => console.error("[VisualSearch] sidePanel.open failed:", e))
+    }
+
+    const snapshot = consumeSnapshot(param.snapshotId, tabId)
+    if (!snapshot) {
+      if (openedSidePanel) {
+        closeSidePanel(tabId).catch(() => {})
+      }
+      sendErrorToast(
+        tabId,
+        pageActionCmd.title || "Page Action",
+        "Captured snapshot expired. Please select a region again.",
+      )
+      response({ ok: false, error: "Snapshot missing or expired." })
+      return false
+    }
+
+    cropDataUrlToBlob(snapshot.dataUrl, param.region, param.viewport)
+      .then(({ blob }) => encodeBlobForSessionImage(blob))
+      .then(async (capturedImage) => {
+        if (openedSidePanel) {
+          const pending: SidePanelPendingAction = {
+            url: startUrl,
+            steps,
+            selectedText: "",
+            srcUrl: sender.tab?.url ?? "",
+            clipboardText: "",
+            userVariables: userVariables ?? [],
+            capturedImage,
+          }
+          await Storage.set<SidePanelPendingAction>(
+            SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
+            pending,
+          )
+          registerSidePanelTab(tabId, startUrl)
+          await chrome.sidePanel.setOptions({
+            tabId,
+            path: startUrl,
+            enabled: true,
+          })
+          response({ ok: true })
+          return
+        }
+
+        const size = resolvePopupSize(pageActionCmd.popupOption)
+        const { openAndRun } = await import(
+          "@/services/pageAction/serviceWorker"
+        )
+        openAndRun(
+          {
+            commandId: pageActionCmd.id,
+            url: startUrl,
+            pageUrl: pageActionCmd.pageActionOption.pageUrl,
+            steps,
+            left: Math.round(param.position?.x ?? 100),
+            top: Math.round(param.position?.y ?? 100),
+            ...size,
+            selectedText: "",
+            srcUrl: sender.tab?.url ?? "",
+            openMode,
+            userVariables: userVariables ?? [],
+            capturedImage,
+          },
+          sender,
+          (res) => response({ ok: res !== false }),
+        )
+      })
+      .catch((err) => {
+        if (openedSidePanel) {
+          closeSidePanel(tabId).catch(() => {})
+        }
+        const message =
+          err instanceof VisualSearchCaptureError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : "Failed to run captured-image page action."
+        sendErrorToast(tabId, pageActionCmd.title || "Page Action", message)
+        response({ ok: false, error: message })
+      })
+    return true
   }
 
   if (!isVisualSearchCommand(param.command)) {
@@ -399,7 +512,7 @@ export const handleExecuteVisualSearchFromSnapshot = (
  */
 export const startVisualSearchInTab = async (
   tabId: number,
-  command?: VisualSearchCommand,
+  command?: VisualSearchCommand | PageActionCommand,
 ): Promise<void> => {
   try {
     const tab = await chrome.tabs.get(tabId)

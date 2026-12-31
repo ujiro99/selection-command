@@ -7,7 +7,11 @@ import type { OpenSidePanelProps } from "@/services/chrome"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { getWindowPosition } from "@/services/screen"
 import { isValidString } from "@/lib/utils"
-import { isPageActionCommand } from "@/lib/commandGuards"
+import {
+  isPageActionCommand,
+  pageActionUsesCapturedImage,
+} from "@/lib/commandGuards"
+import { VISUAL_SEARCH_LOCAL_START_EVENT } from "@/action/visualSearch"
 import { PAGE_ACTION_OPEN_MODE, PAGE_ACTION_EVENT } from "@/const"
 import { resolvePopupSize } from "@/services/option/defaultSettings"
 import type { ActionExecuteParams, UrlParam } from "@/types"
@@ -31,6 +35,7 @@ export const PageAction = {
     selectionFromClipboard,
     userVariables,
     pageUrl,
+    captureId,
   }: ActionExecuteParams & PageActionParams) {
     if (!isPageActionCommand(command)) {
       console.error("command is not for PageAction.")
@@ -39,6 +44,17 @@ export const PageAction = {
 
     if (!isValidString(command.pageActionOption.startUrl)) {
       console.error("searchUrl is not valid.")
+      return
+    }
+
+    // When a Page Action consumes {{CapturedImage}} and no capture exists yet,
+    // trigger the snapshot-first region selector instead of executing immediately.
+    if (!captureId && pageActionUsesCapturedImage(command)) {
+      window.dispatchEvent(
+        new CustomEvent(VISUAL_SEARCH_LOCAL_START_EVENT, {
+          detail: { command },
+        }),
+      )
       return
     }
 

@@ -1,7 +1,7 @@
 import { SHORTCUT_NO_SELECTION_BEHAVIOR, SCREEN } from "@/const"
 import type { executeActionProps } from "@/services/contextMenus"
 import { Ipc, TabCommand } from "@/services/ipc"
-import { isVisualSearchCommand } from "@/lib/commandGuards"
+import { commandUsesRegionCapture } from "@/lib/commandGuards"
 import { startVisualSearchInTab } from "@/services/visualSearch/serviceWorker"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { getCurrentTab } from "@/services/chrome"
@@ -58,7 +58,7 @@ const syncSidePanelShortcutIds = (): Promise<void> => {
         )
         if (
           command &&
-          !isVisualSearchCommand(command) &&
+          !commandUsesRegionCapture(command) &&
           usesSidePanel(command)
         ) {
           ids.add(shortcut.id)
@@ -145,9 +145,10 @@ async function handleShortcutCommand(
     const enableSendTab =
       tab?.id && !tab.url?.startsWith("chrome") && !isChromeWebStoreUrl(tab.url)
 
-    // Region-based visual search shortcuts trigger snapshot-first region
-    // selection directly instead of reading text selection or clipboard.
-    if (isVisualSearchCommand(command)) {
+    // Region-based commands (Visual Search or CapturedImage Page Actions)
+    // trigger snapshot-first region selection directly without reading text
+    // selection or clipboard.
+    if (commandUsesRegionCapture(command)) {
       if (enableSendTab && tab?.id != null) {
         await startVisualSearchInTab(tab.id, command)
         executed = true
