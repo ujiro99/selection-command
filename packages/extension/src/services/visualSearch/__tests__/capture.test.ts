@@ -76,7 +76,10 @@ describe("visualSearch/capture", () => {
       viewport: { innerWidth: 1000, innerHeight: 800, devicePixelRatio: 2 },
     })
 
-    expect(captureVisibleTabMock).toHaveBeenCalledWith(7, { format: "png" })
+    expect(captureVisibleTabMock).toHaveBeenCalledWith(7, {
+      format: "jpeg",
+      quality: 92,
+    })
     expect(drawImageMock).toHaveBeenCalledWith(
       expect.anything(),
       20,

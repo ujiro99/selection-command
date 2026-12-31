@@ -109,8 +109,15 @@ export function RegionSearchController(): JSX.Element | null {
         // the side panel synchronously with a fresh user gesture.
         let snapshot = initialSnapshot
         if (preselectedCommand && !snapshot) {
-          // Wait for the dismissed selection popup to finish unmounting and
-          // repainting before taking the full-viewport snapshot.
+          // Clear the visual text-selection highlight before capturing so the
+          // screenshot shows the clean webpage. Any {{SelectedText}} payload
+          // was already copied into `invocation.selectionText` before launch.
+          try {
+            window.getSelection()?.removeAllRanges()
+          } catch {
+            // Ignore selection-clearing errors on restricted documents.
+          }
+          // Wait for the dismissed selection popup and highlight to repaint out.
           await waitTwoFrames()
           const snapRes = await Ipc.send<undefined, CaptureSnapshotResult>(
             ServiceWorkerCommand.captureVisualSnapshot,
