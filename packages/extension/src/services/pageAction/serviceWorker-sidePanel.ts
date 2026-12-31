@@ -247,16 +247,45 @@ export const resetSidePanelState = (): void => {
   sidePanelHostTabIds = null
 }
 
+const PENDING_ACTION_TTL_MS = 60_000
+
+// Serializes async read-modify-write operations on PA_SIDE_PANEL_PENDING so
+// concurrent enqueue/dequeue/remove calls cannot interleave and drop entries.
+let pendingQueueLock: Promise<unknown> = Promise.resolve()
+const withPendingQueueLock = <T>(fn: () => Promise<T>): Promise<T> => {
+  const next = pendingQueueLock.then(fn, fn)
+  pendingQueueLock = next.catch(() => {})
+  return next
+}
+
+const isExpiredPending = (
+  entry: SidePanelPendingAction | null | undefined,
+  now: number,
+): boolean =>
+  typeof entry?.createdAt === "number" &&
+  now - entry.createdAt >= PENDING_ACTION_TTL_MS
+
 const isValidPending = (
   entry: SidePanelPendingAction | null | undefined,
-): entry is SidePanelPendingAction => Boolean(entry?.url && entry?.steps?.length)
+  now: number,
+): entry is SidePanelPendingAction =>
+  Boolean(entry?.url && entry?.steps?.length && !isExpiredPending(entry, now))
 
 const readPendingQueue = async (): Promise<SidePanelPendingAction[]> => {
   const raw = await Storage.get<
     SidePanelPendingAction | SidePanelPendingAction[] | null
   >(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING)
   if (!raw) return []
-  return (Array.isArray(raw) ? raw : [raw]).filter(isValidPending)
+  const items = Array.isArray(raw) ? raw : [raw]
+  const now = Date.now()
+  const hadExpired = items.some((item) => isExpiredPending(item, now))
+  const valid = items.filter((item) => isValidPending(item, now))
+  // Prune expired entries immediately so stale image payloads do not linger,
+  // without issuing redundant writes for legacy malformed entries.
+  if (hadExpired) {
+    await writePendingQueue(valid)
+  }
+  return valid
 }
 
 const writePendingQueue = async (
@@ -272,47 +301,66 @@ const writePendingQueue = async (
  * pending actions from concurrent invocations. Backward-compatible with the
  * single-object storage shape when only one action is queued.
  */
-export const enqueuePendingSidePanelAction = async (
+export const enqueuePendingSidePanelAction = (
   action: SidePanelPendingAction,
-): Promise<void> => {
-  const queue = await readPendingQueue()
-  queue.push(action)
-  await writePendingQueue(queue)
-}
+): Promise<void> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    const stamped: SidePanelPendingAction = {
+      ...action,
+      createdAt: action.createdAt ?? Date.now(),
+    }
+    queue.push(stamped)
+    await writePendingQueue(queue)
+  })
 
 /**
  * Remove a specific pending action (e.g., if sidePanel.setOptions fails)
  * without clearing unrelated queued actions.
  */
-export const removePendingSidePanelAction = async (
+export const removePendingSidePanelAction = (
   target: SidePanelPendingAction,
-): Promise<void> => {
-  const queue = await readPendingQueue()
-  const remaining = queue.filter(
-    (item) => !(item.url === target.url && item.capturedImage?.dataUrl === target.capturedImage?.dataUrl && item.steps.length === target.steps.length),
-  )
-  await writePendingQueue(remaining)
-}
+): Promise<void> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    let removed = false
+    const remaining = queue.filter((item) => {
+      if (removed) return true
+      const sameEntry =
+        (target.createdAt != null && item.createdAt === target.createdAt && item.url === target.url) ||
+        (item.url === target.url &&
+          item.capturedImage?.dataUrl === target.capturedImage?.dataUrl &&
+          item.steps.length === target.steps.length &&
+          item.selectedText === target.selectedText)
+      if (sameEntry) {
+        removed = true
+        return false
+      }
+      return true
+    })
+    await writePendingQueue(remaining)
+  })
 
 /**
  * Dequeue the oldest pending side panel action matching `origin` (FIFO).
  */
-const dequeuePendingActionForOrigin = async (
+const dequeuePendingActionForOrigin = (
   origin: string,
-): Promise<SidePanelPendingAction | null> => {
-  const queue = await readPendingQueue()
-  const index = queue.findIndex((item) => {
-    try {
-      return new URL(item.url).origin === origin
-    } catch {
-      return false
-    }
+): Promise<SidePanelPendingAction | null> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    const index = queue.findIndex((item) => {
+      try {
+        return new URL(item.url).origin === origin
+      } catch {
+        return false
+      }
+    })
+    if (index < 0) return null
+    const [matched] = queue.splice(index, 1)
+    await writePendingQueue(queue)
+    return matched
   })
-  if (index < 0) return null
-  const [matched] = queue.splice(index, 1)
-  await writePendingQueue(queue)
-  return matched
-}
 
 /**
  * Read the next pending side panel action from session storage.

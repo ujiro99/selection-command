@@ -217,6 +217,8 @@ export type SidePanelPendingAction = {
   selectionHtml?: string
   capturedImage?: PageAction.RuntimeImageInput
   userVariables?: Array<UserVariable>
+  /** Timestamp set when enqueued; used to expire stale unconsumed entries. */
+  createdAt?: number
 }
 
 export namespace ExecPageAction {

@@ -337,13 +337,30 @@ describe("Region-capture bridge for CapturedImage Page Actions", () => {
       clipboardText: "",
     }
 
-    await enqueuePendingSidePanelAction(a)
-    expect(mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]).toEqual(a)
-
-    await enqueuePendingSidePanelAction(b)
-    expect(mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]).toEqual([a, b])
+    await Promise.all([
+      enqueuePendingSidePanelAction(a),
+      enqueuePendingSidePanelAction(b),
+    ])
+    const queued = mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING] as Array<{
+      url: string
+      createdAt?: number
+    }>
+    expect(queued).toHaveLength(2)
+    expect(queued[0].url).toBe(a.url)
+    expect(queued[1].url).toBe(b.url)
+    expect(typeof queued[0].createdAt).toBe("number")
 
     await removePendingSidePanelAction(a)
-    expect(mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING]).toEqual(b)
+    expect(
+      (mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING] as { url: string }).url,
+    ).toBe(b.url)
+
+    // Expired entry (>60s old) is pruned automatically on next enqueue.
+    const expired = { ...a, createdAt: Date.now() - 120_000 }
+    mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING] = expired
+    await enqueuePendingSidePanelAction(b)
+    expect(
+      (mem[SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING] as { url: string }).url,
+    ).toBe(b.url)
   })
 })
