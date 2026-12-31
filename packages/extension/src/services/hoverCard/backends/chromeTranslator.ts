@@ -157,10 +157,14 @@ const CLAUSE_DASH = new RegExp(
  */
 const replaceClauseDashes = (text: string) => text.replace(CLAUSE_DASH, ", ")
 
+/** A load that holds a translator: its calls in progress, and more. */
+type Holder = { holds: number; calls: number; onAbort: () => void }
+
 /**
- * The calls in progress on each translator, counted per load by its signal.
+ * The loads that hold each translator, by their signal: from when they get
+ * it until they end, whether or not a call is in progress.
  */
-const pendingCalls = new WeakMap<AITranslator, Map<AbortSignal, number>>()
+const holders = new WeakMap<AITranslator, Map<AbortSignal, Holder>>()
 
 /**
  * Discard the translator when a load is cancelled while its calls are in
@@ -168,13 +172,13 @@ const pendingCalls = new WeakMap<AITranslator, Map<AbortSignal, number>>()
  * Opera) keep translating a call whose signal is aborted, and later calls
  * wait behind it; destroy() stops them. Creating a translator again takes
  * about a millisecond once the model is loaded. A translator that another
- * load is using is kept.
+ * load holds is kept, even before it calls it.
  */
 function discardIfAbandoned(translator: AITranslator, signal: AbortSignal) {
-  const pending = pendingCalls.get(translator)
-  if (!pending || !(pending.get(signal) ?? 0)) return
-  pending.delete(signal)
-  if ([...pending.values()].some((count) => count > 0)) return
+  const held = holders.get(translator)
+  if (!held?.get(signal)?.calls) return
+  held.delete(signal)
+  if ([...held.keys()].some((other) => !other.aborted)) return
   const owner = entries.get(translator)
   if (owner && translators.get(owner.key) === owner.entry) {
     translators.delete(owner.key)
@@ -183,26 +187,57 @@ function discardIfAbandoned(translator: AITranslator, signal: AbortSignal) {
   translator.destroy()
 }
 
-/** Count a call in progress on the translator for the load of the signal. */
-function trackCall(translator: AITranslator, signal: AbortSignal) {
-  let pending = pendingCalls.get(translator)
-  if (!pending) {
-    pending = new Map()
-    pendingCalls.set(translator, pending)
+/** Hold the translator for the load of the signal; returns the release. */
+function holdTranslator(translator: AITranslator, signal: AbortSignal) {
+  let held = holders.get(translator)
+  if (!held) {
+    held = new Map()
+    holders.set(translator, held)
   }
-  if (!pending.has(signal)) {
-    signal.addEventListener(
-      "abort",
-      () => discardIfAbandoned(translator, signal),
-      { once: true },
-    )
+  let holder = held.get(signal)
+  if (!holder) {
+    const onAbort = () => discardIfAbandoned(translator, signal)
+    holder = { holds: 0, calls: 0, onAbort }
+    held.set(signal, holder)
+    signal.addEventListener("abort", onAbort, { once: true })
   }
-  pending.set(signal, (pending.get(signal) ?? 0) + 1)
+  const current = holder
+  current.holds++
   return () => {
-    const count = pending.get(signal)
-    if (count == null) return
-    if (count > 1) pending.set(signal, count - 1)
-    else pending.delete(signal)
+    if (--current.holds > 0 || held.get(signal) !== current) return
+    held.delete(signal)
+    signal.removeEventListener("abort", current.onAbort)
+  }
+}
+
+/** Count a call in progress for the load of the signal, which holds it. */
+function trackCall(translator: AITranslator, signal: AbortSignal) {
+  const holder = holders.get(translator)?.get(signal)
+  if (holder) holder.calls++
+  return () => {
+    if (holder) holder.calls--
+  }
+}
+
+/**
+ * Get the translator of the pair and hold it for the load while fn uses it.
+ */
+async function withTranslator<T>(
+  sourceLanguage: string,
+  targetLanguage: string,
+  opts: { signal: AbortSignal; onProgress?: (fraction: number) => void },
+  fn: (translator: AITranslator) => Promise<T>,
+): Promise<T> {
+  const translator = await createTranslator(
+    sourceLanguage,
+    targetLanguage,
+    opts.onProgress,
+  )
+  const release = holdTranslator(translator, opts.signal)
+  try {
+    return await fn(translator)
+  } finally {
+    release()
   }
 }
 
@@ -265,21 +300,22 @@ export async function translateTexts(
     availability,
   })
   if (availability === "unavailable") return null
-  const translator = await createTranslator(
+  return withTranslator(
     sourceLanguage,
     targetLanguage,
-    onProgress,
-  )
-  return Promise.all(
-    texts.map((text, i) =>
-      translateUnit(
-        translator,
-        text,
-        sourceLanguage,
-        signal,
-        `text ${i + 1}/${texts.length}`,
+    { signal, onProgress },
+    (translator) =>
+      Promise.all(
+        texts.map((text, i) =>
+          translateUnit(
+            translator,
+            text,
+            sourceLanguage,
+            signal,
+            `text ${i + 1}/${texts.length}`,
+          ),
+        ),
       ),
-    ),
   )
 }
 
@@ -372,27 +408,35 @@ function loadSlowPairs(): Promise<void> {
   return slowPairsLoaded
 }
 
-function saveSlowPairs() {
-  Storage.set(
+/** Saves the judgement of the pair, keeping those another page saved. */
+function saveSlowPair(pair: string, slow: boolean) {
+  Storage.update<Record<string, boolean> | undefined>(
     LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
-    Object.fromEntries(slowPairs),
+    (stored) => ({ ...stored, [pair]: slow }),
   ).catch((e) => logHoverCard("failed to save the translator speed:", e))
 }
 
 /**
  * Measures the speed of the translator over a batch of blocks: the time
- * since the batch started divided by the characters translated so far. It
- * is the throughput, whether the browser translates the texts one at a time
- * or in parallel, so a queued call is not taken for a slow one.
+ * since its first text returned, divided by the characters returned since.
+ * It is the throughput, whether the browser translates the texts one at a
+ * time or in parallel, so a queued call is not taken for a slow one.
  */
 function createSpeedMeter(pair: string) {
-  const started = performance.now()
+  // Measured from the first text returned: the first call has a fixed cost,
+  // e.g. of a translator just created, which a short text would take for a
+  // slow translator.
+  let started: number | null = null
   let chars = 0
   return {
     /** Whether the translator is slow, as far as measured. */
     isSlow: () => slowPairs.get(pair) ?? false,
     /** Records a text that the translator has returned. */
     record(length: number) {
+      if (started == null) {
+        started = performance.now()
+        return
+      }
       chars += length
       const elapsed = performance.now() - started
       // Too little to judge: keep what the last batch found.
@@ -405,7 +449,7 @@ function createSpeedMeter(pair: string) {
         slow,
       })
       slowPairs.set(pair, slow)
-      saveSlowPairs()
+      saveSlowPair(pair, slow)
     },
   }
 }
@@ -649,32 +693,36 @@ export const chromeTranslatorBackend: HoverCardBackend<
         continue
       }
 
-      const translator = await createTranslator(
-        source,
-        targetLanguage,
-        ctx.onProgress,
-      )
       const started = performance.now()
-      const blocks = await translateBlocks(
-        translator,
-        sourceBlocks,
+      const blocks = await withTranslator(
         source,
         targetLanguage,
-        signal,
-        onPartial &&
-          ((partial) => {
-            // Not the text as it is: the source language may be wrong, and
-            // the next candidate is tried then.
-            const text = joinBlocks(partial)
-            const sourceText = joinBlocks(sourceBlocks.slice(0, partial.length))
-            if (isUntranslated(sourceText, text)) return
-            onPartial({
-              text,
-              blocks: partial,
-              sourceLanguage: source,
-              targetLanguage,
-            })
-          }),
+        { signal, onProgress: ctx.onProgress },
+        (translator) =>
+          translateBlocks(
+            translator,
+            sourceBlocks,
+            source,
+            targetLanguage,
+            signal,
+            onPartial &&
+              ((partial) => {
+                // Only a text that changed: the source language may be
+                // wrong, and the next candidate is tried then. A short text
+                // as it is cannot be told from a name kept as it is.
+                const text = joinBlocks(partial)
+                const sourceText = joinBlocks(
+                  sourceBlocks.slice(0, partial.length),
+                )
+                if (normalize(sourceText) === normalize(text)) return
+                onPartial({
+                  text,
+                  blocks: partial,
+                  sourceLanguage: source,
+                  targetLanguage,
+                })
+              }),
+          ),
       )
       const text = joinBlocks(blocks)
       logHoverCard(

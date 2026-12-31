@@ -162,7 +162,9 @@ export async function loadHoverCard(
       elapsedMs: performance.now() - started,
     })
     const node = provider.render(output, { backendId })
-    if (key != null) remember(key, node)
+    if (key != null && (provider.isCacheable?.(output) ?? true)) {
+      remember(key, node)
+    }
     return node
   } catch (e) {
     const attempts = (e as { attempts?: HoverCardAttempt[] }).attempts

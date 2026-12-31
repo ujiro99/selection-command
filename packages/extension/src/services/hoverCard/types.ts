@@ -117,6 +117,12 @@ export interface HoverCardProvider<I, O> {
   backends: HoverCardBackend<I, O>[]
   /** Key of the result in the page's cache; null not to cache it. */
   cacheKey(input: I, ctx: HoverCardContext): string | null
+  /**
+   * Whether a result may be cached, when its input has a key; e.g. not one
+   * that asks to change a setting, which the user may have done since.
+   * All are cached by default.
+   */
+  isCacheable?(output: O): boolean
   render(output: O, meta: HoverCardResultMeta): React.ReactNode
   messages?: HoverCardMessages
 }

@@ -47,6 +47,9 @@ export const translateProvider: HoverCardProvider<
     return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.text}:${JSON.stringify(input.blocks ?? null)}`
   },
 
+  // The setup asked for may be done before the text is selected again.
+  isCacheable: (output) => !isSiteOutput(output) || output.setup == null,
+
   render(output, meta) {
     if (isSiteOutput(output)) {
       return (

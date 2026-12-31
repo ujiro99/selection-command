@@ -1,7 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
-import { isOpera, translatorSetupNeeded } from "../translatorSetup"
+import { __test, translatorSetupNeeded } from "../translatorSetup"
 import { chromeTranslatorBackend } from "../backends/chromeTranslator"
 import { translateSiteBackend } from "../backends/translateSite"
+import { translateProvider } from "../providers/translate"
+
+const { isOpera } = __test
 
 const OPERA_BRANDS = [
   { brand: "Chromium", version: "140" },
@@ -66,6 +69,13 @@ describe("translatorSetup", () => {
     expect(await translatorSetupNeeded("tr")).toBeNull()
   })
 
+  it("HC-OS-12: 正常系: 翻訳先が使えず、ほかの組がダウンロードできるなら、案内しない", async () => {
+    // Opera then tells the pairs apart: the target is not supported.
+    stubBrowser(OPERA_BRANDS)
+    stubTranslator({ "en>tr": "unavailable", "en>es": "downloadable" })
+    expect(await translatorSetupNeeded("tr")).toBeNull()
+  })
+
   it("HC-OS-06: 正常系: 使えるなら案内しない", async () => {
     stubBrowser(OPERA_BRANDS)
     stubTranslator({})
@@ -119,5 +129,13 @@ describe("translatorSetup", () => {
       { signal: new AbortController().signal, ctx },
     )
     expect(output.setup).toBeUndefined()
+  })
+
+  it("HC-OS-13: 案内つきの結果はキャッシュしない", () => {
+    const siteUrl = "https://translate.google.com/"
+    expect(
+      translateProvider.isCacheable?.({ siteUrl, setup: "enableAi" }),
+    ).toBe(false)
+    expect(translateProvider.isCacheable?.({ siteUrl })).toBe(true)
   })
 })

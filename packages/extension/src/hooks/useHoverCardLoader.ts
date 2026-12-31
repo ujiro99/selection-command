@@ -78,7 +78,23 @@ export function useHoverCardLoader(
           targetLanguage: resolveTargetLanguage(opt),
           targetCurrency: opt.targetCurrency,
           onProgress: (progress) => {
-            if (!ac.signal.aborted) setState({ status: "loading", progress })
+            if (ac.signal.aborted) return
+            // The content shown so far stays, e.g. while the model of another
+            // candidate language is downloaded.
+            setLoaded((prev) => ({
+              optionKey,
+              selection,
+              state: {
+                status: "loading",
+                progress,
+                content:
+                  prev?.selection === selection &&
+                  prev.optionKey === optionKey &&
+                  prev.state.status === "loading"
+                    ? prev.state.content
+                    : undefined,
+              },
+            }))
           },
         },
         onPartial: (content) => {

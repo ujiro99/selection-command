@@ -60,7 +60,7 @@ function HoverCardContent({ state, onActivate, messages }: BodyProps) {
           <>
             {state.content}
             <div className="mt-2">
-              <HoverCardLoading messages={messages} />
+              <HoverCardLoading progress={state.progress} messages={messages} />
             </div>
           </>
         )

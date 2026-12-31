@@ -17,7 +17,7 @@ type NavigatorWithUAData = Navigator & {
 }
 
 /** Whether the browser is Opera, which names itself in the brands. */
-export function isOpera(): boolean {
+function isOpera(): boolean {
   const nav = globalThis.navigator as NavigatorWithUAData | undefined
   const brands = nav?.userAgentData?.brands
   if (brands != null) return brands.some((b) => /\bOpera\b/.test(b.brand))
@@ -68,11 +68,13 @@ async function toSetup(
   // Not known: translate as before.
   if (availability == null || availability === "available") return null
   if (availability !== "unavailable") return "downloadModel"
-  // The target language may not be supported: the reference pair tells.
+  // Every pair is "unavailable" while the AI is off. When another pair is
+  // not, only the target language is not supported: nothing to set up.
   const reference = await availabilityOf(REFERENCE_PAIR)
-  if (reference === "unavailable") return "enableAi"
-  if (reference === "downloadable" || reference === "downloading") {
-    return "downloadModel"
-  }
-  return null
+  return reference === "unavailable" ? "enableAi" : null
+}
+
+/** Test-only exports. Do not use in production code. */
+export const __test = {
+  isOpera,
 }
