@@ -267,13 +267,18 @@ export const update = (
     const index = steps.findIndex((s) => s.id === param.id)
     if (index !== -1) {
       const step = steps[index]
+      const nextParam =
+        param.partial.param?.type &&
+        param.partial.param.type !== step.param.type
+          ? (param.partial.param as PageAction.Parameter)
+          : ({
+              ...step.param,
+              ...param.partial.param,
+            } as PageAction.Parameter)
       steps[index] = {
         ...step,
         ...param.partial,
-        param: {
-          ...step.param,
-          ...param.partial.param,
-        } as PageAction.Parameter,
+        param: nextParam,
       }
       await Storage.set<PageActionRecordingData>(
         SESSION_STORAGE_KEY.PA_RECORDING,

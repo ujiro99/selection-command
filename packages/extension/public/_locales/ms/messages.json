@@ -2052,5 +2052,13 @@
   "PageAction_InputMenu_mark_capturedImage": {
     "message": "CapturedImage",
     "description": "Readable placeholder token inserted into a filePaste step for runtime binary image input"
+  },
+  "PageAction_Item_convertToFilePaste": {
+    "message": "Tukar ke Tampal Fail",
+    "description": "Button in the Page Action step editor to convert a recorded step into a filePaste step"
+  },
+  "Option_pageAction_requiresRegionCapture": {
+    "message": "Memerlukan tangkapan kawasan",
+    "description": "Badge shown in the Page Action editor when a filePaste step uses CapturedImage"
   }
 }

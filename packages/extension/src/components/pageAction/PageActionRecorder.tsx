@@ -11,8 +11,10 @@ import { RemoveDialog } from "@/components/option/RemoveDialog"
 import { TypeIcon } from "@/components/pageAction/TypeIcon"
 import { Controller } from "@/components/pageAction/Controller"
 import { Draggable } from "@/components/pageAction/Draggable"
+import type { StepDraft } from "@/components/pageAction/PageActionItem"
 
-import type { PageAction } from "@/services/pageAction"
+import { buildFilePasteParam, type PageAction } from "@/services/pageAction"
+import { PAGE_ACTION_EVENT } from "@/const"
 import { Storage, SESSION_STORAGE_KEY as STORAGE_KEY } from "@/services/storage"
 import { Ipc, ServiceWorkerCommand, TabCommand } from "@/services/ipc"
 import type {
@@ -49,10 +51,22 @@ export function PageActionRecorder(): JSX.Element {
   const [controllerElm, setControllerElm] = useState<HTMLDivElement | null>()
 
   // for Editor
-  const [editId, setEditId] = useState<string | null>(null)
-  const editStep = steps.find((a) => a.id === editId)
-  const editorValue = (editStep?.param as PageAction.Input)?.value
-  const editorOpen = !isEmpty(editId)
+  const [editorState, setEditorState] = useState<{
+    id: string
+    mode: "edit" | "convert"
+    draft?: StepDraft
+  } | null>(null)
+  const editStep = editorState
+    ? steps.find((a) => a.id === editorState.id)
+    : undefined
+  const isConvertMode = editorState?.mode === "convert"
+  const editorValue = isConvertMode
+    ? ""
+    : ((editStep?.param as PageAction.Input | PageAction.FilePaste)?.value ??
+      "")
+  const editorOpen = editorState != null
+  const showFilePaste =
+    isConvertMode || editStep?.param.type === PAGE_ACTION_EVENT.filePaste
 
   // for RemoveDialog
   const [removeId, setRemoveId] = useState<string | null>(null)
@@ -61,11 +75,29 @@ export function PageActionRecorder(): JSX.Element {
   const hasLabel = !isEmpty(removeStep?.param.label)
 
   const editInputAction = (value: string) => {
-    Ipc.send(ServiceWorkerCommand.updatePageAction, {
-      id: editId,
-      partial: { param: { value } },
-    })
-    setEditId(null)
+    if (!editorState || !editStep) return
+    if (editorState.mode === "convert") {
+      const nextParam = buildFilePasteParam(
+        editStep.param,
+        value,
+        editorState.draft?.label,
+      )
+      if (nextParam) {
+        Ipc.send(ServiceWorkerCommand.updatePageAction, {
+          id: editorState.id,
+          partial: {
+            delayMs: editorState.draft?.delayMs ?? editStep.delayMs,
+            param: nextParam,
+          },
+        })
+      }
+    } else {
+      Ipc.send(ServiceWorkerCommand.updatePageAction, {
+        id: editorState.id,
+        partial: { param: { value } },
+      })
+    }
+    setEditorState(null)
   }
 
   const handleOnChangeStep = (
@@ -181,7 +213,10 @@ export function PageActionRecorder(): JSX.Element {
             <Controller
               steps={steps}
               onClickRemove={setRemoveId}
-              onClickEdit={setEditId}
+              onClickEdit={(id) => setEditorState({ id, mode: "edit" })}
+              onConvertToFilePaste={(id, draft) =>
+                setEditorState({ id, mode: "convert", draft })
+              }
               onChange={handleOnChangeStep}
               isRecordEnabled={!(editorOpen || removeOpen)}
               ref={setControllerElm}
@@ -190,11 +225,18 @@ export function PageActionRecorder(): JSX.Element {
           <div className={cn("contents", css.zoomScope)} style={zoomStyle}>
             {!editorOpen && <InputPopup userVariables={userVariables} />}
             <InputEditor
+              key={
+                editorState
+                  ? `${editorState.mode}-${editorState.id}`
+                  : "closed"
+              }
               open={editorOpen}
-              onOpenChange={(o) => !o && setEditId(null)}
+              onOpenChange={(o) => !o && setEditorState(null)}
               value={editorValue}
               onSubmit={editInputAction}
               userVariables={userVariables}
+              showFilePaste={showFilePaste}
+              requireNonEmpty={isConvertMode}
             />
             <RemoveDialog
               open={removeOpen}

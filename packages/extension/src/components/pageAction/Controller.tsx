@@ -9,6 +9,7 @@ import {
   LoaderCircle,
 } from "lucide-react"
 import { StepList } from "@/components/pageAction/StepList"
+import type { StepDraft } from "@/components/pageAction/PageActionItem"
 import { usePageActionContext } from "@/hooks/pageAction/usePageActionContext"
 import { PageActionListener as Listener } from "@/services/pageAction"
 import { Ipc, ServiceWorkerCommand, RunPageAction } from "@/services/ipc"
@@ -29,6 +30,7 @@ type Props = {
   isRecordEnabled: boolean
   onClickRemove: (id: string) => void
   onClickEdit: (id: string) => void
+  onConvertToFilePaste?: (id: string, draft: StepDraft) => void
   onChange: (id: string, partial: DeepPartial<PageActionStep>) => void
 }
 
@@ -192,6 +194,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
             failedMessage={failedMessage}
             onClickRemove={props.onClickRemove}
             onClickEdit={props.onClickEdit}
+            onConvertToFilePaste={props.onConvertToFilePaste}
             onChange={props.onChange}
             onChangeHover={setHover}
           />

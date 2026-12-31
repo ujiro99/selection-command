@@ -9,6 +9,7 @@ import {
   PAGE_ACTION_EVENT,
   PAGE_ACTION_CONTROL,
   PAGE_ACTION_TIMEOUT as TIMEOUT,
+  SelectorType,
 } from "@/const"
 import { pollUntil, type PollOptions } from "./elementWait"
 import { queryElement } from "./queryElement"
@@ -370,6 +371,46 @@ export async function runFilePaste(
     return [false, `Element not found: ${label}`]
   }
   return [false, `Paste not accepted: ${label}`]
+}
+
+export function getFilePasteTargetSelector(
+  param: PageAction.Parameter,
+): { selector: string; selectorType: SelectorType } | null {
+  if (param.type === PAGE_ACTION_EVENT.keyboard) {
+    return param.targetSelector.trim() !== ""
+      ? { selector: param.targetSelector, selectorType: param.selectorType }
+      : null
+  }
+  if (
+    param.type === PAGE_ACTION_EVENT.click ||
+    param.type === PAGE_ACTION_EVENT.doubleClick ||
+    param.type === PAGE_ACTION_EVENT.tripleClick ||
+    param.type === PAGE_ACTION_EVENT.input
+  ) {
+    return param.selector.trim() !== ""
+      ? { selector: param.selector, selectorType: param.selectorType }
+      : null
+  }
+  return null
+}
+
+export function buildFilePasteParam(
+  param: PageAction.Parameter,
+  value: string,
+  labelOverride?: string,
+): PageAction.FilePaste | null {
+  const target = getFilePasteTargetSelector(param)
+  if (!target) return null
+  const label = (labelOverride ?? param.label).trim() || "File paste"
+  return {
+    type: PAGE_ACTION_EVENT.filePaste,
+    label,
+    selector: target.selector,
+    selectorType: target.selectorType,
+    value,
+    fileName: "capture.png",
+    fileType: "image/png",
+  }
 }
 
 export const paramToStr = (param: PageAction.Parameter): string => {

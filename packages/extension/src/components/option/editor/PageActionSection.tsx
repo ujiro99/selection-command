@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react"
 import { useFieldArray } from "react-hook-form"
-import { Disc3 } from "lucide-react"
+import { Disc3, ScanSearch } from "lucide-react"
 import { FormLabel, FormDescription } from "@/components/ui/form"
-import type { PageAction } from "@/services/pageAction"
+import { buildFilePasteParam, type PageAction } from "@/services/pageAction"
+import { INSERT, toInsertTemplate } from "@/services/pageAction/insertSymbols"
+import type { StepDraft } from "@/components/pageAction/PageActionItem"
 import { t as _t } from "@/services/i18n"
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 import { cn, isEmpty, capitalize } from "@/lib/utils"
@@ -24,6 +26,7 @@ import { useAiServiceForUrl } from "@/hooks/option/useAiServiceForUrl"
 
 /** Variable name suggested for prompt templates on AI services. */
 const PROMPT_VARIABLE_NAME = "Prompt"
+const CAPTURED_IMAGE_TEMPLATE = toInsertTemplate(INSERT.CAPTURED_IMAGE)
 
 type PageActionSectionProps = {
   form: any
@@ -67,11 +70,29 @@ export const PageActionSection = ({
     (step) => (step.param as Partial<PageAction.Input>).value ?? "",
   )
 
+  const usesCapturedImage = steps.some(
+    (step) =>
+      step.param.type === PAGE_ACTION_EVENT.filePaste &&
+      step.param.value.trim() === CAPTURED_IMAGE_TEMPLATE,
+  )
+
   // for Editor
-  const [editId, setEditId] = useState<string | null>(null)
-  const editStep = steps.find((a) => a.id === editId)
-  const editorValue = (editStep?.param as PageAction.Input)?.value
-  const editorOpen = !isEmpty(editId)
+  const [editorState, setEditorState] = useState<{
+    id: string
+    mode: "edit" | "convert"
+    draft?: StepDraft
+  } | null>(null)
+  const editStep = editorState
+    ? steps.find((a) => a.id === editorState.id)
+    : undefined
+  const isConvertMode = editorState?.mode === "convert"
+  const editorValue = isConvertMode
+    ? ""
+    : ((editStep?.param as PageAction.Input | PageAction.FilePaste)?.value ??
+      "")
+  const editorOpen = editorState != null
+  const showFilePaste =
+    isConvertMode || editStep?.param.type === PAGE_ACTION_EVENT.filePaste
 
   // for RemoveDialog
   const [removeId, setRemoveId] = useState<string | null>(null)
@@ -80,18 +101,31 @@ export const PageActionSection = ({
   const hasLabel = !isEmpty(removeStep?.param.label)
 
   const editAction = (value: string) => {
-    if (!editStep) return
-    pageActionArray.update(
-      steps.findIndex((a) => a.id === editId),
-      {
+    if (!editorState || !editStep) return
+    const index = steps.findIndex((a) => a.id === editorState.id)
+    if (index === -1) return
+    if (editorState.mode === "convert") {
+      const nextParam = buildFilePasteParam(
+        editStep.param,
+        value,
+        editorState.draft?.label,
+      )
+      if (!nextParam) return
+      pageActionArray.update(index, {
+        ...editStep,
+        delayMs: editorState.draft?.delayMs ?? editStep.delayMs,
+        param: nextParam,
+      })
+    } else {
+      pageActionArray.update(index, {
         ...editStep,
         param: {
           ...editStep.param,
           value,
         },
-      },
-    )
-    setEditId(null)
+      })
+    }
+    setEditorState(null)
   }
 
   const removeAction = (id: string | null) => {
@@ -182,12 +216,24 @@ export const PageActionSection = ({
         <div className="w-2/6">
           <FormLabel>{t("pageAction_title")}</FormLabel>
           <FormDescription>{t("pageAction_desc")}</FormDescription>
+          {usesCapturedImage && (
+            <p
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-900/40 dark:text-sky-200"
+              data-testid="page-action-region-capture-badge"
+            >
+              <ScanSearch className="size-3.5" />
+              <span>{t("pageAction_requiresRegionCapture")}</span>
+            </p>
+          )}
         </div>
         <div className="w-4/6 relative">
           <StepList
             steps={pageActionArray.fields as unknown as PageActionStep[]}
             onClickRemove={setRemoveId}
-            onClickEdit={setEditId}
+            onClickEdit={(id) => setEditorState({ id, mode: "edit" })}
+            onConvertToFilePaste={(id, draft) =>
+              setEditorState({ id, mode: "convert", draft })
+            }
             onChange={handleChange}
           />
           <button
@@ -212,13 +258,15 @@ export const PageActionSection = ({
         </div>
       </div>
       <InputEditor
+        key={editorState ? `${editorState.mode}-${editorState.id}` : "closed"}
         open={editorOpen}
-        onOpenChange={(o) => !o && setEditId(null)}
+        onOpenChange={(o) => !o && setEditorState(null)}
         value={editorValue}
         onSubmit={editAction}
         portal={true}
         userVariables={watch("pageActionOption.userVariables")}
-        showFilePaste={editStep?.param.type === PAGE_ACTION_EVENT.filePaste}
+        showFilePaste={showFilePaste}
+        requireNonEmpty={isConvertMode}
       />
       <RemoveDialog
         open={removeOpen}

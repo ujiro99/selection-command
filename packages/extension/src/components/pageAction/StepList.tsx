@@ -1,5 +1,5 @@
 import { cn, onHover } from "@/lib/utils"
-import { PageActionItem } from "@/components/pageAction/PageActionItem"
+import { PageActionItem, type StepDraft } from "@/components/pageAction/PageActionItem"
 import { CircleDashed } from "lucide-react"
 import type { PageActionStep, DeepPartial } from "@/types"
 
@@ -16,6 +16,7 @@ type Props = {
   failedMessage?: string
   onClickRemove?: (id: string) => void
   onClickEdit?: (id: string) => void
+  onConvertToFilePaste?: (id: string, draft: StepDraft) => void
   onChange?: (id: string, partial: DeepPartial<PageActionStep>) => void
   onChangeHover?: (hover: boolean) => void
 }
@@ -43,6 +44,7 @@ export function StepList(props: Props): JSX.Element {
           failedMessage={failedMessage}
           onClickRemove={onClickRemove}
           onClickEdit={onClickEdit}
+          onConvertToFilePaste={props.onConvertToFilePaste}
           onChange={onChange}
           testId={TEST_IDS.pageActionStep(step.param.type)}
           className={cn(
