@@ -8,39 +8,29 @@ import {
 } from "./index"
 
 /**
- * openOptionPage() that also records how the page was opened. When an
- * options page tab that has finished loading is only brought to the front,
- * the page does not load again, so option_screen_opened is sent from here
- * with `tab_reused`. A tab still loading reads the source itself.
+ * openOptionPage() that also records how the page was opened. When a loaded
+ * options page is only brought to the front, the page does not load again,
+ * so option_screen_opened is sent from here with `tab_reused`.
  *
  * The page is opened without waiting for the record to be written: writing
  * the session storage is far quicker than loading the page, and callers
  * expect the tab to be opened right away.
  */
-export function openOptionPageFrom(
+export async function openOptionPageFrom(
   source: OptionOpenSource,
   path: string = OPTION_PAGE_PATH,
+  excludeTabId?: number,
 ): ReturnType<typeof openOptionPage> {
   const recorded = recordOptionOpenSource(source)
-  // Promise.resolve keeps a value that is not a promise from throwing here.
-  return Promise.resolve(openOptionPage(path)).then(async (result) => {
-    // A navigation (path with parameters) loads the page, which reads the
-    // source itself.
-    const reusedLoadedTab =
-      result != null &&
-      !result.created &&
-      path === OPTION_PAGE_PATH &&
-      result.tab?.status === "complete" &&
-      !result.tab?.pendingUrl
-    if (reusedLoadedTab) {
-      await recorded
-      await clearOptionOpenSource()
-      sendEvent(
-        ANALYTICS_EVENTS.OPTION_SCREEN_OPENED,
-        { open_source: source, tab_reused: "true" },
-        SCREEN.SERVICE_WORKER,
-      )
-    }
-    return result
-  })
+  const result = await openOptionPage(path, excludeTabId)
+  if (result.reused) {
+    await recorded
+    await clearOptionOpenSource()
+    void sendEvent(
+      ANALYTICS_EVENTS.OPTION_SCREEN_OPENED,
+      { open_source: source, tab_reused: "true" },
+      SCREEN.SERVICE_WORKER,
+    )
+  }
+  return result
 }

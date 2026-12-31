@@ -221,20 +221,21 @@ export async function isAnalyticsEnabled(
 
 // https://developer.chrome.com/docs/extensions/how-to/integrate/google-analytics-4
 
+/** Send an event. Never rejects: analytics must not break the caller. */
 export async function sendEvent(
   name: AnalyticsEventName,
   params: any,
   screen = SCREEN.CONTENT_SCRIPT,
 ) {
-  logEvent(name, params, screen)
-  if (SENDING_DISABLED) return
-
-  // Respect the user's choice to stop sending this kind of data.
-  if (!(await isAnalyticsEnabled(name))) {
-    return
-  }
-
   try {
+    logEvent(name, params, screen)
+    if (SENDING_DISABLED) return
+
+    // Respect the user's choice to stop sending this kind of data.
+    if (!(await isAnalyticsEnabled(name))) {
+      return
+    }
+
     const sender = await resolveSender()
     await postEvent(sender, name, params, screen)
   } catch (e) {
@@ -349,23 +350,9 @@ export async function prepareUnloadEventSender(
   }
 }
 
-// Called on every HUB_LINK_CLICK, so the options page can record it as its
-// last action without this module depending on the page's tracking.
-const hubLinkClickListeners = new Set<(route: HubLinkRoute) => void>()
-
-export function addHubLinkClickListener(
-  listener: (route: HubLinkRoute) => void,
-): () => void {
-  hubLinkClickListeners.add(listener)
-  return () => {
-    hubLinkClickListeners.delete(listener)
-  }
-}
-
 // Sends HUB_LINK_CLICK for the given route. Every route to the Hub lives on
 // the options page, so the screen is fixed here.
 export function sendHubLinkClick(route: HubLinkRoute) {
-  hubLinkClickListeners.forEach((listener) => listener(route))
   return sendEvent(
     ANALYTICS_EVENTS.HUB_LINK_CLICK,
     { event_label: route },
@@ -423,7 +410,7 @@ export function getOrCreateClientId(): Promise<string> {
 // GA4 caps event parameter values at 100 characters.
 const MAX_PARAM_LENGTH = 100
 
-const truncateParam = (value: string): string =>
+export const truncateParam = (value: string): string =>
   value.slice(0, MAX_PARAM_LENGTH)
 
 // Matches URLs of any scheme (https:, chrome-extension:, file:, ...).

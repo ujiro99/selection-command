@@ -6,8 +6,8 @@ import {
   ANALYTICS_EVENTS,
   HUB_LINK_ROUTE,
   sendEvent,
-  sendHubLinkClick,
 } from "@/services/analytics"
+import { recordHubLinkClick } from "@/services/optionScreenAnalytics"
 import { SCREEN } from "@/const"
 import { shareCommandToHub, isHubRegistered } from "@/services/hubShare"
 import type { SelectionCommand } from "@/types"
@@ -94,7 +94,7 @@ function showHubShareToastNow(
                   SCREEN.OPTION,
                 )
               } else {
-                sendHubLinkClick(HUB_LINK_ROUTE.SHARE_TOAST)
+                recordHubLinkClick(HUB_LINK_ROUTE.SHARE_TOAST)
               }
 
               toast.dismiss(toastId)

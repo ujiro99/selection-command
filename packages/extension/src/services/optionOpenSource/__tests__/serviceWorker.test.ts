@@ -30,14 +30,15 @@ describe("openOptionPageFrom", () => {
     await openOptionPageFrom("toolbar_icon")
 
     expect(recordOptionOpenSource).toHaveBeenCalledWith("toolbar_icon")
-    expect(mockOpen).toHaveBeenCalledWith("src/options_page.html")
+    expect(mockOpen).toHaveBeenCalledWith("src/options_page.html", undefined)
     expect(sendEvent).not.toHaveBeenCalled()
   })
 
   it("OOSW-02: 読み込み済みのタブを前面に出しただけなら、記録を消して tab_reused で送る", async () => {
     mockOpen.mockResolvedValue({
-      tab: { id: 1, status: "complete" } as chrome.tabs.Tab,
+      tab: { id: 1 } as chrome.tabs.Tab,
       created: false,
+      reused: true,
     })
 
     await openOptionPageFrom("toolbar_icon")
@@ -50,33 +51,24 @@ describe("openOptionPageFrom", () => {
     )
   })
 
-  it("OOSW-03: 読み込み中のタブは再利用とみなさず、ページに経路を読ませる", async () => {
+  it("OOSW-03: ページが読み込まれるときは、ページに経路を読ませる", async () => {
     mockOpen.mockResolvedValue({
-      tab: {
-        id: 1,
-        status: "loading",
-        pendingUrl: "chrome-extension://id/src/options_page.html",
-      } as chrome.tabs.Tab,
+      tab: { id: 1 } as chrome.tabs.Tab,
       created: false,
-    })
-
-    await openOptionPageFrom("toolbar_icon")
-
-    expect(clearOptionOpenSource).not.toHaveBeenCalled()
-    expect(sendEvent).not.toHaveBeenCalled()
-  })
-
-  it("OOSW-04: パラメータ付きで開くときはページに経路を読ませる", async () => {
-    mockOpen.mockResolvedValue({
-      tab: { id: 1, status: "complete" } as chrome.tabs.Tab,
-      created: false,
+      reused: false,
     })
 
     await openOptionPageFrom(
-      "add_page_rule",
-      "src/options_page.html?addPageRule=x#pageRules",
+      "hub_edit",
+      "src/options_page.html?editCommand=x#commands",
+      7,
     )
 
+    expect(mockOpen).toHaveBeenCalledWith(
+      "src/options_page.html?editCommand=x#commands",
+      7,
+    )
+    expect(clearOptionOpenSource).not.toHaveBeenCalled()
     expect(sendEvent).not.toHaveBeenCalled()
   })
 })

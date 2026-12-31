@@ -20,8 +20,9 @@ const KEYS = {
   menuShownAt: SESSION_STORAGE_KEY.LAST_MENU_SHOWN_AT,
 } as const satisfies Record<ActivityKind, SESSION_STORAGE_KEY>
 
-// Selections fire many events while dragging, so writes are throttled.
-const WRITE_INTERVAL_MS = 1000
+// Each write wakes the service worker through storage.onChanged, so writes
+// are few: 10 s is precise enough for times sent up to 10 minutes back.
+const WRITE_INTERVAL_MS = 10_000
 
 const lastWrites: Record<ActivityKind, number> = {
   selectedAt: 0,
@@ -33,22 +34,15 @@ const lastWrites: Record<ActivityKind, number> = {
 const isExtensionPage = (): boolean =>
   globalThis.location?.protocol === "chrome-extension:"
 
-/**
- * Record that text was selected or the menu was shown on this page. Never
- * throws or rejects.
- */
+/** Record that text was selected or the menu was shown on this page. */
 export function recordSelectionActivity(kind: ActivityKind): void {
   if (isExtensionPage()) return
   const now = Date.now()
   if (now - lastWrites[kind] < WRITE_INTERVAL_MS) return
   lastWrites[kind] = now
-  const onError = (e: unknown) =>
-    console.debug("Failed to record selection activity:", e)
-  try {
-    Promise.resolve(Storage.set(KEYS[kind], now)).catch(onError)
-  } catch (e) {
-    onError(e)
-  }
+  Storage.set(KEYS[kind], now).catch((e) =>
+    console.debug("Failed to record selection activity:", e),
+  )
 }
 
 const readTime = async (kind: ActivityKind): Promise<number | undefined> => {
@@ -67,10 +61,7 @@ export async function readSelectionActivity(): Promise<SelectionActivity> {
     readTime("selectedAt"),
     readTime("menuShownAt"),
   ])
-  return {
-    ...(selectedAt != null && { selectedAt }),
-    ...(menuShownAt != null && { menuShownAt }),
-  }
+  return { selectedAt, menuShownAt }
 }
 
 /** Test-only exports. Do not use in production code. */

@@ -15,13 +15,13 @@
 | イベント | 種別 | 送るとき | 主なパラメータ |
 | --- | --- | --- | --- |
 | `option_screen_opened` | 変更 | 設定画面を読み込んだとき。既に開いているタブを前面に出しただけのときは service worker から送る | `open_source`, `tab_reused`, `is_first_open`, `minutes_since_install`, `ui_locale`, `default_set`, `ms_since_last_selection`, `ms_since_last_popup` |
-| `option_section_view` | 新規 | 各セクションが半分以上（またはビューポートの半分以上）、1秒以上見えたとき。1回の表示でセクションごとに1回 | `section`, `via`（`scroll` / `toc`）, `ms_since_open` |
+| `option_section_view` | 新規 | 各セクションが画面の中央の帯（上下40%を除いた範囲）に1秒以上かかったとき。1回の表示でセクションごとに1回 | `section`, `via`（`scroll` / `toc`）, `ms_since_open` |
 | `open_dialog` | 変更 | コマンドの種類選び（`event_label=command_type`）・編集ダイアログを開いたとき | `is_new`, `command_type` |
 | `command_add_abandon` | 新規 | 新しいコマンドを保存せずに種類選び・編集ダイアログを閉じたとき | `stage`（`type_select` / `edit`）, `command_type`, `ms_in_dialog`, `filled_count`, `had_error`, `close_by`, `assist_used` |
 | `command_save_error` | 新規 | 保存ボタンで入力チェックに引っかかったとき | `command_type`, `field`, `reason` |
 | `command_create_*` | 変更 | コマンドを保存したとき | `search_host`, `host_scope`, `ai_service`, `assist_used` |
 | `command_remove` | 変更 | コマンドを削除したとき | `source_type`, `command_id`（初期コマンドのときだけ）, `minutes_since_install` |
-| `option_setting_change` | 新規 | 設定を変えたとき。設定ごとに1回、3秒落ち着いた値 | `setting`, `value`（選択肢と真偽値だけ） |
+| `option_setting_change` | 新規 | ユーザーが設定を変えたとき（フォームの change と、表示位置・速度のエディタからの変更）。設定ごとに1回、3秒落ち着いた値 | `setting`, `value`（選択肢と真偽値だけ） |
 | `option_screen_leave` | 新規 | 設定画面を閉じたとき（`pagehide`） | `open_source`, `ms_open`, `ms_visible`, `sections_viewed`, `last_section`, `max_scroll_pct`, `commands_added`, `commands_removed`, `settings_changed`, `dialog_open`, `last_action` |
 
 ### open_source
@@ -34,7 +34,7 @@ URL のパラメータで渡すと、既に開いているタブを再利用す�
 
 ### ms_since_last_selection / ms_since_last_popup
 
-コンテンツスクリプトが「最後に文字を選んだ時刻」と「最後にメニューを出した時刻」をセッションストレージ（`SESSION_STORAGE_KEY.LAST_SELECTED_AT` / `LAST_MENU_SHOWN_AT`、種類ごとに別のキー）に書く（1秒に1回まで、`services/selectionActivity.ts`）。
+コンテンツスクリプトが「最後に文字を選んだ時刻」と「最後にメニューを出した時刻」をセッションストレージ（`SESSION_STORAGE_KEY.LAST_SELECTED_AT` / `LAST_MENU_SHOWN_AT`、種類ごとに別のキー）に書く（書き込みのたびに service worker が起きるため、種類ごとに10秒に1回まで。`services/selectionActivity.ts`）。
 設定画面は、開いた時点からの差だけを送る。10分より前のものは送らない。
 
 ### search_host / host_scope

@@ -48,10 +48,10 @@ describe("selectionActivity", () => {
     })
   })
 
-  it("SA-02: 1秒以内の連続した記録は間引く", async () => {
+  it("SA-02: 10秒以内の連続した記録は間引く", async () => {
     recordSelectionActivity("selectedAt")
     await flush()
-    vi.setSystemTime(new Date("2026-12-30T00:00:00.500Z"))
+    vi.setSystemTime(new Date("2026-12-30T00:00:09Z"))
     recordSelectionActivity("selectedAt")
     await flush()
 
@@ -60,8 +60,11 @@ describe("selectionActivity", () => {
     )
   })
 
-  it("SA-03: 何も記録されていなければ空のオブジェクトを返す", async () => {
-    expect(await readSelectionActivity()).toEqual({})
+  it("SA-03: 何も記録されていなければ時刻はどちらもない", async () => {
+    expect(await readSelectionActivity()).toEqual({
+      selectedAt: undefined,
+      menuShownAt: undefined,
+    })
   })
 
   it("SA-04: 選択とメニューは別のキーに書き、互いを上書きしない", async () => {

@@ -53,7 +53,7 @@ import { toCommandTree, toFlatten } from "@/services/option/commandTree"
 import { removeUnstoredParam } from "@/services/option/commandUtils"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { Settings } from "@/services/settings/settings"
-import { recordSettingsChanges } from "@/services/optionScreenAnalytics"
+import { recordSettingFieldChange } from "@/services/optionScreenAnalytics"
 import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import DefaultSettings, {
   emptySettings,
@@ -321,7 +321,6 @@ export function SettingForm({ className }: { className?: string }) {
         return
       }
       setIsSaving(true)
-      recordSettingsChanges(current, settings)
       const linkCommands = current.commands.filter(isLinkCommand).map((c) => ({
         ...c,
         openMode: settings.linkCommand.openMode,
@@ -382,11 +381,23 @@ export function SettingForm({ className }: { className?: string }) {
       sideOffset,
       alignOffset,
     }
+    const current = getValues("popupPlacement") as unknown as
+      Record<string, unknown> | undefined
+    const changed = Object.entries(popupPlacement).some(
+      ([key, value]) => String(current?.[key]) !== String(value),
+    )
     setValue("popupPlacement", popupPlacement)
+    // Set by the placement editor, so not seen as an edit of the form.
+    if (changed) recordSettingFieldChange("popupPlacement", undefined)
   }
 
   const handlePopupSpeedSubmit = async (data: PopupSpeedValues) => {
     const userStyles = getValues("userStyles")
+    const valueOf = (name: STYLE_VARIABLE) =>
+      String(userStyles.find((style) => style.name === name)?.value)
+    const changed =
+      valueOf(STYLE_VARIABLE.POPUP_DELAY) !== String(data.popupDelay) ||
+      valueOf(STYLE_VARIABLE.POPUP_DURATION) !== String(data.popupDuration)
     const updatedStyles = userStyles.filter(
       (style) =>
         style.name !== STYLE_VARIABLE.POPUP_DELAY &&
@@ -397,6 +408,8 @@ export function SettingForm({ className }: { className?: string }) {
       { name: STYLE_VARIABLE.POPUP_DURATION, value: data.popupDuration },
     )
     setValue("userStyles", updatedStyles)
+    // Set by the speed editor, so not seen as an edit of the form.
+    if (changed) recordSettingFieldChange("userStyles", undefined)
   }
 
   // Set default value for startupMethod.
@@ -449,7 +462,9 @@ export function SettingForm({ className }: { className?: string }) {
     // Save after 500 ms to storage.
     const subscription = subscribe({
       formState: { values: true },
-      callback: ({ type, values }) => {
+      callback: ({ type, values, name }) => {
+        // Only the user's own edits have a type.
+        if (type === "change") recordSettingFieldChange(name, values)
         // Loading the settings changes the values too: do not save those
         // changes, but keep the ones the user makes in the meantime, which
         // are the only ones that have a type.

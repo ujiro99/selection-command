@@ -3,7 +3,8 @@ import {
   getSearchHostParams,
   getCommandCreateParams,
   getCommandRemoveParams,
-  recordSettingsChanges,
+  recordSettingFieldChange,
+  recordHubLinkClick,
   recordOptionAction,
   beginCommandDialog,
   endCommandDialog,
@@ -13,7 +14,11 @@ import {
   startOptionScreenTracking,
   __test,
 } from "../optionScreenAnalytics"
-import { sendEvent, prepareUnloadEventSender } from "@/services/analytics"
+import {
+  sendEvent,
+  sendHubLinkClick,
+  prepareUnloadEventSender,
+} from "@/services/analytics"
 import { consumeOptionOpenSource } from "@/services/optionOpenSource"
 import { readSelectionActivity } from "@/services/selectionActivity"
 import { Storage } from "@/services/storage"
@@ -25,8 +30,8 @@ vi.mock("@/services/analytics", async (importOriginal) => {
   return {
     ...actual,
     sendEvent: vi.fn().mockResolvedValue(undefined),
+    sendHubLinkClick: vi.fn().mockResolvedValue(undefined),
     prepareUnloadEventSender: vi.fn(),
-    addHubLinkClickListener: vi.fn(() => () => {}),
   }
 })
 
@@ -156,20 +161,13 @@ describe("optionScreenAnalytics: setting changes", () => {
     vi.useRealTimers()
   })
 
-  it("OSA-07: 変わった設定だけを、落ち着いてから1回送る", () => {
-    const before = {
-      startupMethod: { method: "textSelection" },
-      userStyles: [{ name: "popupDelay", value: 250 }],
-      commands: [{ id: "a" }],
-    }
-    const after = {
+  it("OSA-07: 変えた設定を、落ち着いてから1回だけ送る", () => {
+    recordSettingFieldChange("startupMethod.method", {
+      startupMethod: { method: "keyboard" },
+    })
+    recordSettingFieldChange("startupMethod.method", {
       startupMethod: { method: "contextMenu" },
-      // The form holds the number as a string: not a change.
-      userStyles: [{ name: "popupDelay", value: "250" }],
-      commands: [{ id: "b" }],
-    }
-
-    recordSettingsChanges(before, after)
+    })
     expect(eventsNamed("option_setting_change")).toEqual([])
 
     vi.advanceTimersByTime(3000)
@@ -178,9 +176,42 @@ describe("optionScreenAnalytics: setting changes", () => {
     ])
 
     // Later changes of the same setting are not sent again.
-    recordSettingsChanges(after, before)
+    recordSettingFieldChange("startupMethod.method", {
+      startupMethod: { method: "keyboard" },
+    })
     vi.advanceTimersByTime(3000)
     expect(eventsNamed("option_setting_change")).toHaveLength(1)
+    expect(__test.getLeaveParams()).toEqual(
+      expect.objectContaining({ settings_changed: 1 }),
+    )
+  })
+
+  it("OSA-07-a: 真偽値の設定は値を送り、コマンドの編集と数値は値を送らない", () => {
+    recordSettingFieldChange("followBrowserZoom", { followBrowserZoom: true })
+    recordSettingFieldChange("commands.0.title", { commands: [] })
+    recordSettingFieldChange("userStyles.1.value", { userStyles: [] })
+    vi.advanceTimersByTime(3000)
+
+    expect(eventsNamed("option_setting_change")).toEqual([
+      { setting: "followBrowserZoom", value: "true" },
+      { setting: "userStyles" },
+    ])
+  })
+})
+
+describe("optionScreenAnalytics: hub links", () => {
+  beforeEach(() => {
+    __test.reset()
+    vi.clearAllMocks()
+  })
+
+  it("OSA-13: Hubへのリンクを送り、最後の操作として記録する", () => {
+    recordHubLinkClick("banner")
+
+    expect(sendHubLinkClick).toHaveBeenCalledWith("banner")
+    expect(__test.getLeaveParams()).toEqual(
+      expect.objectContaining({ last_action: "hub_link" }),
+    )
   })
 })
 

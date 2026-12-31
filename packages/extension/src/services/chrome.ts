@@ -627,12 +627,18 @@ export async function getCurrentTab(): Promise<chrome.tabs.Tab | undefined> {
  * A tab in the last focused window is preferred over tabs in other windows.
  * @param path - The options page path. It may include a query and a hash.
  * @param excludeTabId - A tab not to reuse, e.g. one that is being closed.
- * @returns The tab showing the options page, and whether it was newly created.
+ * @returns The tab showing the options page, whether it was newly created,
+ * and whether a loaded options page was only brought to the front, so that
+ * the page does not load again.
  */
 export async function openOptionPage(
   path: string = OPTION_PAGE_PATH,
   excludeTabId?: number,
-): Promise<{ tab: chrome.tabs.Tab | undefined; created: boolean }> {
+): Promise<{
+  tab: chrome.tabs.Tab | undefined
+  created: boolean
+  reused: boolean
+}> {
   const optionPageUrl = chrome.runtime.getURL(OPTION_PAGE_PATH)
   const [tabs, currentTab] = await Promise.all([
     chrome.tabs.query({}),
@@ -648,14 +654,18 @@ export async function openOptionPage(
     candidates.find((t) => t.windowId === currentTab?.windowId) ?? candidates[0]
   if (existing?.id == null) {
     const tab = await chrome.tabs.create({ url: path })
-    return { tab, created: true }
+    return { tab, created: true, reused: false }
   }
   // Navigate only when parameters are given, to keep the current page state.
+  const navigates = path !== OPTION_PAGE_PATH
   const props: chrome.tabs.UpdateProperties = { active: true }
-  if (path !== OPTION_PAGE_PATH) props.url = chrome.runtime.getURL(path)
+  if (navigates) props.url = chrome.runtime.getURL(path)
   const tab = await chrome.tabs.update(existing.id, props)
   await chrome.windows.update(existing.windowId, { focused: true })
-  return { tab: tab ?? existing, created: false }
+  // A tab still loading the page reads the page's state as it loads.
+  const reused =
+    !navigates && existing.status === "complete" && !existing.pendingUrl
+  return { tab: tab ?? existing, created: false, reused }
 }
 
 /**

@@ -1,8 +1,10 @@
 import {
   ANALYTICS_EVENTS,
   sendEvent,
+  sendHubLinkClick,
   prepareUnloadEventSender,
-  addHubLinkClickListener,
+  truncateParam,
+  type HubLinkRoute,
 } from "@/services/analytics"
 import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 import { getUILanguage } from "@/services/i18n"
@@ -47,12 +49,12 @@ export type OptionLastAction =
   | "hub_link"
 
 /** The dialog open on the page, sent with option_screen_leave. */
-export type OptionDialog = "none" | "command_type" | "command_edit" | "other"
+export type OptionDialog = "none" | "command_type" | "command_edit"
 
-// A section counts as viewed once it fills half of the viewport, or half of
-// it is visible, for this long.
+// A section counts as viewed once it crosses the middle band of the
+// viewport for this long. The band works for sections of any height.
 const SECTION_DWELL_MS = 1000
-const SECTION_VISIBLE_RATIO = 0.5
+const SECTION_BAND_MARGIN = "-40% 0px -40% 0px"
 // Sections render after the settings load, so they are looked up again.
 const SECTION_LOOKUP_INTERVAL_MS = 500
 const SECTION_LOOKUP_ATTEMPTS = 20
@@ -63,8 +65,6 @@ const TOC_CLICK_TTL_MS = 3000
 const SETTING_CHANGE_SETTLE_MS = 3000
 // Times since the last selection or menu older than this are not sent.
 const MAX_ACTIVITY_AGE_MS = 10 * 60 * 1000
-// GA4 caps event parameter values at 100 characters.
-const MAX_PARAM_LENGTH = 100
 
 type CommandDialogSession = {
   commandType: string
@@ -86,16 +86,16 @@ type TrackerState = {
   maxScrollPct: number
   commandsAdded: number
   commandsRemoved: number
-  settingsChanged: Set<string>
   dialog: OptionDialog
   lastAction: OptionLastAction
   pendingToc: { section: string; at: number } | null
   commandDialog: CommandDialogSession | null
-  // Settings changed but not sent yet: setting -> value.
-  pendingSettings: Map<string, string | undefined>
+  // Settings changed but not sent yet, with the value to send.
+  pendingSettings: Map<
+    string,
+    { value: string | undefined; timer: ReturnType<typeof setTimeout> }
+  >
   sentSettings: Set<string>
-  settingTimers: Map<string, ReturnType<typeof setTimeout>>
-  leaveSent: boolean
 }
 
 const createState = (): TrackerState => ({
@@ -110,35 +110,21 @@ const createState = (): TrackerState => ({
   maxScrollPct: 0,
   commandsAdded: 0,
   commandsRemoved: 0,
-  settingsChanged: new Set(),
   dialog: "none",
   lastAction: "none",
   pendingToc: null,
   commandDialog: null,
   pendingSettings: new Map(),
   sentSettings: new Set(),
-  settingTimers: new Map(),
-  leaveSent: false,
 })
 
 let state = createState()
 
-const truncate = (value: string): string => value.slice(0, MAX_PARAM_LENGTH)
-
 type EventName = Parameters<typeof sendEvent>[0]
 type Sender = (name: EventName, params: Record<string, unknown>) => unknown
 
-// Never throws or rejects: analytics must not break the page.
-const send = async (
-  name: EventName,
-  params: Record<string, unknown>,
-): Promise<void> => {
-  try {
-    await sendEvent(name, params, SCREEN.OPTION)
-  } catch (e) {
-    console.warn(e)
-  }
-}
+const send = (name: EventName, params: Record<string, unknown>) =>
+  sendEvent(name, params, SCREEN.OPTION)
 
 const minutesSinceInstall = (): number | undefined =>
   state.installedAt == null
@@ -277,7 +263,7 @@ export function getCommandCreateParams(
   try {
     if (isAiPromptCommand(command)) {
       const serviceId = command.aiPromptOption?.serviceId
-      if (serviceId) params.ai_service = truncate(serviceId)
+      if (serviceId) params.ai_service = truncateParam(serviceId)
     } else if (isSearchCommand(command)) {
       Object.assign(params, getSearchHostParams(command.searchUrl))
     }
@@ -329,18 +315,23 @@ export function noteTocClick(section: string): void {
   state.pendingToc = { section, at: Date.now() }
 }
 
+/** Record a click on a link to the Hub, and send hub_link_click. */
+export function recordHubLinkClick(route: HubLinkRoute): void {
+  recordOptionAction("hub_link")
+  void sendHubLinkClick(route)
+}
+
 const flushSetting = (setting: string, sender: Sender = send) => {
-  if (!state.pendingSettings.has(setting)) return
-  const value = state.pendingSettings.get(setting)
+  const pending = state.pendingSettings.get(setting)
+  if (pending == null) return
+  clearTimeout(pending.timer)
   state.pendingSettings.delete(setting)
-  clearTimeout(state.settingTimers.get(setting))
-  state.settingTimers.delete(setting)
   state.sentSettings.add(setting)
   sender(
     ANALYTICS_EVENTS.OPTION_SETTING_CHANGE,
     compact({
       setting,
-      value: value == null ? undefined : truncate(value),
+      value: pending.value == null ? undefined : truncateParam(pending.value),
     }),
   )
 }
@@ -352,62 +343,39 @@ const flushSetting = (setting: string, sender: Sender = send) => {
  */
 export function recordSettingChange(setting: string, value?: string): void {
   recordOptionAction("setting_change")
-  state.settingsChanged.add(setting)
   if (state.sentSettings.has(setting)) return
-  state.pendingSettings.set(setting, value)
-  clearTimeout(state.settingTimers.get(setting))
-  state.settingTimers.set(
-    setting,
-    setTimeout(() => flushSetting(setting), SETTING_CHANGE_SETTLE_MS),
-  )
+  clearTimeout(state.pendingSettings.get(setting)?.timer)
+  state.pendingSettings.set(setting, {
+    value,
+    timer: setTimeout(() => flushSetting(setting), SETTING_CHANGE_SETTLE_MS),
+  })
 }
 
-// Settings with events of their own, or not set by the user.
-const UNREPORTED_SETTINGS = new Set(["commands", "folders", "settingVersion"])
-
-// A comparable form of a setting value: keys sorted, missing and undefined
-// alike, and numbers equal to their strings, as the form holds some numbers
-// as strings.
-const normalize = (value: unknown): unknown => {
-  if (value == null) return null
-  if (Array.isArray(value)) return value.map(normalize)
-  if (typeof value === "object") {
-    return Object.keys(value as object)
-      .sort()
-      .filter((k) => (value as Record<string, unknown>)[k] !== undefined)
-      .map((k) => [k, normalize((value as Record<string, unknown>)[k])])
-  }
-  return String(value)
-}
-
-const sameValue = (a: unknown, b: unknown): boolean =>
-  JSON.stringify(normalize(a)) === JSON.stringify(normalize(b))
-
-// The value sent for a setting: only choices, never free text or numbers.
-const settingValueOf = (key: string, value: unknown): string | undefined => {
-  if (typeof value === "boolean") return String(value)
-  if (key === "startupMethod") {
-    const method = (value as { method?: unknown } | undefined)?.method
-    return typeof method === "string" ? method : undefined
-  }
-  return undefined
-}
+// Settings with events of their own.
+const UNREPORTED_SETTINGS = new Set(["commands", "folders"])
 
 /**
- * Record the settings the user changed, by comparing the stored settings
- * with the ones about to be saved. Never throws.
+ * Record a field of the settings form the user changed, by its name (e.g.
+ * "startupMethod.method"), as a change of its top-level setting. The value
+ * is sent only for choices, never free text or numbers.
  */
-export function recordSettingsChanges(before: object, after: object): void {
-  try {
-    const prev = before as Record<string, unknown>
-    const next = after as Record<string, unknown>
-    for (const key of Object.keys(next)) {
-      if (UNREPORTED_SETTINGS.has(key)) continue
-      if (sameValue(prev[key], next[key])) continue
-      recordSettingChange(key, settingValueOf(key, next[key]))
-    }
-  } catch (e) {
-    console.warn("Failed to record the setting changes:", e)
+export function recordSettingFieldChange(
+  name: string | undefined,
+  values: object | undefined,
+): void {
+  const setting = name?.split(".")[0]
+  if (!setting || UNREPORTED_SETTINGS.has(setting)) return
+  const value = (values as Record<string, unknown> | undefined)?.[setting]
+  if (typeof value === "boolean") {
+    recordSettingChange(setting, String(value))
+  } else if (setting === "startupMethod") {
+    const method = (value as { method?: unknown } | undefined)?.method
+    recordSettingChange(
+      setting,
+      typeof method === "string" ? method : undefined,
+    )
+  } else {
+    recordSettingChange(setting)
   }
 }
 
@@ -445,8 +413,8 @@ export function sendCommandSaveError(
   recordOptionAction("save_error")
   send(ANALYTICS_EVENTS.COMMAND_SAVE_ERROR, {
     command_type: commandType,
-    field: truncate(field),
-    reason: truncate(reason),
+    field: truncateParam(field),
+    reason: truncateParam(reason),
   })
 }
 
@@ -516,6 +484,10 @@ const updateScroll = () => {
   // Bucketed to quarters, as only the rough depth matters.
   const bucket = Math.min(100, Math.floor(pct / 25) * 25)
   if (bucket > state.maxScrollPct) state.maxScrollPct = bucket
+  // Nothing more to learn once the bottom is reached.
+  if (state.maxScrollPct >= 100) {
+    window.removeEventListener("scroll", updateScroll)
+  }
 }
 
 const markSectionViewed = (section: OptionSection) => {
@@ -536,14 +508,6 @@ const markSectionViewed = (section: OptionSection) => {
   })
 }
 
-const isSectionVisible = (entry: IntersectionObserverEntry): boolean => {
-  if (!entry.isIntersecting) return false
-  if (entry.intersectionRatio >= SECTION_VISIBLE_RATIO) return true
-  // A section taller than the viewport never shows half of itself.
-  const viewport = entry.rootBounds?.height ?? window.innerHeight
-  return entry.intersectionRect.height >= viewport * SECTION_VISIBLE_RATIO
-}
-
 const observeSections = (signal: AbortSignal) => {
   if (typeof IntersectionObserver === "undefined") return
   const timers = new Map<Element, ReturnType<typeof setTimeout>>()
@@ -553,7 +517,7 @@ const observeSections = (signal: AbortSignal) => {
         const section = entry.target.id as OptionSection
         clearTimeout(timers.get(entry.target))
         timers.delete(entry.target)
-        if (isSectionVisible(entry)) {
+        if (entry.isIntersecting) {
           timers.set(
             entry.target,
             setTimeout(() => markSectionViewed(section), SECTION_DWELL_MS),
@@ -561,7 +525,7 @@ const observeSections = (signal: AbortSignal) => {
         }
       }
     },
-    { threshold: Array.from({ length: 21 }, (_, i) => i / 20) },
+    { rootMargin: SECTION_BAND_MARGIN },
   )
   const observed = new Set<string>()
   let attempts = 0
@@ -619,7 +583,7 @@ const getOpenedParams = async (): Promise<Record<string, unknown>> => {
         ? "unknown"
         : String(!openedBefore),
     minutes_since_install: minutesSinceInstall(),
-    ui_locale: truncate(locale),
+    ui_locale: truncateParam(locale),
     default_set: getDefaultCommandSetKey(locale),
     ms_since_last_selection: ageOf(activity.selectedAt),
     ms_since_last_popup: ageOf(activity.menuShownAt),
@@ -635,7 +599,7 @@ const getLeaveParams = (): Record<string, unknown> => ({
   max_scroll_pct: state.maxScrollPct,
   commands_added: state.commandsAdded,
   commands_removed: state.commandsRemoved,
-  settings_changed: state.settingsChanged.size,
+  settings_changed: state.sentSettings.size + state.pendingSettings.size,
   dialog_open: state.dialog,
   last_action: state.lastAction,
 })
@@ -661,10 +625,6 @@ export async function startOptionScreenTracking(): Promise<void> {
       signal,
       passive: true,
     })
-    const removeHubListener = addHubLinkClickListener(() =>
-      recordOptionAction("hub_link"),
-    )
-    signal.addEventListener("abort", removeHubListener)
     observeSections(signal)
 
     // Prepared ahead of time, as the page may be going away when it is used.
@@ -680,8 +640,6 @@ export async function startOptionScreenTracking(): Promise<void> {
     window.addEventListener(
       "pagehide",
       () => {
-        if (state.leaveSent) return
-        state.leaveSent = true
         updateVisibility()
         const sender: Sender = leaveSender ?? send
         Array.from(state.pendingSettings.keys()).forEach((setting) =>
@@ -706,7 +664,7 @@ export async function startOptionScreenTracking(): Promise<void> {
 /** Test-only exports. Do not use in production code. */
 export const __test = {
   reset: () => {
-    state.settingTimers.forEach((t) => clearTimeout(t))
+    state.pendingSettings.forEach(({ timer }) => clearTimeout(timer))
     state = createState()
   },
   getState: () => state,
