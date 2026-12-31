@@ -302,8 +302,9 @@ describe("getDefaultCommands", () => {
     }
   })
 
-  it("DS-33: all locale command sets include the Translate command right before the Hub search command", () => {
-    for (const locale of ALL_LOCALES) {
+  it("DS-33: locale command sets include the Translate command right before the Hub search command", () => {
+    // The Translator API does not support Malay, so the "ms" set has none.
+    for (const locale of ALL_LOCALES.filter((l) => l !== "ms")) {
       const commands = getDefaultCommands(locale)
       const index = commands.findIndex(
         (c) => (c as any).openMode === "hoverCard",
@@ -313,6 +314,13 @@ describe("getDefaultCommands", () => {
       )
       expect(commands[index + 1]?.id, locale).toBe(COMMAND_SEARCH_ID)
     }
+  })
+
+  it("DS-35: the Malay command set has no Translate command", () => {
+    const commands = getDefaultCommands("ms")
+    expect(commands.some((c) => (c as any).openMode === "hoverCard")).toBe(
+      false,
+    )
   })
 
   it("DS-34: the Translate command is a root hover card with the editor's translate defaults", () => {

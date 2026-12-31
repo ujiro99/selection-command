@@ -1901,7 +1901,6 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    createTranslateCommand("Terjemah"),
     CMD_COMMAND_SEARCH_MS,
   ],
   it: [
