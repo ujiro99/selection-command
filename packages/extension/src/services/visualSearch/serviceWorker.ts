@@ -10,6 +10,7 @@ import { SIDE_PANEL_RELAY_PATH } from "@/services/sidePanelUrl"
 import {
   cancelPreOpenedSidePanel,
   consumePreOpenedSidePanel,
+  preOpenSidePanel,
 } from "@/services/sidePanelPreOpen"
 import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import {
@@ -92,14 +93,34 @@ export const handleCaptureRegion = (
   return true
 }
 
-export const handleDiscardVisualCapture = (
+export const handlePreOpenVisualSearchSidePanel = (
   _param: unknown,
+  sender: Sender,
+  response: (res: boolean) => void,
+): boolean => {
+  const tabId = sender.tab?.id
+  if (tabId == null) {
+    response(false)
+    return false
+  }
+  // Open synchronously before any await so the popup click's user gesture
+  // survives to chrome.sidePanel.open().
+  preOpenSidePanel(tabId)
+  response(true)
+  return false
+}
+
+export const handleDiscardVisualCapture = (
+  param: { captureId?: string; cancelPreOpen?: boolean } | undefined,
   sender: Sender,
   response: (res: boolean) => void,
 ): boolean => {
   const tabId = sender.tab?.id
   if (tabId != null) {
     clearTabCaptures(tabId)
+    if (param?.cancelPreOpen) {
+      cancelPreOpenedSidePanel(tabId)
+    }
   }
   response(true)
   return false

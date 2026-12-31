@@ -4,7 +4,9 @@ import { clearAllCaptures, storeCapture, getCapture } from "../captureCache"
 import {
   handleDiscardVisualCapture,
   handleExecuteVisualSearch,
+  handlePreOpenVisualSearchSidePanel,
 } from "../serviceWorker"
+import { __test as sidePanelPreOpenTest } from "@/services/sidePanelPreOpen"
 import { GoogleLensProvider, GoogleLensError } from "../providers/googleLens"
 import * as chromeService from "@/services/chrome"
 import * as sidePanelSupport from "@/services/sidePanelSupport"
@@ -54,6 +56,7 @@ describe("visualSearch/serviceWorker integration", () => {
 
   afterEach(() => {
     clearAllCaptures()
+    sidePanelPreOpenTest.resetPreOpenedSidePanels()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
@@ -202,6 +205,68 @@ describe("visualSearch/serviceWorker integration", () => {
       response,
     )
     expect(getCapture(cached.captureId, 12)).toBeNull()
+    expect(response).toHaveBeenCalledWith(true)
+  })
+
+  it("pre-opens the side panel synchronously and skips reopening on execute", async () => {
+    const resultUrl = "https://www.google.com/search?vsrid=preopen&udm=26"
+    vi.spyOn(GoogleLensProvider, "searchByBlob").mockResolvedValue(resultUrl)
+
+    const preOpenResp = vi.fn()
+    const preOpenKeepAlive = handlePreOpenVisualSearchSidePanel(
+      undefined,
+      { tab: { id: 12 } } as chrome.runtime.MessageSender,
+      preOpenResp,
+    )
+    expect(preOpenKeepAlive).toBe(false)
+    expect(preOpenResp).toHaveBeenCalledWith(true)
+    expect(openMock).toHaveBeenCalledTimes(1)
+    expect(openMock).toHaveBeenCalledWith({ tabId: 12 })
+
+    const cached = storeCapture({
+      tabId: 12,
+      blob: new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }),
+      width: 80,
+      height: 80,
+      region: { x: 0, y: 0, width: 80, height: 80 },
+    })
+
+    const execResp = vi.fn()
+    handleExecuteVisualSearch(
+      { command: makeCommand(OPEN_MODE.SIDE_PANEL), captureId: cached.captureId },
+      { tab: { id: 12 } } as chrome.runtime.MessageSender,
+      execResp,
+    )
+
+    await flush()
+    // Should NOT call sidePanel.open() a second time since it was pre-opened
+    expect(openMock).toHaveBeenCalledTimes(1)
+    expect(setOptionsMock).toHaveBeenLastCalledWith({
+      tabId: 12,
+      path: resultUrl,
+      enabled: true,
+    })
+    expect(execResp).toHaveBeenCalledWith({ ok: true })
+  })
+
+  it("cancels a pre-opened side panel when discardVisualCapture passes cancelPreOpen", () => {
+    handlePreOpenVisualSearchSidePanel(
+      undefined,
+      { tab: { id: 12 } } as chrome.runtime.MessageSender,
+      vi.fn(),
+    )
+    expect(openMock).toHaveBeenCalledTimes(1)
+
+    const response = vi.fn()
+    handleDiscardVisualCapture(
+      { cancelPreOpen: true },
+      { tab: { id: 12 } } as chrome.runtime.MessageSender,
+      response,
+    )
+    expect(chromeService.closeSidePanel).toHaveBeenCalledWith(
+      12,
+      expect.any(Function),
+    )
     expect(response).toHaveBeenCalledWith(true)
   })
 })

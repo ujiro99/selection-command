@@ -137,13 +137,15 @@ describe("visualSearch/providers/googleLens", () => {
     expect(fetchSpy).not.toHaveBeenCalled()
   })
 
-  it("uploads encoded_image and returns validated result URL", async () => {
+  it("uploads encoded_image, cancels unused response body, and returns validated result URL", async () => {
     const resultUrl = "https://www.google.com/search?vsrid=xyz&udm=26"
+    const cancelMock = vi.fn().mockResolvedValue(undefined)
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       status: 200,
       url: resultUrl,
-    } as Response)
+      body: { cancel: cancelMock },
+    } as unknown as Response)
 
     const blob = new Blob([new Uint8Array([1, 2, 3, 4])], {
       type: "image/png",
@@ -151,6 +153,7 @@ describe("visualSearch/providers/googleLens", () => {
     const url = await GoogleLensProvider.searchByBlob(blob)
 
     expect(url).toBe(resultUrl)
+    expect(cancelMock).toHaveBeenCalledTimes(1)
     expect(updateSessionRules).toHaveBeenCalledTimes(1)
     expect(fetchSpy).toHaveBeenCalledWith(
       GOOGLE_LENS_UPLOAD_URL,

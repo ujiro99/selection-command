@@ -44,6 +44,7 @@ import {
   handleCaptureRegion,
   handleDiscardVisualCapture,
   handleExecuteVisualSearch,
+  handlePreOpenVisualSearchSidePanel,
 } from "@/services/visualSearch/serviceWorker"
 import {
   openHoverCardWindow,
@@ -554,6 +555,8 @@ const commandFuncs = {
   },
 
   // Visual Search
+  [ServiceWorkerCommand.preOpenVisualSearchSidePanel]:
+    handlePreOpenVisualSearchSidePanel,
   [ServiceWorkerCommand.captureRegion]: handleCaptureRegion,
   [ServiceWorkerCommand.discardVisualCapture]: handleDiscardVisualCapture,
   [ServiceWorkerCommand.executeVisualSearch]: handleExecuteVisualSearch,

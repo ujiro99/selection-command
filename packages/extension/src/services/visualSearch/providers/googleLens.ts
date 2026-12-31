@@ -89,14 +89,22 @@ export const GoogleLensProvider: VisualSearchProvider = {
       redirect: "follow",
     })
 
-    if (!response.ok) {
+    // Cancel the redirected response body immediately once status and URL are
+    // available so we do not download ~95 KB of HTML that the side panel/tab
+    // will fetch itself during navigation.
+    const status = response.status
+    const ok = response.ok
+    const finalUrl = response.url
+    response.body?.cancel().catch(() => {})
+
+    if (!ok) {
       throw new GoogleLensError(
         "HTTP_ERROR",
-        `Google Lens upload failed with HTTP ${response.status}.`,
-        response.status,
+        `Google Lens upload failed with HTTP ${status}.`,
+        status,
       )
     }
 
-    return validateGoogleLensResultUrl(response.url)
+    return validateGoogleLensResultUrl(finalUrl)
   },
 }

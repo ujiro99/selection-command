@@ -92,6 +92,7 @@ export enum ServiceWorkerCommand {
   fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   fetchExchangeRates = "fetchExchangeRates",
   // Visual Search
+  preOpenVisualSearchSidePanel = "preOpenVisualSearchSidePanel",
   captureRegion = "captureRegion",
   discardVisualCapture = "discardVisualCapture",
   executeVisualSearch = "executeVisualSearch",

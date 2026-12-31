@@ -1,3 +1,4 @@
+import { OPEN_MODE } from "@/const"
 import { isVisualSearchCommand } from "@/lib/commandGuards"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import type { ActionExecuteParams, VisualSearchCommand } from "@/types"
@@ -19,9 +20,13 @@ export const VisualSearch = {
     }
 
     // When invoked from the normal text-selection popup (no captureId yet),
-    // start region selection with this command pre-selected so the user does
-    // not have to pick the same command twice.
+    // preserve the popup click's user gesture by pre-opening the side panel
+    // synchronously BEFORE the region drag overlay starts. That also ensures
+    // any viewport resize finishes before the user draws the region.
     if (!captureId) {
+      if (command.visualSearchOption?.openMode === OPEN_MODE.SIDE_PANEL) {
+        Ipc.send(ServiceWorkerCommand.preOpenVisualSearchSidePanel)
+      }
       window.dispatchEvent(
         new CustomEvent(VISUAL_SEARCH_LOCAL_START_EVENT, {
           detail: { command },

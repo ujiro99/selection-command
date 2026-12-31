@@ -59,9 +59,20 @@ export function RegionSearchController(): JSX.Element | null {
     const runFlow = (preselectedCommand?: VisualSearchCommand) => {
       closeAndDiscard(true)
 
+      const cancelPreOpenIfNeeded = () => {
+        if (preselectedCommand) {
+          Ipc.send(ServiceWorkerCommand.discardVisualCapture, {
+            cancelPreOpen: true,
+          })
+        }
+      }
+
       startRegionSelection()
         .then(async (selection) => {
-          if (!selection) return
+          if (!selection) {
+            cancelPreOpenIfNeeded()
+            return
+          }
 
           if (!preselectedCommand) {
             const regionCommands = commandsRef.current.filter((cmd) =>
@@ -84,6 +95,7 @@ export function RegionSearchController(): JSX.Element | null {
           })
 
           if (!result?.ok) {
+            cancelPreOpenIfNeeded()
             toast("Visual Search", {
               description:
                 result?.message ?? "Failed to capture the selected region.",
@@ -115,6 +127,7 @@ export function RegionSearchController(): JSX.Element | null {
           })
         })
         .catch((err) => {
+          cancelPreOpenIfNeeded()
           console.error("Region selection failed:", err)
           toast("Visual Search", {
             description: "Failed to start region selection.",
