@@ -16,6 +16,7 @@
     "test:coverage": "vitest --coverage",
     "test:e2e": "playwright test --project=default",
     "test:e2e:external": "playwright test --project=external",
+    "check:build-env": "vite-node --config scripts/vite.config.ts --mode production scripts/check-build-env.ts",
     "check:ai-selectors": "vite-node --config scripts/vite.config.ts scripts/check-ai-selectors.ts --",
     "pretty-quick": "pretty-quick",
     "precommit": "pretty-quick --staged",
