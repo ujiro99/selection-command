@@ -505,6 +505,9 @@ const run = (
     pageHtml,
     selectionHtml,
   } = param
+  // Scoped strictly to this execution session; cleared in `finally` on
+  // completion, cancellation, timeout, or failure.
+  let sessionCapturedImage = param.capturedImage
   const tabId = param.tabId || sender.tab?.id
   if (tabId == null) {
     console.error("tabId not found")
@@ -548,6 +551,7 @@ const run = (
         userVariables,
         pageHtml: isFilePaste ? pageHtml : undefined,
         selectionHtml: isFilePaste ? selectionHtml : undefined,
+        capturedImage: isFilePaste ? sessionCapturedImage : undefined,
       })
       if (ret == null) {
         if (retryCount >= RETRY_MAX) {
@@ -638,6 +642,7 @@ const run = (
       console.error("PageAction run error:", errorMessage)
       response(false)
     } finally {
+      sessionCapturedImage = undefined
       await RunningStatus.clearTab(tabId)
     }
   }

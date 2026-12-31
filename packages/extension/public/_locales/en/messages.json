@@ -2082,5 +2082,13 @@
   "HoverCard_textStyle_loading": {
     "message": "Reading styles…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "PageAction_InputMenu_capturedImage": {
+    "message": "CapturedImage",
+    "description": "Placeholder name inserted into a filePaste step for runtime binary image input"
+  },
+  "PageAction_InputMenu_mark_capturedImage": {
+    "message": "CapturedImage",
+    "description": "Readable placeholder token inserted into a filePaste step for runtime binary image input"
   }
 }

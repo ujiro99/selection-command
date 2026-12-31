@@ -6,6 +6,7 @@ import {
   Languages,
   FileCode,
   Code,
+  Image as ImageIcon,
   ChevronDown,
   ChevronUp,
   Braces,
@@ -412,6 +413,13 @@ export function InputMenu(props: MenuProps): JSX.Element {
               >
                 <Code className="size-4 mr-2 stroke-gray-600 dark:stroke-gray-400" />
                 {t("PageAction_InputMenu_selectionHtml")}
+              </InputMenuItem>
+              <InputMenuItem
+                onClick={onClickItem}
+                value={INSERT.CAPTURED_IMAGE}
+              >
+                <ImageIcon className="size-4 mr-2 stroke-gray-600 dark:stroke-gray-400" />
+                {t("PageAction_InputMenu_capturedImage")}
               </InputMenuItem>
             </MenubarContent>
           </MenubarMenu>

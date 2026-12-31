@@ -61,6 +61,7 @@ export function convReadableKeysToSymbols(value?: string | null): string {
     [t(LocaleKey + INSERT.LANG)]: InsertSymbol[INSERT.LANG],
     [t(LocaleKey + INSERT.PAGE_HTML)]: InsertSymbol[INSERT.PAGE_HTML],
     [t(LocaleKey + INSERT.SELECTION_HTML)]: InsertSymbol[INSERT.SELECTION_HTML],
+    [t(LocaleKey + INSERT.CAPTURED_IMAGE)]: InsertSymbol[INSERT.CAPTURED_IMAGE],
   })
 }
 
@@ -72,6 +73,7 @@ export function convSymbolsToReadableKeys(value?: string | null): string {
     [InsertSymbol[INSERT.LANG]]: t(LocaleKey + INSERT.LANG),
     [InsertSymbol[INSERT.PAGE_HTML]]: t(LocaleKey + INSERT.PAGE_HTML),
     [InsertSymbol[INSERT.SELECTION_HTML]]: t(LocaleKey + INSERT.SELECTION_HTML),
+    [InsertSymbol[INSERT.CAPTURED_IMAGE]]: t(LocaleKey + INSERT.CAPTURED_IMAGE),
   })
 }
 
