@@ -145,9 +145,8 @@ async function handleShortcutCommand(
     const enableSendTab =
       tab?.id && !tab.url?.startsWith("chrome") && !isChromeWebStoreUrl(tab.url)
 
-    // Region-based visual search shortcuts trigger the drag overlay instead of
-    // reading text selection. The popup click provides the user gesture for
-    // opening the side panel later.
+    // Region-based visual search shortcuts trigger snapshot-first region
+    // selection directly instead of reading text selection or clipboard.
     if (isVisualSearchCommand(command)) {
       if (enableSendTab && tab?.id != null) {
         await startVisualSearchInTab(tab.id, command)

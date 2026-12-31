@@ -18,6 +18,7 @@ import {
   isAiPromptCommand,
   isSearchCommand,
   isPageActionCommand,
+  isVisualSearchCommand,
 } from "@/lib/commandGuards"
 import css from "./ShortcutList.module.css"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
@@ -58,7 +59,13 @@ const referencesPlaceholder = (
     return hasPlaceholder(command.aiPromptOption.prompt)
   }
 
-  // copy / getTextStyles / linkPopup always operate on the current selection.
+  // Visual Search captures a screen region rather than reading selected text
+  // or clipboard content.
+  if (isVisualSearchCommand(command)) {
+    return false
+  }
+
+  // copy / getTextStyles / linkPopup / hoverCard always operate on the current selection.
   return true
 }
 
@@ -71,10 +78,14 @@ const willUseClipboard = (command: Command): boolean =>
 const isTextSelectionOnly = (command: Command) => {
   const { openMode } = command
 
-  // Search and AiPrompt commands can use the clipboard in every open mode,
-  // the side panel included: the service worker reads it through the
-  // offscreen document, which works while the side panel has the focus.
-  if (isSearchCommand(command) || isAiPromptCommand(command)) {
+  // Search, AiPrompt, and Visual Search do not require a text selection:
+  // Search/AiPrompt can fall back to the clipboard, and Visual Search starts
+  // region capture directly.
+  if (
+    isSearchCommand(command) ||
+    isAiPromptCommand(command) ||
+    isVisualSearchCommand(command)
+  ) {
     return false
   }
 

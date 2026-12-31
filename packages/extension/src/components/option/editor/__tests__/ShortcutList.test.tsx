@@ -96,4 +96,63 @@ describe("ShortcutList", () => {
       noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.DO_NOTHING,
     })
   })
+
+  it("SL-03: does not mark Visual Search as Text Selection Only or show no-selection behavior", () => {
+    const vsSettings = {
+      commands: [
+        {
+          id: "vs-lens",
+          title: "Google Lens",
+          iconUrl: "https://example.com/lens.png",
+          openMode: OPEN_MODE.VISUAL_SEARCH,
+          visualSearchOption: {
+            provider: "googleLens",
+            openMode: OPEN_MODE.SIDE_PANEL,
+          },
+        },
+        {
+          id: "copy-1",
+          title: "Copy",
+          iconUrl: "https://example.com/copy.png",
+          openMode: OPEN_MODE.COPY,
+        },
+      ],
+      folders: [],
+      shortcuts: {
+        shortcuts: [
+          {
+            id: "slot_1",
+            commandId: "vs-lens",
+            noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.DO_NOTHING,
+          },
+        ],
+      },
+    }
+
+    function VsWrapper() {
+      const f = useForm({ defaultValues: vsSettings })
+      return (
+        <FormProvider {...f}>
+          <ShortcutList control={f.control} />
+        </FormProvider>
+      )
+    }
+
+    render(<VsWrapper />)
+
+    // Google Lens trigger must NOT display the "Text Selection Only" tag.
+    const slotTrigger = screen.getByTestId(
+      TEST_IDS.selectTrigger("shortcuts.shortcuts.0.commandId"),
+    )
+    expect(slotTrigger).toHaveTextContent("Google Lens")
+    expect(slotTrigger).not.toHaveTextContent(
+      "Option_shortcut_text_selection_only",
+    )
+    // Visual Search never reads selected text or clipboard, so noSelectionBehavior is hidden.
+    expect(
+      screen.queryByTestId(
+        TEST_IDS.selectTrigger("shortcuts.shortcuts.0.noSelectionBehavior"),
+      ),
+    ).not.toBeInTheDocument()
+  })
 })
