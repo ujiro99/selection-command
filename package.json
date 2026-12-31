@@ -21,6 +21,8 @@
     "build:extension": "yarn workspace @selection-command/extension build",
     "build:e2e": "yarn workspace @selection-command/extension build:e2e",
     "build:pages": "yarn workspace @selection-command/pages build",
+    "publish:store": "yarn workspace @selection-command/extension publish:store",
+    "release:store": "yarn workspace @selection-command/extension release:store",
     "lint": "yarn workspaces run lint",
     "test": "yarn workspace @selection-command/extension test:run; yarn workspace @selection-command/pages test:run; yarn workspace @selection-command/video test:run; yarn workspace @selection-command/shared test:run",
     "test:coverage": "yarn workspaces run test:coverage",

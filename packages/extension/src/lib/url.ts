@@ -1,5 +1,6 @@
 import { SPACE_ENCODING } from "@/const"
 import { isEmpty } from "@/lib/utils"
+import { isEdgeBrowser } from "@/lib/browser"
 import type { UrlParam, PageRule } from "@/types"
 
 /**
@@ -113,23 +114,46 @@ export function isUrl(str: string | undefined): boolean {
 }
 
 /**
- * Check if the URL is a Chrome Web Store page, where Chrome does not run
- * content scripts. Only the hostname is compared, so that a URL containing
+ * Check if the URL is a page of an extension store where the browser does
+ * not run content scripts: the Chrome Web Store, and Microsoft Edge Add-ons
+ * on Edge. Other browsers, Chrome included, run content scripts on Edge
+ * Add-ons, so it is not treated as a store there.
+ * Only the hostname and path are compared, so that a URL containing
  * the store's hostname elsewhere (e.g. in its query) is not mistaken for it.
  *
  * @param {string | undefined} url The URL to check.
- * @returns {boolean} True if the URL is a Chrome Web Store page.
+ * @returns {boolean} True if the URL is a page of an extension store.
  */
-export function isChromeWebStoreUrl(url: string | undefined): boolean {
+export function isBrowserStoreUrl(url: string | undefined): boolean {
   if (!url) return false
   try {
+    const parsed = new URL(url)
     // A fully qualified hostname may end with a dot, which Chrome still
     // treats as the store.
-    const hostname = new URL(url).hostname.replace(/\.$/, "")
-    return hostname === "chromewebstore.google.com"
+    const hostname = parsed.hostname.replace(/\.$/, "")
+    const { pathname } = parsed
+    if (hostname === "chromewebstore.google.com") return true
+    // Edge Add-ons lives under /addons of a host that serves other pages too.
+    return (
+      isEdgeBrowser() &&
+      hostname === "microsoftedge.microsoft.com" &&
+      (pathname === "/addons" || pathname.startsWith("/addons/"))
+    )
   } catch {
     return false
   }
+}
+
+/**
+ * Check if the URL is a browser internal page (chrome://, edge://) or an
+ * extension page, where content scripts cannot run.
+ * @param {string | undefined} url The URL to check.
+ * @returns {boolean} True if the URL is a browser internal page.
+ */
+export function isBrowserInternalUrl(url: string | undefined): boolean {
+  if (!url) return false
+  // "chrome" also covers chrome-extension:// and chrome-untrusted://.
+  return url.startsWith("chrome") || url.startsWith("edge:")
 }
 
 /**
