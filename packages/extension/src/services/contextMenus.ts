@@ -107,7 +107,9 @@ export const getPinnedMenuContexts = (
  * @returns {string} The menu ID.
  */
 const toMenuId = (command: Command): string =>
-  usesSidePanel(command) ? `${SIDE_PANEL_MENU_PREFIX}${command.id}` : command.id
+  !isVisualSearchCommand(command) && usesSidePanel(command)
+    ? `${SIDE_PANEL_MENU_PREFIX}${command.id}`
+    : command.id
 
 const isSidePanelMenuId = (menuItemId: string | number): boolean =>
   String(menuItemId).startsWith(SIDE_PANEL_MENU_PREFIX)

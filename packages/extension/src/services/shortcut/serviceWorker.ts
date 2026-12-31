@@ -56,7 +56,13 @@ const syncSidePanelShortcutIds = (): Promise<void> => {
         const command = settings.commands.find(
           (c) => c.id === shortcut.commandId,
         )
-        if (command && usesSidePanel(command)) ids.add(shortcut.id)
+        if (
+          command &&
+          !isVisualSearchCommand(command) &&
+          usesSidePanel(command)
+        ) {
+          ids.add(shortcut.id)
+        }
       }
       sidePanelShortcutIds = ids
     } catch (error) {

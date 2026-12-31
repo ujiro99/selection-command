@@ -36,17 +36,14 @@ describe("VisualSearch.execute", () => {
     vi.restoreAllMocks()
   })
 
-  it("pre-opens side panel synchronously before starting region selection when invoked from normal popup", async () => {
+  it("starts snapshot-first region selection WITHOUT pre-opening side panel when invoked from normal popup", async () => {
     const command = makeCommand(OPEN_MODE.SIDE_PANEL)
     await VisualSearch.execute({
       command,
       selectionText: "hello",
     } as ActionExecuteParams)
 
-    expect(sendSpy).toHaveBeenCalledTimes(1)
-    expect(sendSpy).toHaveBeenCalledWith(
-      ServiceWorkerCommand.preOpenVisualSearchSidePanel,
-    )
+    expect(sendSpy).not.toHaveBeenCalled()
     expect(eventSpy).toHaveBeenCalledTimes(1)
     const event = eventSpy.mock.calls[0][0] as CustomEvent
     expect(event.detail.command).toEqual(command)

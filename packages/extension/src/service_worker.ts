@@ -42,8 +42,10 @@ import { registerShortcutListeners } from "@/services/shortcut/serviceWorker"
 import { clearTabCaptures } from "@/services/visualSearch/captureCache"
 import {
   handleCaptureRegion,
+  handleCaptureVisualSnapshot,
   handleDiscardVisualCapture,
   handleExecuteVisualSearch,
+  handleExecuteVisualSearchFromSnapshot,
   handlePreOpenVisualSearchSidePanel,
 } from "@/services/visualSearch/serviceWorker"
 import {
@@ -557,9 +559,12 @@ const commandFuncs = {
   // Visual Search
   [ServiceWorkerCommand.preOpenVisualSearchSidePanel]:
     handlePreOpenVisualSearchSidePanel,
+  [ServiceWorkerCommand.captureVisualSnapshot]: handleCaptureVisualSnapshot,
   [ServiceWorkerCommand.captureRegion]: handleCaptureRegion,
   [ServiceWorkerCommand.discardVisualCapture]: handleDiscardVisualCapture,
   [ServiceWorkerCommand.executeVisualSearch]: handleExecuteVisualSearch,
+  [ServiceWorkerCommand.executeVisualSearchFromSnapshot]:
+    handleExecuteVisualSearchFromSnapshot,
 
   //
   // Hub

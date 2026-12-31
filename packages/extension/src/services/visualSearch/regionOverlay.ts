@@ -30,16 +30,31 @@ export const cancelActiveRegionSelection = (): void => {
   }
 }
 
+export interface RegionSelectionOptions {
+  /**
+   * Optional frozen full-viewport snapshot data URL displayed under the
+   * selection tint so moving/dynamic content cannot drift during drag.
+   */
+  frozenSnapshotUrl?: string
+  /**
+   * Invoked synchronously inside `pointerup` immediately after overlay
+   * teardown (no await, no rAF delay) so callers can preserve the fresh
+   * pointer-release user gesture for `chrome.sidePanel.open()`.
+   */
+  onValidPointerUp?: (result: RegionSelectionResult) => void
+}
+
 /**
  * Display a lightweight full-viewport drag overlay to select a screen region.
  *
  * Resolves with the selected CSS viewport rectangle and viewport metrics after
- * the overlay has been completely removed and two animation frames have passed
- * (so the overlay is absent from a subsequent screenshot capture). Resolves
- * with `null` when cancelled via Escape, right-click, pointercancel, or a drag
- * smaller than `MIN_REGION_SIZE_PX`.
+ * the overlay has been completely removed (and two animation frames when no
+ * frozen snapshot is used). Resolves with `null` when cancelled via Escape,
+ * right-click, pointercancel, or a drag smaller than `MIN_REGION_SIZE_PX`.
  */
-export const startRegionSelection = (): Promise<RegionSelectionResult | null> => {
+export const startRegionSelection = (
+  options?: RegionSelectionOptions,
+): Promise<RegionSelectionResult | null> => {
   // Toggling an active overlay cancels the previous session cleanly.
   if (activeCancel) {
     activeCancel()
@@ -58,6 +73,28 @@ export const startRegionSelection = (): Promise<RegionSelectionResult | null> =>
       "user-select:none",
       "touch-action:none",
     ].join(";")
+
+    if (options?.frozenSnapshotUrl) {
+      const snapshotLayer = document.createElement("div")
+      snapshotLayer.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "pointer-events:none",
+        `background-image:url("${options.frozenSnapshotUrl.replace(/"/g, "")}")`,
+        "background-size:100% 100%",
+        "background-repeat:no-repeat",
+      ].join(";")
+      const tintLayer = document.createElement("div")
+      tintLayer.style.cssText = [
+        "position:fixed",
+        "inset:0",
+        "pointer-events:none",
+        "background:rgba(0,0,0,0.28)",
+      ].join(";")
+      overlay.style.background = "transparent"
+      overlay.appendChild(snapshotLayer)
+      overlay.appendChild(tintLayer)
+    }
 
     const selectionBox = document.createElement("div")
     selectionBox.style.cssText = [
@@ -164,7 +201,14 @@ export const startRegionSelection = (): Promise<RegionSelectionResult | null> =>
         return
       }
 
-      waitTwoFrames().then(() => resolve({ region, viewport }))
+      const result: RegionSelectionResult = { region, viewport }
+      if (options?.onValidPointerUp) {
+        options.onValidPointerUp(result)
+        resolve(result)
+        return
+      }
+
+      waitTwoFrames().then(() => resolve(result))
     }
 
     activeCancel = cancel

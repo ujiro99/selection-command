@@ -13,14 +13,27 @@ export interface CachedCapture {
   readonly createdAt: number
 }
 
+export interface CachedSnapshot {
+  readonly snapshotId: string
+  readonly tabId: number
+  readonly dataUrl: string
+  readonly createdAt: number
+}
+
 interface InternalEntry extends CachedCapture {
   timer: ReturnType<typeof setTimeout>
 }
 
+interface InternalSnapshot extends CachedSnapshot {
+  timer: ReturnType<typeof setTimeout>
+}
+
 // In-memory only: after MV3 service worker suspension, entries are gone and
-// callers gracefully receive `null` from getCapture/consumeCapture.
+// callers gracefully receive `null` from getCapture/consumeCapture/consumeSnapshot.
 const entriesById = new Map<string, InternalEntry>()
 const activeCaptureIdByTab = new Map<number, string>()
+const snapshotsById = new Map<string, InternalSnapshot>()
+const activeSnapshotIdByTab = new Map<number, string>()
 
 let nextId = 1
 
@@ -30,6 +43,24 @@ const generateCaptureId = (): string => {
       ? crypto.randomUUID()
       : `${Date.now()}-${nextId++}`
   return `vs-capture-${random}`
+}
+
+const generateSnapshotId = (): string => {
+  const random =
+    typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : `${Date.now()}-${nextId++}`
+  return `vs-snapshot-${random}`
+}
+
+const deleteSnapshot = (snapshotId: string): void => {
+  const entry = snapshotsById.get(snapshotId)
+  if (!entry) return
+  clearTimeout(entry.timer)
+  snapshotsById.delete(snapshotId)
+  if (activeSnapshotIdByTab.get(entry.tabId) === snapshotId) {
+    activeSnapshotIdByTab.delete(entry.tabId)
+  }
 }
 
 const deleteEntry = (captureId: string): void => {
@@ -130,21 +161,86 @@ export const consumeCapture = (
 }
 
 /**
- * Invalidate and remove any capture associated with the given tab.
+ * Store a full-viewport snapshot data URL for a tab before region selection.
+ */
+export const storeSnapshot = (
+  input: { tabId: number; dataUrl: string },
+  ttlMs: number = CAPTURE_CACHE_TTL_MS,
+): CachedSnapshot => {
+  const prevId = activeSnapshotIdByTab.get(input.tabId)
+  if (prevId) deleteSnapshot(prevId)
+
+  const snapshotId = generateSnapshotId()
+  const createdAt = Date.now()
+  const timer = setTimeout(() => {
+    deleteSnapshot(snapshotId)
+  }, ttlMs)
+
+  const entry: InternalSnapshot = {
+    snapshotId,
+    tabId: input.tabId,
+    dataUrl: input.dataUrl,
+    createdAt,
+    timer,
+  }
+  snapshotsById.set(snapshotId, entry)
+  activeSnapshotIdByTab.set(input.tabId, snapshotId)
+
+  return {
+    snapshotId: entry.snapshotId,
+    tabId: entry.tabId,
+    dataUrl: entry.dataUrl,
+    createdAt: entry.createdAt,
+  }
+}
+
+/**
+ * Retrieve and remove a cached viewport snapshot in one step.
+ */
+export const consumeSnapshot = (
+  snapshotId: string,
+  expectedTabId: number,
+  ttlMs: number = CAPTURE_CACHE_TTL_MS,
+): CachedSnapshot | null => {
+  const entry = snapshotsById.get(snapshotId)
+  if (!entry) return null
+  if (Date.now() - entry.createdAt >= ttlMs || entry.tabId !== expectedTabId) {
+    if (Date.now() - entry.createdAt >= ttlMs) deleteSnapshot(snapshotId)
+    return null
+  }
+  deleteSnapshot(snapshotId)
+  return {
+    snapshotId: entry.snapshotId,
+    tabId: entry.tabId,
+    dataUrl: entry.dataUrl,
+    createdAt: entry.createdAt,
+  }
+}
+
+/**
+ * Invalidate and remove any capture or snapshot associated with the given tab.
  */
 export const clearTabCaptures = (tabId: number): void => {
   const captureId = activeCaptureIdByTab.get(tabId)
   if (captureId) {
     deleteEntry(captureId)
   }
+  const snapshotId = activeSnapshotIdByTab.get(tabId)
+  if (snapshotId) {
+    deleteSnapshot(snapshotId)
+  }
 }
 
 /**
- * Clear all cached captures and cancel all pending expiry timers.
+ * Clear all cached captures and snapshots and cancel all pending expiry timers.
  */
 export const clearAllCaptures = (): void => {
   for (const captureId of [...entriesById.keys()]) {
     deleteEntry(captureId)
   }
   activeCaptureIdByTab.clear()
+  for (const snapshotId of [...snapshotsById.keys()]) {
+    deleteSnapshot(snapshotId)
+  }
+  activeSnapshotIdByTab.clear()
 }

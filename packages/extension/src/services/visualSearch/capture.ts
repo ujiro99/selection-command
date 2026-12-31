@@ -1,4 +1,9 @@
-import { storeCapture, type CachedCapture } from "./captureCache"
+import {
+  storeCapture,
+  storeSnapshot,
+  type CachedCapture,
+  type CachedSnapshot,
+} from "./captureCache"
 import {
   computeCropRect,
   isRegionValid,
@@ -48,7 +53,7 @@ const getActiveTabId = async (windowId: number): Promise<number | undefined> => 
   return activeTab?.id
 }
 
-const cropDataUrlToBlob = async (
+export const cropDataUrlToBlob = async (
   dataUrl: string,
   region: ViewportRect,
   viewport: ViewportMetrics,
@@ -176,6 +181,81 @@ export const captureAndCropRegion = async (
     )
 
     return storeCapture({ tabId, blob, width, height, region })
+  } finally {
+    captureInFlight = false
+  }
+}
+
+/**
+ * Capture a full-viewport PNG snapshot for `tabId` BEFORE showing the region
+ * selection overlay or opening the side panel. Keeps the page full-width and
+ * freezes moving content cleanly during drag selection.
+ */
+export const captureViewportSnapshot = async (
+  tabId: number,
+  windowId: number,
+): Promise<CachedSnapshot> => {
+  if (captureInFlight) {
+    throw new VisualSearchCaptureError(
+      "CAPTURE_IN_PROGRESS",
+      "A region capture is already in progress.",
+    )
+  }
+
+  captureInFlight = true
+  try {
+    const activeBefore = await getActiveTabId(windowId)
+    if (activeBefore !== tabId) {
+      throw new VisualSearchCaptureError(
+        "TAB_CHANGED",
+        "Active tab changed before screenshot capture started.",
+      )
+    }
+
+    const waitMs = Math.max(
+      0,
+      MIN_CAPTURE_INTERVAL_MS - (Date.now() - lastCaptureTimestamp),
+    )
+    if (waitMs > 0) {
+      await sleep(waitMs)
+    }
+
+    const activeAfterWait = await getActiveTabId(windowId)
+    if (activeAfterWait !== tabId) {
+      throw new VisualSearchCaptureError(
+        "TAB_CHANGED",
+        "Active tab changed before screenshot capture executed.",
+      )
+    }
+
+    lastCaptureTimestamp = Date.now()
+    let dataUrl: string
+    try {
+      // Do not pre-block when optional <all_urls> is absent: valid per-tab
+      // activeTab grants (context menu / keyboard shortcut) still succeed.
+      dataUrl = await chrome.tabs.captureVisibleTab(windowId, {
+        format: "png",
+      })
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      if (isCapturePermissionError(message)) {
+        throw new VisualSearchCaptureError(
+          "PERMISSION_REQUIRED",
+          "Screenshot permission required for in-page popup launch. Enable it in Options (Visual Search) or use a context menu / keyboard shortcut.",
+        )
+      }
+      throw new VisualSearchCaptureError("CAPTURE_FAILED", message)
+    }
+
+    const activeAfterCapture = await getActiveTabId(windowId)
+    if (activeAfterCapture !== tabId) {
+      throw new VisualSearchCaptureError(
+        "TAB_CHANGED",
+        "Active tab changed during screenshot capture.",
+      )
+    }
+
+    return storeSnapshot({ tabId, dataUrl })
   } finally {
     captureInFlight = false
   }

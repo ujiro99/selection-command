@@ -1,11 +1,19 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { OPEN_MODE } from "@/const"
-import { clearAllCaptures, storeCapture, getCapture } from "../captureCache"
+import {
+  clearAllCaptures,
+  storeCapture,
+  getCapture,
+  storeSnapshot,
+  consumeSnapshot,
+} from "../captureCache"
 import {
   handleDiscardVisualCapture,
   handleExecuteVisualSearch,
+  handleExecuteVisualSearchFromSnapshot,
   handlePreOpenVisualSearchSidePanel,
 } from "../serviceWorker"
+import * as captureModule from "../capture"
 import { __test as sidePanelPreOpenTest } from "@/services/sidePanelPreOpen"
 import { GoogleLensProvider, GoogleLensError } from "../providers/googleLens"
 import * as chromeService from "@/services/chrome"
@@ -268,5 +276,80 @@ describe("visualSearch/serviceWorker integration", () => {
       expect.any(Function),
     )
     expect(response).toHaveBeenCalledWith(true)
+  })
+
+  it("opens side panel synchronously on pointerup snapshot execution, crops pre-resize coords, and navigates", async () => {
+    const resultUrl = "https://www.google.com/search?vsrid=snap&udm=26"
+    const croppedBlob = new Blob([new Uint8Array([4, 5, 6])], {
+      type: "image/png",
+    })
+    const cropSpy = vi
+      .spyOn(captureModule, "cropDataUrlToBlob")
+      .mockResolvedValue({ blob: croppedBlob, width: 120, height: 80 })
+    const searchSpy = vi
+      .spyOn(GoogleLensProvider, "searchByBlob")
+      .mockResolvedValue(resultUrl)
+
+    const snap = storeSnapshot({
+      tabId: 12,
+      dataUrl: "data:image/png;base64,AAA=",
+    })
+
+    const response = vi.fn()
+    const keepOpen = handleExecuteVisualSearchFromSnapshot(
+      {
+        command: makeCommand(OPEN_MODE.SIDE_PANEL),
+        snapshotId: snap.snapshotId,
+        region: { x: 10, y: 20, width: 120, height: 80 },
+        viewport: { innerWidth: 1024, innerHeight: 720, devicePixelRatio: 1 },
+      },
+      { tab: { id: 12 } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    expect(keepOpen).toBe(true)
+    expect(openMock).toHaveBeenCalledTimes(1)
+    expect(openMock).toHaveBeenCalledWith({ tabId: 12 })
+
+    await flush()
+    expect(cropSpy).toHaveBeenCalledWith(
+      "data:image/png;base64,AAA=",
+      { x: 10, y: 20, width: 120, height: 80 },
+      { innerWidth: 1024, innerHeight: 720, devicePixelRatio: 1 },
+    )
+    expect(searchSpy).toHaveBeenCalledWith(croppedBlob)
+    expect(setOptionsMock).toHaveBeenLastCalledWith({
+      tabId: 12,
+      path: resultUrl,
+      enabled: true,
+    })
+    expect(response).toHaveBeenCalledWith({ ok: true })
+    expect(consumeSnapshot(snap.snapshotId, 12)).toBeNull()
+  })
+
+  it("closes side panel and toasts when snapshot is missing or expired", async () => {
+    const response = vi.fn()
+    handleExecuteVisualSearchFromSnapshot(
+      {
+        command: makeCommand(OPEN_MODE.SIDE_PANEL),
+        snapshotId: "vs-snapshot-missing",
+        region: { x: 10, y: 20, width: 120, height: 80 },
+        viewport: { innerWidth: 1024, innerHeight: 720, devicePixelRatio: 1 },
+      },
+      { tab: { id: 12 } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await flush()
+    expect(chromeService.closeSidePanel).toHaveBeenCalledWith(12)
+    expect(sendTabSpy).toHaveBeenCalledWith(
+      12,
+      "showToast",
+      expect.objectContaining({ title: "Visual Search" }),
+    )
+    expect(response).toHaveBeenCalledWith({
+      ok: false,
+      error: "Snapshot missing or expired.",
+    })
   })
 })

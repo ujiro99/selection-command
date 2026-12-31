@@ -93,9 +93,11 @@ export enum ServiceWorkerCommand {
   fetchExchangeRates = "fetchExchangeRates",
   // Visual Search
   preOpenVisualSearchSidePanel = "preOpenVisualSearchSidePanel",
+  captureVisualSnapshot = "captureVisualSnapshot",
   captureRegion = "captureRegion",
   discardVisualCapture = "discardVisualCapture",
   executeVisualSearch = "executeVisualSearch",
+  executeVisualSearchFromSnapshot = "executeVisualSearchFromSnapshot",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
