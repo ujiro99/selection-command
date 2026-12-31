@@ -32,7 +32,7 @@ const getUpdateUrl = (): string | undefined => {
 
 /**
  * Detect the store from an extension ID and a manifest update_url.
- * EDGE_ADDONS_ID is null until set, so it never matches a string ID.
+ * A null EDGE_ADDONS_ID never matches, as the ID is a string or undefined.
  * @param {string | undefined} id The extension ID.
  * @param {() => string | undefined} readUpdateUrl Reads the manifest's
  *   update_url. Called only when the ID does not match a known one.
@@ -75,8 +75,8 @@ type StoreUrls = {
 
 /**
  * Store pages to send users to, for the store they installed from.
- * Edge Add-ons installs get the Chrome Web Store pages until EDGE_ADDONS_ID
- * is set, as before #692.
+ * Edge Add-ons installs get the Chrome Web Store pages while EDGE_ADDONS_ID
+ * is null, as before #692.
  * @param {InstallStore} store The store. Defaults to this extension's.
  * @returns {StoreUrls} The URLs, without tracking parameters.
  */

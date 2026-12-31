@@ -9,12 +9,12 @@ export const CHROME_WEB_STORE_SUPPORT_URL = `${CHROME_WEB_STORE_URL}/support`
 export const CHROME_WEB_STORE_REVIEWS_URL = `${CHROME_WEB_STORE_URL}/reviews`
 
 /**
- * Extension ID on Microsoft Edge Add-ons (#692).
- * Edge Add-ons assigns its own ID, different from the Chrome Web Store one.
- * It is null until the first submission in Partner Center assigns it; while
- * null, Edge Add-ons installs link to the Chrome Web Store pages instead.
+ * Extension ID (CRX ID) on Microsoft Edge Add-ons (#692), as Partner Center
+ * shows it. Edge Add-ons assigns its own ID, different from the Chrome Web
+ * Store one. Set to null to send Edge Add-ons installs to the Chrome Web
+ * Store pages instead.
  */
-export const EDGE_ADDONS_ID: string | null = null
+export const EDGE_ADDONS_ID: string | null = "apcfncidklcgkdcjbmcoiiokahbebjgf"
 
 /**
  * Edge Add-ons listing URL. Reviews and the support contact are shown on the
