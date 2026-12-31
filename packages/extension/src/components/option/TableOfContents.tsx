@@ -39,6 +39,7 @@ export const TableOfContents = (props: Props) => {
       {properties.map((p) => (
         <li className={styles.item} key={p}>
           <button
+            type="button"
             className={optionCss.menuButton}
             onClick={onClick}
             data-target={p}

@@ -498,7 +498,14 @@ export function SettingForm({ className }: { className?: string }) {
         </LoadingIcon>
       </CSSTransition>
 
-      <form
+      {/*
+        Not a <form>: the settings are saved automatically and never
+        submitted. In a form, Enter in a text field submits it implicitly,
+        which clicks the first button without a type, e.g. an edit button of
+        the command list. Most dialogs of this page render inside this element,
+        so that happened for Enter in their fields too (#705).
+      */}
+      <div
         id="InputForm"
         className={cn(
           "space-y-10 w-[600px] mx-auto pb-20 text-gray-700 dark:text-gray-300",
@@ -807,7 +814,7 @@ export function SettingForm({ className }: { className?: string }) {
         </section>
         <hr />
         <PrivacySection onSave={showSaving} />
-      </form>
+      </div>
     </Form>
   )
 }

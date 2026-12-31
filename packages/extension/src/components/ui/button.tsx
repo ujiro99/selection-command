@@ -42,18 +42,22 @@ export interface ButtonProps
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, type, ...props }, ref) => {
     if (asChild) {
       return (
         <Slot
           className={cn(buttonVariants({ variant, size, className }))}
           ref={ref}
+          type={type}
           {...(props as any)}
         />
       )
     }
     return (
       <button
+        // "button" unless told otherwise: in a form, a button without a type
+        // submits it, also when Enter is pressed in one of its fields.
+        type={type ?? "button"}
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
         {...props}
