@@ -5,6 +5,7 @@ import DefaultSettings, {
   getDefaultCommandSetKey,
   GLOBAL_DEFAULT_COMMAND_SET,
   COMMAND_SEARCH_ID,
+  TRANSLATE_COMMAND_ID,
   emptySettings,
 } from "../defaultSettings"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
@@ -298,6 +299,26 @@ describe("getDefaultCommands", () => {
       ).toBeDefined()
       expect((cmd as any).openMode).toBe("popup")
       expect((cmd as any).searchUrl).toContain("%pageUrl")
+    }
+  })
+
+  it("DS-33: all locale command sets include the Translate hover card command right before the Hub search command", () => {
+    for (const locale of ALL_LOCALES) {
+      const commands = getDefaultCommands(locale)
+      const index = commands.findIndex((c) => c.id === TRANSLATE_COMMAND_ID)
+      expect(index, `Missing Translate command for locale: ${locale}`).not.toBe(
+        -1,
+      )
+      expect(commands[index + 1]?.id, locale).toBe(COMMAND_SEARCH_ID)
+      const cmd = commands[index] as any
+      expect(cmd.openMode).toBe("hoverCard")
+      expect(cmd.hoverCardOption).toEqual({
+        provider: "translate",
+        targetLanguage: "system",
+        wordLookup: false,
+      })
+      expect(cmd.parentFolderId).toBeUndefined()
+      expect(cmd.title, locale).not.toBe("")
     }
   })
 
