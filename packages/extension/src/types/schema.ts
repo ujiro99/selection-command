@@ -1,6 +1,6 @@
 import { z } from "zod"
 import { HOVER_CARD_PROVIDER_IDS } from "@/services/hoverCard/providerIds"
-import { HOVER_CARD_DEFAULT_ICON_URL } from "@/services/hoverCard/defaultIcon"
+import { HOVER_CARD_DEFAULT_ICON_URL } from "@/services/hoverCard/defaults"
 import {
   ALIGN,
   SIDE,
@@ -186,15 +186,6 @@ const textStyleSchema = z.object({
   popupOption: windowSizeSchema.optional(),
   pictureInPictureOption: windowSizeSchema.optional(),
 })
-
-// Kept with the hover card code, so that the default commands can use it
-// without loading this schema.
-export { HOVER_CARD_DEFAULT_ICON_URL }
-
-// Hugeicons "exchange-dollar" (MIT, see public/third-party), modified in the
-// same way as the icon above: a translucent fill, and no margin.
-export const CURRENCY_DEFAULT_ICON_URL =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1.2 1.2 21.6 21.6' fill='none' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10' fill='%236b7280' fill-opacity='.08' stroke='none'/%3E%3Cpath d='M15 8h-4a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4H9m3-10v12M6 8V7c0-1.414 0-2.121-.44-2.56C5.122 4 4.415 4 3 4H2m16 12v1c0 1.414 0 2.121.44 2.56c.439.44 1.146.44 2.56.44h1'/%3E%3Cpath d='M10 2.2q.97-.198 2-.2c5.523 0 10 4.477 10 10a9.97 9.97 0 0 1-2.859 7M14 21.8q-.97.198-2 .2C6.477 22 2 17.523 2 12a9.97 9.97 0 0 1 3-7.141'/%3E%3C/svg%3E"
 
 // HOVER_CARD commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
 // so the Hub never imports them.

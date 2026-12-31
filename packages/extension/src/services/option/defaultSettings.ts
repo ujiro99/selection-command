@@ -20,8 +20,7 @@ import {
   COMMAND_SOURCE_ID,
 } from "@/const"
 import { getAiServicesFallback } from "@/services/aiPromptFallback"
-import { HOVER_CARD_DEFAULT_ICON_URL } from "@/services/hoverCard/defaultIcon"
-import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
+import { TRANSLATE_HOVER_CARD_DEFAULTS } from "@/services/hoverCard/defaults"
 
 // Derive icon URLs from ai-services.json (single source of truth)
 const _aiServices = getAiServicesFallback()
@@ -95,9 +94,8 @@ const FOLDER_MEDIA = "a3495269-0a4d-4866-a519-bca75ed1c246"
 // settings migration to detect whether a user already has it.
 export const COMMAND_SEARCH_ID = "019f470a-cea5-7d6f-86cf-e7df9fb14ff1"
 
-// Fixed ID for the "Translate" default command (a HOVER_CARD command), shared
-// by every locale so that a later migration can tell whether a user has it.
-export const TRANSLATE_COMMAND_ID = "01a2cc1c-dca1-71f3-9815-634cbd90aa8c"
+// Fixed ID for the "Translate" default command, shared by every locale.
+const TRANSLATE_COMMAND_ID = "01a2cc1c-dca1-71f3-9815-634cbd90aa8c"
 
 export default {
   settingVersion: VERSION,
@@ -452,20 +450,13 @@ export const DefaultCommands = [
 ] as Command[]
 
 // Creates the "Translate" command, a hover card that translates the selected
-// text on the device into the UI language. Every variant shares
-// TRANSLATE_COMMAND_ID, regardless of the locale it was added in.
+// text on the device into the UI language.
 function createTranslateCommand(title: string): Command {
   return {
     id: TRANSLATE_COMMAND_ID,
     title,
-    iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
     openMode: OPEN_MODE.HOVER_CARD,
-    hoverCardOption: {
-      provider: "translate",
-      targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
-      // Sends the word to Wiktionary; the user turns it on (opt-in).
-      wordLookup: false,
-    },
+    ...TRANSLATE_HOVER_CARD_DEFAULTS,
   } as Command
 }
 
@@ -544,20 +535,6 @@ const CMD_COMMAND_SEARCH_IT = createCommandSearchCommand(
   "Cerca comandi su Hub",
   "it",
 )
-
-// "Translate" commands for each locale
-const CMD_TRANSLATE_HOVER_JA = createTranslateCommand("翻訳")
-const CMD_TRANSLATE_HOVER_ZH = createTranslateCommand("翻译")
-const CMD_TRANSLATE_HOVER_KO = createTranslateCommand("번역")
-const CMD_TRANSLATE_HOVER_RU = createTranslateCommand("Перевести")
-const CMD_TRANSLATE_HOVER_DE = createTranslateCommand("Übersetzen")
-const CMD_TRANSLATE_HOVER_FR = createTranslateCommand("Traduire")
-const CMD_TRANSLATE_HOVER_ES = createTranslateCommand("Traducir")
-const CMD_TRANSLATE_HOVER_PT = createTranslateCommand("Traduzir")
-const CMD_TRANSLATE_HOVER_HI = createTranslateCommand("अनुवाद करें")
-const CMD_TRANSLATE_HOVER_ID_LANG = createTranslateCommand("Terjemahkan")
-const CMD_TRANSLATE_HOVER_MS = createTranslateCommand("Terjemah")
-const CMD_TRANSLATE_HOVER_IT = createTranslateCommand("Traduci")
 
 // Common commands shared across locales
 const CMD_LINK_PREVIEW = {
@@ -1745,7 +1722,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_JA,
+    createTranslateCommand("翻訳"),
     CMD_COMMAND_SEARCH_JA,
   ],
   zh: [
@@ -1761,7 +1738,7 @@ export const LOCALE_COMMANDS = {
     CMD_TRANSLATE_ZH,
     CMD_BILIBILI,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_ZH,
+    createTranslateCommand("翻译"),
     CMD_COMMAND_SEARCH_ZH,
   ],
   ko: [
@@ -1777,7 +1754,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_KO,
+    createTranslateCommand("번역"),
     CMD_COMMAND_SEARCH_KO,
   ],
   ru: [
@@ -1794,7 +1771,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_VK,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_RU,
+    createTranslateCommand("Перевести"),
     CMD_COMMAND_SEARCH_RU,
   ],
   de: [
@@ -1810,7 +1787,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_DE,
+    createTranslateCommand("Übersetzen"),
     CMD_COMMAND_SEARCH_DE,
   ],
   fr: [
@@ -1826,7 +1803,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_FR,
+    createTranslateCommand("Traduire"),
     CMD_COMMAND_SEARCH_FR,
   ],
   es: [
@@ -1844,7 +1821,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_ES,
+    createTranslateCommand("Traducir"),
     CMD_COMMAND_SEARCH_ES,
   ],
   "pt-br": [
@@ -1860,7 +1837,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_PT,
+    createTranslateCommand("Traduzir"),
     CMD_COMMAND_SEARCH_PT_BR,
   ],
   pt: [
@@ -1876,7 +1853,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_PT,
+    createTranslateCommand("Traduzir"),
     CMD_COMMAND_SEARCH_PT,
   ],
   hi: [
@@ -1892,7 +1869,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_HI,
+    createTranslateCommand("अनुवाद करें"),
     CMD_COMMAND_SEARCH_HI,
   ],
   id: [
@@ -1908,7 +1885,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_ID_LANG,
+    createTranslateCommand("Terjemahkan"),
     CMD_COMMAND_SEARCH_ID_LANG,
   ],
   ms: [
@@ -1924,7 +1901,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_MS,
+    createTranslateCommand("Terjemah"),
     CMD_COMMAND_SEARCH_MS,
   ],
   it: [
@@ -1941,7 +1918,7 @@ export const LOCALE_COMMANDS = {
     CMD_YOUTUBE,
     CMD_NETFLIX,
     CMD_CHARACTER_COUNTER,
-    CMD_TRANSLATE_HOVER_IT,
+    createTranslateCommand("Traduci"),
     CMD_COMMAND_SEARCH_IT,
   ],
 } as Record<string, Command[]>

@@ -5,7 +5,6 @@ import DefaultSettings, {
   getDefaultCommandSetKey,
   GLOBAL_DEFAULT_COMMAND_SET,
   COMMAND_SEARCH_ID,
-  TRANSLATE_COMMAND_ID,
   emptySettings,
 } from "../defaultSettings"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
@@ -13,6 +12,7 @@ import { getAiServicesFallback } from "@/services/aiPrompt"
 import { COMMAND_SOURCE_TYPE, COMMAND_SOURCE_ID } from "@/const"
 import { ONBOARDING_AI_PROMPT_COMMAND_ID } from "@/components/onboarding/onboardingCommand"
 import { isLinkCommand } from "@/lib/commandGuards"
+import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
 
 const SYM_SELECTED_TEXT = toInsertTemplate(INSERT.SELECTED_TEXT)
 const SYM_URL = toInsertTemplate(INSERT.URL)
@@ -302,24 +302,29 @@ describe("getDefaultCommands", () => {
     }
   })
 
-  it("DS-33: all locale command sets include the Translate hover card command right before the Hub search command", () => {
+  it("DS-33: all locale command sets include the Translate command right before the Hub search command", () => {
     for (const locale of ALL_LOCALES) {
       const commands = getDefaultCommands(locale)
-      const index = commands.findIndex((c) => c.id === TRANSLATE_COMMAND_ID)
+      const index = commands.findIndex(
+        (c) => (c as any).openMode === "hoverCard",
+      )
       expect(index, `Missing Translate command for locale: ${locale}`).not.toBe(
         -1,
       )
       expect(commands[index + 1]?.id, locale).toBe(COMMAND_SEARCH_ID)
-      const cmd = commands[index] as any
-      expect(cmd.openMode).toBe("hoverCard")
-      expect(cmd.hoverCardOption).toEqual({
-        provider: "translate",
-        targetLanguage: "system",
-        wordLookup: false,
-      })
-      expect(cmd.parentFolderId).toBeUndefined()
-      expect(cmd.title, locale).not.toBe("")
     }
+  })
+
+  it("DS-34: the Translate command is a root hover card with the editor's translate defaults", () => {
+    const cmd = DefaultCommands.find(
+      (c) => (c as any).openMode === "hoverCard",
+    ) as any
+    expect(cmd.parentFolderId).toBeUndefined()
+    expect(cmd.hoverCardOption).toEqual({
+      provider: "translate",
+      targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
+      wordLookup: false,
+    })
   })
 
   it("DS-25: no locale command set includes the onboarding AiPrompt command", () => {

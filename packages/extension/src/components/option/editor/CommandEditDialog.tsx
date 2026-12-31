@@ -56,7 +56,6 @@ import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleFie
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
 import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
-import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
 import { CURRENCY_SYSTEM } from "@/services/currency/currencies"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
 import { CommandType } from "@/components/option/editor/CommandType"
@@ -118,11 +117,13 @@ import { SEARCH_OPEN_MODE } from "@shared/constants/open-mode"
 import {
   commandSchema,
   CommandSchemaType,
-  HOVER_CARD_DEFAULT_ICON_URL,
-  CURRENCY_DEFAULT_ICON_URL,
   TEXT_STYLE_DEFAULT_ICON_URL,
   COPY_DEFAULT_ICON_URL,
 } from "@/types/schema"
+import {
+  CURRENCY_DEFAULT_ICON_URL,
+  TRANSLATE_HOVER_CARD_DEFAULTS,
+} from "@/services/hoverCard/defaults"
 import type {
   SelectionCommand,
   CommandFolder,
@@ -151,13 +152,7 @@ const LINK_POPUP_OPTION_DEFAULTS = {
 // Defaults of the HOVER_CARD command types, which share the open mode.
 const TRANSLATE_DEFAULTS = {
   title: "Translate",
-  iconUrl: HOVER_CARD_DEFAULT_ICON_URL,
-  hoverCardOption: {
-    provider: "translate" as const,
-    targetLanguage: HOVER_CARD_SYSTEM_LANGUAGE,
-    // Sends the word to Wiktionary; the user turns it on (opt-in).
-    wordLookup: false,
-  },
+  ...TRANSLATE_HOVER_CARD_DEFAULTS,
 }
 
 const CURRENCY_DEFAULTS = {
