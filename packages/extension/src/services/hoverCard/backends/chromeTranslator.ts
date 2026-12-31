@@ -167,12 +167,13 @@ type Holder = { holds: number; calls: number; onAbort: () => void }
 const holders = new WeakMap<AITranslator, Map<AbortSignal, Holder>>()
 
 /**
- * Discard the translator when a load is cancelled while its calls are in
- * progress, so that the next load creates a new one. Some browsers (seen on
- * Opera) keep translating a call whose signal is aborted, and later calls
- * wait behind it; destroy() stops them. Creating a translator again takes
- * about a millisecond once the model is loaded. A translator that another
- * load holds is kept, even before it calls it.
+ * Discard a slow translator when a load is cancelled while its calls are in
+ * progress, so that the next load creates a new one. A slow one (seen on
+ * Opera) keeps translating a call whose signal is aborted, and later calls
+ * wait behind it; destroy() stops them. Creating it again takes about a
+ * millisecond once the model is loaded. A fast one stops on the signal, and
+ * is kept, as is a translator that another load holds, even before it calls
+ * it.
  */
 function discardIfAbandoned(translator: AITranslator, signal: AbortSignal) {
   const held = holders.get(translator)
@@ -180,10 +181,11 @@ function discardIfAbandoned(translator: AITranslator, signal: AbortSignal) {
   held.delete(signal)
   if ([...held.keys()].some((other) => !other.aborted)) return
   const owner = entries.get(translator)
-  if (owner && translators.get(owner.key) === owner.entry) {
+  if (!owner || slowPairs.get(owner.key) !== true) return
+  if (translators.get(owner.key) === owner.entry) {
     translators.delete(owner.key)
   }
-  logHoverCard("translator discarded after a cancel:", owner?.key)
+  logHoverCard("translator discarded after a cancel:", owner.key)
   translator.destroy()
 }
 
@@ -221,21 +223,29 @@ function trackCall(translator: AITranslator, signal: AbortSignal) {
 
 /**
  * Get the translator of the pair and hold it for the load while fn uses it.
+ * fn calls it with the signal it is given, which is also aborted when fn
+ * fails: the calls still in progress are then cancelled as on a cancel of
+ * the load, so that they do not keep a slow translator busy.
  */
 async function withTranslator<T>(
   sourceLanguage: string,
   targetLanguage: string,
   opts: { signal: AbortSignal; onProgress?: (fraction: number) => void },
-  fn: (translator: AITranslator) => Promise<T>,
+  fn: (translator: AITranslator, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   const translator = await createTranslator(
     sourceLanguage,
     targetLanguage,
     opts.onProgress,
   )
-  const release = holdTranslator(translator, opts.signal)
+  const failed = new AbortController()
+  const signal = AbortSignal.any([opts.signal, failed.signal])
+  const release = holdTranslator(translator, signal)
   try {
-    return await fn(translator)
+    return await fn(translator, signal)
+  } catch (e) {
+    failed.abort(e)
+    throw e
   } finally {
     release()
   }
@@ -304,7 +314,7 @@ export async function translateTexts(
     sourceLanguage,
     targetLanguage,
     { signal, onProgress },
-    (translator) =>
+    (translator, signal) =>
       Promise.all(
         texts.map((text, i) =>
           translateUnit(
@@ -382,6 +392,10 @@ const SLOW_MS_PER_CHAR = 3
 // characters: short texts have a fixed cost.
 const SLOW_MIN_MS = 300
 const SLOW_MIN_CHARS = 200
+// The fixed cost of a call, in milliseconds, not counted against its
+// characters: many short texts, e.g. a list, would make a fast translator
+// look slow.
+const SLOW_CALL_MS = 50
 
 /**
  * Whether the translator of each language pair was slow in the latest batch
@@ -404,11 +418,19 @@ function loadSlowPairs(): Promise<void> {
         if (!slowPairs.has(pair)) slowPairs.set(pair, slow)
       }
     })
-    .catch((e) => logHoverCard("failed to load the translator speed:", e))
+    .catch((e) => {
+      logHoverCard("failed to load the translator speed:", e)
+      // Read again by the next batch.
+      slowPairsLoaded = null
+    })
   return slowPairsLoaded
 }
 
-/** Saves the judgement of the pair, keeping those another page saved. */
+/**
+ * Saves the judgement of the pair, keeping those another page saved. Two
+ * pages that save at the same moment may lose one of them: it is measured
+ * again then.
+ */
 function saveSlowPair(pair: string, slow: boolean) {
   Storage.update<Record<string, boolean> | undefined>(
     LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
@@ -428,6 +450,7 @@ function createSpeedMeter(pair: string) {
   // slow translator.
   let started: number | null = null
   let chars = 0
+  let calls = 0
   return {
     /** Records a text that the translator has returned. */
     record(length: number) {
@@ -436,10 +459,12 @@ function createSpeedMeter(pair: string) {
         return
       }
       chars += length
+      calls++
       const elapsed = performance.now() - started
       // Too little to judge: keep what the last batch found.
       if (elapsed < SLOW_MIN_MS && chars < SLOW_MIN_CHARS) return
-      const slow = elapsed / Math.max(chars, 1) >= SLOW_MS_PER_CHAR
+      const translating = Math.max(elapsed - calls * SLOW_CALL_MS, 0)
+      const slow = translating / Math.max(chars, 1) >= SLOW_MS_PER_CHAR
       if (slow === slowPairs.get(pair)) return
       logHoverCard("translator speed:", pair, {
         elapsed: Math.round(elapsed),
@@ -700,7 +725,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
         source,
         targetLanguage,
         { signal, onProgress: ctx.onProgress },
-        (translator) =>
+        (translator, signal) =>
           translateBlocks(
             translator,
             sourceBlocks,

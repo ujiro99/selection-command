@@ -9,6 +9,7 @@ import {
   type WiktionaryResponse,
 } from "../wiktionaryApi"
 import { translateTexts } from "./chromeTranslator"
+import { translatorSetupNeeded } from "../translatorSetup"
 import type {
   DictionaryEntry,
   DictionaryInput,
@@ -128,7 +129,7 @@ export const wiktionaryBackend: HoverCardBackend<
     }
 
     const sourceLanguage = toTranslatorLanguage(language)
-    const [translated, gloss] = await Promise.all([
+    const [translated, gloss, setup] = await Promise.all([
       translateDefinitions(entries, parsed.formOf, targetLanguage, {
         signal,
         onProgress: ctx.onProgress,
@@ -137,6 +138,8 @@ export const wiktionaryBackend: HoverCardBackend<
         signal,
         onProgress: ctx.onProgress,
       }),
+      // The definitions stay in English until it is set up, e.g. on Opera.
+      translatorSetupNeeded(targetLanguage),
     ])
 
     return {
@@ -148,6 +151,7 @@ export const wiktionaryBackend: HoverCardBackend<
       targetLanguage,
       entries: translated.entries,
       url: wiktionaryPageUrl(parsed.lemma ?? word, languageName),
+      ...(setup != null && { setup }),
     }
   },
 }

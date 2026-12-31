@@ -301,11 +301,16 @@ const commandFuncs = {
     return false
   },
 
-  [ServiceWorkerCommand.openOperaAiSettings]: (): boolean => {
+  // Responds whether it opened: a browser may refuse to open its pages.
+  [ServiceWorkerCommand.openOperaAiSettings]: (_, __, response): boolean => {
     chrome.tabs
       .create({ url: OPERA_AI_SETTINGS_URL })
-      .catch((e) => console.error("Failed to open the settings of Opera AI", e))
-    return false
+      .then(() => response(true))
+      .catch((e) => {
+        console.error("Failed to open the settings of Opera AI", e)
+        response(false)
+      })
+    return true
   },
 
   [ServiceWorkerCommand.addPageRule]: (param: addPageRuleProps): boolean => {

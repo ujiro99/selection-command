@@ -1849,6 +1849,21 @@
   "HoverCard_openOperaAiSettings": {
     "message": "打开 Opera AI 设置"
   },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera 正在下载 AI 模型。完成后，此卡片即可在此设备上翻译。"
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "打开链接会将所选文本发送给 Google。"
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "要打开设置，请在地址栏中输入 $url$。",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "选择单个词时，显示 Wiktionary 的词典条目而不是翻译。该词会发送到 Wiktionary。"
   },

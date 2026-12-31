@@ -1849,6 +1849,21 @@
   "HoverCard_openOperaAiSettings": {
     "message": "Abrir la configuración de Opera AI"
   },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera está descargando el modelo de IA. Cuando termine, esta tarjeta traducirá en este dispositivo."
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "Al abrir el enlace, el texto seleccionado se envía a Google."
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "Escribe $url$ en la barra de direcciones para abrir la configuración.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Al seleccionar una sola palabra, se muestra su entrada de diccionario de Wiktionary en lugar de una traducción. La palabra se envía a Wiktionary."
   },

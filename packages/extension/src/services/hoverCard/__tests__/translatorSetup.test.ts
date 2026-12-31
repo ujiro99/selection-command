@@ -3,6 +3,7 @@ import { __test, translatorSetupNeeded } from "../translatorSetup"
 import { chromeTranslatorBackend } from "../backends/chromeTranslator"
 import { translateSiteBackend } from "../backends/translateSite"
 import { translateProvider } from "../providers/translate"
+import { dictionaryProvider } from "../providers/dictionary"
 
 const { isOpera, clearChecked } = __test
 
@@ -62,6 +63,12 @@ describe("translatorSetup", () => {
     stubBrowser(OPERA_BRANDS)
     stubTranslator({ "en>ja": "downloadable" })
     expect(await translatorSetupNeeded("ja")).toBe("downloadModel")
+  })
+
+  it("HC-OS-15: 正常系: モデルをダウンロード中なら、終わるのを待つよう案内する", async () => {
+    stubBrowser(OPERA_BRANDS)
+    stubTranslator({ "en>ja": "downloading" })
+    expect(await translatorSetupNeeded("ja")).toBe("modelDownloading")
   })
 
   it("HC-OS-05: 正常系: 翻訳先だけが使えないなら、案内しない", async () => {
@@ -149,5 +156,18 @@ describe("translatorSetup", () => {
       translateProvider.isCacheable?.({ siteUrl, reason: "enableAi" }),
     ).toBe(false)
     expect(translateProvider.isCacheable?.({ siteUrl })).toBe(true)
+  })
+
+  it("HC-OS-16: 案内つきの辞書の結果はキャッシュしない", () => {
+    const output = {
+      word: "run",
+      sourceLanguage: "en",
+      targetLanguage: "ja",
+      entries: [],
+    }
+    expect(
+      dictionaryProvider.isCacheable?.({ ...output, setup: "enableAi" }),
+    ).toBe(false)
+    expect(dictionaryProvider.isCacheable?.(output)).toBe(true)
   })
 })

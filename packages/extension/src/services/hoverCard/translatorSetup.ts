@@ -7,8 +7,9 @@ import type { NavigatorWithUAData } from "@/services/analytics"
  * translate:
  * - enableAi: turn on Opera's on-device AI ("Enable Web AI API").
  * - downloadModel: download the model in Opera's settings.
+ * - modelDownloading: wait for the model being downloaded.
  */
-export type TranslatorSetup = "enableAi" | "downloadModel"
+export type TranslatorSetup = "enableAi" | "downloadModel" | "modelDownloading"
 
 /** Opera's settings page of its AI features. */
 export const OPERA_AI_SETTINGS_URL = "opera://settings/ai"
@@ -85,6 +86,7 @@ async function toSetup(
 ): Promise<TranslatorSetup | null> {
   // Not known: translate as before.
   if (availability == null || availability === "available") return null
+  if (availability === "downloading") return "modelDownloading"
   if (availability !== "unavailable") return "downloadModel"
   // Every pair is "unavailable" while the AI is off. When another pair is
   // not, only the target language is not supported: nothing to set up.

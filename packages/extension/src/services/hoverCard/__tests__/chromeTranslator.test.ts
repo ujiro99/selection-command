@@ -824,6 +824,31 @@ describe("translator speed", () => {
     expect(partials).toEqual([["Halló heimur", `訳:${blocks[1].text}`]])
   })
 
+  it("HC-T-58: 境界値: 短い段落が多くても、1回ごとの固定の時間では遅いと判定しない", async () => {
+    // e.g. a list on Chrome: about 25 ms a call, whatever its length.
+    translate.mockImplementation(async (text: string) => {
+      clock += 25
+      return `訳:${text}`
+    })
+    const items = Array.from({ length: 15 }, (_, i) => ({
+      kind: "paragraph" as const,
+      text: `Item ${i} x`,
+    }))
+    await runBlocks(items)
+    expect(slowPairs.get("en>ja")).not.toBe(true)
+  })
+
+  it("HC-T-59: 異常系: 判定の読み込みが失敗したら、次の段落の束で読み直す", async () => {
+    const get = vi
+      .spyOn(Storage, "get")
+      .mockRejectedValueOnce(new Error("busy"))
+      .mockResolvedValue({ "en>ja": true })
+    await runBlocks(paragraphs(1, 100))
+    await runBlocks(paragraphs(1, 100))
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(slowPairs.get("en>ja")).toBe(true)
+  })
+
   it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {
     msPerChar = SLOW_MS_PER_CHAR * 3
     await runBlocks([{ kind: "paragraph", text: "Hello" }])
@@ -838,6 +863,8 @@ describe("cancelled loads", () => {
   let destroyed: number
 
   beforeEach(() => {
+    // A slow translator, which keeps translating a cancelled call.
+    slowPairs.set("en>ja", true)
     vi.spyOn(console, "info").mockImplementation(() => {})
     vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
       { language: "en", source: "pageLang" },
@@ -865,6 +892,7 @@ describe("cancelled loads", () => {
 
   afterEach(() => {
     releaseTranslators()
+    slowPairs.clear()
     pending = []
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
@@ -934,13 +962,58 @@ describe("cancelled loads", () => {
       }),
     })
     const controller = new AbortController()
-    const add = vi.spyOn(controller.signal, "addEventListener")
-    const remove = vi.spyOn(controller.signal, "removeEventListener")
+    // On the signal of the load, linked to the one given.
+    const add = vi.spyOn(AbortSignal.prototype, "addEventListener")
+    const remove = vi.spyOn(AbortSignal.prototype, "removeEventListener")
     const text = ["One fine day", "Two fine days", "Three fine days"].join("\n")
     await load(controller.signal, text)
     expect(add.mock.calls.filter(([type]) => type === "abort")).toHaveLength(1)
     // Released at the end of the load.
     expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  it("HC-T-56: 正常系: 速い翻訳器は、中断しても破棄しない", async () => {
+    // A fast one stops on the signal: creating it again would cost more.
+    slowPairs.set("en>ja", false)
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    await flush()
+    first.abort()
+    await cancelled
+    expect(destroyed).toBe(0)
+  })
+
+  it("HC-T-57: 異常系: 1つの呼び出しが失敗したら、残りの呼び出しを中断して翻訳器を破棄する", async () => {
+    const aborted: string[] = []
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => {
+        created++
+        return {
+          translate: (text: string, { signal }: { signal: AbortSignal }) =>
+            new Promise<string>((resolve, reject) => {
+              if (text.startsWith("Two")) {
+                reject(new Error("broken"))
+                return
+              }
+              pending.push(() => resolve(`訳:${text}`))
+              signal.addEventListener("abort", () => {
+                aborted.push(text)
+                reject(signal.reason)
+              })
+            }),
+          destroy: () => {
+            destroyed++
+          },
+        }
+      },
+    })
+    const text = ["One fine day", "Two fine days", "Three fine days"].join("\n")
+    await expect(load(new AbortController().signal, text)).rejects.toThrow(
+      "broken",
+    )
+    expect(aborted).toEqual(["One fine day", "Three fine days"])
+    expect(destroyed).toBe(1)
   })
 
   it("HC-T-43: 境界値: 呼び出しが終わった後の中断では、翻訳器を破棄しない", async () => {

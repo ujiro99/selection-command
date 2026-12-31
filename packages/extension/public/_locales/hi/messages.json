@@ -1849,6 +1849,21 @@
   "HoverCard_openOperaAiSettings": {
     "message": "Opera AI सेटिंग खोलें"
   },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera AI मॉडल डाउनलोड कर रहा है। पूरा होने पर यह कार्ड इसी डिवाइस पर अनुवाद करेगा।"
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "लिंक खोलने पर चुना गया टेक्स्ट Google को भेजा जाता है।"
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "सेटिंग खोलने के लिए एड्रेस बार में $url$ टाइप करें।",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "एक शब्द चुनने पर, अनुवाद के बजाय Wiktionary की शब्दकोश प्रविष्टि दिखाई जाती है। शब्द Wiktionary को भेजा जाता है।"
   },

@@ -55,21 +55,26 @@ export const translateProvider: HoverCardProvider<
 
   render(output, meta) {
     if (isSiteOutput(output)) {
+      const { reason } = output
+      // What to set up comes first: the text can be translated here then.
+      const setup = reason != null && reason !== "tooLong" ? reason : null
       return (
         <div className="space-y-2">
+          {setup != null && <TranslatorSetupNotice setup={setup} />}
           <p className={messageClass}>
-            {output.reason === "tooLong"
+            {reason === "tooLong"
               ? t("HoverCard_translateSite_tooLong", [
                   TRANSLATE_MAX_LENGTH.toLocaleString(),
                 ])
-              : t("HoverCard_translateSite_message")}
+              : t(
+                  setup != null
+                    ? "HoverCard_translateSite_linkNote"
+                    : "HoverCard_translateSite_message",
+                )}
           </p>
           <TranslateSiteLink url={output.siteUrl}>
             {t("HoverCard_openGoogleTranslate")}
           </TranslateSiteLink>
-          {output.reason != null && output.reason !== "tooLong" && (
-            <TranslatorSetupNotice setup={output.reason} />
-          )}
         </div>
       )
     }

@@ -1846,6 +1846,21 @@
   "HoverCard_openOperaAiSettings": {
     "message": "Opera AI の設定を開く"
   },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera が AI モデルをダウンロードしています。終わると、このカードで端末内翻訳を使えます。"
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "リンクを開くと、選択したテキストが Google に送信されます。"
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "設定を開くには、アドレスバーに $url$ と入力してください。",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "1単語を選択したときは、翻訳の代わりに Wiktionary の辞書の項目を表示します。単語は Wiktionary に送信されます。"
   },

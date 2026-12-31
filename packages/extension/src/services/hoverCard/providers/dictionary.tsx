@@ -5,6 +5,7 @@ import { isSingleWord, normalizeWord } from "../word"
 import { WIKTIONARY_LICENSE_URL } from "../wiktionaryApi"
 import type { HoverCardProvider } from "../types"
 import type { DictionaryInput, DictionaryOutput } from "./dictionaryTypes"
+import { TranslatorSetupNotice } from "@/components/hoverCard/TranslatorSetupNotice"
 import { ExternalLink } from "lucide-react"
 import { t } from "@/services/i18n"
 import {
@@ -44,6 +45,9 @@ export const dictionaryProvider: HoverCardProvider<
     return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.word}`
   },
 
+  // The setup asked for may be done before the word is selected again.
+  isCacheable: (output) => output.setup == null,
+
   render(output, meta) {
     const lang = (code: string) => languageName(code, output.targetLanguage)
     // Senses keep their English original when they were translated.
@@ -78,6 +82,8 @@ export const dictionaryProvider: HoverCardProvider<
             <p className={cn("text-xs", subtleTextClass)}>{output.formOf}</p>
           )}
         </header>
+
+        {output.setup != null && <TranslatorSetupNotice setup={output.setup} />}
 
         {output.entries.map((entry, i) => (
           <section key={i}>

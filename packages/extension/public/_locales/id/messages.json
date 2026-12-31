@@ -1852,6 +1852,21 @@
   "HoverCard_openOperaAiSettings": {
     "message": "Buka setelan Opera AI"
   },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera sedang mengunduh model AI. Setelah selesai, kartu ini menerjemahkan di perangkat ini."
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "Membuka tautan akan mengirim teks yang dipilih ke Google."
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "Ketik $url$ di bilah alamat untuk membuka setelan.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Saat satu kata dipilih, entri kamus dari Wiktionary ditampilkan sebagai ganti terjemahan. Kata tersebut dikirim ke Wiktionary."
   },
