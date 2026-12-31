@@ -373,25 +373,48 @@ export async function runFilePaste(
   return [false, `Paste not accepted: ${label}`]
 }
 
+export function isPasteKeyboardParam(
+  param: PageAction.Parameter,
+): param is PageAction.Keyboard {
+  return (
+    param.type === PAGE_ACTION_EVENT.keyboard &&
+    (param.ctrlKey || param.metaKey) &&
+    param.key.toLowerCase() === "v"
+  )
+}
+
 export function getFilePasteTargetSelector(
   param: PageAction.Parameter,
 ): { selector: string; selectorType: SelectorType } | null {
-  if (param.type === PAGE_ACTION_EVENT.keyboard) {
+  if (isPasteKeyboardParam(param)) {
     return param.targetSelector.trim() !== ""
       ? { selector: param.targetSelector, selectorType: param.selectorType }
       : null
   }
-  if (
-    param.type === PAGE_ACTION_EVENT.click ||
-    param.type === PAGE_ACTION_EVENT.doubleClick ||
-    param.type === PAGE_ACTION_EVENT.tripleClick ||
-    param.type === PAGE_ACTION_EVENT.input
-  ) {
+  if (param.type === PAGE_ACTION_EVENT.input) {
     return param.selector.trim() !== ""
       ? { selector: param.selector, selectorType: param.selectorType }
       : null
   }
   return null
+}
+
+export function createFilePasteParam(
+  selector: string,
+  source: INSERT.CAPTURED_IMAGE | INSERT.PAGE_HTML | INSERT.SELECTION_HTML,
+  label: string,
+  selectorType: SelectorType = SelectorType.css,
+): PageAction.FilePaste {
+  const isImage = source === INSERT.CAPTURED_IMAGE
+  return {
+    type: PAGE_ACTION_EVENT.filePaste,
+    label: label.trim() || "File paste",
+    selector,
+    selectorType,
+    value: toInsertTemplate(source),
+    fileName: isImage ? "capture.png" : "page.html",
+    fileType: isImage ? "image/png" : "text/html",
+  }
 }
 
 export function buildFilePasteParam(

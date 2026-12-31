@@ -13,10 +13,18 @@ import { Controller } from "@/components/pageAction/Controller"
 import { Draggable } from "@/components/pageAction/Draggable"
 import type { StepDraft } from "@/components/pageAction/PageActionItem"
 
-import { buildFilePasteParam, type PageAction } from "@/services/pageAction"
+import {
+  buildFilePasteParam,
+  createFilePasteParam,
+  INSERT,
+  type PageAction,
+} from "@/services/pageAction"
 import { PAGE_ACTION_EVENT } from "@/const"
+import { generateSelector } from "@/lib/generateSelector"
+import { isTextNode } from "@/services/dom"
 import { Storage, SESSION_STORAGE_KEY as STORAGE_KEY } from "@/services/storage"
 import { Ipc, ServiceWorkerCommand, TabCommand } from "@/services/ipc"
+import { t } from "@/services/i18n"
 import type {
   PageActionRecorderOption,
   PageActionRecordingData,
@@ -25,8 +33,16 @@ import type {
   Point,
   DeepPartial,
   UserVariable,
+  RecordedPageActionStep,
 } from "@/types"
-import { isEmpty, capitalize, cn } from "@/lib/utils"
+import {
+  isEmpty,
+  capitalize,
+  cn,
+  isPopup,
+  generateRandomID,
+  truncate,
+} from "@/lib/utils"
 
 import zc from "@/components/zoomCompensation.module.css"
 import css from "./PageActionRecorder.module.css"
@@ -49,6 +65,123 @@ export function PageActionRecorder(): JSX.Element {
   })
   const [position, setPosition] = useState<Point | undefined>()
   const [controllerElm, setControllerElm] = useState<HTMLDivElement | null>()
+
+  // for Direct Attach File picker (non-text targets & document paste)
+  type FileAttachSource =
+    | INSERT.CAPTURED_IMAGE
+    | INSERT.PAGE_HTML
+    | INSERT.SELECTION_HTML
+  const [attachState, setAttachState] = useState<
+    | { mode: "picking" }
+    | { mode: "choosing"; selector: string; label: string }
+    | null
+  >(null)
+  const [hoveredRect, setHoveredRect] = useState<DOMRect | null>(null)
+
+  const addFilePasteStep = (
+    selector: string,
+    source: FileAttachSource,
+    label: string,
+  ) => {
+    const param = createFilePasteParam(selector, source, label)
+    const step: PageActionStep = {
+      id: generateRandomID(),
+      delayMs: 0,
+      skipRenderWait: false,
+      param,
+    }
+    Ipc.send<RecordedPageActionStep>(ServiceWorkerCommand.addPageAction, step)
+  }
+
+  const handlePopupFileAttach = (
+    source: FileAttachSource,
+    targetElm: HTMLElement | Text,
+  ) => {
+    const elm = isTextNode(targetElm) ? targetElm.parentElement : targetElm
+    if (!elm) return
+    const selector = generateSelector(elm)
+    if (isEmpty(selector)) return
+    const rawLabel =
+      (elm as HTMLInputElement).placeholder ||
+      elm.ariaLabel ||
+      elm.getAttribute("name") ||
+      elm.innerText ||
+      "File paste"
+    addFilePasteStep(selector, source, truncate(rawLabel))
+  }
+
+  useEffect(() => {
+    if (attachState?.mode !== "picking") {
+      setHoveredRect(null)
+      return
+    }
+    const isIgnored = (target: EventTarget | null): target is Element => {
+      if (!(target instanceof Element)) return true
+      return isPopup(target) || target.closest("[data-sc-attach-ui]") != null
+    }
+    const blockEvent = (e: Event) => {
+      if (isIgnored(e.target)) return
+      e.preventDefault()
+      e.stopPropagation()
+      e.stopImmediatePropagation()
+    }
+    const onMouseMove = (e: MouseEvent) => {
+      if (isIgnored(e.target)) {
+        setHoveredRect(null)
+        return
+      }
+      setHoveredRect(e.target.getBoundingClientRect())
+    }
+    const onClickPick = (e: MouseEvent) => {
+      if (isIgnored(e.target)) return
+      const target = e.target
+      e.preventDefault()
+      e.stopPropagation()
+      e.stopImmediatePropagation()
+      const selector = generateSelector(target)
+      if (isEmpty(selector)) return
+      const label = truncate(
+        (target as HTMLInputElement).placeholder ||
+          target.ariaLabel ||
+          (target as HTMLInputElement).name ||
+          (target as HTMLElement).innerText ||
+          target.tagName.toLowerCase(),
+      )
+      setAttachState({ mode: "choosing", selector, label })
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        e.stopPropagation()
+        setAttachState(null)
+      }
+    }
+    window.addEventListener("mousemove", onMouseMove, true)
+    window.addEventListener("pointerdown", blockEvent, true)
+    window.addEventListener("mousedown", blockEvent, true)
+    window.addEventListener("click", onClickPick, true)
+    window.addEventListener("keydown", onKeyDown, true)
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove, true)
+      window.removeEventListener("pointerdown", blockEvent, true)
+      window.removeEventListener("mousedown", blockEvent, true)
+      window.removeEventListener("click", onClickPick, true)
+      window.removeEventListener("keydown", onKeyDown, true)
+      setHoveredRect(null)
+    }
+  }, [attachState?.mode])
+
+  useEffect(() => {
+    if (attachState?.mode !== "choosing") return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault()
+        setAttachState(null)
+      }
+    }
+    window.addEventListener("keydown", onKeyDown, true)
+    return () => window.removeEventListener("keydown", onKeyDown, true)
+  }, [attachState?.mode])
 
   // for Editor
   const [editorState, setEditorState] = useState<{
@@ -217,13 +350,122 @@ export function PageActionRecorder(): JSX.Element {
               onConvertToFilePaste={(id, draft) =>
                 setEditorState({ id, mode: "convert", draft })
               }
+              onClickAttachFile={() => setAttachState({ mode: "picking" })}
               onChange={handleOnChangeStep}
-              isRecordEnabled={!(editorOpen || removeOpen)}
+              isRecordEnabled={!(editorOpen || removeOpen || attachState != null)}
               ref={setControllerElm}
             />
           </Draggable>
+          {attachState?.mode === "picking" && hoveredRect && (
+            <div
+              className="fixed border-2 border-dashed border-sky-500 bg-sky-500/10 pointer-events-none z-20"
+              style={{
+                left: hoveredRect.left,
+                top: hoveredRect.top,
+                width: hoveredRect.width,
+                height: hoveredRect.height,
+              }}
+            />
+          )}
+          {attachState?.mode === "picking" && (
+            <div
+              className={cn(
+                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex items-center gap-2 rounded-lg bg-white/95 dark:bg-gray-900/95 px-3 py-2 text-xs text-gray-800 dark:text-gray-100 border",
+                css.zoomScope,
+                zc.border,
+                zc.shadowLg,
+              )}
+              style={zoomStyle}
+              data-sc-attach-ui="true"
+              data-testid="page-action-attach-picker"
+            >
+              <span>Click an upload target element</span>
+              <button
+                type="button"
+                className="rounded px-2 py-1 bg-sky-600 text-white hover:bg-sky-700 font-medium"
+                onClick={() =>
+                  setAttachState({
+                    mode: "choosing",
+                    selector: "body",
+                    label: "Current page",
+                  })
+                }
+                data-testid="page-action-attach-current-page"
+              >
+                Current page (body)
+              </button>
+              <button
+                type="button"
+                className="rounded px-2 py-1 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+                onClick={() => setAttachState(null)}
+              >
+                {t("PageAction_InputEditor_cancel")}
+              </button>
+            </div>
+          )}
+          {attachState?.mode === "choosing" && (
+            <div
+              className={cn(
+                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex flex-col gap-2 rounded-lg bg-white/95 dark:bg-gray-900/95 p-3 text-xs text-gray-800 dark:text-gray-100 border min-w-64",
+                css.zoomScope,
+                zc.border,
+                zc.shadowLg,
+              )}
+              style={zoomStyle}
+              data-sc-attach-ui="true"
+              data-testid="page-action-attach-chooser"
+            >
+              <div className="font-medium">
+                {t("PageAction_InputMenu_fileAttach")}:{" "}
+                <code className="font-mono text-[11px] bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">
+                  {attachState.selector}
+                </code>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {(
+                  [
+                    [INSERT.CAPTURED_IMAGE, "PageAction_InputMenu_capturedImage"],
+                    [INSERT.PAGE_HTML, "PageAction_InputMenu_pageHtml"],
+                    [
+                      INSERT.SELECTION_HTML,
+                      "PageAction_InputMenu_selectionHtml",
+                    ],
+                  ] as const
+                ).map(([source, key]) => (
+                  <button
+                    key={source}
+                    type="button"
+                    className="rounded px-2.5 py-1 bg-sky-600 text-white hover:bg-sky-700 font-medium"
+                    data-testid={`page-action-attach-source-${source}`}
+                    onClick={() => {
+                      addFilePasteStep(
+                        attachState.selector,
+                        source,
+                        attachState.label,
+                      )
+                      setAttachState(null)
+                    }}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className="rounded px-2 py-1 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  onClick={() => setAttachState(null)}
+                >
+                  {t("PageAction_InputEditor_cancel")}
+                </button>
+              </div>
+            </div>
+          )}
           <div className={cn("contents", css.zoomScope)} style={zoomStyle}>
-            {!editorOpen && <InputPopup userVariables={userVariables} />}
+            {!editorOpen && attachState == null && (
+              <InputPopup
+                userVariables={userVariables}
+                onSelectFileAttach={handlePopupFileAttach}
+              />
+            )}
             <InputEditor
               key={
                 editorState

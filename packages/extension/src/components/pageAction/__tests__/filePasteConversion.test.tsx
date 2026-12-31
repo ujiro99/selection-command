@@ -190,15 +190,31 @@ async function openStepPopoverForEdit(testId: string) {
 }
 
 describe("filePaste conversion helpers", () => {
-  it("extracts selectors from keyboard, click, and input steps and rejects scroll/empty", () => {
+  it("extracts selectors from paste keyboard (Ctrl+V/Cmd+V) and input steps and rejects generic click/non-paste/scroll/empty", () => {
     expect(getFilePasteTargetSelector(keyboardStep().param)).toEqual({
       selector: "#upload-target",
       selectorType: SelectorType.css,
     })
-    expect(getFilePasteTargetSelector(clickStep.param)).toEqual({
-      selector: ".dropzone",
+    expect(
+      getFilePasteTargetSelector({
+        ...(keyboardStep().param as PageAction.Keyboard),
+        ctrlKey: false,
+        metaKey: true,
+        key: "V",
+      }),
+    ).toEqual({
+      selector: "#upload-target",
       selectorType: SelectorType.css,
     })
+    expect(
+      getFilePasteTargetSelector({
+        ...(keyboardStep().param as PageAction.Keyboard),
+        key: "Enter",
+        ctrlKey: false,
+        metaKey: false,
+      }),
+    ).toBeNull()
+    expect(getFilePasteTargetSelector(clickStep.param)).toBeNull()
     expect(getFilePasteTargetSelector(inputStep.param)).toEqual({
       selector: "textarea[name='q']",
       selectorType: SelectorType.css,
@@ -407,7 +423,7 @@ describe("PageActionSection cancellable File Paste conversion", () => {
     ).toBe("{{PageHtml}}")
   })
 
-  it("converts Click and Input steps to File Paste while preserving their selectors", async () => {
+  it("converts Input steps to File Paste while hiding Convert on generic Click steps", async () => {
     let getSteps: () => PageActionStep[] = () => []
     render(
       <EditorHarness
@@ -419,15 +435,18 @@ describe("PageActionSection cancellable File Paste conversion", () => {
     )
 
     await openStepPopoverForEdit("page-action-step-click")
-    fireEvent.click(screen.getByTestId("page-action-convert-to-file-paste"))
-    fireEvent.mouseEnter(await screen.findByText("File Attach"))
-    fireEvent.click(await screen.findByText("CapturedImage"))
-    fireEvent.click(await screen.findByRole("button", { name: "Save" }))
-    await waitFor(() =>
-      expect(getSteps()[0].param.type).toBe(PAGE_ACTION_EVENT.filePaste),
+    expect(
+      screen.queryByTestId("page-action-convert-to-file-paste"),
+    ).not.toBeInTheDocument()
+
+    // Close click popover cleanly before hovering the input step
+    const doneBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      b.querySelector("svg.lucide-check"),
     )
-    expect((getSteps()[0].param as PageAction.FilePaste).selector).toBe(
-      ".dropzone",
+    if (doneBtn) fireEvent.click(doneBtn)
+    fireEvent.mouseLeave(screen.getByTestId("page-action-step-click"))
+    await waitFor(() =>
+      expect(screen.queryByText("Label")).not.toBeInTheDocument(),
     )
 
     await openStepPopoverForEdit("page-action-step-input")

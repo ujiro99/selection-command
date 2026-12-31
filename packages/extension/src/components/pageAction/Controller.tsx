@@ -7,6 +7,7 @@ import {
   RotateCcw,
   Check,
   LoaderCircle,
+  Paperclip,
 } from "lucide-react"
 import { StepList } from "@/components/pageAction/StepList"
 import type { StepDraft } from "@/components/pageAction/PageActionItem"
@@ -31,6 +32,7 @@ type Props = {
   onClickRemove: (id: string) => void
   onClickEdit: (id: string) => void
   onConvertToFilePaste?: (id: string, draft: StepDraft) => void
+  onClickAttachFile?: () => void
   onChange: (id: string, partial: DeepPartial<PageActionStep>) => void
 }
 
@@ -184,6 +186,19 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
                 {t("PageAction_Controller_reset")}
               </span>
             </button>
+            {props.onClickAttachFile && !isRunning && (
+              <button
+                type="button"
+                className={css.button}
+                onClick={props.onClickAttachFile}
+                data-testid="page-action-attach-file-button"
+              >
+                <Paperclip className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
+                <span className={css.buttonLabel}>
+                  {t("PageAction_InputMenu_fileAttach")}
+                </span>
+              </button>
+            )}
           </div>
         </div>
         <div className="timeline relative w-104.5 h-6">
