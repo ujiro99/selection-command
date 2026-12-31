@@ -26,6 +26,14 @@ import {
 } from "./captureCache"
 import type { ViewportMetrics, ViewportRect } from "./geometry"
 import { GoogleLensError, GoogleLensProvider } from "./providers/googleLens"
+import {
+  YandexImagesError,
+  YandexImagesProvider,
+} from "./providers/yandexImages"
+import {
+  BingVisualSearchError,
+  BingVisualSearchProvider,
+} from "./providers/bingVisualSearch"
 import type { VisualSearchProvider } from "./types"
 import type { VisualSearchProviderId } from "./providerIds"
 import type { ShowToastParam, VisualSearchCommand } from "@/types"
@@ -49,6 +57,8 @@ export type ExecuteVisualSearchParam = {
 
 const PROVIDERS: Record<VisualSearchProviderId, VisualSearchProvider> = {
   googleLens: GoogleLensProvider,
+  yandexImages: YandexImagesProvider,
+  bingVisualSearch: BingVisualSearchProvider,
 }
 
 const sendErrorToast = (tabId: number, title: string, description: string) => {
@@ -366,7 +376,10 @@ export const handleExecuteVisualSearchFromSnapshot = (
         closeSidePanel(tabId).catch(() => {})
       }
       const message =
-        err instanceof GoogleLensError || err instanceof VisualSearchCaptureError
+        err instanceof GoogleLensError ||
+        err instanceof YandexImagesError ||
+        err instanceof BingVisualSearchError ||
+        err instanceof VisualSearchCaptureError
           ? err.message
           : err instanceof Error
             ? err.message

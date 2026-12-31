@@ -2030,5 +2030,13 @@
   "Option_visualSearch_capturePermission_denied": {
     "message": "Permission was not granted. You can still use Visual Search via context menu or keyboard shortcut.",
     "description": "Shown when the user denies the optional host permission request"
+  },
+  "Option_visualSearch_provider_yandexImages": {
+    "message": "Yandex Images",
+    "description": "Visual search provider label for Yandex Images"
+  },
+  "Option_visualSearch_provider_bingVisualSearch": {
+    "message": "Bing Visual Search",
+    "description": "Visual search provider label for Bing Visual Search"
   }
 }
