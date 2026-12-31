@@ -80,3 +80,57 @@ describe("PageRuleList: page_rule_create analytics", () => {
     )
   })
 })
+
+describe("PageRuleList: favicon", () => {
+  const faviconSrcs = () =>
+    screen.getAllByAltText("favicon").map((img) => img.getAttribute("src"))
+
+  it("PR-03: builds the favicon URL from the origin of the URL pattern", () => {
+    render(
+      <Wrapper
+        pageRules={[
+          { ...existingRule, urlPattern: "https://example.com/a?b=1&c=2" },
+        ]}
+      />,
+    )
+
+    const srcs = faviconSrcs()
+    expect(srcs.length).toBeGreaterThan(0)
+    for (const src of srcs) {
+      expect(src).toBe(
+        "https://www.google.com/s2/favicons?sz=64&domain_url=https%3A%2F%2Fexample.com",
+      )
+    }
+  })
+
+  it.each([
+    ["a private IP address", "http://192.168.1.10/*"],
+    ["localhost", "http://localhost:3000/*"],
+    ["a single-label host", "https://intranet/.*"],
+    ["a non-public TLD", "https://wiki.corp.internal/*"],
+    ["a pattern that is not an absolute URL", "example.com/*&x=1"],
+  ])(
+    "PR-04: 正常系: %s は favicon サービスに送らず、汎用アイコンを出す",
+    (_, urlPattern) => {
+      render(<Wrapper pageRules={[{ ...existingRule, urlPattern }]} />)
+
+      expect(screen.queryByAltText("favicon")).toBeNull()
+      expect(screen.getByTestId(TEST_IDS.pageRuleFallbackIcon)).toBeTruthy()
+      expect(document.body.innerHTML).not.toContain("/s2/favicons")
+    },
+  )
+
+  it("PR-05: unescapes the dots of a regular expression pattern", () => {
+    render(
+      <Wrapper
+        pageRules={[
+          { ...existingRule, urlPattern: "https://www\\.example\\.com/.*" },
+        ]}
+      />,
+    )
+
+    expect(faviconSrcs()).toEqual([
+      "https://www.google.com/s2/favicons?sz=64&domain_url=https%3A%2F%2Fwww.example.com",
+    ])
+  })
+})

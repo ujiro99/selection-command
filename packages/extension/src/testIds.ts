@@ -28,4 +28,5 @@ export const TEST_IDS = {
   pageRuleUrlPatternInput: "page-rule-url-pattern-input",
   pageRuleSaveButton: "page-rule-save-button",
   pageRuleEditButton: "page-rule-edit-button",
+  pageRuleFallbackIcon: "page-rule-fallback-icon",
 }
