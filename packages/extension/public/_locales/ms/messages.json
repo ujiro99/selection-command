@@ -1844,10 +1844,10 @@
     "message": "Lihat dalam Google Terjemah"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "Untuk menterjemah di sini, pada peranti ini, hidupkan “Enable Web AI API” dalam tetapan Opera, di bawah Opera AI."
+    "message": "Untuk menterjemah di sini, pada peranti ini, hidupkan “Enable Web AI API” dalam tetapan Opera, di bawah Opera AI. Kemudian muat turun model AI dalam Web AI: saiznya beberapa GB dan mengambil masa."
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "Untuk menterjemah di sini, pada peranti ini, muat turun model AI dalam tetapan Opera, di bawah Opera AI."
+    "message": "Untuk menterjemah di sini, pada peranti ini, muat turun model AI dalam Web AI Opera. Saiznya beberapa GB dan mengambil masa."
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Buka tetapan Opera AI"

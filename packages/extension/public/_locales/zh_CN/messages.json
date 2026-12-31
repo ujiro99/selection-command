@@ -1841,10 +1841,10 @@
     "message": "在 Google 翻译中查看"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "要在此设备上直接翻译，请在 Opera 设置的 Opera AI 中开启“Enable Web AI API”。"
+    "message": "要在此设备上直接翻译，请在 Opera 设置的 Opera AI 中开启“Enable Web AI API”。之后需要在 Web AI 中下载 AI 模型：模型有数 GB，需要一段时间。"
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "要在此设备上直接翻译，请在 Opera 设置的 Opera AI 中下载 AI 模型。"
+    "message": "要在此设备上直接翻译，请在 Opera 的 Web AI 中下载 AI 模型。模型有数 GB，需要一段时间。"
   },
   "HoverCard_openOperaAiSettings": {
     "message": "打开 Opera AI 设置"

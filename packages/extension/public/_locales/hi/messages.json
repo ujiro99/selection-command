@@ -1841,10 +1841,10 @@
     "message": "Google Translate में देखें"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "इस डिवाइस पर यहीं अनुवाद करने के लिए, Opera की सेटिंग में Opera AI के अंतर्गत “Enable Web AI API” चालू करें।"
+    "message": "इस डिवाइस पर यहीं अनुवाद करने के लिए, Opera की सेटिंग में Opera AI के अंतर्गत “Enable Web AI API” चालू करें। फिर Web AI में AI मॉडल डाउनलोड करें: यह कई GB का है, इसमें कुछ समय लगता है।"
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "इस डिवाइस पर यहीं अनुवाद करने के लिए, Opera की सेटिंग में Opera AI के अंतर्गत AI मॉडल डाउनलोड करें।"
+    "message": "इस डिवाइस पर यहीं अनुवाद करने के लिए, Opera के Web AI में AI मॉडल डाउनलोड करें। यह कई GB का है, इसमें कुछ समय लगता है।"
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Opera AI सेटिंग खोलें"

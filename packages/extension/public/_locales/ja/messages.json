@@ -1838,10 +1838,10 @@
     "message": "Google 翻訳で見る"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "このカードで端末内翻訳を使うには、Opera の設定の「Opera AI」で「Enable Web AI API」をオンにしてください。"
+    "message": "このカードで端末内翻訳を使うには、Opera の設定の「Opera AI」で「Enable Web AI API」をオンにしてください。そのあと「Web AI」で AI モデルのダウンロードが必要です。数 GB あるため、終わるまでしばらくかかります。"
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "このカードで端末内翻訳を使うには、Opera の設定の「Opera AI」で AI モデルをダウンロードしてください。"
+    "message": "このカードで端末内翻訳を使うには、Opera の「Web AI」で AI モデルをダウンロードしてください。数 GB あるため、終わるまでしばらくかかります。"
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Opera AI の設定を開く"

@@ -1920,12 +1920,12 @@
     "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "To translate here, on this device, turn on “Enable Web AI API” in Opera’s settings, under Opera AI.",
-    "description": "Shown in the hover card on Opera, under the link to Google Translate, when Opera's on-device AI is turned off. Keep “Enable Web AI API” and “Opera AI” in English: they are the names in Opera's settings."
+    "message": "To translate here, on this device, turn on “Enable Web AI API” in Opera’s settings, under Opera AI. Then download the AI model in Web AI: it is several GB, and takes a while.",
+    "description": "Shown in the hover card on Opera when its on-device AI is turned off. After turning it on, the model (several GB) is downloaded in Opera's Web AI panel. Keep “Enable Web AI API”, “Opera AI” and “Web AI” in English: they are the names in Opera."
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "To translate here, on this device, download the AI model in Opera’s settings, under Opera AI.",
-    "description": "Shown in the hover card on Opera, under the link to Google Translate, when Opera's on-device AI model is not downloaded yet. Keep “Opera AI” in English: it is the name in Opera's settings."
+    "message": "To translate here, on this device, download the AI model in Opera’s Web AI. It is several GB, and takes a while.",
+    "description": "Shown in the hover card on Opera when its on-device AI model is not downloaded yet. The model is several GB. Keep “Web AI” in English: it is the name in Opera."
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Open Opera AI settings",

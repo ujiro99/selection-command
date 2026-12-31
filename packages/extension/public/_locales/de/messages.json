@@ -1841,10 +1841,10 @@
     "message": "In Google Übersetzer ansehen"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "Um hier auf diesem Gerät zu übersetzen, aktiviere in den Opera-Einstellungen unter „Opera AI“ die Option „Enable Web AI API“."
+    "message": "Um hier auf diesem Gerät zu übersetzen, aktiviere in den Opera-Einstellungen unter „Opera AI“ die Option „Enable Web AI API“. Lade danach in „Web AI“ das KI-Modell herunter: Es ist mehrere GB groß, das dauert eine Weile."
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "Um hier auf diesem Gerät zu übersetzen, lade in den Opera-Einstellungen unter „Opera AI“ das KI-Modell herunter."
+    "message": "Um hier auf diesem Gerät zu übersetzen, lade in Operas „Web AI“ das KI-Modell herunter. Es ist mehrere GB groß, das dauert eine Weile."
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Opera-AI-Einstellungen öffnen"

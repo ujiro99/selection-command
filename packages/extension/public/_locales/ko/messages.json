@@ -1841,10 +1841,10 @@
     "message": "Google 번역에서 보기"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "이 기기에서 여기서 바로 번역하려면 Opera 설정의 Opera AI에서 “Enable Web AI API”를 켜세요."
+    "message": "이 기기에서 여기서 바로 번역하려면 Opera 설정의 Opera AI에서 “Enable Web AI API”를 켜세요. 그다음 Web AI에서 AI 모델을 다운로드해야 합니다. 몇 GB라서 시간이 걸립니다."
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "이 기기에서 여기서 바로 번역하려면 Opera 설정의 Opera AI에서 AI 모델을 다운로드하세요."
+    "message": "이 기기에서 여기서 바로 번역하려면 Opera의 Web AI에서 AI 모델을 다운로드하세요. 몇 GB라서 시간이 걸립니다."
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Opera AI 설정 열기"

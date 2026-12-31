@@ -1841,10 +1841,10 @@
     "message": "Visualizza in Google Traduttore"
   },
   "HoverCard_operaSetup_enableAi": {
-    "message": "Per tradurre qui, su questo dispositivo, attiva “Enable Web AI API” nelle impostazioni di Opera, in Opera AI."
+    "message": "Per tradurre qui, su questo dispositivo, attiva “Enable Web AI API” nelle impostazioni di Opera, in Opera AI. Poi scarica il modello di IA in Web AI: pesa diversi GB e richiede un po’ di tempo."
   },
   "HoverCard_operaSetup_downloadModel": {
-    "message": "Per tradurre qui, su questo dispositivo, scarica il modello di IA nelle impostazioni di Opera, in Opera AI."
+    "message": "Per tradurre qui, su questo dispositivo, scarica il modello di IA in Web AI di Opera. Pesa diversi GB e richiede un po’ di tempo."
   },
   "HoverCard_openOperaAiSettings": {
     "message": "Apri le impostazioni di Opera AI"
