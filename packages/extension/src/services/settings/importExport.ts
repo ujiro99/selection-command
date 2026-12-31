@@ -49,10 +49,10 @@ function stableStringify(value: unknown): string {
  * current settings. Preserves current global settings, shortcuts, and ordering;
  * keeps existing items on duplicate IDs and classifies identical vs conflicting.
  */
-export function planMergeImport(
-  current: UserSettings,
+export function planMergeImport<T extends UserSettings>(
+  current: T,
   imported: UserSettings,
-): { merged: UserSettings; summary: ImportMergeSummary } {
+): { merged: T; summary: ImportMergeSummary } {
   const existingFolders = Array.isArray(current.folders) ? current.folders : []
   const importedFolders = Array.isArray(imported.folders)
     ? imported.folders

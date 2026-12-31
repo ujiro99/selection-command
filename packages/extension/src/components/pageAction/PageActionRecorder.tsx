@@ -115,7 +115,7 @@ export function PageActionRecorder(): JSX.Element {
       setHoveredRect(null)
       return
     }
-    const isIgnored = (target: EventTarget | null): target is Element => {
+    const isIgnored = (target: EventTarget | null): boolean => {
       if (!(target instanceof Element)) return true
       return isPopup(target) || target.closest("[data-sc-attach-ui]") != null
     }
@@ -126,14 +126,14 @@ export function PageActionRecorder(): JSX.Element {
       e.stopImmediatePropagation()
     }
     const onMouseMove = (e: MouseEvent) => {
-      if (isIgnored(e.target)) {
+      if (!(e.target instanceof Element) || isIgnored(e.target)) {
         setHoveredRect(null)
         return
       }
       setHoveredRect(e.target.getBoundingClientRect())
     }
     const onClickPick = (e: MouseEvent) => {
-      if (isIgnored(e.target)) return
+      if (!(e.target instanceof Element) || isIgnored(e.target)) return
       const target = e.target
       e.preventDefault()
       e.stopPropagation()
@@ -370,8 +370,9 @@ export function PageActionRecorder(): JSX.Element {
           {attachState?.mode === "picking" && (
             <div
               className={cn(
-                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex items-center gap-2 rounded-lg bg-white/95 dark:bg-gray-900/95 px-3 py-2 text-xs text-gray-800 dark:text-gray-100 border",
+                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex items-center gap-2 bg-white/95 dark:bg-gray-900/95 px-3 py-2 text-xs text-gray-800 dark:text-gray-100 border",
                 css.zoomScope,
+                zc.rounded,
                 zc.border,
                 zc.shadowLg,
               )}
@@ -382,7 +383,10 @@ export function PageActionRecorder(): JSX.Element {
               <span>Click an upload target element</span>
               <button
                 type="button"
-                className="rounded px-2 py-1 bg-sky-600 text-white hover:bg-sky-700 font-medium"
+                className={cn(
+                  "px-2 py-1 bg-sky-600 text-white hover:bg-sky-700 font-medium",
+                  zc.roundedSm,
+                )}
                 onClick={() =>
                   setAttachState({
                     mode: "choosing",
@@ -396,7 +400,10 @@ export function PageActionRecorder(): JSX.Element {
               </button>
               <button
                 type="button"
-                className="rounded px-2 py-1 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+                className={cn(
+                  "px-2 py-1 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800",
+                  zc.roundedSm,
+                )}
                 onClick={() => setAttachState(null)}
               >
                 {t("PageAction_InputEditor_cancel")}
@@ -406,8 +413,9 @@ export function PageActionRecorder(): JSX.Element {
           {attachState?.mode === "choosing" && (
             <div
               className={cn(
-                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex flex-col gap-2 rounded-lg bg-white/95 dark:bg-gray-900/95 p-3 text-xs text-gray-800 dark:text-gray-100 border min-w-64",
+                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex flex-col gap-2 bg-white/95 dark:bg-gray-900/95 p-3 text-xs text-gray-800 dark:text-gray-100 border min-w-64",
                 css.zoomScope,
+                zc.rounded,
                 zc.border,
                 zc.shadowLg,
               )}
@@ -417,7 +425,12 @@ export function PageActionRecorder(): JSX.Element {
             >
               <div className="font-medium">
                 {t("PageAction_InputMenu_fileAttach")}:{" "}
-                <code className="font-mono text-[11px] bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">
+                <code
+                  className={cn(
+                    "font-mono text-[11px] bg-gray-100 dark:bg-gray-800 px-1 py-0.5",
+                    zc.roundedSm,
+                  )}
+                >
                   {attachState.selector}
                 </code>
               </div>
@@ -435,7 +448,10 @@ export function PageActionRecorder(): JSX.Element {
                   <button
                     key={source}
                     type="button"
-                    className="rounded px-2.5 py-1 bg-sky-600 text-white hover:bg-sky-700 font-medium"
+                    className={cn(
+                      "px-2.5 py-1 bg-sky-600 text-white hover:bg-sky-700 font-medium",
+                      zc.roundedSm,
+                    )}
                     data-testid={`page-action-attach-source-${source}`}
                     onClick={() => {
                       addFilePasteStep(
@@ -451,7 +467,10 @@ export function PageActionRecorder(): JSX.Element {
                 ))}
                 <button
                   type="button"
-                  className="rounded px-2 py-1 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800"
+                  className={cn(
+                    "px-2 py-1 border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-800",
+                    zc.roundedSm,
+                  )}
                   onClick={() => setAttachState(null)}
                 >
                   {t("PageAction_InputEditor_cancel")}
