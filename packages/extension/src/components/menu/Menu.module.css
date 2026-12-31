@@ -8,6 +8,36 @@
   gap: calc(1px * var(--sc-zoom-compensation, 1));
 }
 
+/*
+ * The background of the menu bar and of the folder menus. Its opacity and
+ * corner radius follow the user styles (see Popup.module.css); outside the
+ * popup the fallbacks give the opaque look. Being unlayered, this rule
+ * replaces the `bg-background` and `rounded-md` utilities, so do not add them
+ * to the same element.
+ */
+.surface {
+  position: relative;
+  background-color: hsl(var(--background) / var(--sc-bg-opacity, 1));
+  border-radius: var(--sc-radius, calc(6px * var(--sc-zoom-compensation, 1)));
+}
+
+/*
+ * Blurs the page behind a translucent surface, when the popup enables it
+ * (data-sc-blur, see Popup.tsx). The pseudo-element carries the filter and
+ * paints behind the surface: an element with `backdrop-filter` becomes the
+ * backdrop root of its descendants, so putting it on the menu bar itself
+ * would keep the folder menus nested in it from blurring the page.
+ */
+[data-sc-blur] .surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  backdrop-filter: blur(var(--sc-blur));
+}
+
 /* After .menubar so that its gap wins. */
 .menuVertical {
   flex-direction: column;

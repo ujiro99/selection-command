@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Tentukan penskalaan ukuran margin. Default: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Opasitas latar belakang"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Opasitas latar belakang menu (0,5 hingga 1). Di bawah 1, halaman terlihat tembus. Default: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Blur latar belakang"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Blur halaman di belakang menu (px). Berlaku jika opasitas latar belakang di bawah 1. Default: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Radius sudut"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Radius sudut menu (px). Default: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Tunda Tampilan Popup"
   },

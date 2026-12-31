@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Spécifiez l'échelle de taille de marge. Par défaut : 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Opacité de l'arrière-plan"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Opacité de l'arrière-plan du menu (de 0,5 à 1). En dessous de 1, la page transparaît. Par défaut : 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Flou de l'arrière-plan"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Flou de la page derrière le menu (px). S'applique lorsque l'opacité de l'arrière-plan est inférieure à 1. Par défaut : 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Rayon des coins"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Rayon des coins du menu (px). Par défaut : 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Délai d'Affichage du Popup"
   },

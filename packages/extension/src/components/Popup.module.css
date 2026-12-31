@@ -23,6 +23,16 @@
   --sc-padding: calc(
     var(--sc-padding-scale, 1) * var(--sc-zoom-compensation, 1) * 4px
   );
+  /*
+   * Background opacity, backdrop blur and corner radius of the menu surfaces
+   * (see `.surface` in Menu.module.css). The defaults keep the opaque look.
+   */
+  --sc-bg-opacity: var(--sc-background-opacity, 1);
+  --sc-blur: calc(var(--sc-background-blur, 0) * 1px);
+  --sc-radius: calc(
+    var(--sc-border-radius, 6) * var(--sc-zoom-compensation, 1) * 1px
+  );
+  border-radius: var(--sc-radius);
   --sc-delay: calc(var(--sc-popup-delay, 250) * 1ms);
   --sc-duration: calc(var(--sc-popup-duration, 150) * 1ms);
 

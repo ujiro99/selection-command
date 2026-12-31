@@ -317,6 +317,9 @@ export enum STYLE_VARIABLE {
   ICON_COLOR = "icon-color",
   IMAGE_SCALE = "image-scale",
   PADDING_SCALE = "padding-scale",
+  BACKGROUND_OPACITY = "background-opacity",
+  BACKGROUND_BLUR = "background-blur",
+  BORDER_RADIUS = "border-radius",
   POPUP_DELAY = "popup-delay",
   POPUP_DURATION = "popup-duration",
 }

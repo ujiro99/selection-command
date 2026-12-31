@@ -266,4 +266,81 @@ test.describe("User Styles", () => {
       ),
     ).toBe(true)
   })
+
+  /**
+   * E2E-76: Verify that the background opacity, the backdrop blur and the
+   * corner radius apply to the popup menu.
+   */
+  test("E2E-76: opacity, blur and corner radius apply to the popup menu", async ({
+    getUserSettings,
+    setUserSettings,
+    page,
+  }) => {
+    const names = [
+      STYLE_VARIABLE.BACKGROUND_OPACITY,
+      STYLE_VARIABLE.BACKGROUND_BLUR,
+      STYLE_VARIABLE.BORDER_RADIUS,
+    ]
+    const currentSettings = await getUserSettings()
+    await setUserSettings({
+      userStyles: [
+        ...currentSettings.userStyles.filter((s) => !names.includes(s.name)),
+        { name: STYLE_VARIABLE.BACKGROUND_OPACITY, value: "0.8" },
+        { name: STYLE_VARIABLE.BACKGROUND_BLUR, value: "12" },
+        { name: STYLE_VARIABLE.BORDER_RADIUS, value: "12" },
+      ],
+    })
+
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.selectText()
+    const menubar = await testPage.getMenuBar()
+    await expect(menubar).toBeVisible()
+
+    const style = await menubar.evaluate((el) => ({
+      backgroundColor: getComputedStyle(el).backgroundColor,
+      borderRadius: getComputedStyle(el).borderTopLeftRadius,
+      backdropFilter: getComputedStyle(el, "::before").backdropFilter,
+    }))
+    expect(style.backgroundColor).toMatch(/^rgba\(\d+, \d+, \d+, 0\.8\)$/)
+    expect(style.borderRadius).toBe("12px")
+    expect(style.backdropFilter).toBe("blur(12px)")
+  })
+
+  /**
+   * E2E-77: Verify that the popup menu keeps its opaque look without these
+   * styles.
+   */
+  test("E2E-77: popup menu stays opaque without opacity and blur styles", async ({
+    getUserSettings,
+    setUserSettings,
+    page,
+  }) => {
+    const names = [
+      STYLE_VARIABLE.BACKGROUND_OPACITY,
+      STYLE_VARIABLE.BACKGROUND_BLUR,
+      STYLE_VARIABLE.BORDER_RADIUS,
+    ]
+    const currentSettings = await getUserSettings()
+    await setUserSettings({
+      userStyles: currentSettings.userStyles.filter(
+        (s) => !names.includes(s.name),
+      ),
+    })
+
+    const testPage = new TestPage(page)
+    await testPage.open()
+    await testPage.selectText()
+    const menubar = await testPage.getMenuBar()
+    await expect(menubar).toBeVisible()
+
+    const style = await menubar.evaluate((el) => ({
+      backgroundColor: getComputedStyle(el).backgroundColor,
+      borderRadius: getComputedStyle(el).borderTopLeftRadius,
+      beforeContent: getComputedStyle(el, "::before").content,
+    }))
+    expect(style.backgroundColor).toMatch(/^rgb\(\d+, \d+, \d+\)$/)
+    expect(style.borderRadius).toBe("6px")
+    expect(style.beforeContent).toBe("none")
+  })
 })

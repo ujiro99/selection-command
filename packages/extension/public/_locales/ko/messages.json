@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "여백 스케일을 지정합니다. 기본값: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "배경 불투명도"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "메뉴 배경의 불투명도를 지정합니다 (0.5~1). 1 미만이면 페이지가 비쳐 보입니다. 기본값: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "배경 흐림"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "메뉴 뒤에 보이는 페이지의 흐림 정도를 지정합니다 (px). 배경 불투명도가 1 미만일 때 적용됩니다. 기본값: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "모서리 둥글기"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "메뉴 모서리의 둥글기를 지정합니다 (px). 기본값: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "팝업 표시 지연"
   },

@@ -968,6 +968,24 @@
   "Option_userStyles_desc_padding_scale": {
     "message": "Nyatakan penskalaan saiz margin. Lalai: 1"
   },
+  "Option_userStyles_option_background_opacity": {
+    "message": "Kelegapan latar belakang"
+  },
+  "Option_userStyles_desc_background_opacity": {
+    "message": "Kelegapan latar belakang menu (0.5 hingga 1). Di bawah 1, halaman kelihatan tembus. Lalai: 1"
+  },
+  "Option_userStyles_option_background_blur": {
+    "message": "Kabur latar belakang"
+  },
+  "Option_userStyles_desc_background_blur": {
+    "message": "Kabur halaman di belakang menu (px). Berkesan apabila kelegapan latar belakang di bawah 1. Lalai: 0"
+  },
+  "Option_userStyles_option_border_radius": {
+    "message": "Jejari sudut"
+  },
+  "Option_userStyles_desc_border_radius": {
+    "message": "Jejari sudut menu (px). Lalai: 6"
+  },
   "Option_userStyles_option_popup_delay": {
     "message": "Kelewatan Paparan Popup"
   },

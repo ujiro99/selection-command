@@ -195,9 +195,9 @@ export const MenuFolder = (props: {
         sideOffset={isHorizontal ? 2 : -2}
         align="start"
         className={cn(
-          "bg-background border",
+          "border",
+          css.surface,
           zc.border,
-          zc.rounded,
           zc.shadowXl,
           { flex: isHorizontalContent },
         )}

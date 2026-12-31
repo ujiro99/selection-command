@@ -57,6 +57,31 @@ export const Attributes: AttributeMap = {
     min: 0.5,
     step: 0.1,
   },
+  // The opacity of the menu background. Below 0.5 the menu text gets hard
+  // to read on busy pages.
+  [STYLE_VARIABLE.BACKGROUND_OPACITY]: {
+    type: "number",
+    default: 1,
+    max: 1,
+    min: 0.5,
+    step: 0.05,
+  },
+  // The blur radius (px) of the page behind a translucent menu.
+  [STYLE_VARIABLE.BACKGROUND_BLUR]: {
+    type: "number",
+    default: 0,
+    max: 30,
+    min: 0,
+    step: 1,
+  },
+  // The corner radius (px) of the menu.
+  [STYLE_VARIABLE.BORDER_RADIUS]: {
+    type: "number",
+    default: 6,
+    max: 24,
+    min: 0,
+    step: 1,
+  },
   [STYLE_VARIABLE.POPUP_DELAY]: {
     type: "number",
     default: 250,
@@ -117,6 +142,26 @@ export function usesIconColor(
   isDark: boolean,
 ): boolean {
   return isDark || hasUserStyle(userStyles, STYLE_VARIABLE.ICON_COLOR)
+}
+
+/**
+ * Checks whether the menu blurs the page behind it: only when a blur is set
+ * and the background is translucent, as the blur cannot be seen through an
+ * opaque background and `backdrop-filter` is costly to draw.
+ */
+export function usesBackdropBlur(
+  userStyles: StyleVariable[] | undefined,
+): boolean {
+  const toNumber = (name: STYLE_VARIABLE) => {
+    // Values may come as numbers from the number inputs, despite the type.
+    const value = String(findUserStyleValue(userStyles, name) ?? "").trim()
+    const num = value === "" ? NaN : Number(value)
+    return Number.isFinite(num) ? num : Number(Attributes[name].default)
+  }
+  return (
+    toNumber(STYLE_VARIABLE.BACKGROUND_BLUR) > 0 &&
+    toNumber(STYLE_VARIABLE.BACKGROUND_OPACITY) < 1
+  )
 }
 
 /** Builds the `--sc-*` custom properties the popup and the menu are styled with. */
