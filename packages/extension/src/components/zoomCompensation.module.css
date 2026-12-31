@@ -11,11 +11,6 @@
   border-radius: calc(6px * var(--sc-zoom-compensation, 1));
 }
 
-/* rounded-sm: calc(var(--radius) - 4px) */
-.roundedSm {
-  border-radius: calc(4px * var(--sc-zoom-compensation, 1));
-}
-
 /* border */
 .border {
   border-width: calc(1px * var(--sc-zoom-compensation, 1));

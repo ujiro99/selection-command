@@ -72,6 +72,30 @@ describe("toCssVariables", () => {
   })
 })
 
+describe("toCssVariables (number values)", () => {
+  it("US-39: 正常系: 数値型の変数は数値ならそのまま出力する", () => {
+    expect(
+      toCssVariables([
+        { name: STYLE_VARIABLE.BACKGROUND_OPACITY, value: "0.8" },
+        { name: STYLE_VARIABLE.BORDER_RADIUS, value: "12" },
+      ]),
+    ).toEqual({
+      "--sc-background-opacity": "0.8",
+      "--sc-border-radius": "12",
+    })
+  })
+
+  it("US-40: 異常系: 数値型の変数で空や数値でない値は出力しない（CSS の既定値に戻す）", () => {
+    expect(
+      toCssVariables([
+        { name: STYLE_VARIABLE.BACKGROUND_OPACITY, value: "abc" },
+        { name: STYLE_VARIABLE.BORDER_RADIUS, value: "12px" },
+        { name: STYLE_VARIABLE.FONT_SCALE, value: "" },
+      ]),
+    ).toEqual({})
+  })
+})
+
 describe("usesBackdropBlur", () => {
   const blur = (value: string) => ({
     name: STYLE_VARIABLE.BACKGROUND_BLUR,

@@ -301,10 +301,16 @@ test.describe("User Styles", () => {
       backgroundColor: getComputedStyle(el).backgroundColor,
       borderRadius: getComputedStyle(el).borderTopLeftRadius,
       backdropFilter: getComputedStyle(el, "::before").backdropFilter,
+      // The popup animates without opacity and filter while blurring.
+      popupAnimation: (() => {
+        const popup = el.closest("[data-sc-blur]")
+        return popup ? getComputedStyle(popup).animationName : null
+      })(),
     }))
     expect(style.backgroundColor).toMatch(/^rgba\(\d+, \d+, \d+, 0\.8\)$/)
     expect(style.borderRadius).toBe("12px")
     expect(style.backdropFilter).toBe("blur(12px)")
+    expect(style.popupAnimation).toContain("enterTransform")
   })
 
   /**
@@ -338,9 +344,11 @@ test.describe("User Styles", () => {
       backgroundColor: getComputedStyle(el).backgroundColor,
       borderRadius: getComputedStyle(el).borderTopLeftRadius,
       beforeContent: getComputedStyle(el, "::before").content,
+      hasBlurAttribute: el.closest("[data-sc-blur]") != null,
     }))
     expect(style.backgroundColor).toMatch(/^rgb\(\d+, \d+, \d+\)$/)
     expect(style.borderRadius).toBe("6px")
     expect(style.beforeContent).toBe("none")
+    expect(style.hasBlurAttribute).toBe(false)
   })
 })

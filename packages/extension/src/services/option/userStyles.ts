@@ -152,16 +152,24 @@ export function usesIconColor(
 export function usesBackdropBlur(
   userStyles: StyleVariable[] | undefined,
 ): boolean {
-  const toNumber = (name: STYLE_VARIABLE) => {
-    // Values may come as numbers from the number inputs, despite the type.
-    const value = String(findUserStyleValue(userStyles, name) ?? "").trim()
-    const num = value === "" ? NaN : Number(value)
-    return Number.isFinite(num) ? num : Number(Attributes[name].default)
-  }
+  const valueOf = (name: STYLE_VARIABLE) =>
+    toNumberValue(findUserStyleValue(userStyles, name)) ??
+    Number(Attributes[name].default)
   return (
-    toNumber(STYLE_VARIABLE.BACKGROUND_BLUR) > 0 &&
-    toNumber(STYLE_VARIABLE.BACKGROUND_OPACITY) < 1
+    valueOf(STYLE_VARIABLE.BACKGROUND_BLUR) > 0 &&
+    valueOf(STYLE_VARIABLE.BACKGROUND_OPACITY) < 1
   )
+}
+
+/**
+ * Parses the value of a number-type style variable, or returns undefined when
+ * it is empty or not a number. Values may come as numbers from the number
+ * inputs, despite the type.
+ */
+function toNumberValue(value: string | number | undefined): number | undefined {
+  const str = String(value ?? "").trim()
+  const num = str === "" ? NaN : Number(str)
+  return Number.isFinite(num) ? num : undefined
 }
 
 /** Builds the `--sc-*` custom properties the popup and the menu are styled with. */
@@ -170,6 +178,15 @@ export function toCssVariables(
 ): CSSProperties | undefined {
   return userStyles?.reduce((acc: CSSProperties, cur) => {
     if (cur.value == null) return acc
+    // A non-numeric value (e.g. from imported settings) would make the CSS
+    // calc() using it invalid, e.g. a transparent background. Skip it, so the
+    // CSS falls back to the default.
+    if (
+      Attributes[cur.name]?.type === "number" &&
+      toNumberValue(cur.value) == null
+    ) {
+      return acc
+    }
     const variables: Record<string, string> = {
       [`--sc-${cur.name}`]: cur.value,
     }

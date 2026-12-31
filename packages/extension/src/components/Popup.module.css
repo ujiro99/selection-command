@@ -26,13 +26,18 @@
   /*
    * Background opacity, backdrop blur and corner radius of the menu surfaces
    * (see `.surface` in Menu.module.css). The defaults keep the opaque look.
+   * The settings form only hints the ranges (Attributes in userStyles.ts), and
+   * imported settings skip it, so they are clamped here to the same ranges.
    */
-  --sc-bg-opacity: var(--sc-background-opacity, 1);
-  --sc-blur: calc(var(--sc-background-blur, 0) * 1px);
-  --sc-radius: calc(
-    var(--sc-border-radius, 6) * var(--sc-zoom-compensation, 1) * 1px
+  --sc-bg-opacity: clamp(0.5, var(--sc-background-opacity, 1), 1);
+  --sc-blur: calc(
+    clamp(0, var(--sc-background-blur, 0), 30) *
+      var(--sc-zoom-compensation, 1) * 1px
   );
-  border-radius: var(--sc-radius);
+  --sc-radius: calc(
+    clamp(0, var(--sc-border-radius, 6), 24) * var(--sc-zoom-compensation, 1) *
+      1px
+  );
   --sc-delay: calc(var(--sc-popup-delay, 250) * 1ms);
   --sc-duration: calc(var(--sc-popup-duration, 150) * 1ms);
 
@@ -68,6 +73,14 @@
       calc(var(--sc-bg-color-l) * 0.86 + 8%);
     --accent-foreground: 210 40% 98%;
   }
+}
+
+/*
+ * The corner radius of the popup menu. Not part of `.popup`, which the result
+ * popup shares with its own radius.
+ */
+.rounded {
+  border-radius: var(--sc-radius);
 }
 
 .popup[data-state="open"] {

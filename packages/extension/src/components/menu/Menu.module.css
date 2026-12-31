@@ -38,6 +38,71 @@
   backdrop-filter: blur(var(--sc-blur));
 }
 
+/*
+ * tw-animate's enter / exit keyframes animate opacity and filter, and an
+ * element with either is the backdrop root of its descendants: the blur would
+ * show only once the menu or a folder has finished opening. With the blur on,
+ * the popup (the element with data-sc-blur) and the folder menus animate the
+ * transform alone, with the same variables as those keyframes.
+ */
+[data-sc-blur][data-state="open"],
+[data-sc-blur] .surface[data-state="open"] {
+  animation-name: enterTransform;
+}
+
+[data-sc-blur][data-state="closed"],
+[data-sc-blur] .surface[data-state="closed"] {
+  animation-name: exitTransform;
+}
+
+@keyframes enterTransform {
+  from {
+    transform: translate3d(
+        var(--tw-enter-translate-x, 0),
+        var(--tw-enter-translate-y, 0),
+        0
+      )
+      scale3d(
+        var(--tw-enter-scale, 1),
+        var(--tw-enter-scale, 1),
+        var(--tw-enter-scale, 1)
+      )
+      rotate(var(--tw-enter-rotate, 0));
+  }
+}
+
+@keyframes exitTransform {
+  to {
+    transform: translate3d(
+        var(--tw-exit-translate-x, 0),
+        var(--tw-exit-translate-y, 0),
+        0
+      )
+      scale3d(
+        var(--tw-exit-scale, 1),
+        var(--tw-exit-scale, 1),
+        var(--tw-exit-scale, 1)
+      )
+      rotate(var(--tw-exit-rotate, 0));
+  }
+}
+
+/*
+ * The corner radius of the items, concentric with the surface around them
+ * (inset by the 2px padding of .menubar): with a large radius, square-ish
+ * item backgrounds would stick out past the rounded corners. 4px by default,
+ * as `rounded-sm`.
+ */
+.itemRounded {
+  border-radius: max(
+    calc(4px * var(--sc-zoom-compensation, 1)),
+    calc(
+      var(--sc-radius, calc(6px * var(--sc-zoom-compensation, 1))) -
+        calc(2px * var(--sc-zoom-compensation, 1))
+    )
+  );
+}
+
 /* After .menubar so that its gap wins. */
 .menuVertical {
   flex-direction: column;

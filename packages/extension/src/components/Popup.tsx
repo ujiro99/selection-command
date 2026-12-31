@@ -201,7 +201,12 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
               align={align}
               sideOffset={sideOffset * zoomCompensation}
               alignOffset={alignOffset * zoomCompensation}
-              className={cn(css.popup, zc.shadowXl, isPreview && "z-10")}
+              className={cn(
+                css.popup,
+                css.rounded,
+                zc.shadowXl,
+                isPreview && "z-10",
+              )}
               style={userStyles}
               data-sc-blur={hasBackdropBlur || undefined}
               {...onHover(handleOnHover, true)}
