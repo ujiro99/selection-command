@@ -138,6 +138,7 @@ export async function loadHoverCard(
     },
   }
   const report = { provider: provider.id }
+  const { onPartial } = opts
 
   try {
     const { output, backendId, attempts } = await runWithFallback(
@@ -146,9 +147,9 @@ export async function loadHoverCard(
       {
         signal: opts.signal,
         ctx,
-        ...(opts.onPartial && {
-          onPartial: (partial, backendId) =>
-            opts.onPartial?.(provider.render(partial, { backendId })),
+        ...(onPartial && {
+          onPartial: (partial, id) =>
+            onPartial(provider.render(partial, { backendId: id })),
         }),
       },
     )

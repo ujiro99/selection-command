@@ -53,19 +53,19 @@ function HoverCardContent({ state, onActivate, messages }: BodyProps) {
           {t(messages?.empty ?? "HoverCard_empty")}
         </p>
       )
-    case "loading":
+    case "loading": {
+      const loading = (
+        <HoverCardLoading progress={state.progress} messages={messages} />
+      )
       // The content so far, with the rest still loading under it.
-      if (state.content != null) {
-        return (
-          <>
-            {state.content}
-            <div className="mt-2">
-              <HoverCardLoading progress={state.progress} messages={messages} />
-            </div>
-          </>
-        )
-      }
-      return <HoverCardLoading progress={state.progress} messages={messages} />
+      if (state.content == null) return loading
+      return (
+        <>
+          {state.content}
+          <div className="mt-2">{loading}</div>
+        </>
+      )
+    }
     default:
       return <HoverCardLoading messages={messages} />
   }

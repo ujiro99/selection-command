@@ -48,7 +48,10 @@ export const translateProvider: HoverCardProvider<
   },
 
   // The setup asked for may be done before the text is selected again.
-  isCacheable: (output) => !isSiteOutput(output) || output.setup == null,
+  isCacheable: (output) =>
+    !isSiteOutput(output) ||
+    output.reason == null ||
+    output.reason === "tooLong",
 
   render(output, meta) {
     if (isSiteOutput(output)) {
@@ -64,8 +67,8 @@ export const translateProvider: HoverCardProvider<
           <TranslateSiteLink url={output.siteUrl}>
             {t("HoverCard_openGoogleTranslate")}
           </TranslateSiteLink>
-          {output.setup != null && (
-            <TranslatorSetupNotice setup={output.setup} />
+          {output.reason != null && output.reason !== "tooLong" && (
+            <TranslatorSetupNotice setup={output.reason} />
           )}
         </div>
       )

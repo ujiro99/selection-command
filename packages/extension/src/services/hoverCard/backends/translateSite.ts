@@ -29,17 +29,12 @@ export const translateSiteBackend: HoverCardBackend<
     if (input.text.length > TRANSLATE_SITE_MAX_LENGTH) {
       throw new HoverCardError("tooLong", "Too long for the translation site")
     }
+    const siteUrl = googleTranslateUrl(input.text, ctx.targetLanguage)
     if (input.text.length > TRANSLATE_MAX_LENGTH) {
-      return {
-        siteUrl: googleTranslateUrl(input.text, ctx.targetLanguage),
-        reason: "tooLong",
-      }
+      return { siteUrl, reason: "tooLong" }
     }
     // The setup that would translate it here, e.g. on Opera.
     const setup = await translatorSetupNeeded(ctx.targetLanguage)
-    return {
-      siteUrl: googleTranslateUrl(input.text, ctx.targetLanguage),
-      ...(setup != null && { setup }),
-    }
+    return { siteUrl, ...(setup != null && { reason: setup }) }
   },
 }

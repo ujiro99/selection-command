@@ -4,7 +4,7 @@ import { chromeTranslatorBackend } from "../backends/chromeTranslator"
 import { translateSiteBackend } from "../backends/translateSite"
 import { translateProvider } from "../providers/translate"
 
-const { isOpera } = __test
+const { isOpera, clearChecked } = __test
 
 const OPERA_BRANDS = [
   { brand: "Chromium", version: "140" },
@@ -32,6 +32,7 @@ function stubTranslator(byPair: Record<string, AIAvailability>) {
 describe("translatorSetup", () => {
   beforeEach(() => {
     vi.spyOn(console, "info").mockImplementation(() => {})
+    clearChecked()
   })
 
   afterEach(() => {
@@ -92,6 +93,17 @@ describe("translatorSetup", () => {
     })
   })
 
+  it("HC-OS-14: 続けて確かめるときは、availability を呼び直さない", async () => {
+    stubBrowser(OPERA_BRANDS)
+    const availability = stubTranslator({
+      "en>ja": "unavailable",
+      "en>es": "unavailable",
+    })
+    await translatorSetupNeeded("ja")
+    expect(await translatorSetupNeeded("ja")).toBe("enableAi")
+    expect(availability).toHaveBeenCalledTimes(2)
+  })
+
   it("HC-OS-08: Opera 以外では確かめない", async () => {
     stubBrowser([{ brand: "Google Chrome", version: "140" }])
     const availability = stubTranslator({ "en>ja": "unavailable" })
@@ -116,7 +128,7 @@ describe("translatorSetup", () => {
       { text: "Hello" },
       { signal: new AbortController().signal, ctx },
     )
-    expect(output.setup).toBe("enableAi")
+    expect(output.reason).toBe("enableAi")
   })
 
   it("HC-OS-11: 正常系: 案内が要らないときは、翻訳サイトに案内を付けない", async () => {
@@ -128,13 +140,13 @@ describe("translatorSetup", () => {
       { text: "Hello" },
       { signal: new AbortController().signal, ctx },
     )
-    expect(output.setup).toBeUndefined()
+    expect(output.reason).toBeUndefined()
   })
 
   it("HC-OS-13: 案内つきの結果はキャッシュしない", () => {
     const siteUrl = "https://translate.google.com/"
     expect(
-      translateProvider.isCacheable?.({ siteUrl, setup: "enableAi" }),
+      translateProvider.isCacheable?.({ siteUrl, reason: "enableAi" }),
     ).toBe(false)
     expect(translateProvider.isCacheable?.({ siteUrl })).toBe(true)
   })

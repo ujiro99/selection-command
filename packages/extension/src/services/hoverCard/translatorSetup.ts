@@ -1,5 +1,6 @@
 import { logHoverCard } from "./log"
 import { toTranslatorLanguage } from "./language"
+import type { NavigatorWithUAData } from "@/services/analytics"
 
 /**
  * What the user has to do in the browser before its Translator API can
@@ -11,10 +12,6 @@ export type TranslatorSetup = "enableAi" | "downloadModel"
 
 /** Opera's settings page of its AI features. */
 export const OPERA_AI_SETTINGS_URL = "opera://settings/ai"
-
-type NavigatorWithUAData = Navigator & {
-  userAgentData?: { brands?: { brand: string }[] }
-}
 
 /** Whether the browser is Opera, which names itself in the brands. */
 function isOpera(): boolean {
@@ -37,6 +34,13 @@ const availabilityOf = (pair: {
     return null
   })
 
+// The recent checks by target language, shared by the backends of a load.
+const CHECK_TTL_MS = 5_000
+const checked = new Map<
+  string,
+  { setup: Promise<TranslatorSetup | null>; at: number }
+>()
+
 /**
  * The setup that Opera needs before its Translator API can translate into
  * the target language, or null when none is needed or it is not Opera.
@@ -44,11 +48,25 @@ const availabilityOf = (pair: {
  * turned on in its settings, and the model is downloaded there: the API
  * does not download it.
  */
-export async function translatorSetupNeeded(
+export function translatorSetupNeeded(
   targetLanguage: string,
 ): Promise<TranslatorSetup | null> {
-  if (typeof Translator === "undefined" || !isOpera()) return null
+  if (typeof Translator === "undefined" || !isOpera()) {
+    return Promise.resolve(null)
+  }
   const target = toTranslatorLanguage(targetLanguage)
+  // Shared by the backends of a load, which ask one after the other; not
+  // longer, as the user may set it up meanwhile.
+  const recent = checked.get(target)
+  if (recent && performance.now() - recent.at < CHECK_TTL_MS) {
+    return recent.setup
+  }
+  const setup = checkSetup(target)
+  checked.set(target, { setup, at: performance.now() })
+  return setup
+}
+
+async function checkSetup(target: string): Promise<TranslatorSetup | null> {
   const pair = {
     sourceLanguage: target === "en" ? "es" : "en",
     targetLanguage: target,
@@ -77,4 +95,5 @@ async function toSetup(
 /** Test-only exports. Do not use in production code. */
 export const __test = {
   isOpera,
+  clearChecked: () => checked.clear(),
 }

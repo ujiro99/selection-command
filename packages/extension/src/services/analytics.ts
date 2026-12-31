@@ -420,7 +420,7 @@ export const toErrorMessageParam = (error: unknown): string =>
     ),
   )
 
-type NavigatorWithUAData = Navigator & {
+export type NavigatorWithUAData = Navigator & {
   userAgentData?: { brands?: { brand: string; version: string }[] }
 }
 

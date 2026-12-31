@@ -70,6 +70,9 @@ export function useHoverCardLoader(
     controller.current = ac
 
     setState({ status: "loading" })
+    // The content shown so far stays while a model is downloaded, e.g. the
+    // model of another candidate language.
+    let partial: React.ReactNode | undefined
     try {
       const content = await loadHoverCard(opt, text, {
         signal: ac.signal,
@@ -79,26 +82,13 @@ export function useHoverCardLoader(
           targetCurrency: opt.targetCurrency,
           onProgress: (progress) => {
             if (ac.signal.aborted) return
-            // The content shown so far stays, e.g. while the model of another
-            // candidate language is downloaded.
-            setLoaded((prev) => ({
-              optionKey,
-              selection,
-              state: {
-                status: "loading",
-                progress,
-                content:
-                  prev?.selection === selection &&
-                  prev.optionKey === optionKey &&
-                  prev.state.status === "loading"
-                    ? prev.state.content
-                    : undefined,
-              },
-            }))
+            setState({ status: "loading", progress, content: partial })
           },
         },
         onPartial: (content) => {
-          if (!ac.signal.aborted) setState({ status: "loading", content })
+          if (ac.signal.aborted) return
+          partial = content
+          setState({ status: "loading", content })
         },
       })
       if (ac.signal.aborted) return

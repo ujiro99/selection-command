@@ -429,8 +429,6 @@ function createSpeedMeter(pair: string) {
   let started: number | null = null
   let chars = 0
   return {
-    /** Whether the translator is slow, as far as measured. */
-    isSlow: () => slowPairs.get(pair) ?? false,
     /** Records a text that the translator has returned. */
     record(length: number) {
       if (started == null) {
@@ -544,6 +542,8 @@ async function translateBlocks(
   const pair = `${sourceLanguage}>${targetLanguage}`
   await loadSlowPairs()
   const speed = createSpeedMeter(pair)
+  // Read at each use: the speed is known once a text is returned.
+  const isSlow = () => slowPairs.get(pair) === true
   const translateBlock = async (
     block: TextBlock,
     i: number,
@@ -565,7 +565,7 @@ async function translateBlocks(
         speed.record(text.length)
         return translated
       },
-      speed.isSlow,
+      isSlow,
     )),
   })
 
@@ -580,7 +580,7 @@ async function translateBlocks(
     if (leading === reported || leading === blocks.length) return
     reported = leading
     // Only on a slow translator: a fast one would flash each part.
-    if (signal.aborted || !slowPairs.get(pair)) return
+    if (signal.aborted || !isSlow()) return
     onPartial?.(translated.slice(0, leading) as TextBlock[])
   }
   let start = 0
@@ -623,6 +623,8 @@ export const chromeTranslatorBackend: HoverCardBackend<
   },
 
   async run(input, { signal, ctx, onPartial }) {
+    // Read while the language is detected and the translator created.
+    void loadSlowPairs()
     if (input.text.length > TRANSLATE_MAX_LENGTH) {
       throw new HoverCardError("tooLong", `Longer than ${TRANSLATE_MAX_LENGTH}`)
     }
@@ -767,7 +769,6 @@ export const __test = {
   CREATE_STALL_TIMEOUT_MS,
   SLOW_MS_PER_CHAR,
   SLOW_MIN_MS,
-  SLOW_MIN_CHARS,
   slowPairs,
   resetSlowPairsLoaded: () => {
     slowPairsLoaded = null
