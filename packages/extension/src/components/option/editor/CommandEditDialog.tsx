@@ -370,8 +370,8 @@ type MainFields = {
   pageActionOption?: { startUrl?: unknown }
 }
 
-const mainFieldsOf = (values: Partial<CommandSchemaType>): unknown[] => {
-  const v = values as MainFields
+const mainFieldsOf = (values: unknown): unknown[] => {
+  const v = (values ?? {}) as MainFields
   return [
     v.title,
     v.searchUrl,
@@ -385,10 +385,7 @@ const mainFieldsOf = (values: Partial<CommandSchemaType>): unknown[] => {
  * How many of the main fields the user filled, sent when the dialog is
  * abandoned. Values the form presets for the command type do not count.
  */
-const countFilledFields = (
-  values: Partial<CommandSchemaType>,
-  initialValues: Partial<CommandSchemaType>,
-): number => {
+const countFilledFields = (values: unknown, initialValues: unknown): number => {
   const initial = mainFieldsOf(initialValues)
   return mainFieldsOf(values).filter(
     (value, i) =>
