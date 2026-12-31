@@ -1096,7 +1096,7 @@
     "message": "Insérer du Texte"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "Joindre HTML"
+    "message": "Joindre un fichier"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Texte sélectionné"

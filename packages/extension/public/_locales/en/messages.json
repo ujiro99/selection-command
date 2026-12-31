@@ -1110,7 +1110,7 @@
     "message": "Insert Text"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "Attach HTML",
+    "message": "Attach File",
     "description": "Trigger label for the file attachment submenu in the input popup"
   },
   "PageAction_InputMenu_selectedText": {

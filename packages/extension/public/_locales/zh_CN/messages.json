@@ -1096,7 +1096,7 @@
     "message": "插入文本"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "附加HTML"
+    "message": "附加文件"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "选中的文本"

@@ -1096,7 +1096,7 @@
     "message": "텍스트 삽입"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "HTML 첨부"
+    "message": "파일 첨부"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "선택한 텍스트"

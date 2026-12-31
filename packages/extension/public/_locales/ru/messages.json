@@ -1096,7 +1096,7 @@
     "message": "Вставить текст"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "Прикрепить HTML"
+    "message": "Прикрепить файл"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Выбранный текст"

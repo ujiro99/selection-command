@@ -1093,7 +1093,7 @@
     "message": "テキスト挿入"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "HTML添付"
+    "message": "ファイル添付"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "選択テキスト"
