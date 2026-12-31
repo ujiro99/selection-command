@@ -211,9 +211,35 @@ export const withClearBeforeFirstInput = (
   )
 }
 
-// Builds the file a filePaste step attaches: its value with the HTML
-// placeholders expanded.
-function createPasteFile(param: PageAction.FilePasteExec): File {
+const IMAGE_DATA_URL_PREFIX = /^data:(image\/[a-z0-9.+-]+);base64,/i
+
+/**
+ * Decode a base64 image data URL into raw bytes for synthetic File creation.
+ */
+export function decodeImageDataUrl(dataUrl: string): Uint8Array {
+  const match = IMAGE_DATA_URL_PREFIX.exec(dataUrl)
+  if (!match) {
+    throw new Error("Expected a base64-encoded image data URL.")
+  }
+  const base64 = dataUrl.slice(match[0].length)
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes
+}
+
+// Builds the file a filePaste step attaches: either the explicit runtime
+// captured image (`{{CapturedImage}}`) or text with HTML placeholders expanded.
+export function createPasteFile(param: PageAction.FilePasteExec): File {
+  const capturedPlaceholder = `{{${InsertSymbol[INSERT.CAPTURED_IMAGE]}}}`
+  if (param.value.trim() === capturedPlaceholder && param.capturedImage) {
+    const bytes = decodeImageDataUrl(param.capturedImage.dataUrl)
+    return new File([bytes], param.capturedImage.fileName, {
+      type: param.capturedImage.fileType,
+    })
+  }
   const { pageHtml, selectionHtml, fileName, fileType } = param
   const content = safeInterpolate(param.value, {
     [InsertSymbol[INSERT.PAGE_HTML]]: pageHtml ?? "",
@@ -278,6 +304,23 @@ function attachFileInto(input: HTMLInputElement, file: File): void {
   input.dispatchEvent(new Event("change", { bubbles: true }))
 }
 
+/**
+ * Drops the file onto the element via synthetic DragEvent("drop") as a
+ * fallback for dropzones that do not expose an adjacent input[type="file"].
+ */
+export function dropFileInto(element: HTMLElement, file: File): boolean {
+  if (typeof DragEvent === "undefined") return false
+  const dt = new DataTransfer()
+  dt.items.add(file)
+  return !element.dispatchEvent(
+    new DragEvent("drop", {
+      dataTransfer: dt,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
 // How long a filePaste step pastes in vain before it attaches the file
 // through a file input instead: half of the step's wait, leaving the other
 // half for an input that shows up late.
@@ -292,7 +335,7 @@ export const PASTE_FALLBACK_MS = TIMEOUT / 2
  * (e.g. Claude). An editor that takes the paste cancels the event (checked on
  * ChatGPT, Gemini, Claude and Perplexity), so paste again on every tick until
  * it does. Once that fails for PASTE_FALLBACK_MS, attach the file through the
- * page's file input instead, which works in a hidden tab as well.
+ * page's file input instead, or fall back to a synthetic drop event.
  */
 export async function runFilePaste(
   param: PageAction.FilePasteExec,
@@ -309,9 +352,12 @@ export async function runFilePaste(
       if (pasteFileInto(element, file)) return true
       if (Date.now() - foundAt < PASTE_FALLBACK_MS) return null
       const input = findFileInput(element, file)
-      if (input == null) return null
-      attachFileInto(input, file)
-      return true
+      if (input != null) {
+        attachFileInto(input, file)
+        return true
+      }
+      if (dropFileInto(element, file)) return true
+      return null
     },
     TIMEOUT,
     poll,
