@@ -272,6 +272,7 @@ export const CommandList = ({ control, saveNow }: CommandListProps) => {
           },
           SCREEN.OPTION,
         )
+        recordOptionAction("command_edit")
       } else {
         commandArray.append(data as CommandSchemaType)
         sendEvent(

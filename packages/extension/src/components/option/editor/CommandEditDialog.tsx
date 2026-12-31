@@ -362,10 +362,11 @@ const findFirstError = (
   return null
 }
 
+// The icon is left out: the form fills it in by itself from the URL, or
+// with the AI service's icon.
 type MainFields = {
   title?: unknown
   searchUrl?: unknown
-  iconUrl?: unknown
   aiPromptOption?: { prompt?: unknown }
   pageActionOption?: { startUrl?: unknown }
 }
@@ -375,7 +376,6 @@ const mainFieldsOf = (values: unknown): unknown[] => {
   return [
     v.title,
     v.searchUrl,
-    v.iconUrl,
     v.aiPromptOption?.prompt,
     v.pageActionOption?.startUrl,
   ]

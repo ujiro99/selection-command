@@ -45,11 +45,16 @@ vi.mock("@/services/selectionActivity", () => ({
 }))
 
 vi.mock("@/services/storage", () => ({
-  Storage: { get: vi.fn(), set: vi.fn().mockResolvedValue(true) },
+  Storage: {
+    get: vi.fn(),
+    set: vi.fn().mockResolvedValue(true),
+    addListener: vi.fn(() => () => {}),
+  },
   LOCAL_STORAGE_KEY: {
     INSTALLED_AT: "installedAt",
     OPTION_PAGE_OPENED: "optionPageOpened",
   },
+  SESSION_STORAGE_KEY: { OPTION_OPEN_SOURCE: "optionOpenSource" },
 }))
 
 const mockSendEvent = vi.mocked(sendEvent)
@@ -321,6 +326,41 @@ describe("optionScreenAnalytics: page tracking", () => {
       }),
     )
     expect(eventsNamed("option_section_view")).toHaveLength(2)
+  })
+
+  it("OSA-10-b: 開いたままのタブが前面に出たら、1秒後に記録を読んで tab_reused で送る", async () => {
+    await startOptionScreenTracking()
+    const onChange = vi.mocked(Storage.addListener).mock.calls[0][1]
+    vi.mocked(consumeOptionOpenSource).mockResolvedValueOnce("hub")
+    vi.useFakeTimers()
+    vi.setSystemTime(NOW + 60 * 1000)
+
+    onChange({ source: "hub", at: NOW }, null)
+    // The record was cleared by this page: not a new open.
+    onChange(null, { source: "hub", at: NOW })
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(eventsNamed("option_screen_opened")).toEqual([
+      expect.objectContaining({ tab_reused: "false" }),
+      {
+        open_source: "hub",
+        tab_reused: "true",
+        is_first_open: "false",
+        minutes_since_install: 6,
+      },
+    ])
+  })
+
+  it("OSA-10-c: 読み込み直したページが先に記録を読んだら送らない", async () => {
+    await startOptionScreenTracking()
+    const onChange = vi.mocked(Storage.addListener).mock.calls[0][1]
+    vi.mocked(consumeOptionOpenSource).mockResolvedValueOnce("direct")
+    vi.useFakeTimers()
+
+    onChange({ source: "hub", at: NOW }, null)
+    await vi.advanceTimersByTimeAsync(1000)
+
+    expect(eventsNamed("option_screen_opened")).toHaveLength(1)
   })
 
   it("OSA-11: 2回目の呼び出しでは何もしない", async () => {

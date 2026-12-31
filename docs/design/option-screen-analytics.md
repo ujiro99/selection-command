@@ -14,7 +14,7 @@
 
 | イベント | 種別 | 送るとき | 主なパラメータ |
 | --- | --- | --- | --- |
-| `option_screen_opened` | 変更 | 設定画面を読み込んだとき。既に開いているタブを前面に出しただけのときは service worker から送る | `open_source`, `tab_reused`, `is_first_open`, `minutes_since_install`, `ui_locale`, `default_set`, `ms_since_last_selection`, `ms_since_last_popup` |
+| `option_screen_opened` | 変更 | 設定画面を読み込んだとき。既に開いているタブを前面に出しただけのときは、開いているページが経路の記録の変化を受けて送る | `open_source`, `tab_reused`, `is_first_open`, `minutes_since_install`, `ui_locale`, `default_set`, `ms_since_last_selection`, `ms_since_last_popup` |
 | `option_section_view` | 新規 | 各セクションが画面の中央の帯（上下40%を除いた範囲）に1秒以上かかったとき。1回の表示でセクションごとに1回 | `section`, `via`（`scroll` / `toc`）, `ms_since_open` |
 | `open_dialog` | 変更 | コマンドの種類選び（`event_label=command_type`）・編集ダイアログを開いたとき | `is_new`, `command_type` |
 | `command_add_abandon` | 新規 | 新しいコマンドを保存せずに種類選び・編集ダイアログを閉じたとき | `stage`（`type_select` / `edit`）, `command_type`, `ms_in_dialog`, `filled_count`, `had_error`, `close_by`, `assist_used` |
@@ -29,7 +29,7 @@
 `toolbar_icon` / `onboarding_complete` / `menu_item` / `hover_card` / `add_page_rule` / `hub` / `hub_edit` / `direct`（再読み込みや `chrome://extensions` から）。
 
 開く側がセッションストレージ（`SESSION_STORAGE_KEY.OPTION_OPEN_SOURCE`）に `{ source, at }` を書き、設定画面が読み込み時に10秒以内のものを読んで消す（`services/optionOpenSource/`）。
-アイコン・メニュー・Hub・オンボーディング完了画面など、どの経路も service worker の `openOptionPageFrom()` で開く。読み込みが終わったタブを前面に出しただけのときは、記録を消して service worker から `tab_reused=true` で送る。読み込み中のタブは再利用とみなさず、ページ自身が経路を読む。
+アイコン・メニュー・Hub・オンボーディング完了画面など、どの経路も service worker の `openOptionPageFrom()` で開く。ページは読み込み時に記録を読んで消す。開いたままのページは記録の変化を見ていて、1秒待っても記録が残っていれば（そのタブが読み込み直されていなければ）読んで消し、`tab_reused=true` で送る。開けなかったときは service worker が記録を消す。
 URL のパラメータで渡すと、既に開いているタブを再利用するときにページが読み直されるため使わない。
 
 ### ms_since_last_selection / ms_since_last_popup

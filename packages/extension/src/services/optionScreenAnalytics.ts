@@ -6,7 +6,11 @@ import {
   truncateParam,
   type HubLinkRoute,
 } from "@/services/analytics"
-import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
+import {
+  Storage,
+  LOCAL_STORAGE_KEY,
+  SESSION_STORAGE_KEY,
+} from "@/services/storage"
 import { getUILanguage } from "@/services/i18n"
 import {
   DefaultCommands,
@@ -44,6 +48,7 @@ export type OptionLastAction =
   | "dialog_open"
   | "save_error"
   | "command_create"
+  | "command_edit"
   | "command_remove"
   | "setting_change"
   | "hub_link"
@@ -58,6 +63,10 @@ const SECTION_BAND_MARGIN = "-40% 0px -40% 0px"
 // Sections render after the settings load, so they are looked up again.
 const SECTION_LOOKUP_INTERVAL_MS = 500
 const SECTION_LOOKUP_ATTEMPTS = 20
+// How long an open page waits before it reads a source recorded while it is
+// open: the record may be for a reload of this tab, which the new page reads
+// as it loads.
+const REOPEN_WAIT_MS = 1000
 // A section reached within this time of a click in the table of contents
 // counts as reached through it.
 const TOC_CLICK_TTL_MS = 3000
@@ -590,6 +599,41 @@ const getOpenedParams = async (): Promise<Record<string, unknown>> => {
   })
 }
 
+/**
+ * Send option_screen_opened for an open page that was brought to the front
+ * again, which does not load the page.
+ */
+const sendReopened = async (): Promise<void> => {
+  const openSource = await consumeOptionOpenSource()
+  // Read by a page that loaded in the meantime, or too old.
+  if (openSource === OPTION_OPEN_SOURCE.DIRECT) return
+  await send(
+    ANALYTICS_EVENTS.OPTION_SCREEN_OPENED,
+    compact({
+      open_source: openSource,
+      tab_reused: "true",
+      is_first_open: "false",
+      minutes_since_install: minutesSinceInstall(),
+    }),
+  )
+}
+
+const watchReopens = (signal: AbortSignal): void => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const removeListener = Storage.addListener(
+    SESSION_STORAGE_KEY.OPTION_OPEN_SOURCE,
+    (newValue) => {
+      if (newValue == null) return
+      clearTimeout(timer)
+      timer = setTimeout(() => void sendReopened(), REOPEN_WAIT_MS)
+    },
+  )
+  signal.addEventListener("abort", () => {
+    removeListener()
+    clearTimeout(timer)
+  })
+}
+
 const getLeaveParams = (): Record<string, unknown> => ({
   open_source: state.openSource,
   ms_open: Date.now() - state.openedAt,
@@ -652,10 +696,13 @@ export async function startOptionScreenTracking(): Promise<void> {
     )
 
     const params = await getOpenedParams()
-    await send(ANALYTICS_EVENTS.OPTION_SCREEN_OPENED, params)
-    await Storage.set(LOCAL_STORAGE_KEY.OPTION_PAGE_OPENED, true).catch(
+    // Saved before the event is sent, which may not finish if the page is
+    // closed at once.
+    void Storage.set(LOCAL_STORAGE_KEY.OPTION_PAGE_OPENED, true).catch(
       () => undefined,
     )
+    if (!signal.aborted) watchReopens(signal)
+    await send(ANALYTICS_EVENTS.OPTION_SCREEN_OPENED, params)
   } catch (e) {
     console.warn("Failed to start the option page analytics:", e)
   }

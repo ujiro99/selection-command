@@ -101,7 +101,6 @@ function mockOpenOptionPage(tab: Partial<chrome.tabs.Tab>, created = true) {
   vi.mocked(openOptionPage).mockResolvedValue({
     tab: tab as chrome.tabs.Tab,
     created,
-    reused: false,
   })
 }
 

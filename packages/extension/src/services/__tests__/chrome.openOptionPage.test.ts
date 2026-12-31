@@ -45,25 +45,18 @@ describe("openOptionPage", () => {
       url: "src/options_page.html",
     })
     expect(chrome.tabs.update).not.toHaveBeenCalled()
-    expect(result).toEqual({ tab: { id: 20 }, created: true, reused: false })
+    expect(result).toEqual({ tab: { id: 20 }, created: true })
   })
 
   it("COP-02: activates the existing tab without navigating", async () => {
-    mockTabs([
-      {
-        id: 5,
-        windowId: 2,
-        url: `${OPTION_URL}#commands`,
-        status: "complete",
-      },
-    ])
+    mockTabs([{ id: 5, windowId: 2, url: `${OPTION_URL}#commands` }])
 
     const result = await openOptionPage()
 
     expect(chrome.tabs.create).not.toHaveBeenCalled()
     expect(chrome.tabs.update).toHaveBeenCalledWith(5, { active: true })
     expect(chrome.windows.update).toHaveBeenCalledWith(2, { focused: true })
-    expect(result).toEqual({ tab: { id: 5 }, created: false, reused: true })
+    expect(result).toEqual({ tab: { id: 5 }, created: false })
   })
 
   it("COP-03: navigates the existing tab when a query is given", async () => {
@@ -95,22 +88,12 @@ describe("openOptionPage", () => {
   })
 
   it("COP-05: reuses a tab that is still loading the options page", async () => {
-    mockTabs([
-      {
-        id: 5,
-        windowId: 1,
-        url: "",
-        pendingUrl: OPTION_URL,
-        status: "loading",
-      },
-    ])
+    mockTabs([{ id: 5, windowId: 1, url: "", pendingUrl: OPTION_URL }])
 
-    const result = await openOptionPage()
+    await openOptionPage()
 
     expect(chrome.tabs.create).not.toHaveBeenCalled()
     expect(chrome.tabs.update).toHaveBeenCalledWith(5, { active: true })
-    // The page reads its state as it loads.
-    expect(result.reused).toBe(false)
   })
 
   it("COP-06: does not reuse the excluded tab", async () => {
@@ -119,6 +102,6 @@ describe("openOptionPage", () => {
     const result = await openOptionPage(undefined, 5)
 
     expect(chrome.tabs.update).not.toHaveBeenCalled()
-    expect(result).toEqual({ tab: { id: 20 }, created: true, reused: false })
+    expect(result).toEqual({ tab: { id: 20 }, created: true })
   })
 })

@@ -1,6 +1,5 @@
-import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
 import { openOptionPage } from "@/services/chrome"
-import { OPTION_PAGE_PATH, SCREEN } from "@/const"
+import { OPTION_PAGE_PATH } from "@/const"
 import {
   clearOptionOpenSource,
   recordOptionOpenSource,
@@ -8,9 +7,9 @@ import {
 } from "./index"
 
 /**
- * openOptionPage() that also records how the page was opened. When a loaded
- * options page is only brought to the front, the page does not load again,
- * so option_screen_opened is sent from here with `tab_reused`.
+ * openOptionPage() that also records how the page was opened. The page reads
+ * the record as it loads, or, when it is already open and only brought to
+ * the front, as the record changes.
  *
  * The page is opened without waiting for the record to be written: writing
  * the session storage is far quicker than loading the page, and callers
@@ -22,15 +21,12 @@ export async function openOptionPageFrom(
   excludeTabId?: number,
 ): ReturnType<typeof openOptionPage> {
   const recorded = recordOptionOpenSource(source)
-  const result = await openOptionPage(path, excludeTabId)
-  if (result.reused) {
+  try {
+    return await openOptionPage(path, excludeTabId)
+  } catch (e) {
+    // Not left for the next page that opens.
     await recorded
     await clearOptionOpenSource()
-    void sendEvent(
-      ANALYTICS_EVENTS.OPTION_SCREEN_OPENED,
-      { open_source: source, tab_reused: "true" },
-      SCREEN.SERVICE_WORKER,
-    )
+    throw e
   }
-  return result
 }
