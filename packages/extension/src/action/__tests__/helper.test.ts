@@ -18,7 +18,10 @@ import {
 } from "@/services/chrome"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { incrementCommandExecutionCount } from "@/services/commandMetrics"
-import { registerSidePanelHostTab as _registerSidePanelHostTab } from "@/services/pageAction/serviceWorker-sidePanel"
+import {
+  registerSidePanelTab,
+  registerSidePanelHostTab as _registerSidePanelHostTab,
+} from "@/services/pageAction/serviceWorker-sidePanel"
 import { isSidePanelSupported } from "@/services/sidePanelSupport"
 import {
   preOpenSidePanel,
@@ -453,6 +456,49 @@ describe("helper", () => {
         false,
       )
       expect(ServiceWorkerData.ready).not.toHaveBeenCalled()
+    })
+
+    it("OSP-06-a: Should respond false without registering when the side panel was not opened for this command", async () => {
+      const param = { url: "https://example.com", isLinkCommand: false }
+      const sender = { tab: { id: 123 } } as chrome.runtime.MessageSender
+      const response = vi.fn()
+
+      // A later command replaced the page while the clipboard was read.
+      vi.mocked(_openSidePanel).mockResolvedValue({
+        tabId: undefined,
+      } as unknown as Awaited<ReturnType<typeof _openSidePanel>>)
+
+      openSidePanel(param, sender, response)
+
+      await vi.waitFor(() => {
+        expect(response).toHaveBeenCalledWith(false)
+      })
+      expect(registerSidePanelTab).not.toHaveBeenCalled()
+      expect(ServiceWorkerData.update).not.toHaveBeenCalled()
+    })
+
+    it("OSP-06-b: Should register the clipboard text read to open the side panel", async () => {
+      const param = { url: "https://example.com", isLinkCommand: false }
+      const sender = { tab: { id: 123 } } as chrome.runtime.MessageSender
+      const response = vi.fn()
+
+      vi.mocked(ServiceWorkerData.update).mockResolvedValue(true)
+      vi.mocked(_openSidePanel).mockResolvedValue({
+        tabId: 123,
+        url: "https://example.com/?q=copied",
+        clipboardText: "copied",
+      })
+
+      openSidePanel(param, sender, response)
+
+      await vi.waitFor(() => {
+        expect(response).toHaveBeenCalledWith(true)
+      })
+      expect(registerSidePanelTab).toHaveBeenCalledWith(
+        123,
+        "https://example.com/?q=copied",
+        "copied",
+      )
     })
 
     it("OSP-07: Should wait for ServiceWorkerData and use the loaded activeTabId", async () => {

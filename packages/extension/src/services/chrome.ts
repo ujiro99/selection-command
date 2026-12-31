@@ -737,7 +737,15 @@ export const forgetSidePanelGeneration = (tabId: number): void => {
 export const openSidePanel = async (
   param: OpenSidePanelProps,
   alreadyOpened = false,
-): Promise<{ tabId: number; url: string } | { tabId: undefined }> => {
+): Promise<
+  | {
+      tabId: number
+      url: string
+      /** The clipboard text, when it was read to resolve the URL. */
+      clipboardText?: string
+    }
+  | { tabId: undefined }
+> => {
   const { url, tabId } = param
 
   if (!isSidePanelSupported()) {
@@ -814,7 +822,12 @@ export const openSidePanel = async (
     enabled: true,
   })
   markSidePanelSettled(tabId, seq)
-  return { tabId, url: resolved }
+  return {
+    tabId,
+    url: resolved,
+    // Not passed on after an error, so that the page action reads it again.
+    ...(clipboard.err ? {} : { clipboardText: clipboard.clipboardText }),
+  }
 }
 
 const SIDE_PANEL_CLOSE_ANIMATION = 1000

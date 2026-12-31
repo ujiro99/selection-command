@@ -229,7 +229,12 @@ describe("PageAction.execute", () => {
     )
 
     expect(Ipc.send).toHaveBeenCalledWith(ServiceWorkerCommand.openSidePanel, {
-      url: "https://ai.example.com",
+      url: {
+        searchUrl: "https://ai.example.com",
+        selectionText: "side panel content",
+        selectionFromClipboard: false,
+        pageUrl: "https://origin.example.com",
+      },
     })
     expect(Ipc.send).not.toHaveBeenCalledWith(
       ServiceWorkerCommand.openAndRunPageAction,
@@ -260,7 +265,12 @@ describe("PageAction.execute", () => {
       }),
     )
     expect(Ipc.send).toHaveBeenCalledWith(ServiceWorkerCommand.openSidePanel, {
-      url: "https://ai.example.com",
+      url: {
+        searchUrl: "https://ai.example.com",
+        selectionText: "context menu invocation",
+        selectionFromClipboard: false,
+        pageUrl: "",
+      },
     })
   })
 
@@ -330,7 +340,106 @@ describe("PageAction.execute", () => {
       }),
     )
     expect(Ipc.send).toHaveBeenCalledWith(ServiceWorkerCommand.openSidePanel, {
-      url: "https://ai.example.com",
+      url: expect.objectContaining({ searchUrl: "https://ai.example.com" }),
+    })
+  })
+
+  describe("start URL placeholders in side panel mode", () => {
+    const placeholderCommand = {
+      ...baseCommand,
+      pageActionOption: {
+        ...baseCommand.pageActionOption,
+        startUrl: "https://ai.example.com/search?q=%s&from=%pageUrl",
+        openMode: PAGE_ACTION_OPEN_MODE.SIDE_PANEL,
+      },
+    }
+
+    it("PA-12: replaces %s and %pageUrl in the pending URL", async () => {
+      await PageAction.execute({
+        command: placeholderCommand as any,
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        position: null,
+        pageUrl: "https://origin.example.com/a?b=c",
+      })
+
+      expect(Storage.set).toHaveBeenCalledWith(
+        SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
+        expect.objectContaining({
+          url:
+            "https://ai.example.com/search?q=hello+world&from=" +
+            encodeURIComponent("https://origin.example.com/a?b=c"),
+        }),
+      )
+    })
+
+    it("PA-13: sends a UrlParam to openSidePanel so the service worker replaces the placeholders", async () => {
+      await PageAction.execute({
+        command: placeholderCommand as any,
+        selectionText: "hello world",
+        selectionFromClipboard: false,
+        position: null,
+        pageUrl: "https://origin.example.com",
+      })
+
+      expect(Ipc.send).toHaveBeenCalledWith(
+        ServiceWorkerCommand.openSidePanel,
+        {
+          url: {
+            searchUrl: "https://ai.example.com/search?q=%s&from=%pageUrl",
+            selectionText: "hello world",
+            selectionFromClipboard: false,
+            pageUrl: "https://origin.example.com",
+          },
+        },
+      )
+    })
+
+    it("PA-14: leaves the clipboard to the service worker when %s takes it", async () => {
+      await PageAction.execute({
+        command: placeholderCommand as any,
+        selectionText: "",
+        selectionFromClipboard: true,
+        position: null,
+        pageUrl: "https://origin.example.com",
+      })
+
+      expect(Ipc.send).toHaveBeenCalledWith(
+        ServiceWorkerCommand.openSidePanel,
+        {
+          url: expect.objectContaining({ selectionFromClipboard: true }),
+        },
+      )
+      // The origin of the pending URL is still that of the start URL.
+      const pending = vi.mocked(Storage.set).mock.calls[0][1] as { url: string }
+      expect(new URL(pending.url).origin).toBe("https://ai.example.com")
+    })
+
+    it("PA-15: does not read the clipboard for a start URL without %s", async () => {
+      await PageAction.execute({
+        command: {
+          ...placeholderCommand,
+          pageActionOption: {
+            ...placeholderCommand.pageActionOption,
+            startUrl: "https://ai.example.com",
+          },
+        } as any,
+        selectionText: "",
+        selectionFromClipboard: true,
+        position: null,
+      })
+
+      expect(Ipc.send).toHaveBeenCalledWith(
+        ServiceWorkerCommand.openSidePanel,
+        {
+          url: expect.objectContaining({ selectionFromClipboard: false }),
+        },
+      )
+      // The pending action still takes the selected text from the clipboard.
+      expect(Storage.set).toHaveBeenCalledWith(
+        SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
+        expect.objectContaining({ selectionFromClipboard: true }),
+      )
     })
   })
 

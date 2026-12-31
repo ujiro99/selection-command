@@ -333,6 +333,72 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
       expect(mockReadClipboard).not.toHaveBeenCalled()
     })
 
+    it("SP-17: Reuses the clipboard text read when the side panel opened", async () => {
+      const port = createMockPort("https://chatgpt.com")
+      registerSidePanelTab(TAB_ID, "https://chatgpt.com/?q=copied", "copied")
+      mockStorage.get.mockResolvedValue({
+        ...createPendingAction(),
+        selectionFromClipboard: true,
+      })
+      mockStorage.set.mockResolvedValue(undefined)
+
+      await handleSidePanelConnect(port as any)
+
+      expect(mockReadClipboard).not.toHaveBeenCalled()
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          command: "execPageAction",
+          param: expect.objectContaining({
+            selectedText: "copied",
+            clipboardText: "copied",
+          }),
+        }),
+      )
+    })
+
+    it("SP-18: Reads the clipboard again when the text was read for another origin", async () => {
+      const port = createMockPort("https://chatgpt.com")
+      registerSidePanelTab(TAB_ID, "https://gemini.google.com/?q=old", "old")
+      mockStorage.get.mockResolvedValue({
+        ...createPendingAction(),
+        selectionFromClipboard: true,
+      })
+      mockStorage.set.mockResolvedValue(undefined)
+      mockReadClipboard.mockResolvedValue({ clipboardText: "new" })
+
+      await handleSidePanelConnect(port as any)
+
+      expect(mockReadClipboard).toHaveBeenCalledTimes(1)
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          param: expect.objectContaining({ selectedText: "new" }),
+        }),
+      )
+    })
+
+    it("SP-19: Uses the opened clipboard text only once and only shortly after opening", async () => {
+      vi.useFakeTimers()
+      try {
+        const pending = { ...createPendingAction(), clipboardForSteps: true }
+        mockStorage.get.mockResolvedValue(pending)
+        mockStorage.set.mockResolvedValue(undefined)
+        mockReadClipboard.mockResolvedValue({ clipboardText: "read" })
+
+        registerSidePanelTab(TAB_ID, PENDING_URL, "opened")
+        vi.advanceTimersByTime(10_001)
+        await handleSidePanelConnect(createMockPort(PENDING_URL) as any)
+        expect(mockReadClipboard).toHaveBeenCalledTimes(1)
+
+        registerSidePanelTab(TAB_ID, PENDING_URL, "opened")
+        await handleSidePanelConnect(createMockPort(PENDING_URL) as any)
+        await handleSidePanelConnect(createMockPort(PENDING_URL) as any)
+        // The first connection used the opened text, the second read again.
+        expect(mockReadClipboard).toHaveBeenCalledTimes(2)
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
     it("SP-13: Reads clipboard from service worker context when the steps use the clipboard", async () => {
       const port = createMockPort("https://chatgpt.com")
       const pending = {
@@ -556,6 +622,39 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
               param: expect.objectContaining({
                 type: "navigate",
                 url: targetUrl,
+              }),
+            }),
+          }),
+        }),
+      )
+    })
+
+    it("SP-16: Navigates to the registered URL when %s took the clipboard text", async () => {
+      const port = createMockPort("https://chatgpt.com")
+      mockStorage.get.mockResolvedValueOnce(null) // No pending during connect
+
+      // The URL resolved with the clipboard text when the side panel opened.
+      const resolvedUrl = "https://chatgpt.com/?q=from+clipboard"
+      registerSidePanelTab(TAB_ID, resolvedUrl)
+      await handleSidePanelConnect(port as any)
+
+      mockStorage.get.mockResolvedValue({
+        ...createPendingAction(),
+        // The clipboard text is not known when the pending action is stored.
+        url: "https://chatgpt.com/?q=",
+        selectionFromClipboard: true,
+      })
+
+      await handleSidePanelOpened()
+
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          command: "execPageAction",
+          param: expect.objectContaining({
+            step: expect.objectContaining({
+              param: expect.objectContaining({
+                type: "navigate",
+                url: resolvedUrl,
               }),
             }),
           }),

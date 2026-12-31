@@ -7,6 +7,7 @@ import type { OpenSidePanelProps } from "@/services/chrome"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { getWindowPosition } from "@/services/screen"
 import { isValidString } from "@/lib/utils"
+import { toUrl } from "@/lib/url"
 import { isPageActionCommand } from "@/lib/commandGuards"
 import { PAGE_ACTION_OPEN_MODE, PAGE_ACTION_EVENT } from "@/const"
 import { resolvePopupSize } from "@/services/option/defaultSettings"
@@ -63,14 +64,31 @@ export const PageAction = {
         ),
     )
 
+    // The start URL and the values for its placeholders (%s, %pageUrl).
+    const startUrl = command.pageActionOption.startUrl
+    const baseUrl = {
+      searchUrl: startUrl,
+      selectionText,
+      pageUrl: pageUrl ?? "",
+    }
+
     // Handle side panel mode: store pending steps in session storage, then open
     // the side panel. The service worker onConnect handler will pick up the pending
     // steps when the side panel content script establishes a port connection.
     if (
       command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL
     ) {
+      // No clipboardForSteps: the steps get the clipboard when the side panel
+      // connects (serviceWorker-sidePanel.ts). The URL needs it only for %s.
+      const sidePanelUrl: UrlParam = {
+        ...baseUrl,
+        selectionFromClipboard:
+          !!selectionFromClipboard && startUrl.includes("%s"),
+      }
       const pending: SidePanelPendingAction = {
-        url: command.pageActionOption.startUrl,
+        // Without the clipboard text, which only the service worker can read
+        // (see handleSidePanelOpened).
+        url: toUrl(sidePanelUrl),
         steps,
         selectedText: selectionText,
         srcUrl: pageUrl ?? "",
@@ -89,7 +107,7 @@ export const PageAction = {
         return
       }
       Ipc.send<OpenSidePanelProps>(ServiceWorkerCommand.openSidePanel, {
-        url: command.pageActionOption.startUrl,
+        url: sidePanelUrl,
       })
       return
     }
@@ -100,11 +118,9 @@ export const PageAction = {
     }
 
     const url: UrlParam = {
-      searchUrl: command.pageActionOption.startUrl,
-      selectionText,
+      ...baseUrl,
       selectionFromClipboard,
       clipboardForSteps,
-      pageUrl: pageUrl ?? "",
     }
 
     const openMode = useSecondary
