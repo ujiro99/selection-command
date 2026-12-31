@@ -2008,5 +2008,33 @@
   "Option_visualSearch_openMode": {
     "message": "Open results in",
     "description": "Label for visual search output destination selector"
+  },
+  "Option_visualSearch_capturePermission": {
+    "message": "Popup capture permission",
+    "description": "Label for optional <all_urls> host permission enabling Visual Search capture from the in-page popup"
+  },
+  "Option_visualSearch_capturePermission_checking": {
+    "message": "Checking permission status...",
+    "description": "Shown while checking optional host permission state"
+  },
+  "Option_visualSearch_capturePermission_granted": {
+    "message": "Enabled for all sites (in-page popup, context menu, and shortcuts)",
+    "description": "Shown when optional <all_urls> permission is granted"
+  },
+  "Option_visualSearch_capturePermission_notGranted": {
+    "message": "Active tab only (context menu and shortcuts work; enable for in-page popup)",
+    "description": "Shown when optional <all_urls> permission is not granted"
+  },
+  "Option_visualSearch_capturePermission_enable": {
+    "message": "Enable",
+    "description": "Button to request optional <all_urls> permission"
+  },
+  "Option_visualSearch_capturePermission_revoke": {
+    "message": "Revoke",
+    "description": "Button to revoke optional <all_urls> permission"
+  },
+  "Option_visualSearch_capturePermission_denied": {
+    "message": "Permission was not granted. You can still use Visual Search via context menu or keyboard shortcut.",
+    "description": "Shown when the user denies the optional host permission request"
   }
 }

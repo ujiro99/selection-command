@@ -5,6 +5,7 @@ import {
   type ViewportMetrics,
   type ViewportRect,
 } from "./geometry"
+import { isCapturePermissionError } from "./permissions"
 
 /**
  * Minimum spacing between captureVisibleTab calls to stay within Chromium's
@@ -16,6 +17,7 @@ export type VisualSearchCaptureErrorCode =
   | "INVALID_REGION"
   | "CAPTURE_IN_PROGRESS"
   | "TAB_CHANGED"
+  | "PERMISSION_REQUIRED"
   | "CAPTURE_FAILED"
 
 export class VisualSearchCaptureError extends Error {
@@ -143,14 +145,20 @@ export const captureAndCropRegion = async (
     lastCaptureTimestamp = Date.now()
     let dataUrl: string
     try {
+      // Do not pre-block when optional <all_urls> is absent: valid per-tab
+      // activeTab grants (context menu / keyboard shortcut) still succeed.
       dataUrl = await chrome.tabs.captureVisibleTab(windowId, {
         format: "png",
       })
     } catch (error) {
-      throw new VisualSearchCaptureError(
-        "CAPTURE_FAILED",
-        error instanceof Error ? error.message : String(error),
-      )
+      const message = error instanceof Error ? error.message : String(error)
+      if (isCapturePermissionError(message)) {
+        throw new VisualSearchCaptureError(
+          "PERMISSION_REQUIRED",
+          "Screenshot permission required for in-page popup launch. Enable it in Options (Visual Search) or use a context menu / keyboard shortcut.",
+        )
+      }
+      throw new VisualSearchCaptureError("CAPTURE_FAILED", message)
     }
 
     const activeAfterCapture = await getActiveTabId(windowId)

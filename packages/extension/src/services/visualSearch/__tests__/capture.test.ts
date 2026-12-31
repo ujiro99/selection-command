@@ -164,4 +164,43 @@ describe("visualSearch/capture", () => {
       }),
     ).rejects.toMatchObject({ code: "TAB_CHANGED" })
   })
+
+  it("maps Chromium missing activeTab/<all_urls> error to PERMISSION_REQUIRED", async () => {
+    captureVisibleTabMock.mockRejectedValue(
+      new Error("Either the '<all_urls>' or 'activeTab' permission is required."),
+    )
+
+    await expect(
+      captureAndCropRegion({
+        tabId: 42,
+        windowId: 7,
+        region: { x: 0, y: 0, width: 50, height: 50 },
+        viewport: { innerWidth: 1000, innerHeight: 800, devicePixelRatio: 1 },
+      }),
+    ).rejects.toMatchObject({ code: "PERMISSION_REQUIRED" })
+  })
+
+  it("does not block capture when optional <all_urls> is false (activeTab grant still works)", async () => {
+    const containsMock = vi.fn().mockResolvedValue(false)
+    vi.stubGlobal("chrome", {
+      tabs: {
+        query: queryMock,
+        captureVisibleTab: captureVisibleTabMock,
+      },
+      permissions: {
+        contains: containsMock,
+      },
+    })
+
+    const cached = await captureAndCropRegion({
+      tabId: 42,
+      windowId: 7,
+      region: { x: 10, y: 20, width: 100, height: 50 },
+      viewport: { innerWidth: 1000, innerHeight: 800, devicePixelRatio: 2 },
+    })
+
+    expect(captureVisibleTabMock).toHaveBeenCalledTimes(1)
+    expect(cached.width).toBe(200)
+    expect(cached.height).toBe(100)
+  })
 })
