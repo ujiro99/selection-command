@@ -110,6 +110,14 @@ export const ANALYTICS_EVENTS = {
   BANNER_IMPRESSION: "banner_impression",
   BANNER_CLICK: "banner_click",
   BANNER_DISMISS: "banner_dismiss",
+  // Options page behavior, to tell why users who open the options page stop
+  // using the extension. Never what the user typed: only choices, counts and
+  // durations (see services/optionScreenAnalytics.ts).
+  OPTION_SECTION_VIEW: "option_section_view",
+  OPTION_SETTING_CHANGE: "option_setting_change",
+  OPTION_SCREEN_LEAVE: "option_screen_leave",
+  COMMAND_ADD_ABANDON: "command_add_abandon",
+  COMMAND_SAVE_ERROR: "command_save_error",
   // No "uninstall": the service worker is gone by then, so the Hub sends it
   // from the uninstall URL instead (selection-command-hub#275).
 } as const
@@ -215,20 +223,21 @@ export async function isAnalyticsEnabled(
 
 // https://developer.chrome.com/docs/extensions/how-to/integrate/google-analytics-4
 
+/** Send an event. Never rejects: analytics must not break the caller. */
 export async function sendEvent(
   name: AnalyticsEventName,
   params: any,
   screen = SCREEN.CONTENT_SCRIPT,
 ) {
-  logEvent(name, params, screen)
-  if (SENDING_DISABLED) return
-
-  // Respect the user's choice to stop sending this kind of data.
-  if (!(await isAnalyticsEnabled(name))) {
-    return
-  }
-
   try {
+    logEvent(name, params, screen)
+    if (SENDING_DISABLED) return
+
+    // Respect the user's choice to stop sending this kind of data.
+    if (!(await isAnalyticsEnabled(name))) {
+      return
+    }
+
     const sender = await resolveSender()
     await postEvent(sender, name, params, screen)
   } catch (e) {
@@ -405,7 +414,7 @@ export function getOrCreateClientId(): Promise<string> {
 // GA4 caps event parameter values at 100 characters.
 const MAX_PARAM_LENGTH = 100
 
-const truncateParam = (value: string): string =>
+export const truncateParam = (value: string): string =>
   value.slice(0, MAX_PARAM_LENGTH)
 
 // Matches URLs of any scheme (https:, chrome-extension:, file:, ...).

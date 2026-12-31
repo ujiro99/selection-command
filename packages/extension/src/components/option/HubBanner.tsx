@@ -6,7 +6,8 @@ import { NEW_HUB_URL } from "@/const"
 import { useHubUser } from "@/hooks/option/useHubUser"
 import { useThemeContext } from "@/hooks/useTheme"
 import { getHubLocale } from "@/services/hubShare"
-import { sendHubLinkClick, HUB_LINK_ROUTE } from "@/services/analytics"
+import { HUB_LINK_ROUTE } from "@/services/analytics"
+import { recordHubLinkClick } from "@/services/optionScreenAnalytics"
 import { UTM_SOURCE, UTM_MEDIUM, withUtmParams } from "@shared"
 
 const UTM_PARAMS = { source: UTM_SOURCE.OPTION_PAGE, medium: UTM_MEDIUM.BANNER }
@@ -32,7 +33,7 @@ export function HubBanner() {
         href={hubBannerLink}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => sendHubLinkClick(HUB_LINK_ROUTE.BANNER)}
+        onClick={() => recordHubLinkClick(HUB_LINK_ROUTE.BANNER)}
       >
         <img
           className={css2.banner}

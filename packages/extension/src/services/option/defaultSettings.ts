@@ -1903,14 +1903,28 @@ function assignSourceInfo(commands: Command[]): Command[] {
   return commands.map((cmd) => ({ ...cmd, ...SourceInfo }))
 }
 
-export function getDefaultCommands(locale?: string): Command[] {
+// Key of the global English defaults, returned by getDefaultCommandSetKey()
+// for locales without a set of their own.
+export const GLOBAL_DEFAULT_COMMAND_SET = "global"
+
+/**
+ * Returns the key of the default command set used for the locale: a key of
+ * LOCALE_COMMANDS, or GLOBAL_DEFAULT_COMMAND_SET for the global defaults.
+ *
+ * @param locale - BCP 47 locale string (e.g. "ja", "zh-CN", "pt-BR").
+ */
+export function getDefaultCommandSetKey(locale?: string): string {
   const lang = (locale ?? "").toLowerCase().replace("_", "-")
 
   // Try exact match first (e.g. "pt-br"), then prefix match (e.g. "pt")
-  const exactMatch = LOCALE_COMMANDS[lang]
-  if (exactMatch) return assignSourceInfo(exactMatch)
+  if (LOCALE_COMMANDS[lang]) return lang
 
   const prefixKey = Object.keys(LOCALE_COMMANDS).find((k) => lang.startsWith(k))
-  const commands = prefixKey ? LOCALE_COMMANDS[prefixKey] : DefaultCommands
+  return prefixKey ?? GLOBAL_DEFAULT_COMMAND_SET
+}
+
+export function getDefaultCommands(locale?: string): Command[] {
+  const commands =
+    LOCALE_COMMANDS[getDefaultCommandSetKey(locale)] ?? DefaultCommands
   return assignSourceInfo(commands)
 }

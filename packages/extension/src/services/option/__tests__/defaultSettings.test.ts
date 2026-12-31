@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest"
 import DefaultSettings, {
   DefaultCommands,
   getDefaultCommands,
+  getDefaultCommandSetKey,
+  GLOBAL_DEFAULT_COMMAND_SET,
   COMMAND_SEARCH_ID,
   emptySettings,
 } from "../defaultSettings"
@@ -383,5 +385,24 @@ describe("followBrowserZoom default", () => {
   it("DS-26: new installs do not follow the browser zoom", () => {
     expect(DefaultSettings.followBrowserZoom).toBe(false)
     expect(emptySettings.followBrowserZoom).toBe(false)
+  })
+})
+
+describe("getDefaultCommandSetKey", () => {
+  it("DS-31: returns the key of the set getDefaultCommands uses for the locale", () => {
+    expect(getDefaultCommandSetKey("ja")).toBe("ja")
+    expect(getDefaultCommandSetKey("pt-BR")).toBe("pt-br")
+    expect(getDefaultCommandSetKey("pt_PT")).toBe("pt")
+    expect(getDefaultCommandSetKey("zh_TW")).toBe("zh")
+    expect(getDefaultCommandSetKey("es_419")).toBe("es")
+  })
+
+  it("DS-32: returns the global key for locales without a set of their own", () => {
+    expect(getDefaultCommandSetKey("en-GB")).toBe(GLOBAL_DEFAULT_COMMAND_SET)
+    expect(getDefaultCommandSetKey("tr")).toBe(GLOBAL_DEFAULT_COMMAND_SET)
+    expect(getDefaultCommandSetKey(undefined)).toBe(GLOBAL_DEFAULT_COMMAND_SET)
+    expect(getDefaultCommands("tr").map((c) => c.id)).toEqual(
+      DefaultCommands.map((c) => c.id),
+    )
   })
 })

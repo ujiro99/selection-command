@@ -20,6 +20,7 @@ import { useHoverGate } from "@/hooks/useHoverGate"
 import { useHoldOpen } from "@/hooks/useHoldOpen"
 import { isMac, isPointerOnPopup, onHover, cn } from "@/lib/utils"
 import { getSelectionText } from "@/services/dom"
+import { recordSelectionActivity } from "@/services/selectionActivity"
 import { usesIconColor, toCssVariables } from "@/services/option/userStyles"
 import { t } from "@/services/i18n"
 import { Ipc, TabCommand } from "@/services/ipc"
@@ -120,6 +121,10 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         setDetectSelectionEnabled(true)
       }
     }, [visible, props.positionElm, setDetectSelectionEnabled])
+
+    useEffect(() => {
+      if (visible && !isPreview) recordSelectionActivity("menuShownAt")
+    }, [visible, isPreview])
 
     // While hovered or held, the selection must stay as it is.
     useEffect(() => {
