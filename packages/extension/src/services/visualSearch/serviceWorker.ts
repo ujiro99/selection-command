@@ -265,6 +265,9 @@ export type ExecuteVisualSearchFromSnapshotParam = {
   region: ViewportRect
   viewport: ViewportMetrics
   position?: { x: number; y: number } | null
+  selectedText?: string
+  selectionFromClipboard?: boolean
+  pageUrl?: string
 }
 
 export const handleCaptureVisualSnapshot = (
@@ -353,9 +356,10 @@ export const handleExecuteVisualSearchFromSnapshot = (
           const pending: SidePanelPendingAction = {
             url: startUrl,
             steps,
-            selectedText: "",
-            srcUrl: sender.tab?.url ?? "",
+            selectedText: param.selectedText ?? "",
+            srcUrl: param.pageUrl || sender.tab?.url || "",
             clipboardText: "",
+            selectionFromClipboard: param.selectionFromClipboard,
             userVariables: userVariables ?? [],
             capturedImage,
           }
@@ -364,11 +368,16 @@ export const handleExecuteVisualSearchFromSnapshot = (
             pending,
           )
           registerSidePanelTab(tabId, startUrl)
-          await chrome.sidePanel.setOptions({
-            tabId,
-            path: startUrl,
-            enabled: true,
-          })
+          try {
+            await chrome.sidePanel.setOptions({
+              tabId,
+              path: startUrl,
+              enabled: true,
+            })
+          } catch (navErr) {
+            await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, null)
+            throw navErr
+          }
           response({ ok: true })
           return
         }
@@ -386,8 +395,8 @@ export const handleExecuteVisualSearchFromSnapshot = (
             left: Math.round(param.position?.x ?? 100),
             top: Math.round(param.position?.y ?? 100),
             ...size,
-            selectedText: "",
-            srcUrl: sender.tab?.url ?? "",
+            selectedText: param.selectedText ?? "",
+            srcUrl: param.pageUrl || sender.tab?.url || "",
             openMode,
             userVariables: userVariables ?? [],
             capturedImage,

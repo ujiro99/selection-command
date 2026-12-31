@@ -30,6 +30,8 @@ type InputEditorProps = {
   onSubmit: (value: string) => void
   portal?: boolean
   userVariables?: Array<UserVariable>
+  /** When true, exposes the File Attach menu (including CapturedImage) for filePaste steps. */
+  showFilePaste?: boolean
 }
 
 export function InputEditor(props: InputEditorProps) {
@@ -60,7 +62,7 @@ export function InputEditor(props: InputEditorProps) {
             <InputMenu
               targetElm={textarea}
               className="w-fit relative left-full -translate-x-full -top-1"
-              hideFilePaste
+              hideFilePaste={!props.showFilePaste}
               userVariables={props.userVariables}
             />
             <Textarea

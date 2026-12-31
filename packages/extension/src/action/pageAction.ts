@@ -48,11 +48,18 @@ export const PageAction = {
     }
 
     // When a Page Action consumes {{CapturedImage}} and no capture exists yet,
-    // trigger the snapshot-first region selector instead of executing immediately.
+    // trigger the snapshot-first region selector while preserving any selected
+    // text, clipboard fallback flag, origin URL, and user variables.
     if (!captureId && pageActionUsesCapturedImage(command)) {
       window.dispatchEvent(
         new CustomEvent(VISUAL_SEARCH_LOCAL_START_EVENT, {
-          detail: { command },
+          detail: {
+            command,
+            selectionText,
+            selectionFromClipboard,
+            pageUrl: pageUrl ?? "",
+            userVariables: command.pageActionOption.userVariables,
+          },
         }),
       )
       return

@@ -11,7 +11,7 @@ import { PageActionStep, DeepPartial } from "@/types"
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible"
 import collapsibleCss from "@/components/ui/collapsible.module.css"
 
-import { PAGE_ACTION_OPEN_MODE } from "@/const"
+import { PAGE_ACTION_EVENT, PAGE_ACTION_OPEN_MODE } from "@/const"
 import { TEST_IDS } from "@/testIds"
 import { InputField } from "@/components/option/field/InputField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
@@ -218,6 +218,7 @@ export const PageActionSection = ({
         onSubmit={editAction}
         portal={true}
         userVariables={watch("pageActionOption.userVariables")}
+        showFilePaste={editStep?.param.type === PAGE_ACTION_EVENT.filePaste}
       />
       <RemoveDialog
         open={removeOpen}

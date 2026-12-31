@@ -41,6 +41,13 @@ type PendingGestureConfirm = {
   snapshotId: string
   region: ViewportRect
   viewport: ViewportMetrics
+  invocation?: RegionInvocationContext
+}
+
+type RegionInvocationContext = {
+  selectionText?: string
+  selectionFromClipboard?: boolean
+  pageUrl?: string
 }
 
 const waitTwoFrames = (): Promise<void> =>
@@ -91,6 +98,7 @@ export function RegionSearchController(): JSX.Element | null {
     const runFlow = async (
       preselectedCommand?: RegionCaptureCommand,
       initialSnapshot?: { snapshotId: string; dataUrl: string },
+      invocation?: RegionInvocationContext,
     ) => {
       closeAndDiscard(true)
 
@@ -150,6 +158,7 @@ export function RegionSearchController(): JSX.Element | null {
                   snapshotId: snapshot!.snapshotId,
                   region: res.region,
                   viewport: res.viewport,
+                  invocation,
                 })
                 return
               }
@@ -165,6 +174,9 @@ export function RegionSearchController(): JSX.Element | null {
                     x: res.region.x,
                     y: res.region.y + res.region.height,
                   },
+                  selectedText: invocation?.selectionText,
+                  selectionFromClipboard: invocation?.selectionFromClipboard,
+                  pageUrl: invocation?.pageUrl,
                 },
               )
             },
@@ -240,12 +252,22 @@ export function RegionSearchController(): JSX.Element | null {
     }
 
     const handleLocalStart = (event: Event) => {
-      const detail = (event as CustomEvent<{ command?: RegionCaptureCommand }>)
-        .detail
+      const detail = (
+        event as CustomEvent<{
+          command?: RegionCaptureCommand
+          selectionText?: string
+          selectionFromClipboard?: boolean
+          pageUrl?: string
+        }>
+      ).detail
       const cmd = commandUsesRegionCapture(detail?.command)
         ? detail.command
         : undefined
-      void runFlow(cmd)
+      void runFlow(cmd, undefined, {
+        selectionText: detail?.selectionText,
+        selectionFromClipboard: detail?.selectionFromClipboard,
+        pageUrl: detail?.pageUrl,
+      })
     }
 
     const unsubscribe = Ipc.addListener(
@@ -292,6 +314,9 @@ export function RegionSearchController(): JSX.Element | null {
           x: current.region.x,
           y: current.region.y + current.region.height,
         },
+        selectedText: current.invocation?.selectionText,
+        selectionFromClipboard: current.invocation?.selectionFromClipboard,
+        pageUrl: current.invocation?.pageUrl,
       },
     )
   }

@@ -227,4 +227,62 @@ describe("Region-capture bridge for CapturedImage Page Actions", () => {
       error: expect.stringContaining("6 MB"),
     })
   })
+
+  it("preserves original SelectedText, selectionFromClipboard, and pageUrl alongside CapturedImage", async () => {
+    const cmd = makeCapturedImagePageAction(PAGE_ACTION_OPEN_MODE.TAB, [
+      {
+        id: "step-text",
+        delayMs: 0,
+        skipRenderWait: false,
+        param: {
+          type: PAGE_ACTION_EVENT.input,
+          label: "Prompt",
+          selector: "#prompt",
+          selectorType: SelectorType.css,
+          value: toInsertTemplate(INSERT.SELECTED_TEXT),
+        },
+      },
+    ])
+    const encoded = {
+      dataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      fileName: "captured-region.png",
+      fileType: "image/png",
+    }
+    vi.spyOn(captureModule, "cropDataUrlToBlob").mockResolvedValue({
+      blob: new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" }),
+      width: 64,
+      height: 64,
+    })
+    vi.spyOn(captureModule, "encodeBlobForSessionImage").mockResolvedValue(
+      encoded,
+    )
+
+    const snap = storeSnapshot({ tabId: 9, dataUrl: "data:image/png;base64,AA==" })
+    const response = vi.fn()
+
+    handleExecuteVisualSearchFromSnapshot(
+      {
+        command: cmd,
+        snapshotId: snap.snapshotId,
+        region: { x: 0, y: 0, width: 64, height: 64 },
+        viewport: { innerWidth: 800, innerHeight: 600, devicePixelRatio: 1 },
+        selectedText: "Explain this diagram",
+        pageUrl: "https://origin.example/article",
+      },
+      { tab: { id: 9, url: "https://fallback.example" } } as chrome.runtime.MessageSender,
+      response,
+    )
+
+    await flush()
+    expect(openAndRunMock).toHaveBeenCalledTimes(1)
+    const callArg = openAndRunMock.mock.calls[0][0] as {
+      selectedText: string
+      srcUrl: string
+      capturedImage: unknown
+    }
+    expect(callArg.selectedText).toBe("Explain this diagram")
+    expect(callArg.srcUrl).toBe("https://origin.example/article")
+    expect(callArg.capturedImage).toEqual(encoded)
+    expect(response).toHaveBeenCalledWith({ ok: true })
+  })
 })
