@@ -35,7 +35,6 @@ import readline from "readline/promises"
 import { parseArgs } from "util"
 import { spawnSync } from "child_process"
 import { fileURLToPath } from "url"
-import { loadEnv } from "vite"
 import { createCwsClient, PUBLISH_TYPE } from "./chromeWebStore/api"
 import {
   getAccessTokenByServiceAccount,
@@ -47,21 +46,12 @@ import {
   uploadAndPublish,
 } from "./chromeWebStore/publish"
 import { assertKeyMatchesItem, assertPackage } from "./chromeWebStore/zip"
+import { findMissingBuildEnv } from "./buildEnv"
+import { loadProductionEnv } from "./productionEnv"
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const EXTENSION_DIR = path.resolve(__dirname, "..")
 const BUILD_DIR = path.join(EXTENSION_DIR, "build")
-
-/**
- * Env the release build needs (see .github/workflows/release.yml). Without
- * them, the published package would lack analytics, Sentry or the fixed key.
- */
-const BUILD_ENV_KEYS = [
-  "EXTENSION_KEY",
-  "VITE_MEASUREMENT_ID",
-  "VITE_API_SECRET",
-  "VITE_SENTRY_DSN",
-]
 
 function fail(message: string): never {
   console.error(`\n✖ ${message}`)
@@ -126,18 +116,16 @@ function readJson(file: string): Record<string, unknown> {
   return JSON.parse(fs.readFileSync(file, "utf-8"))
 }
 
-/** The version in manifest.json, which must match package.json. */
+/**
+ * The version of the extension. It lives only in package.json; the build
+ * writes it into dist/manifest.json (vite.config.ts).
+ */
 function readLocalVersion(): string {
-  const manifestVersion = readJson(path.join(EXTENSION_DIR, "manifest.json"))
-    .version as string
-  const packageVersion = readJson(path.join(EXTENSION_DIR, "package.json"))
-    .version as string
-  if (manifestVersion !== packageVersion) {
-    fail(
-      `Versions differ: manifest.json ${manifestVersion}, package.json ${packageVersion}.`,
-    )
+  const version = readJson(path.join(EXTENSION_DIR, "package.json")).version
+  if (typeof version !== "string" || version === "") {
+    fail("package.json has no version.")
   }
-  return manifestVersion
+  return version
 }
 
 /**
@@ -176,21 +164,11 @@ function readZip(args: Args, version: string, itemId: string): Buffer {
   return zip
 }
 
-/**
- * Same files as the production build (.env, .env.production, *.local), plus
- * process.env. vite-node copies the env files of its own mode into process.env,
- * which wins here and in the build, so package.json runs this script with
- * `--mode production`. Otherwise .env.development would leak into the release.
- */
-function loadProductionEnv(): Record<string, string> {
-  return loadEnv("production", EXTENSION_DIR, "")
-}
-
 function checkBuildEnv(
   env: Record<string, string>,
   allowMissing: boolean,
 ): void {
-  const missing = BUILD_ENV_KEYS.filter((key) => !env[key])
+  const missing = findMissingBuildEnv(env)
   if (missing.length > 0) {
     const message = `Env for the release build is missing: ${missing.join(", ")}.`
     if (!allowMissing) {
@@ -200,12 +178,10 @@ function checkBuildEnv(
     }
     console.warn(`⚠ ${message}`)
   }
-  if (
-    process.env.UPLOAD_SOURCEMAP_TO_SENTRY !== "true" ||
-    !process.env.SENTRY_AUTH_TOKEN
-  ) {
+  // SENTRY_AUTH_TOKEN is checked above; the upload also needs this switch.
+  if (process.env.UPLOAD_SOURCEMAP_TO_SENTRY !== "true") {
     console.warn(
-      "⚠ Source maps are not uploaded to Sentry. Set UPLOAD_SOURCEMAP_TO_SENTRY=true and SENTRY_AUTH_TOKEN to upload them.",
+      "⚠ Source maps are not uploaded to Sentry. Set UPLOAD_SOURCEMAP_TO_SENTRY=true to upload them.",
     )
   }
 }

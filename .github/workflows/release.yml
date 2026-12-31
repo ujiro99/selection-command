@@ -26,9 +26,15 @@ jobs:
         with:
           node-version: "lts/*"
           cache: "yarn"
-      - name: Install dependencies and build
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+      # check:build-env fails before the build when a secret is missing or
+      # renamed (see packages/extension/scripts/buildEnv.ts). The build itself
+      # succeeds without them, and the release would then publish a package
+      # without analytics, Sentry or the fixed extension key.
+      - name: Build
         run: |
-          yarn install --frozen-lockfile
+          yarn workspace @selection-command/extension check:build-env
           yarn build:extension
         env:
           CI: true
