@@ -1,8 +1,14 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { SelectField } from "@/components/option/field/SelectField"
 import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleField"
-import { VISUAL_SEARCH_PROVIDER_IDS } from "@/services/visualSearch/providerIds"
+import {
+  VISUAL_SEARCH_PROVIDER_DEFAULTS,
+  VISUAL_SEARCH_PROVIDER_IDS,
+  isVisualSearchProvider,
+  type VisualSearchProviderId,
+} from "@/services/visualSearch/providerIds"
+import { VISUAL_SEARCH_DEFAULT_ICON_URL } from "@/types/schema"
 import {
   hasAllUrlsCapturePermission,
   requestAllUrlsCapturePermission,
@@ -25,6 +31,41 @@ export const VisualSearchSection = ({ form }: VisualSearchSectionProps) => {
   const [hasPermission, setHasPermission] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
   const [denied, setDenied] = useState(false)
+  const provider: VisualSearchProviderId = form.watch(
+    "visualSearchOption.provider",
+  )
+  const prevProviderRef = useRef<VisualSearchProviderId>(provider)
+
+  // Keep provider-generated default title & icon in sync when switching
+  // providers, while preserving any user-customized title or icon.
+  useEffect(() => {
+    const prev = prevProviderRef.current
+    if (prev === provider) return
+    prevProviderRef.current = provider
+    if (!isVisualSearchProvider(provider) || !isVisualSearchProvider(prev)) {
+      return
+    }
+    const prevDefaults = VISUAL_SEARCH_PROVIDER_DEFAULTS[prev]
+    const nextDefaults = VISUAL_SEARCH_PROVIDER_DEFAULTS[provider]
+    const prevDefaultIcon =
+      prevDefaults.iconUrl || VISUAL_SEARCH_DEFAULT_ICON_URL
+    const nextDefaultIcon =
+      nextDefaults.iconUrl || VISUAL_SEARCH_DEFAULT_ICON_URL
+
+    const currentTitle = String(form.getValues("title") ?? "").trim()
+    if (!currentTitle || currentTitle === prevDefaults.title) {
+      form.setValue("title", nextDefaults.title, { shouldDirty: true })
+    }
+
+    const currentIcon = String(form.getValues("iconUrl") ?? "").trim()
+    if (
+      !currentIcon ||
+      currentIcon === prevDefaultIcon ||
+      currentIcon === VISUAL_SEARCH_DEFAULT_ICON_URL
+    ) {
+      form.setValue("iconUrl", nextDefaultIcon, { shouldDirty: true })
+    }
+  }, [provider, form])
 
   const refreshPermission = useCallback(async () => {
     const granted = await hasAllUrlsCapturePermission()

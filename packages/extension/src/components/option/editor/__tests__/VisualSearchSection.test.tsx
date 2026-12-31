@@ -1,12 +1,23 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { FormProvider, useForm } from "react-hook-form"
 import { OPEN_MODE } from "@/const"
+import { VISUAL_SEARCH_DEFAULT_ICON_URL } from "@/types/schema"
 import { VisualSearchSection } from "../VisualSearchSection"
 
-function Wrapper() {
+function Wrapper({
+  title = "Google Lens",
+  iconUrl = VISUAL_SEARCH_DEFAULT_ICON_URL,
+  onFormReady,
+}: {
+  title?: string
+  iconUrl?: string
+  onFormReady?: (form: any) => void
+} = {}) {
   const form = useForm({
     defaultValues: {
+      title,
+      iconUrl,
       openMode: OPEN_MODE.VISUAL_SEARCH,
       visualSearchOption: {
         provider: "googleLens",
@@ -14,6 +25,7 @@ function Wrapper() {
       },
     },
   })
+  onFormReady?.(form)
   return (
     <FormProvider {...form}>
       <VisualSearchSection form={form} />
@@ -118,6 +130,38 @@ describe("VisualSearchSection", () => {
       expect(
         screen.getByText("Option_visualSearch_capturePermission_notGranted"),
       ).toBeInTheDocument()
+    })
+  })
+
+  it("updates default title and icon when switching provider, and preserves custom values", async () => {
+    let formRef: any
+    render(<Wrapper onFormReady={(f) => (formRef = f)} />)
+
+    act(() => {
+      formRef.setValue("visualSearchOption.provider", "yandexImages")
+    })
+    await waitFor(() => {
+      expect(formRef.getValues("title")).toBe("Yandex Images")
+      expect(formRef.getValues("iconUrl")).toBe("https://yandex.com/favicon.ico")
+    })
+
+    act(() => {
+      formRef.setValue("visualSearchOption.provider", "bingVisualSearch")
+    })
+    await waitFor(() => {
+      expect(formRef.getValues("title")).toBe("Bing Visual Search")
+      expect(formRef.getValues("iconUrl")).toBe("https://www.bing.com/favicon.ico")
+    })
+
+    // Custom title and custom icon must survive provider switching.
+    act(() => {
+      formRef.setValue("title", "My Custom Search")
+      formRef.setValue("iconUrl", "https://custom.example/icon.png")
+      formRef.setValue("visualSearchOption.provider", "googleLens")
+    })
+    await waitFor(() => {
+      expect(formRef.getValues("title")).toBe("My Custom Search")
+      expect(formRef.getValues("iconUrl")).toBe("https://custom.example/icon.png")
     })
   })
 })
