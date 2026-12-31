@@ -58,9 +58,9 @@ export const translateProvider: HoverCardProvider<
       const { reason } = output
       // What to set up comes first: the text can be translated here then.
       const setup = reason != null && reason !== "tooLong" ? reason : null
-      return (
+      // The link to the site is a group of its own, apart from the setup.
+      const site = (
         <div className="space-y-2">
-          {setup != null && <TranslatorSetupNotice setup={setup} />}
           <p className={messageClass}>
             {reason === "tooLong"
               ? t("HoverCard_translateSite_tooLong", [
@@ -75,6 +75,13 @@ export const translateProvider: HoverCardProvider<
           <TranslateSiteLink url={output.siteUrl}>
             {t("HoverCard_openGoogleTranslate")}
           </TranslateSiteLink>
+        </div>
+      )
+      if (setup == null) return site
+      return (
+        <div className="space-y-4">
+          <TranslatorSetupNotice setup={setup} />
+          {site}
         </div>
       )
     }

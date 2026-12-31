@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Settings } from "lucide-react"
+import { Button } from "@/components/ui/button"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
 import {
   OPERA_AI_SETTINGS_URL,
@@ -7,7 +8,7 @@ import {
 } from "@/services/hoverCard/translatorSetup"
 import { reportHoverCardAction } from "@/services/hoverCard/analytics"
 import { t } from "@/services/i18n"
-import { linkClass, messageClass } from "./styles"
+import { messageClass } from "./styles"
 
 const MESSAGES: Record<TranslatorSetup, string> = {
   enableAi: "HoverCard_operaSetup_enableAi",
@@ -19,6 +20,8 @@ const MESSAGES: Record<TranslatorSetup, string> = {
  * Asks to set up Opera's on-device AI, which translates the text in this
  * card, with a button that opens its settings. When the browser does not
  * open them, the address to type is shown instead.
+ * A panel of its own, as a step to take, apart from the link to a site that
+ * may follow it; the button is the action, as the download's is.
  */
 export function TranslatorSetupNotice({ setup }: { setup: TranslatorSetup }) {
   const [openFailed, setOpenFailed] = useState(false)
@@ -32,17 +35,25 @@ export function TranslatorSetupNotice({ setup }: { setup: TranslatorSetup }) {
       })
   }
   return (
-    <div className="space-y-1">
-      <p className={messageClass}>{t(MESSAGES[setup])}</p>
-      <button type="button" className={linkClass} onClick={openSettings}>
-        <Settings className="size-3" aria-hidden />
+    <section className="bg-muted/60 space-y-2.5 rounded-lg p-3">
+      <p className="text-foreground text-sm leading-relaxed">
+        {t(MESSAGES[setup])}
+      </p>
+      <Button
+        type="button"
+        size="sm"
+        // Long labels in some languages wrap in a narrow window.
+        className="h-auto min-h-7 gap-1.5 py-1 text-left whitespace-normal"
+        onClick={openSettings}
+      >
+        <Settings className="size-3.5 shrink-0" aria-hidden />
         {t("HoverCard_openOperaAiSettings")}
-      </button>
+      </Button>
       {openFailed && (
         <p className={messageClass}>
           {t("HoverCard_openOperaAiSettings_failed", [OPERA_AI_SETTINGS_URL])}
         </p>
       )}
-    </div>
+    </section>
   )
 }
