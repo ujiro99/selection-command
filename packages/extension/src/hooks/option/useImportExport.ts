@@ -10,15 +10,23 @@ import {
   exportSettings,
   readSettingsFile,
   importSettings,
+  planMergeImport,
   restoreFromBackup,
 } from "@/services/settings/importExport"
 import type {
   BackupType,
   BackupStatusMap,
+  ImportMode,
+  ImportMergeSummary,
 } from "@/services/settings/importExport"
+import { enhancedSettings } from "@/services/settings/enhancedSettings"
 
 export function useImportExport() {
   const [importJson, setImportJson] = useState<UserSettings>()
+  const [importMode, setImportMode] = useState<ImportMode>("merge")
+  const [mergePreview, setMergePreview] = useState<ImportMergeSummary | null>(
+    null,
+  )
   const [backupStatus, setBackupStatus] = useState<BackupStatusMap>(
     INITIAL_BACKUP_STATUS,
   )
@@ -42,10 +50,14 @@ export function useImportExport() {
 
   const selectImportFile = async (file: File) => {
     try {
-      setImportJson(await readSettingsFile(file))
+      const parsed = await readSettingsFile(file)
+      setImportJson(parsed)
+      const current = await enhancedSettings.get()
+      setMergePreview(planMergeImport(current, parsed).summary)
     } catch (error) {
       // Clear the previously selected file so that it is not imported by mistake.
       setImportJson(undefined)
+      setMergePreview(null)
       console.error("Failed to read settings file:", error)
       alert("Failed to read settings file.")
     }
@@ -53,7 +65,21 @@ export function useImportExport() {
 
   const runImport = async () => {
     if (importJson == null) return
-    await importSettings(importJson)
+    const summary = await importSettings(importJson, importMode)
+    if (summary) {
+      alert(
+        `Import complete (Merge):\n` +
+          `• Commands added: ${summary.addedCommands}\n` +
+          `• Identical duplicates skipped: ${summary.identicalDuplicates}\n` +
+          `• Conflicting IDs kept existing: ${summary.conflictingIds.length}` +
+          (summary.addedFolders > 0
+            ? `\n• Folders added: ${summary.addedFolders}`
+            : "") +
+          (summary.remappedFolderRefs > 0
+            ? `\n• Missing folder refs remapped to root: ${summary.remappedFolderRefs}`
+            : ""),
+      )
+    }
     location.reload()
   }
 
@@ -72,6 +98,9 @@ export function useImportExport() {
 
   return {
     importJson,
+    importMode,
+    setImportMode,
+    mergePreview,
     backupStatus,
     selectedBackupType,
     setSelectedBackupType,
