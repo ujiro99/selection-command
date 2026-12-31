@@ -50,8 +50,9 @@ vi.mock("@/services/hub/serviceWorker", () => ({
   removeLegacyAuthSession: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock("@/services/storage", () => ({
-  Storage: { addListener: vi.fn(), has: vi.fn() },
+  Storage: { addListener: vi.fn(), has: vi.fn(), set: vi.fn() },
   STORAGE_KEY: { USER: 0, PRIVACY: 6 },
+  LOCAL_STORAGE_KEY: { INSTALLED_AT: "installedAt" },
 }))
 vi.mock("@/services/storage/backupCheck", () => ({
   checkAndPerformDailyBackup: vi.fn(),
@@ -150,6 +151,24 @@ describe("onInstalled", () => {
       expect.objectContaining({ has_synced_settings: "true" }),
       expect.anything(),
     )
+  })
+
+  it("LC-19: インストール時はインストール日時を保存し、更新時は保存しない", async () => {
+    vi.mocked(Storage.set).mockClear()
+
+    await getOnInstalled()({
+      reason: "update" as chrome.runtime.OnInstalledReason,
+      previousVersion: "1.4.1",
+    })
+    expect(Storage.set).not.toHaveBeenCalledWith(
+      "installedAt",
+      expect.anything(),
+    )
+
+    await getOnInstalled()({
+      reason: "install" as chrome.runtime.OnInstalledReason,
+    })
+    expect(Storage.set).toHaveBeenCalledWith("installedAt", expect.any(Number))
   })
 
   it("LC-14: 更新時は設定を初期化しない", async () => {

@@ -338,6 +338,7 @@ describe("Service Worker Migration", () => {
     expect(mockSettings.set).not.toHaveBeenCalled()
     expect(openOptionPage).toHaveBeenCalledWith(
       expect.stringContaining(`addPageRule=${encodeURIComponent(newUrl)}`),
+      undefined,
     )
   })
 

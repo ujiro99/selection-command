@@ -3,11 +3,14 @@ import { Toaster } from "sonner"
 
 import { Settings } from "@/services/settings/settings"
 import { scrollToSelector } from "@/lib/utils"
-import { VERSION, SCREEN } from "@/const"
+import { VERSION } from "@/const"
 import { useTheme, themeContext } from "@/hooks/useTheme"
 import { useUserSettings } from "@/hooks/useSettings"
 import { usePageZoom, zoomCompensationContext } from "@/hooks/usePageZoom"
-import { ANALYTICS_EVENTS, sendEvent } from "@/services/analytics"
+import {
+  startOptionScreenTracking,
+  noteTocClick,
+} from "@/services/optionScreenAnalytics"
 
 import { Popup } from "@/components/Popup"
 import { SelectContextProvider } from "@/providers/SelectContextProvider"
@@ -93,11 +96,17 @@ export function Option() {
     // would otherwise send this event twice per page load.
     if (hasSentScreenOpenedRef.current) return
     hasSentScreenOpenedRef.current = true
-    sendEvent(ANALYTICS_EVENTS.OPTION_SCREEN_OPENED, {}, SCREEN.OPTION)
+    // Tracks the page until it is closed, so there is nothing to clean up.
+    void startOptionScreenTracking()
   }, [])
 
   const onClickMenu = (hash: string) => {
     scrollToSelector(hash)
+  }
+
+  const onClickTableOfContents = (hash: string) => {
+    noteTocClick(hash.replace(/^#/, ""))
+    onClickMenu(hash)
   }
 
   return (
@@ -116,7 +125,7 @@ export function Option() {
         <div className="flex m-auto gap-4 justify-center">
           <aside className="min-w-60">
             <div className="sticky top-20">
-              <TableOfContents onClick={onClickMenu} />
+              <TableOfContents onClick={onClickTableOfContents} />
               <ImportExport />
               <UserSupport />
               <DeveloperSupport />

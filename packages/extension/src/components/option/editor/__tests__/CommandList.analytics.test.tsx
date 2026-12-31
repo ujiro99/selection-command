@@ -30,6 +30,7 @@ vi.mock("@/components/option/editor/CommandTypeSelectionDialog", () => ({
         <button onClick={() => props.onSelect("aiPrompt")}>
           select-type-aiprompt
         </button>
+        <button onClick={() => props.onOpenChange(false)}>close-type</button>
       </>
     ) : null,
 }))
@@ -155,7 +156,13 @@ describe("CommandList: command_create_*/folder_create analytics", () => {
 
     expect(mockSendEvent).toHaveBeenCalledWith(
       "command_create_search",
-      { event_label: OPEN_MODE.POPUP },
+      {
+        event_label: OPEN_MODE.POPUP,
+        // example.com is in no default set, and is not sent as is.
+        search_host: "other",
+        host_scope: "not_default",
+        assist_used: "false",
+      },
       "Option",
     )
   })
@@ -176,7 +183,11 @@ describe("CommandList: command_create_*/folder_create analytics", () => {
 
     expect(mockSendEvent).toHaveBeenCalledWith(
       "command_create_aiprompt",
-      { event_label: OPEN_MODE.AI_PROMPT },
+      {
+        event_label: OPEN_MODE.AI_PROMPT,
+        host_scope: "none",
+        assist_used: "false",
+      },
       "Option",
     )
   })
@@ -194,5 +205,51 @@ describe("CommandList: command_create_*/folder_create analytics", () => {
     await user.click(screen.getByText("submit-folder"))
 
     expect(mockSendEvent).toHaveBeenCalledWith("folder_create", {}, "Option")
+  })
+})
+
+describe("CommandList: command type selection analytics", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mockGetSection.mockResolvedValue({ hasShownHubShareToast: true } as any)
+    mockIsHubShareable.mockReturnValue(false)
+  })
+
+  it("CA-04: sends open_dialog for the type selection, and command_add_abandon when it is closed with no choice", async () => {
+    const user = userEvent.setup()
+    render(<Wrapper />)
+
+    await user.click(screen.getByText("add-command"))
+    expect(mockSendEvent).toHaveBeenCalledWith(
+      "open_dialog",
+      { event_label: "command_type" },
+      "Option",
+    )
+
+    await user.click(screen.getByText("close-type"))
+    expect(mockSendEvent).toHaveBeenCalledWith(
+      "command_add_abandon",
+      expect.objectContaining({ stage: "type_select" }),
+      "Option",
+    )
+  })
+
+  it("CA-05: sends open_dialog for a new command with its type, and no abandon, when a type is chosen", async () => {
+    const user = userEvent.setup()
+    render(<Wrapper />)
+
+    await user.click(screen.getByText("add-command"))
+    await user.click(screen.getByText("select-type-aiprompt"))
+
+    expect(mockSendEvent).toHaveBeenCalledWith(
+      "open_dialog",
+      { event_label: "command_edit", is_new: "true", command_type: "aiPrompt" },
+      "Option",
+    )
+    expect(mockSendEvent).not.toHaveBeenCalledWith(
+      "command_add_abandon",
+      expect.anything(),
+      expect.anything(),
+    )
   })
 })
