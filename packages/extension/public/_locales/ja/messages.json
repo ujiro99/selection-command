@@ -1974,5 +1974,13 @@
   "HoverCard_textStyle_loading": {
     "message": "スタイルを取得しています…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "コンテキストメニューに表示",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "起動方法にかかわらず、このコマンドをブラウザの右クリックメニューに直接追加します。",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }

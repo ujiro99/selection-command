@@ -1980,5 +1980,13 @@
   "HoverCard_textStyle_loading": {
     "message": "Lendo estilos…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "Mostrar no menu de contexto",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "Adiciona este comando diretamente ao menu de clique direito do navegador, independentemente do método de inicialização.",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }

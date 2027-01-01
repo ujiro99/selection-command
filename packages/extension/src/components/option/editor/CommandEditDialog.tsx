@@ -171,11 +171,13 @@ const getDefault = (
         sourceType: base?.sourceType ?? COMMAND_SOURCE_TYPE.SELF_CREATED,
         sourceId: base?.sourceId ?? COMMAND_SOURCE_ID.SELF_CREATED,
         excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
+        showInContextMenu: base?.showInContextMenu ?? false,
       }
     : {
         sourceType: base?.sourceType,
         sourceId: base?.sourceId,
         excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
+        showInContextMenu: base?.showInContextMenu ?? false,
       }
 
   if (isSearchOpenMode(openMode)) {
@@ -728,7 +730,7 @@ const CommandEditDialogInner = ({
                               />
                             </FormControl>
                           </div>
-                          {isSearchOpenMode(openMode) && (
+                    {isSearchOpenMode(openMode) && (
                             <SearchUrlAssistButton
                               onClick={() => {
                                 setAssistDialogOpen(true)
@@ -980,6 +982,13 @@ const CommandEditDialogInner = ({
                               ? t("iconUrl_desc_aiPrompt")
                               : ""
                       }
+                    />
+
+                    <SwitchField
+                      control={form.control}
+                      name="showInContextMenu"
+                      formLabel={t("showInContextMenu")}
+                      tooltip={t("showInContextMenu_desc")}
                     />
 
                     {isSearchOpenMode(openMode) && (

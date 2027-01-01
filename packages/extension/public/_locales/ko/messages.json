@@ -1977,5 +1977,13 @@
   "HoverCard_textStyle_loading": {
     "message": "스타일을 읽는 중…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "컨텍스트 메뉴에 표시",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "시작 방식과 관계없이 이 명령을 브라우저 오른쪽 클릭 메뉴에 직접 추가합니다.",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }

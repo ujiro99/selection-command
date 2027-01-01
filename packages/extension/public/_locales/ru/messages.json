@@ -1977,5 +1977,13 @@
   "HoverCard_textStyle_loading": {
     "message": "Чтение стилей…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "Показывать в контекстном меню",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "Добавляет эту команду напрямую в контекстное меню браузера независимо от способа запуска.",
+    "description": "Tooltip describing the showInContextMenu option"
   }
 }
