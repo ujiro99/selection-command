@@ -6,6 +6,7 @@ import {
 import type { OpenSidePanelProps } from "@/services/chrome"
 import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
 import { getWindowPosition } from "@/services/screen"
+import { getPageHtml, getSelectionHtml } from "@/services/dom"
 import { isValidString } from "@/lib/utils"
 import { isPageActionCommand } from "@/lib/commandGuards"
 import { PAGE_ACTION_OPEN_MODE, PAGE_ACTION_EVENT } from "@/const"
@@ -15,6 +16,7 @@ import type { OpenAndRunProps } from "@/services/pageAction/serviceWorker"
 import {
   INSERT,
   templateReferencesInsert,
+  toInsertTemplate,
   withClearBeforeFirstInput,
 } from "@/services/pageAction"
 
@@ -63,6 +65,21 @@ export const PageAction = {
         ),
     )
 
+    const needPageHtml = steps.some(
+      (step) =>
+        step.param.type === PAGE_ACTION_EVENT.filePaste &&
+        step.param.value.includes(toInsertTemplate(INSERT.PAGE_HTML)),
+    )
+    const needSelectionHtml = steps.some(
+      (step) =>
+        step.param.type === PAGE_ACTION_EVENT.filePaste &&
+        step.param.value.includes(toInsertTemplate(INSERT.SELECTION_HTML)),
+    )
+    const domAvailable = typeof document !== "undefined"
+    const pageHtml = needPageHtml && domAvailable ? getPageHtml() : undefined
+    const selectionHtml =
+      needSelectionHtml && domAvailable ? getSelectionHtml() : undefined
+
     // Handle side panel mode: store pending steps in session storage, then open
     // the side panel. The service worker onConnect handler will pick up the pending
     // steps when the side panel content script establishes a port connection.
@@ -77,6 +94,8 @@ export const PageAction = {
         clipboardText: "",
         selectionFromClipboard,
         clipboardForSteps,
+        pageHtml,
+        selectionHtml,
         userVariables: effectiveUserVariables,
       }
       try {
@@ -128,6 +147,8 @@ export const PageAction = {
       selectedText: selectionText,
       srcUrl: pageUrl ?? "",
       openMode,
+      pageHtml,
+      selectionHtml,
       userVariables: effectiveUserVariables,
     })
   },
