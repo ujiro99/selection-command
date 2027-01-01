@@ -755,19 +755,24 @@ describe("Context Menu Multi-level Hierarchy", () => {
       const created = (chrome.contextMenus.create as any).mock.calls.map(
         (call: any[]) => call[0],
       )
-      expect(created.some((c: any) => c.id === "selection-command-root")).toBe(
-        false,
-      )
-      expect(created).toHaveLength(2)
+      const rootId = (chrome.contextMenus.create as any).mock.results[0].value
+      expect(created).toHaveLength(3)
       expect(created[0]).toMatchObject({
-        id: "pinned:cmd-pinned",
-        title: "Pinned Search",
+        id: "selection-command-root",
+        title: "Selection Command",
         contexts: ["selection"],
       })
       expect(created[1]).toMatchObject({
+        id: "pinned:cmd-pinned",
+        title: "Pinned Search",
+        contexts: ["selection"],
+        parentId: rootId,
+      })
+      expect(created[2]).toMatchObject({
         id: "pinned:cmd-default",
         title: "Default Search",
         contexts: ["selection"],
+        parentId: rootId,
       })
       expect(created.some((c: any) => c.id === "pinned:cmd-hidden")).toBe(false)
     })

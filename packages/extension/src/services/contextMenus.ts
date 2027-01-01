@@ -142,6 +142,21 @@ const createMenu = (
 let initDelayTO: NodeJS.Timeout
 let initResolve: () => void
 
+const ROOT_MENU_ID = `${APP_ID}-root`
+const ROOT_MENU_TITLE = APP_ID.split("-")
+  .map((n) => capitalize(n))
+  .join(" ")
+
+const collectUnionContexts = (
+  groups: Contexts[],
+): Contexts => {
+  const seen = new Set<`${chrome.contextMenus.ContextType}`>()
+  for (const group of groups) {
+    for (const ctx of group) seen.add(ctx)
+  }
+  return Array.from(seen) as Contexts
+}
+
 export const ContextMenu = {
   init: async () => {
     if (initResolve) {
@@ -156,10 +171,44 @@ export const ContextMenu = {
 
         // Reinitialize context menus based on settings.
         const settings = await enhancedSettings.get()
-        if (settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU) {
-          ContextMenu.addMenus(settings)
+        const hasContextMenuSubmenu =
+          settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU
+        const pinnedEntries = settings.commands
+          .filter(
+            (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu !== false,
+          )
+          .map((command) => ({
+            command,
+            contexts: getPinnedMenuContexts(command, hasContextMenuSubmenu),
+          }))
+          .filter(
+            (entry): entry is { command: Command; contexts: Contexts } =>
+              entry.contexts != null,
+          )
+
+        if (hasContextMenuSubmenu) {
+          const rootContexts = collectUnionContexts([
+            ["selection"],
+            ...pinnedEntries.map((e) => e.contexts),
+          ])
+          const rootId = ContextMenu.addMenus(settings, rootContexts)
+          ContextMenu.addPinnedMenus(settings, rootId, pinnedEntries)
+        } else if (pinnedEntries.length > 1) {
+          // Group multiple top-level items under an explicit "Selection Command"
+          // parent so Chrome/Brave does not auto-wrap them using manifest.name's
+          // full store tagline.
+          const rootContexts = collectUnionContexts(
+            pinnedEntries.map((e) => e.contexts),
+          )
+          const rootId = createMenu({
+            id: ROOT_MENU_ID,
+            title: ROOT_MENU_TITLE,
+            contexts: rootContexts,
+          })
+          ContextMenu.addPinnedMenus(settings, rootId, pinnedEntries)
+        } else {
+          ContextMenu.addPinnedMenus(settings, undefined, pinnedEntries)
         }
-        ContextMenu.addPinnedMenus(settings)
         resolve()
       }, 10)
     })
@@ -167,40 +216,56 @@ export const ContextMenu = {
 
   commandIdObj: {} as { [key: string | number]: Command },
 
-  addMenus: (settings: SettingsType) => {
+  addMenus: (
+    settings: SettingsType,
+    rootContexts: Contexts = ["selection"],
+  ): string | number => {
     const contexts = ["selection"] as Contexts
     const commands = settings.commands.filter(
       (cmd) => isSelectionCommand(cmd) && !isVisualSearchCommand(cmd),
     )
     const folders = settings.folders
 
-    // Add the root menu using app name.
+    // Add the root menu using app name (without store tagline).
     const rootId = createMenu({
-      id: `${APP_ID}-root`,
-      title: APP_ID.split("-")
-        .map((n) => capitalize(n))
-        .join(" "),
-      contexts,
+      id: ROOT_MENU_ID,
+      title: ROOT_MENU_TITLE,
+      contexts: rootContexts,
     })
     // Create hierarchical tree structure
     const tree = toCommandTree(commands, folders)
     // Recursively add menus based on tree structure
     ContextMenu.addMenusRecursive(tree, rootId, contexts, callbacks)
+    return rootId
   },
 
-  addPinnedMenus: (settings: SettingsType) => {
+  addPinnedMenus: (
+    settings: SettingsType,
+    parentId?: string | number,
+    precomputed?: Array<{ command: Command; contexts: Contexts }>,
+  ) => {
     const hasContextMenuSubmenu =
       settings.startupMethod.method === STARTUP_METHOD.CONTEXT_MENU
-    const pinnedCommands = settings.commands.filter(
-      (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu !== false,
-    )
-    for (const command of pinnedCommands) {
-      const contexts = getPinnedMenuContexts(command, hasContextMenuSubmenu)
-      if (!contexts) continue
+    const entries =
+      precomputed ??
+      settings.commands
+        .filter(
+          (cmd) => isSelectionCommand(cmd) && cmd.showInContextMenu !== false,
+        )
+        .map((command) => ({
+          command,
+          contexts: getPinnedMenuContexts(command, hasContextMenuSubmenu),
+        }))
+        .filter(
+          (entry): entry is { command: Command; contexts: Contexts } =>
+            entry.contexts != null,
+        )
+    for (const { command, contexts } of entries) {
       const menuId = createMenu({
         id: toPinnedMenuId(command),
         title: command.title,
         contexts,
+        ...(parentId != null ? { parentId } : {}),
       })
       ContextMenu.commandIdObj[menuId] = command
     }
