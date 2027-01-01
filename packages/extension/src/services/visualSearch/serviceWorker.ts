@@ -331,6 +331,9 @@ export const handleExecuteVisualSearchFromSnapshot = (
     const openedSidePanel =
       openMode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL && isSidePanelSupported()
     if (openedSidePanel) {
+      // Clear any stale pre-open timer/generation from an earlier trigger so a
+      // delayed timeout cannot close this freshly opened side panel.
+      consumePreOpenedSidePanel(tabId)
       // Open synchronously before any await so pointerup preserves the gesture.
       chrome.sidePanel
         .setOptions({ tabId, path: SIDE_PANEL_RELAY_PATH, enabled: true })
@@ -455,6 +458,9 @@ export const handleExecuteVisualSearchFromSnapshot = (
   const openedSidePanel =
     openMode === OPEN_MODE.SIDE_PANEL && isSidePanelSupported()
   if (openedSidePanel) {
+    // Clear any stale pre-open timer/generation from an earlier trigger so a
+    // delayed timeout cannot close this freshly opened side panel.
+    consumePreOpenedSidePanel(tabId)
     chrome.sidePanel
       .setOptions({ tabId, path: SIDE_PANEL_RELAY_PATH, enabled: true })
       .catch((e) => console.warn("[VisualSearch] setOptions failed:", e))

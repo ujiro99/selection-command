@@ -3,8 +3,8 @@ import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { ContextMenu, __test } from "../contextMenus"
 import { __test as sidePanelPreOpenTest } from "../sidePanelPreOpen"
 
-const { toMenuId } = __test
-import { OPEN_MODE, OPTION_FOLDER, ROOT_FOLDER } from "@/const"
+const { toMenuId, toPinnedMenuId } = __test
+import { OPEN_MODE, OPTION_FOLDER, PAGE_ACTION_OPEN_MODE, ROOT_FOLDER } from "@/const"
 import type { Command, CommandFolder } from "@/types"
 
 // Mock dependencies
@@ -644,6 +644,49 @@ describe("Context Menu Multi-level Hierarchy", () => {
       expect(toMenuId(popupCommand)).toBe("cmd-popup")
     })
 
+    it("CM-17b: should never prefix pinned region-capture commands with sidePanel:", () => {
+      const regularSidePanel = {
+        ...createCommand("cmd-sp", "Side panel", "folder1"),
+        openMode: OPEN_MODE.SIDE_PANEL,
+      }
+      const visualSearchSidePanel = {
+        id: "cmd-vs",
+        title: "Google Lens",
+        iconUrl: "https://example.com/lens.png",
+        openMode: OPEN_MODE.VISUAL_SEARCH,
+        visualSearchOption: {
+          provider: "googleLens",
+          openMode: OPEN_MODE.SIDE_PANEL,
+        },
+      } as unknown as Command
+      const capturedImagePageAction = {
+        id: "cmd-pa-img",
+        title: "Image PA",
+        iconUrl: "https://example.com/pa.png",
+        openMode: OPEN_MODE.PAGE_ACTION,
+        pageActionOption: {
+          startUrl: "https://example.com/upload",
+          openMode: PAGE_ACTION_OPEN_MODE.SIDE_PANEL,
+          steps: [
+            {
+              id: "fp-1",
+              param: {
+                type: "filePaste",
+                selector: "input[type=file]",
+                value: "{{CapturedImage}}",
+              },
+            },
+          ],
+        },
+      } as unknown as Command
+
+      expect(toPinnedMenuId(regularSidePanel)).toBe("sidePanel:pinned:cmd-sp")
+      expect(toPinnedMenuId(visualSearchSidePanel)).toBe("pinned:cmd-vs")
+      expect(toPinnedMenuId(capturedImagePageAction)).toBe("pinned:cmd-pa-img")
+      expect(toMenuId(visualSearchSidePanel)).toBe("cmd-vs")
+      expect(toMenuId(capturedImagePageAction)).toBe("cmd-pa-img")
+    })
+
     it("CM-18: should pre-open the side panel only for a side panel menu ID", () => {
       const original = global.chrome.sidePanel
       const open = vi.fn().mockResolvedValue(undefined)
@@ -1022,9 +1065,14 @@ describe("Context Menu Multi-level Hierarchy", () => {
       const created = (chrome.contextMenus.create as any).mock.calls.map(
         (call: any[]) => call[0],
       )
+      // Snapshot-first Visual Search must NOT carry the sidePanel: prefix so
+      // clicking it does not pre-open a blank side panel before region drag.
       expect(
-        created.find((c: any) => c.id === "sidePanel:pinned:vs-1")?.contexts,
+        created.find((c: any) => c.id === "pinned:vs-1")?.contexts,
       ).toEqual(["page", "image", "video", "selection"])
+      expect(
+        created.find((c: any) => c.id === "sidePanel:pinned:vs-1"),
+      ).toBeUndefined()
       // Excluded from the text-selection submenu so there is no duplicate.
       expect(
         created.filter((c: any) => c.title === "Google Lens"),

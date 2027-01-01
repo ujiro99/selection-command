@@ -352,4 +352,48 @@ describe("visualSearch/serviceWorker integration", () => {
       error: "Snapshot missing or expired.",
     })
   })
+
+  it("cancels any stale pre-open timer when handleExecuteVisualSearchFromSnapshot opens the side panel", async () => {
+    vi.useFakeTimers()
+    try {
+      const resultUrl = "https://www.google.com/search?vsrid=stale&udm=26"
+      vi.spyOn(captureModule, "cropDataUrlToBlob").mockResolvedValue({
+        blob: new Blob([new Uint8Array([1, 2])], { type: "image/png" }),
+        width: 80,
+        height: 60,
+      })
+      vi.spyOn(GoogleLensProvider, "searchByBlob").mockResolvedValue(resultUrl)
+
+      // Simulate an earlier pre-open that armed the 30s auto-close timer.
+      handlePreOpenVisualSearchSidePanel(
+        undefined,
+        { tab: { id: 12 } } as chrome.runtime.MessageSender,
+        vi.fn(),
+      )
+      vi.mocked(chromeService.closeSidePanel).mockClear()
+
+      const snap = storeSnapshot({
+        tabId: 12,
+        dataUrl: "data:image/png;base64,AAA=",
+      })
+      const response = vi.fn()
+      handleExecuteVisualSearchFromSnapshot(
+        {
+          command: makeCommand(OPEN_MODE.SIDE_PANEL),
+          snapshotId: snap.snapshotId,
+          region: { x: 0, y: 0, width: 80, height: 60 },
+          viewport: { innerWidth: 1024, innerHeight: 720, devicePixelRatio: 1 },
+        },
+        { tab: { id: 12 } } as chrome.runtime.MessageSender,
+        response,
+      )
+
+      await vi.advanceTimersByTimeAsync(sidePanelPreOpenTest.PRE_OPEN_TIMEOUT_MS + 5_000)
+
+      expect(chromeService.closeSidePanel).not.toHaveBeenCalled()
+      expect(response).toHaveBeenCalledWith({ ok: true })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

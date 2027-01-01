@@ -53,8 +53,11 @@ const callbacks = new Map<number | string, Callback>()
 const SIDE_PANEL_MENU_PREFIX = "sidePanel:"
 const PINNED_MENU_PREFIX = "pinned:"
 
+const shouldPreOpenSidePanel = (command: Command): boolean =>
+  !commandUsesRegionCapture(command) && usesSidePanel(command)
+
 const toPinnedMenuId = (command: Command): string =>
-  usesSidePanel(command)
+  shouldPreOpenSidePanel(command)
     ? `${SIDE_PANEL_MENU_PREFIX}${PINNED_MENU_PREFIX}${command.id}`
     : `${PINNED_MENU_PREFIX}${command.id}`
 
@@ -108,7 +111,7 @@ export const getPinnedMenuContexts = (
  * @returns {string} The menu ID.
  */
 const toMenuId = (command: Command): string =>
-  !commandUsesRegionCapture(command) && usesSidePanel(command)
+  shouldPreOpenSidePanel(command)
     ? `${SIDE_PANEL_MENU_PREFIX}${command.id}`
     : command.id
 
@@ -429,4 +432,5 @@ export const ContextMenu = {
 /** Test-only exports. Do not use in production code. */
 export const __test = {
   toMenuId,
+  toPinnedMenuId,
 }
