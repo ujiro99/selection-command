@@ -551,9 +551,9 @@ describe("isBrowserStoreUrl", () => {
         "https://microsoftedge.microsoft.com/addons/detail/abc",
       ),
     ).toBe(true)
-    expect(isBrowserStoreUrl("https://microsoftedge.microsoft.com/addons")).toBe(
-      true,
-    )
+    expect(
+      isBrowserStoreUrl("https://microsoftedge.microsoft.com/addons"),
+    ).toBe(true)
   })
 
   it("CWS-05: returns false for other pages of the Edge Add-ons host", () => {
@@ -595,14 +595,12 @@ describe("isBrowserInternalUrl", () => {
     expect(isBrowserInternalUrl(url)).toBe(true)
   })
 
-  it.each([
-    undefined,
-    "",
-    "https://example.com/",
-    "https://edge.example.com/",
-  ])("BIU-02: returns false for %s", (url) => {
-    expect(isBrowserInternalUrl(url)).toBe(false)
-  })
+  it.each([undefined, "", "https://example.com/", "https://edge.example.com/"])(
+    "BIU-02: returns false for %s",
+    (url) => {
+      expect(isBrowserInternalUrl(url)).toBe(false)
+    },
+  )
 })
 
 describe("isUrlParam", () => {

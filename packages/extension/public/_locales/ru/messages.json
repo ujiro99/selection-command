@@ -1840,6 +1840,30 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Открыть в Google Переводчике"
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "Чтобы переводить здесь, на этом устройстве, включите «Enable Web AI API» в настройках Opera, в разделе Opera AI. Затем скачайте модель ИИ в Web AI: она весит несколько ГБ, загрузка займёт время."
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "Чтобы переводить здесь, на этом устройстве, скачайте модель ИИ в Web AI в Opera. Она весит несколько ГБ, загрузка займёт время."
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Открыть настройки Opera AI"
+  },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera скачивает модель ИИ. Когда загрузка завершится, эта карточка будет переводить на этом устройстве."
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "При открытии ссылки выбранный текст отправляется в Google."
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "Чтобы открыть настройки, введите $url$ в адресной строке.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "При выделении одного слова вместо перевода показывается словарная статья из Wiktionary. Слово отправляется в Wiktionary."
   },

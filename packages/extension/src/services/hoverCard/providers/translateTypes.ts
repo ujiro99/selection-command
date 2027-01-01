@@ -1,4 +1,5 @@
 import type { TextBlock } from "../textBlocks"
+import type { TranslatorSetup } from "../translatorSetup"
 
 /**
  * Longest text translated on-device. Longer text takes long to translate,
@@ -28,6 +29,9 @@ export type TranslateOutput = {
 export type TranslateSiteOutput = {
   /** The page that shows the translation. */
   siteUrl: string
-  /** Why the text was not translated here, when it is not unsupported. */
-  reason?: "tooLong"
+  /**
+   * Why the text was not translated here, when it is not unsupported: too
+   * long, or what the browser needs to translate it here, e.g. on Opera.
+   */
+  reason?: "tooLong" | TranslatorSetup
 }

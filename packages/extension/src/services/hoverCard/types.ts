@@ -75,7 +75,16 @@ export interface HoverCardBackend<I, O> {
   isAvailable(ctx: HoverCardContext): Promise<boolean>
   run(
     input: I,
-    opts: { signal: AbortSignal; ctx: HoverCardContext },
+    opts: {
+      signal: AbortSignal
+      ctx: HoverCardContext
+      /**
+       * Reports the result so far, while the rest is loading, e.g. the
+       * blocks translated first on a slow translator. The result that run
+       * returns replaces it.
+       */
+      onPartial?: (output: O) => void
+    },
   ): Promise<O>
 }
 
@@ -108,6 +117,12 @@ export interface HoverCardProvider<I, O> {
   backends: HoverCardBackend<I, O>[]
   /** Key of the result in the page's cache; null not to cache it. */
   cacheKey(input: I, ctx: HoverCardContext): string | null
+  /**
+   * Whether a result may be cached, when its input has a key; e.g. not one
+   * that asks to change a setting, which the user may have done since.
+   * All are cached by default.
+   */
+  isCacheable?(output: O): boolean
   render(output: O, meta: HoverCardResultMeta): React.ReactNode
   messages?: HoverCardMessages
 }

@@ -5,6 +5,7 @@ import {
   toTranslatorLanguage,
   type DetectedLanguage,
 } from "../language"
+import { translatorSetupNeeded } from "../translatorSetup"
 import { logHoverCard } from "../log"
 import {
   TRANSLATE_MAX_LENGTH,
@@ -19,6 +20,7 @@ import {
   type Notation,
 } from "../inlineMarkup"
 import { blocksFromText, spansText, type TextBlock } from "../textBlocks"
+import { Storage, LOCAL_STORAGE_KEY } from "@/services/storage"
 
 // Translator instances are reused per language pair; creating one is costly.
 // Only the recently used pairs are kept, since each holds a loaded model.
@@ -33,6 +35,12 @@ type TranslatorEntry = {
   listeners: Set<(fraction: number) => void> | null
 }
 const translators = new Map<string, TranslatorEntry>()
+
+/** The pair and the cache entry of each translator created here. */
+const entries = new WeakMap<
+  AITranslator,
+  { key: string; entry: TranslatorEntry }
+>()
 
 const release = ({ promise }: TranslatorEntry) => {
   promise.then(
@@ -57,11 +65,19 @@ const isNotAllowed = (e: unknown): boolean =>
 
 // Fail when the download makes no progress, instead of loading forever.
 const CREATE_STALL_TIMEOUT_MS = 15_000
+// A model already downloaded reports no progress while it is loaded, which
+// takes long on some browsers: seen over 15 seconds on Opera for Windows.
+const CREATE_LOAD_TIMEOUT_MS = 120_000
 
+/**
+ * @param downloaded - Whether the model is downloaded ("available"): no
+ *   progress is reported then, and it is given longer to load.
+ */
 async function getTranslator(
   sourceLanguage: string,
   targetLanguage: string,
   onProgress?: (fraction: number) => void,
+  downloaded = false,
 ): Promise<AITranslator> {
   const key = `${sourceLanguage}>${targetLanguage}`
   const cached = translators.get(key)
@@ -78,13 +94,22 @@ async function getTranslator(
     // Abort create() on a stall too, so that the browser does not keep a
     // pending creation (and its download) that later ones may wait behind.
     const controller = new AbortController()
+    const started = performance.now()
     let timer = 0
     const armTimer = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        reject(new HoverCardError("failed", "Model download stalled"))
-        controller.abort()
-      }, CREATE_STALL_TIMEOUT_MS)
+      timer = window.setTimeout(
+        () => {
+          reject(
+            new HoverCardError(
+              "failed",
+              downloaded ? "Model load timed out" : "Model download stalled",
+            ),
+          )
+          controller.abort()
+        },
+        downloaded ? CREATE_LOAD_TIMEOUT_MS : CREATE_STALL_TIMEOUT_MS,
+      )
     }
     armTimer()
     Translator!
@@ -107,6 +132,13 @@ async function getTranslator(
           translator.destroy()
           return
         }
+        logHoverCard(
+          "translator created in",
+          Math.round(performance.now() - started),
+          "ms:",
+          key,
+        )
+        entries.set(translator, { key, entry })
         resolve(translator)
       }, reject)
       .finally(() => {
@@ -148,6 +180,105 @@ const CLAUSE_DASH = new RegExp(
  */
 const replaceClauseDashes = (text: string) => text.replace(CLAUSE_DASH, ", ")
 
+/** A load that holds a translator: its calls in progress, and more. */
+type Holder = { holds: number; calls: number; onAbort: () => void }
+
+/**
+ * The loads that hold each translator, by their signal: from when they get
+ * it until they end, whether or not a call is in progress.
+ */
+const holders = new WeakMap<AITranslator, Map<AbortSignal, Holder>>()
+
+/**
+ * Discard a slow translator when a load is cancelled while its calls are in
+ * progress, so that the next load creates a new one. A slow one (seen on
+ * Opera) keeps translating a call whose signal is aborted, and later calls
+ * wait behind it; destroy() stops them. Creating it again takes about a
+ * millisecond once the model is loaded. A fast one stops on the signal, and
+ * is kept, as is a translator that another load holds, even before it calls
+ * it.
+ */
+function discardIfAbandoned(translator: AITranslator, signal: AbortSignal) {
+  const held = holders.get(translator)
+  if (!held?.get(signal)?.calls) return
+  held.delete(signal)
+  if ([...held.keys()].some((other) => !other.aborted)) return
+  const owner = entries.get(translator)
+  if (!owner || slowPairs.get(owner.key) !== true) return
+  if (translators.get(owner.key) === owner.entry) {
+    translators.delete(owner.key)
+  }
+  logHoverCard("translator discarded after a cancel:", owner.key)
+  translator.destroy()
+}
+
+/** Hold the translator for the load of the signal; returns the release. */
+function holdTranslator(translator: AITranslator, signal: AbortSignal) {
+  let held = holders.get(translator)
+  if (!held) {
+    held = new Map()
+    holders.set(translator, held)
+  }
+  let holder = held.get(signal)
+  if (!holder) {
+    const onAbort = () => discardIfAbandoned(translator, signal)
+    holder = { holds: 0, calls: 0, onAbort }
+    held.set(signal, holder)
+    signal.addEventListener("abort", onAbort, { once: true })
+  }
+  const current = holder
+  current.holds++
+  return () => {
+    if (--current.holds > 0 || held.get(signal) !== current) return
+    held.delete(signal)
+    signal.removeEventListener("abort", current.onAbort)
+  }
+}
+
+/** Count a call in progress for the load of the signal, which holds it. */
+function trackCall(translator: AITranslator, signal: AbortSignal) {
+  const holder = holders.get(translator)?.get(signal)
+  if (holder) holder.calls++
+  return () => {
+    if (holder) holder.calls--
+  }
+}
+
+/**
+ * Get the translator of the pair and hold it for the load while fn uses it.
+ * fn calls it with the signal it is given, which is also aborted when fn
+ * fails: the calls still in progress are then cancelled as on a cancel of
+ * the load, so that they do not keep a slow translator busy.
+ */
+async function withTranslator<T>(
+  sourceLanguage: string,
+  targetLanguage: string,
+  opts: {
+    signal: AbortSignal
+    onProgress?: (fraction: number) => void
+    availability: AIAvailability
+  },
+  fn: (translator: AITranslator, signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const translator = await createTranslator(
+    sourceLanguage,
+    targetLanguage,
+    opts.onProgress,
+    opts.availability === "available",
+  )
+  const failed = new AbortController()
+  const signal = AbortSignal.any([opts.signal, failed.signal])
+  const release = holdTranslator(translator, signal)
+  try {
+    return await fn(translator, signal)
+  } catch (e) {
+    failed.abort(e)
+    throw e
+  } finally {
+    release()
+  }
+}
+
 /**
  * Translate one text with one call of the API, logging exactly what is given
  * to it and what it returns. JSON makes the line breaks visible.
@@ -163,7 +294,14 @@ async function translateUnit(
   const text =
     sourceLanguage === "en" ? replaceClauseDashes(original) : original
   logHoverCard(`translate() ${label} in:`, text.length, JSON.stringify(text))
-  const translated = await translator.translate(text, { signal })
+  signal.throwIfAborted()
+  const done = trackCall(translator, signal)
+  let translated: string
+  try {
+    translated = await translator.translate(text, { signal })
+  } finally {
+    done()
+  }
   logHoverCard(
     `translate() ${label} out:`,
     translated.length,
@@ -200,21 +338,22 @@ export async function translateTexts(
     availability,
   })
   if (availability === "unavailable") return null
-  const translator = await createTranslator(
+  return withTranslator(
     sourceLanguage,
     targetLanguage,
-    onProgress,
-  )
-  return Promise.all(
-    texts.map((text, i) =>
-      translateUnit(
-        translator,
-        text,
-        sourceLanguage,
-        signal,
-        `text ${i + 1}/${texts.length}`,
+    { signal, onProgress, availability },
+    (translator, signal) =>
+      Promise.all(
+        texts.map((text, i) =>
+          translateUnit(
+            translator,
+            text,
+            sourceLanguage,
+            signal,
+            `text ${i + 1}/${texts.length}`,
+          ),
+        ),
       ),
-    ),
   )
 }
 
@@ -244,10 +383,13 @@ const createTranslator = (
   sourceLanguage: string,
   targetLanguage: string,
   onProgress?: (fraction: number) => void,
+  downloaded?: boolean,
 ): Promise<AITranslator> =>
-  getTranslator(sourceLanguage, targetLanguage, onProgress).catch((e) => {
-    throw toCreateError(e, sourceLanguage, targetLanguage)
-  })
+  getTranslator(sourceLanguage, targetLanguage, onProgress, downloaded).catch(
+    (e) => {
+      throw toCreateError(e, sourceLanguage, targetLanguage)
+    },
+  )
 
 // Words in the text; a name or a short phrase often stays the same.
 const WORD = /\p{L}+/gu
@@ -271,6 +413,102 @@ function isUntranslated(original: string, translated: string): boolean {
 const joinBlocks = (blocks: TextBlock[]) => blocks.map((b) => b.text).join("\n")
 
 /**
+ * A translator slower than this, in milliseconds per character, is slow.
+ * Measured on a MacBook: Opera's takes about 10, Chrome's well under 1.
+ * Opera also translates one text at a time, so each retry of the inline
+ * styles makes every block wait longer.
+ */
+const SLOW_MS_PER_CHAR = 3
+// A batch is judged once it took this long, or translated this many
+// characters: short texts have a fixed cost.
+const SLOW_MIN_MS = 300
+const SLOW_MIN_CHARS = 200
+// The fixed cost of a call, in milliseconds, not counted against its
+// characters: many short texts, e.g. a list, would make a fast translator
+// look slow.
+const SLOW_CALL_MS = 50
+
+/**
+ * Whether the translator of each language pair was slow in the latest batch
+ * of blocks, e.g. "en>ja". The next batch starts from it.
+ */
+const slowPairs = new Map<string, boolean>()
+
+/**
+ * The judgements are kept in the storage too: the hover card window is a new
+ * page each time it opens, and would otherwise start unjudged every time.
+ */
+let slowPairsLoaded: Promise<void> | null = null
+function loadSlowPairs(): Promise<void> {
+  slowPairsLoaded ??= Storage.get<Record<string, boolean> | undefined>(
+    LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
+  )
+    .then((stored) => {
+      for (const [pair, slow] of Object.entries(stored ?? {})) {
+        // A judgement made on this page meanwhile is newer.
+        if (!slowPairs.has(pair)) slowPairs.set(pair, slow)
+      }
+    })
+    .catch((e) => {
+      logHoverCard("failed to load the translator speed:", e)
+      // Read again by the next batch.
+      slowPairsLoaded = null
+    })
+  return slowPairsLoaded
+}
+
+/**
+ * Saves the judgement of the pair, keeping those another page saved. Two
+ * pages that save at the same moment may lose one of them: it is measured
+ * again then.
+ */
+function saveSlowPair(pair: string, slow: boolean) {
+  Storage.update<Record<string, boolean> | undefined>(
+    LOCAL_STORAGE_KEY.SLOW_TRANSLATORS,
+    (stored) => ({ ...stored, [pair]: slow }),
+  ).catch((e) => logHoverCard("failed to save the translator speed:", e))
+}
+
+/**
+ * Measures the speed of the translator over a batch of blocks: the time
+ * since its first text returned, divided by the characters returned since.
+ * It is the throughput, whether the browser translates the texts one at a
+ * time or in parallel, so a queued call is not taken for a slow one.
+ */
+function createSpeedMeter(pair: string) {
+  // Measured from the first text returned: the first call has a fixed cost,
+  // e.g. of a translator just created, which a short text would take for a
+  // slow translator.
+  let started: number | null = null
+  let chars = 0
+  let calls = 0
+  return {
+    /** Records a text that the translator has returned. */
+    record(length: number) {
+      if (started == null) {
+        started = performance.now()
+        return
+      }
+      chars += length
+      calls++
+      const elapsed = performance.now() - started
+      // Too little to judge: keep what the last batch found.
+      if (elapsed < SLOW_MIN_MS && chars < SLOW_MIN_CHARS) return
+      const translating = Math.max(elapsed - calls * SLOW_CALL_MS, 0)
+      const slow = translating / Math.max(chars, 1) >= SLOW_MS_PER_CHAR
+      if (slow === slowPairs.get(pair)) return
+      logHoverCard("translator speed:", pair, {
+        elapsed: Math.round(elapsed),
+        chars,
+        slow,
+      })
+      slowPairs.set(pair, slow)
+      saveSlowPair(pair, slow)
+    },
+  }
+}
+
+/**
  * The notations of inline styles, the best one first. Measured on Chrome:
  * - From English, Markdown reads better: a tag may repeat the word in it
  *   ("最高の <b>Best</b> の本"), which cannot be detected.
@@ -284,11 +522,14 @@ const notationsFor = (sourceLanguage: string): Notation[] =>
  * Translate the text of a block, keeping its inline styles. When the
  * translation does not keep their marks, the other notation is tried, then
  * without the links, then with the code only, and then without any.
+ * On a slow translator, the links are not kept: their marks are the most
+ * often lost, and each retry makes every block wait.
  */
 async function translateInline(
   { text, spans }: TextBlock,
   sourceLanguage: string,
   translate: (text: string) => Promise<string>,
+  isSlow: () => boolean,
 ): Promise<Pick<TextBlock, "text" | "spans">> {
   if (spans == null) return { text: await translate(text) }
   const uniform = uniformStyle(spans)
@@ -312,6 +553,8 @@ async function translateInline(
   const tried = new Set<string>()
   for (const markup of markups) {
     if (markup == null || tried.has(markup.text)) continue
+    // Checked at each attempt: the speed is known once a text is returned.
+    if (markup.hasLinks && isSlow()) continue
     tried.add(markup.text)
     const translated = fromMarkup(await translate(markup.text), markup)
     if (translated != null) {
@@ -337,29 +580,78 @@ function translatableBlocks(blocks: TextBlock[]): TextBlock[] {
 /**
  * Translate each block on its own, keeping its kind and marker: given the
  * whole text, the Translator API joins its lines into one sentence.
+ * Until the speed of the translator is known, the blocks are translated one
+ * at a time: the blocks given before it is known would be translated with
+ * the links even on a slow translator. Then the rest are given at once.
+ * On a slow translator, each time the blocks from the first one are
+ * translated further, they are reported with onPartial, to be shown while
+ * the rest is translated: it takes a second or more for each block.
  */
-function translateBlocks(
+async function translateBlocks(
   translator: AITranslator,
   blocks: TextBlock[],
   sourceLanguage: string,
+  targetLanguage: string,
   signal: AbortSignal,
+  onPartial?: (blocks: TextBlock[]) => void,
 ): Promise<TextBlock[]> {
-  return Promise.all(
-    blocks.map(async (block, i) => ({
-      ...block,
-      // Not those of the source, when the translation has none.
-      spans: undefined,
-      ...(await translateInline(block, sourceLanguage, (text) =>
-        translateUnit(
+  const pair = `${sourceLanguage}>${targetLanguage}`
+  await loadSlowPairs()
+  const speed = createSpeedMeter(pair)
+  // Read at each use: the speed is known once a text is returned.
+  const isSlow = () => slowPairs.get(pair) === true
+  const translateBlock = async (
+    block: TextBlock,
+    i: number,
+  ): Promise<TextBlock> => ({
+    ...block,
+    // Not those of the source, when the translation has none.
+    spans: undefined,
+    ...(await translateInline(
+      block,
+      sourceLanguage,
+      async (text) => {
+        const translated = await translateUnit(
           translator,
           text,
           sourceLanguage,
           signal,
           `${block.kind} ${i + 1}/${blocks.length}`,
-        ),
-      )),
-    })),
+        )
+        speed.record(text.length)
+        return translated
+      },
+      isSlow,
+    )),
+  })
+
+  const translated: (TextBlock | undefined)[] = []
+  // The number of blocks translated from the first one, as last reported.
+  let reported = 0
+  const done = (block: TextBlock, i: number) => {
+    translated[i] = block
+    let leading = reported
+    while (translated[leading] != null) leading++
+    // The last block is not partial: run returns all of them.
+    if (leading === reported || leading === blocks.length) return
+    reported = leading
+    // Only on a slow translator: a fast one would flash each part.
+    if (signal.aborted || !isSlow()) return
+    onPartial?.(translated.slice(0, leading) as TextBlock[])
+  }
+  let start = 0
+  while (start < blocks.length && !slowPairs.has(pair)) {
+    done(await translateBlock(blocks[start], start), start)
+    start++
+  }
+  await Promise.all(
+    blocks
+      .slice(start)
+      .map(async (block, j) =>
+        done(await translateBlock(block, start + j), start + j),
+      ),
   )
+  return translated as TextBlock[]
 }
 
 /**
@@ -372,15 +664,23 @@ export const chromeTranslatorBackend: HoverCardBackend<
 > = {
   id: "chromeTranslator",
 
-  async isAvailable() {
+  async isAvailable(ctx) {
     const available = typeof Translator !== "undefined"
     logHoverCard("Translator API exposed:", available, {
       languageDetector: typeof LanguageDetector !== "undefined",
     })
-    return available
+    // On Opera, the API cannot translate until it is set up in the
+    // settings: the translation site is shown with how to set it up.
+    // Every language would be "unavailable" otherwise, and the text taken
+    // as already in the user's language.
+    return (
+      available && (await translatorSetupNeeded(ctx.targetLanguage)) == null
+    )
   },
 
-  async run(input, { signal, ctx }) {
+  async run(input, { signal, ctx, onPartial }) {
+    // Read while the language is detected and the translator created.
+    void loadSlowPairs()
     if (input.text.length > TRANSLATE_MAX_LENGTH) {
       throw new HoverCardError("tooLong", `Longer than ${TRANSLATE_MAX_LENGTH}`)
     }
@@ -451,17 +751,36 @@ export const chromeTranslatorBackend: HoverCardBackend<
         continue
       }
 
-      const translator = await createTranslator(
+      const started = performance.now()
+      const blocks = await withTranslator(
         source,
         targetLanguage,
-        ctx.onProgress,
-      )
-      const started = performance.now()
-      const blocks = await translateBlocks(
-        translator,
-        sourceBlocks,
-        source,
-        signal,
+        { signal, onProgress: ctx.onProgress, availability },
+        (translator, signal) =>
+          translateBlocks(
+            translator,
+            sourceBlocks,
+            source,
+            targetLanguage,
+            signal,
+            onPartial &&
+              ((partial) => {
+                // Only a text that changed: the source language may be
+                // wrong, and the next candidate is tried then. A short text
+                // as it is cannot be told from a name kept as it is.
+                const text = joinBlocks(partial)
+                const sourceText = joinBlocks(
+                  sourceBlocks.slice(0, partial.length),
+                )
+                if (normalize(sourceText) === normalize(text)) return
+                onPartial({
+                  text,
+                  blocks: partial,
+                  sourceLanguage: source,
+                  targetLanguage,
+                })
+              }),
+          ),
       )
       const text = joinBlocks(blocks)
       logHoverCard(
@@ -504,6 +823,13 @@ export const chromeTranslatorBackend: HoverCardBackend<
 export const __test = {
   MAX_TRANSLATORS,
   CREATE_STALL_TIMEOUT_MS,
+  CREATE_LOAD_TIMEOUT_MS,
+  SLOW_MS_PER_CHAR,
+  SLOW_MIN_MS,
+  slowPairs,
+  resetSlowPairsLoaded: () => {
+    slowPairsLoaded = null
+  },
   releaseTranslators,
   getTranslator,
   replaceClauseDashes,

@@ -1843,6 +1843,30 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Lihat dalam Google Terjemah"
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "Untuk menterjemah di sini, pada peranti ini, hidupkan “Enable Web AI API” dalam tetapan Opera, di bawah Opera AI. Kemudian muat turun model AI dalam Web AI: saiznya beberapa GB dan mengambil masa."
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "Untuk menterjemah di sini, pada peranti ini, muat turun model AI dalam Web AI Opera. Saiznya beberapa GB dan mengambil masa."
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Buka tetapan Opera AI"
+  },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera sedang memuat turun model AI. Setelah selesai, kad ini menterjemah pada peranti ini."
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "Membuka pautan akan menghantar teks yang dipilih kepada Google."
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "Taip $url$ dalam bar alamat untuk membuka tetapan.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Apabila satu perkataan dipilih, entri kamus daripada Wiktionary dipaparkan dan bukannya terjemahan. Perkataan itu dihantar ke Wiktionary."
   },

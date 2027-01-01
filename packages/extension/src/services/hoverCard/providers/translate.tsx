@@ -10,6 +10,7 @@ import {
 } from "./translateTypes"
 import { headerClass, messageClass } from "@/components/hoverCard/styles"
 import { TranslateSiteLink } from "@/components/hoverCard/TranslateSiteLink"
+import { TranslatorSetupNotice } from "@/components/hoverCard/TranslatorSetupNotice"
 import { TranslatedBlocks } from "@/components/hoverCard/TranslatedBlocks"
 import { t } from "@/services/i18n"
 
@@ -46,20 +47,41 @@ export const translateProvider: HoverCardProvider<
     return `${toTranslatorLanguage(ctx.targetLanguage)}:${ctx.pageLang ?? ""}:${input.text}:${JSON.stringify(input.blocks ?? null)}`
   },
 
+  // The setup asked for may be done before the text is selected again.
+  isCacheable: (output) =>
+    !isSiteOutput(output) ||
+    output.reason == null ||
+    output.reason === "tooLong",
+
   render(output, meta) {
     if (isSiteOutput(output)) {
-      return (
+      const { reason } = output
+      // What to set up comes first: the text can be translated here then.
+      const setup = reason != null && reason !== "tooLong" ? reason : null
+      // The link to the site is a group of its own, apart from the setup.
+      const site = (
         <div className="space-y-2">
           <p className={messageClass}>
-            {output.reason === "tooLong"
+            {reason === "tooLong"
               ? t("HoverCard_translateSite_tooLong", [
                   TRANSLATE_MAX_LENGTH.toLocaleString(),
                 ])
-              : t("HoverCard_translateSite_message")}
+              : t(
+                  setup != null
+                    ? "HoverCard_translateSite_linkNote"
+                    : "HoverCard_translateSite_message",
+                )}
           </p>
           <TranslateSiteLink url={output.siteUrl}>
             {t("HoverCard_openGoogleTranslate")}
           </TranslateSiteLink>
+        </div>
+      )
+      if (setup == null) return site
+      return (
+        <div className="space-y-4">
+          <TranslatorSetupNotice setup={setup} />
+          {site}
         </div>
       )
     }

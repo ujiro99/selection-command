@@ -5,13 +5,19 @@ import { TRANSLATE_MAX_LENGTH } from "../providers/translateTypes"
 import * as language from "../language"
 import type { DetectedLanguage } from "../language"
 import { spansText, type TextSpan } from "../textBlocks"
+import { Storage } from "@/services/storage"
 
 const {
   CREATE_STALL_TIMEOUT_MS,
+  CREATE_LOAD_TIMEOUT_MS,
   getTranslator,
   MAX_TRANSLATORS,
   releaseTranslators,
   replaceClauseDashes,
+  SLOW_MS_PER_CHAR,
+  SLOW_MIN_MS,
+  slowPairs,
+  resetSlowPairsLoaded,
 } = __test
 
 type Availability = "unavailable" | "downloadable" | "downloading" | "available"
@@ -297,6 +303,41 @@ describe("chromeTranslatorBackend", () => {
     expect(createSignal?.aborted).toBe(true)
   })
 
+  it("HC-T-60: 正常系: ダウンロード済みのモデルは、進捗がなくても読み込みを待つ", async () => {
+    // Seen on Opera for Windows: loading the model takes over 15 seconds,
+    // with no download progress.
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "available" }
+    let resolveCreate: (t: unknown) => void = () => {}
+    create.mockImplementation(
+      () => new Promise((resolve) => (resolveCreate = resolve)),
+    )
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS * 2)
+    resolveCreate({ translate: async () => "おはよう", destroy: () => {} })
+    expect((await result).text).toBe("おはよう")
+  })
+
+  it("HC-T-61: 異常系: ダウンロード済みのモデルでも、読み込みが長すぎれば諦める", async () => {
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "available" }
+    create.mockImplementation(() => new Promise(() => {}))
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    const assertion = expect(result).rejects.toBeInstanceOf(HoverCardError)
+    await vi.advanceTimersByTimeAsync(CREATE_LOAD_TIMEOUT_MS)
+    await assertion
+  })
+
   it("HC-T-18: 異常系: 停滞で諦めた後に作成された翻訳器は解放する", async () => {
     vi.useFakeTimers()
     mockCandidates(["de"])
@@ -525,6 +566,507 @@ describe("inline styles", () => {
     translate.mockResolvedValue("**些細**、しかし")
     await run([{ text: "Trivial", bold: true }, { text: "—but it adds up" }])
     expect(given()).toEqual(["**Trivial**, but it adds up"])
+  })
+})
+
+describe("translator speed", () => {
+  const signal = new AbortController().signal
+  const ctx = { targetLanguage: "ja" }
+  let clock: number
+  let msPerChar: number
+  let translate: ReturnType<typeof vi.fn>
+  let stored: Record<string, boolean> | undefined
+
+  beforeEach(() => {
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "en", source: "pageLang" },
+    ])
+    clock = 0
+    msPerChar = 0
+    vi.spyOn(performance, "now").mockImplementation(() => clock)
+    resetSlowPairsLoaded()
+    stored = undefined
+    vi.spyOn(Storage, "get").mockImplementation(async () => stored)
+    vi.spyOn(Storage, "set").mockResolvedValue(true)
+    vi.spyOn(Storage, "update").mockImplementation(async (_key, updater) => {
+      stored = updater(stored) as Record<string, boolean>
+      return true
+    })
+    // Each call takes msPerChar per character, one call at a time: a call
+    // given while another is translated waits for it.
+    let busyUntil = 0
+    translate = vi.fn(async (text: string) => {
+      busyUntil = Math.max(clock, busyUntil) + text.length * msPerChar
+      const finish = busyUntil
+      // Returned one at a time, each in a task of its own, as a browser does.
+      await new Promise((resolve) => setTimeout(resolve))
+      clock = Math.max(clock, finish)
+      return `訳:${text}`
+    })
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => ({ translate, destroy: () => {} }),
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    slowPairs.clear()
+    resetSlowPairsLoaded()
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const paragraphs = (count: number, length: number) =>
+    Array.from({ length: count }, (_, i) => {
+      const text = `${i} ${"word ".repeat(length / 5)}`.trim()
+      return { kind: "paragraph" as const, text }
+    })
+
+  const runBlocks = (blocks: { kind: "paragraph"; text: string }[]) =>
+    chromeTranslatorBackend.run(
+      { text: blocks.map((b) => b.text).join("\n"), blocks },
+      { signal, ctx },
+    )
+
+  it("HC-T-35: 正常系: 1文字あたりの時間が長い翻訳器を遅いと判定する", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    await runBlocks(paragraphs(3, 100))
+    expect(slowPairs.get("en>ja")).toBe(true)
+  })
+
+  it("HC-T-36: 正常系: 速い翻訳器は、段落が多くても遅いと判定しない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR / 10
+    await runBlocks(paragraphs(15, 100))
+    expect(slowPairs.get("en>ja")).toBe(false)
+  })
+
+  const styled = [
+    { text: "Important", bold: true },
+    { text: ": see the " },
+    { text: "docs", link: true },
+  ]
+  const runStyled = async () => {
+    const text = spansText(styled)
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans: styled }] },
+      { signal, ctx },
+    )
+    return output.blocks[0]
+  }
+  const given = () => translate.mock.calls.map(([text]) => text)
+
+  it("HC-T-38: 正常系: 遅い翻訳器では、リンクの記号を付けずに訳す", async () => {
+    slowPairs.set("en>ja", true)
+    translate.mockImplementation(async () => "**重要**: 文書を参照")
+    const block = await runStyled()
+    expect(given()).toEqual(["**Important**: see the docs"])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 文書を参照" },
+    ])
+  })
+
+  it("HC-T-39: 異常系: 再試行の途中で遅いと分かったら、残りのリンクの記号を付けた再試行を飛ばす", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 20
+    translate.mockImplementation(async (text: string) => {
+      clock += text.length * msPerChar
+      // The first attempt loses the marks of the link.
+      return text.includes("[")
+        ? "**重要**: 文書]を参照"
+        : "**重要**: 文書を参照"
+    })
+    const block = await runStyled()
+    // The first call is not measured: it has a fixed cost. The speed is
+    // known from the second.
+    expect(given()).toEqual([
+      "**Important**: see the [docs]",
+      "<b>Important</b>: see the <a>docs</a>",
+      "**Important**: see the docs",
+    ])
+    expect(block.spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 文書を参照" },
+    ])
+  })
+
+  it("HC-T-40: 正常系: 遅い翻訳器でも、リンクのない段落は書式を保つ", async () => {
+    slowPairs.set("en>ja", true)
+    translate.mockImplementation(async () => "**重要**: 実行する")
+    const spans = [{ text: "Important", bold: true }, { text: ": run it" }]
+    const text = spansText(spans)
+    const output = await chromeTranslatorBackend.run(
+      { text, blocks: [{ kind: "paragraph", text, spans }] },
+      { signal, ctx },
+    )
+    expect(given()).toEqual(["**Important**: run it"])
+    expect(output.blocks[0].spans).toEqual([
+      { text: "重要", bold: true },
+      { text: ": 実行する" },
+    ])
+  })
+
+  it("HC-T-44: 正常系: 遅いと判定したら、言語の組ごとに保存する", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    stored = { "de>ja": false }
+    await runBlocks(paragraphs(3, 100))
+    // The judgement of another pair, e.g. saved by another page, is kept.
+    expect(stored).toEqual({ "de>ja": false, "en>ja": true })
+  })
+
+  it("HC-T-45: 正常系: 保存した判定を読み込み、最初からリンクの記号を付けずに訳す", async () => {
+    stored = { "en>ja": true }
+    translate.mockImplementation(async () => "**重要**: 文書を参照")
+    await runStyled()
+    expect(given()).toEqual(["**Important**: see the docs"])
+  })
+
+  it("HC-T-46: 正常系: 速さが分かるまでは1段落ずつ訳し、遅ければ残りはリンクなしで訳す", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 20
+    translate.mockImplementation(async (text: string) => {
+      clock += text.length * msPerChar
+      return text.includes("[")
+        ? "**重要**: [文書]を参照"
+        : "**重要**: 文書を参照"
+    })
+    const text = spansText(styled)
+    const block = { kind: "listItem" as const, text, spans: styled }
+    await chromeTranslatorBackend.run(
+      { text: [text, text, text].join("\n"), blocks: [block, block, block] },
+      { signal, ctx },
+    )
+    // The first block is not measured: it has a fixed cost. The speed is
+    // known from the second.
+    expect(given()).toEqual([
+      "**Important**: see the [docs]",
+      "**Important**: see the [docs]",
+      "**Important**: see the docs",
+    ])
+  })
+
+  it("HC-T-47: 正常系: 速さが分かってからは、残りの段落をまとめて渡す", async () => {
+    msPerChar = SLOW_MS_PER_CHAR / 10
+    let inProgress = 0
+    let most = 0
+    translate.mockImplementation(async (text: string) => {
+      inProgress++
+      most = Math.max(most, inProgress)
+      clock += text.length * msPerChar
+      await Promise.resolve()
+      inProgress--
+      return `訳:${text}`
+    })
+    await runBlocks(paragraphs(6, 100))
+    expect(slowPairs.get("en>ja")).toBe(false)
+    expect(most).toBeGreaterThan(1)
+  })
+
+  const runPartial = (blocks: { kind: "paragraph"; text: string }[]) => {
+    const partials: string[][] = []
+    const run = chromeTranslatorBackend.run(
+      { text: blocks.map((b) => b.text).join("\n"), blocks },
+      {
+        signal,
+        ctx,
+        onPartial: (output) => partials.push(output.blocks.map((b) => b.text)),
+      },
+    )
+    return { run, partials }
+  }
+
+  it("HC-T-48: 正常系: 遅い翻訳器では、先頭から訳せた段落を順に知らせる", async () => {
+    stored = { "en>ja": true }
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    const blocks = paragraphs(4, 100)
+    const { run, partials } = runPartial(blocks)
+    const output = await run
+    // The last is not partial: it is the result.
+    expect(partials).toEqual([
+      [`訳:${blocks[0].text}`],
+      [`訳:${blocks[0].text}`, `訳:${blocks[1].text}`],
+      [`訳:${blocks[0].text}`, `訳:${blocks[1].text}`, `訳:${blocks[2].text}`],
+    ])
+    expect(output.blocks).toHaveLength(4)
+  })
+
+  it("HC-T-49: 正常系: 後の段落が先に訳せても、先頭から続く段落だけを知らせる", async () => {
+    stored = { "en>ja": true }
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    const blocks = paragraphs(3, 100)
+    // The second is returned first, then the first, then the third.
+    const order = [1, 0, 2]
+    const waiting = new Map<string, () => void>()
+    translate.mockImplementation(
+      (text: string) =>
+        new Promise<string>((resolve) => {
+          waiting.set(text, () => {
+            clock += text.length * msPerChar
+            resolve(`訳:${text}`)
+          })
+        }),
+    )
+    const { run, partials } = runPartial(blocks)
+    for (const i of order) {
+      await vi.waitFor(() => expect(waiting.has(blocks[i].text)).toBe(true))
+      waiting.get(blocks[i].text)!()
+      await new Promise((r) => setTimeout(r))
+      if (i === 1) expect(partials).toEqual([])
+    }
+    await run
+    expect(partials).toEqual([[`訳:${blocks[0].text}`, `訳:${blocks[1].text}`]])
+  })
+
+  it("HC-T-50: 正常系: 速い翻訳器では、途中の段落を知らせない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR / 10
+    const { run, partials } = runPartial(paragraphs(6, 100))
+    await run
+    expect(partials).toEqual([])
+  })
+
+  it("HC-T-51: 異常系: そのまま返った段落は、途中でも知らせない", async () => {
+    stored = { "en>ja": true }
+    translate.mockImplementation(async (text: string) => text)
+    const { run, partials } = runPartial(paragraphs(3, 100))
+    await expect(run).rejects.toMatchObject({ kind: "unsupported" })
+    expect(partials).toEqual([])
+  })
+
+  it("HC-T-52: 境界値: 最初の呼び出しが遅くても、それだけでは遅いと判定しない", async () => {
+    // A translator just created, e.g. on Chrome, takes a while for its first
+    // text, however short.
+    translate.mockImplementation(async (text: string) => {
+      clock += 400
+      return `訳:${text}`
+    })
+    await runBlocks([{ kind: "paragraph", text: "Hello" }])
+    expect(slowPairs.has("en>ja")).toBe(false)
+  })
+
+  it("HC-T-53: 異常系: 先頭の短い段落がそのまま返ったら、途中でも知らせない", async () => {
+    stored = { "en>ja": true }
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    const blocks = [
+      { kind: "paragraph" as const, text: "Halló heimur" },
+      ...paragraphs(2, 100),
+    ]
+    translate.mockImplementation(async (text: string) => {
+      clock += text.length * msPerChar
+      await new Promise((resolve) => setTimeout(resolve))
+      return text.startsWith("Halló") ? text : `訳:${text}`
+    })
+    const { run, partials } = runPartial(blocks)
+    await run
+    expect(partials).toEqual([["Halló heimur", `訳:${blocks[1].text}`]])
+  })
+
+  it("HC-T-58: 境界値: 短い段落が多くても、1回ごとの固定の時間では遅いと判定しない", async () => {
+    // e.g. a list on Chrome: about 25 ms a call, whatever its length.
+    translate.mockImplementation(async (text: string) => {
+      clock += 25
+      return `訳:${text}`
+    })
+    const items = Array.from({ length: 15 }, (_, i) => ({
+      kind: "paragraph" as const,
+      text: `Item ${i} x`,
+    }))
+    await runBlocks(items)
+    expect(slowPairs.get("en>ja")).not.toBe(true)
+  })
+
+  it("HC-T-59: 異常系: 判定の読み込みが失敗したら、次の段落の束で読み直す", async () => {
+    const get = vi
+      .spyOn(Storage, "get")
+      .mockRejectedValueOnce(new Error("busy"))
+      .mockResolvedValue({ "en>ja": true })
+    await runBlocks(paragraphs(1, 100))
+    await runBlocks(paragraphs(1, 100))
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(slowPairs.get("en>ja")).toBe(true)
+  })
+
+  it("HC-T-37: 境界値: 短いテキストだけでは、速さを判定しない", async () => {
+    msPerChar = SLOW_MS_PER_CHAR * 3
+    await runBlocks([{ kind: "paragraph", text: "Hello" }])
+    expect(clock).toBeLessThan(SLOW_MIN_MS)
+    expect(slowPairs.has("en>ja")).toBe(false)
+  })
+})
+
+describe("cancelled loads", () => {
+  const ctx = { targetLanguage: "ja" }
+  let created: number
+  let destroyed: number
+
+  beforeEach(() => {
+    // A slow translator, which keeps translating a cancelled call.
+    slowPairs.set("en>ja", true)
+    vi.spyOn(console, "info").mockImplementation(() => {})
+    vi.spyOn(language, "detectLanguageCandidates").mockResolvedValue([
+      { language: "en", source: "pageLang" },
+    ])
+    created = 0
+    destroyed = 0
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => {
+        created++
+        // A call returns only when it is told to, or rejects on the abort.
+        return {
+          translate: (text: string, { signal }: { signal: AbortSignal }) =>
+            new Promise<string>((resolve, reject) => {
+              pending.push(() => resolve(`訳:${text}`))
+              signal.addEventListener("abort", () => reject(signal.reason))
+            }),
+          destroy: () => {
+            destroyed++
+          },
+        }
+      },
+    })
+  })
+
+  afterEach(() => {
+    releaseTranslators()
+    slowPairs.clear()
+    pending = []
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  let pending: (() => void)[] = []
+  const flush = () => new Promise((r) => setTimeout(r, 0))
+  const load = (signal: AbortSignal, text = "Good morning, everyone") =>
+    chromeTranslatorBackend.run({ text }, { signal, ctx })
+
+  it("HC-T-41: 正常系: 呼び出しの途中で中断したら翻訳器を破棄し、次の読み込みで作り直す", async () => {
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    await flush()
+    first.abort()
+    expect(await cancelled).toBeInstanceOf(DOMException)
+    expect(destroyed).toBe(1)
+
+    const second = load(new AbortController().signal)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    expect((await second).text).toBe("訳:Good morning, everyone")
+    expect(created).toBe(2)
+  })
+
+  it("HC-T-42: 異常系: 別の読み込みが使っている翻訳器は、中断しても破棄しない", async () => {
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    const other = load(new AbortController().signal, "See you tomorrow")
+    await flush()
+    first.abort()
+    await cancelled
+    expect(destroyed).toBe(0)
+
+    pending.forEach((resolve) => resolve())
+    expect((await other).text).toBe("訳:See you tomorrow")
+  })
+
+  it("HC-T-54: 異常系: 翻訳器を取得してまだ呼んでいない読み込みがあれば、中断しても破棄しない", async () => {
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    await flush()
+    // The second gets the translator, and waits for the storage.
+    let loaded: (value: undefined) => void = () => {}
+    resetSlowPairsLoaded()
+    vi.spyOn(Storage, "get").mockReturnValue(
+      new Promise((resolve) => (loaded = resolve)),
+    )
+    const second = load(new AbortController().signal, "See you tomorrow")
+    await flush()
+    first.abort()
+    await cancelled
+    expect(destroyed).toBe(0)
+
+    loaded(undefined)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    expect((await second).text).toBe("訳:See you tomorrow")
+  })
+
+  it("HC-T-55: 正常系: 中断の待ち受けは、読み込みごとに1つだけ登録する", async () => {
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => ({
+        translate: async (text: string) => `訳:${text}`,
+        destroy: () => {},
+      }),
+    })
+    const controller = new AbortController()
+    // On the signal of the load, linked to the one given.
+    const add = vi.spyOn(AbortSignal.prototype, "addEventListener")
+    const remove = vi.spyOn(AbortSignal.prototype, "removeEventListener")
+    const text = ["One fine day", "Two fine days", "Three fine days"].join("\n")
+    await load(controller.signal, text)
+    expect(add.mock.calls.filter(([type]) => type === "abort")).toHaveLength(1)
+    // Released at the end of the load.
+    expect(remove).toHaveBeenCalledTimes(1)
+  })
+
+  it("HC-T-56: 正常系: 速い翻訳器は、中断しても破棄しない", async () => {
+    // A fast one stops on the signal: creating it again would cost more.
+    slowPairs.set("en>ja", false)
+    const first = new AbortController()
+    const cancelled = load(first.signal).catch((e) => e)
+    await flush()
+    first.abort()
+    await cancelled
+    expect(destroyed).toBe(0)
+  })
+
+  it("HC-T-57: 異常系: 1つの呼び出しが失敗したら、残りの呼び出しを中断して翻訳器を破棄する", async () => {
+    const aborted: string[] = []
+    vi.stubGlobal("Translator", {
+      availability: async () => "available",
+      create: async () => {
+        created++
+        return {
+          translate: (text: string, { signal }: { signal: AbortSignal }) =>
+            new Promise<string>((resolve, reject) => {
+              if (text.startsWith("Two")) {
+                reject(new Error("broken"))
+                return
+              }
+              pending.push(() => resolve(`訳:${text}`))
+              signal.addEventListener("abort", () => {
+                aborted.push(text)
+                reject(signal.reason)
+              })
+            }),
+          destroy: () => {
+            destroyed++
+          },
+        }
+      },
+    })
+    const text = ["One fine day", "Two fine days", "Three fine days"].join("\n")
+    await expect(load(new AbortController().signal, text)).rejects.toThrow(
+      "broken",
+    )
+    expect(aborted).toEqual(["One fine day", "Three fine days"])
+    expect(destroyed).toBe(1)
+  })
+
+  it("HC-T-43: 境界値: 呼び出しが終わった後の中断では、翻訳器を破棄しない", async () => {
+    const controller = new AbortController()
+    const done = load(controller.signal)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    await done
+    controller.abort()
+    expect(destroyed).toBe(0)
+
+    pending = []
+    const next = load(new AbortController().signal)
+    await flush()
+    pending.forEach((resolve) => resolve())
+    await next
+    expect(created).toBe(1)
   })
 })
 

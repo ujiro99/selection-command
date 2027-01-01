@@ -1919,6 +1919,36 @@
     "message": "View in Google Translate",
     "description": "Link in the hover card. Opens the selected text in Google Translate in a popup window. Use the official localized name of Google Translate."
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "To translate here, on this device, turn on “Enable Web AI API” in Opera’s settings, under Opera AI. Then download the AI model in Web AI: it is several GB, and takes a while.",
+    "description": "Shown in the hover card on Opera when its on-device AI is turned off. After turning it on, the model (several GB) is downloaded in Opera's Web AI panel. Keep “Enable Web AI API”, “Opera AI” and “Web AI” in English: they are the names in Opera."
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "To translate here, on this device, download the AI model in Opera’s Web AI. It is several GB, and takes a while.",
+    "description": "Shown in the hover card on Opera when its on-device AI model is not downloaded yet. The model is several GB. Keep “Web AI” in English: it is the name in Opera."
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Open Opera AI settings",
+    "description": "Button in the hover card. Opens the Opera AI page of Opera's settings in a new tab."
+  },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "Opera is downloading the AI model. Once it finishes, this card translates on this device.",
+    "description": "Shown in the hover card on Opera while its on-device AI model is being downloaded."
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "Opening the link sends the selected text to Google.",
+    "description": "Shown in the hover card above the link to Google Translate, when the card also says what to set up to translate on the device."
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "Type $url$ in the address bar to open the settings.",
+    "description": "Shown under the button that opens Opera's AI settings, when the browser did not open them. $1 is the address of the settings page.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "When a single word is selected, show its dictionary entry from Wiktionary instead of a translation. The word is sent to Wiktionary.",
     "description": "Tooltip of the \"Look up single words\" option in the command editor."

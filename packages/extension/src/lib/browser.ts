@@ -36,6 +36,20 @@ export function isEdgeBrowser(): boolean {
 }
 
 /**
+ * Whether the browser is Opera, whose on-device AI is set up in its own
+ * settings before its Translator API can translate.
+ * @returns {boolean} True on Opera.
+ */
+export function isOperaBrowser(): boolean {
+  const brands = getBrowserBrands()
+  if (brands.length > 0) {
+    return brands.some(({ brand }) => /\bOpera\b/.test(brand))
+  }
+  // Opera's user agent has "OPR/".
+  return /\bOPR\//.test(getNavigator()?.userAgent ?? "")
+}
+
+/**
  * URL of the browser's page for extension keyboard shortcuts.
  * @returns {string} The URL.
  */

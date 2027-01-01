@@ -36,6 +36,22 @@ describe("runWithFallback", () => {
     expect(b.run).not.toHaveBeenCalled()
   })
 
+  it("HC-13: passes on the result so far with the backend's id", async () => {
+    const a: HoverCardBackend<string, string> = {
+      id: "a",
+      isAvailable: async () => true,
+      run: async (_input, { onPartial }) => {
+        onPartial?.("a-part")
+        return "a-result"
+      },
+    }
+    const onPartial = vi.fn()
+
+    await runWithFallback([a], "text", { ...opts(), onPartial })
+
+    expect(onPartial).toHaveBeenCalledWith("a-part", "a")
+  })
+
   it("HC-02: skips unavailable backends", async () => {
     const a = backend("a", { available: false })
     const b = backend("b", {})

@@ -110,7 +110,12 @@ function remember(key: string, node: React.ReactNode) {
 export async function loadHoverCard(
   option: HoverCardOption,
   selectionText: string,
-  opts: { signal: AbortSignal; ctx: HoverCardContext },
+  opts: {
+    signal: AbortSignal
+    ctx: HoverCardContext
+    /** The content so far, while the rest is loading. */
+    onPartial?: (node: React.ReactNode) => void
+  },
 ): Promise<React.ReactNode | null> {
   const resolved = resolveHoverCardProvider(option, selectionText, opts.ctx)
   if (resolved == null) return null
@@ -133,12 +138,20 @@ export async function loadHoverCard(
     },
   }
   const report = { provider: provider.id }
+  const { onPartial } = opts
 
   try {
     const { output, backendId, attempts } = await runWithFallback(
       provider.backends,
       input,
-      { signal: opts.signal, ctx },
+      {
+        signal: opts.signal,
+        ctx,
+        ...(onPartial && {
+          onPartial: (partial, id) =>
+            onPartial(provider.render(partial, { backendId: id })),
+        }),
+      },
     )
     logHoverCard("attempts:", attempts)
     reportHoverCardResult({
@@ -150,7 +163,9 @@ export async function loadHoverCard(
       elapsedMs: performance.now() - started,
     })
     const node = provider.render(output, { backendId })
-    if (key != null) remember(key, node)
+    if (key != null && (provider.isCacheable?.(output) ?? true)) {
+      remember(key, node)
+    }
     return node
   } catch (e) {
     const attempts = (e as { attempts?: HoverCardAttempt[] }).attempts

@@ -40,6 +40,11 @@ export enum LOCAL_STORAGE_KEY {
   INSTALLED_AT = "installedAt",
   // Whether the options page has been opened on this device.
   OPTION_PAGE_OPENED = "optionPageOpened",
+  /**
+   * Whether the Translator API of each language pair is slow, e.g.
+   * { "en>ja": true }, so that a new page or window starts from it.
+   */
+  SLOW_TRANSLATORS = "slowTranslators",
 }
 
 export enum SESSION_STORAGE_KEY {

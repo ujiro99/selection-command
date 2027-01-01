@@ -70,6 +70,7 @@ export enum ServiceWorkerCommand {
   registerSidePanelHostTab = "registerSidePanelHostTab",
   openOption = "openOption",
   openShortcuts = "openShortcuts",
+  openOperaAiSettings = "openOperaAiSettings",
   addPageRule = "addPageRule",
   execApi = "execApi",
   canOpenInTab = "canOpenInTab",

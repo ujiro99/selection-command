@@ -1843,6 +1843,30 @@
   "HoverCard_openGoogleTranslate": {
     "message": "Ver no Google Tradutor"
   },
+  "HoverCard_operaSetup_enableAi": {
+    "message": "Para traduzir aqui, neste dispositivo, ative “Enable Web AI API” nas configurações do Opera, em Opera AI. Depois, baixe o modelo de IA no Web AI: ele tem vários GB e demora um pouco."
+  },
+  "HoverCard_operaSetup_downloadModel": {
+    "message": "Para traduzir aqui, neste dispositivo, baixe o modelo de IA no Web AI do Opera. Ele tem vários GB e demora um pouco."
+  },
+  "HoverCard_openOperaAiSettings": {
+    "message": "Abrir configurações do Opera AI"
+  },
+  "HoverCard_operaSetup_modelDownloading": {
+    "message": "O Opera está baixando o modelo de IA. Quando terminar, este cartão traduzirá neste dispositivo."
+  },
+  "HoverCard_translateSite_linkNote": {
+    "message": "Abrir o link envia o texto selecionado ao Google."
+  },
+  "HoverCard_openOperaAiSettings_failed": {
+    "message": "Digite $url$ na barra de endereços para abrir as configurações.",
+    "placeholders": {
+      "url": {
+        "content": "$1",
+        "example": "opera://settings/ai"
+      }
+    }
+  },
   "Option_hoverCardWordLookup_tooltip": {
     "message": "Ao selecionar uma única palavra, a entrada do dicionário Wiktionary é exibida em vez de uma tradução. A palavra é enviada ao Wiktionary."
   },

@@ -1,3 +1,4 @@
+import type { TranslatorSetup } from "../translatorSetup"
 export type DictionaryInput = {
   /** The word without surrounding punctuation. */
   word: string
@@ -29,4 +30,6 @@ export type DictionaryOutput = {
   entries: DictionaryEntry[]
   /** The full entry on the web. */
   url?: string
+  /** What the browser needs to translate the definitions, e.g. on Opera. */
+  setup?: TranslatorSetup
 }

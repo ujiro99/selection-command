@@ -6,11 +6,16 @@ import { messageClass } from "./styles"
 
 /**
  * The result, in a live region so that screen readers announce it once it
- * replaces the loading message.
+ * replaces the loading message. Busy while loading, so that the content
+ * shown so far is not announced at each part.
  */
 export function HoverCardBody({ state, onActivate, messages }: BodyProps) {
   return (
-    <div role="status" aria-live="polite">
+    <div
+      role="status"
+      aria-live="polite"
+      aria-busy={state.status === "loading" && state.content != null}
+    >
       <HoverCardContent
         state={state}
         onActivate={onActivate}
@@ -48,8 +53,19 @@ function HoverCardContent({ state, onActivate, messages }: BodyProps) {
           {t(messages?.empty ?? "HoverCard_empty")}
         </p>
       )
-    case "loading":
-      return <HoverCardLoading progress={state.progress} messages={messages} />
+    case "loading": {
+      const loading = (
+        <HoverCardLoading progress={state.progress} messages={messages} />
+      )
+      // The content so far, with the rest still loading under it.
+      if (state.content == null) return loading
+      return (
+        <>
+          {state.content}
+          <div className="mt-2">{loading}</div>
+        </>
+      )
+    }
     default:
       return <HoverCardLoading messages={messages} />
   }

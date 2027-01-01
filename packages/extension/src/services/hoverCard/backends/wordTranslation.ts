@@ -17,9 +17,13 @@ export const wordTranslationBackend: HoverCardBackend<
 
   isAvailable: (ctx) => chromeTranslatorBackend.isAvailable(ctx),
 
-  async run(input, opts) {
+  async run(input, { signal, ctx }) {
     const word = input.word
-    const output = await chromeTranslatorBackend.run({ text: word }, opts)
+    // A word is one block: nothing is shown before the translation.
+    const output = await chromeTranslatorBackend.run(
+      { text: word },
+      { signal, ctx },
+    )
     if (output.text.trim().toLowerCase() === word.toLowerCase()) {
       // The translator returned the word as is, e.g. a proper noun.
       throw new HoverCardError("notFound", "No translation")

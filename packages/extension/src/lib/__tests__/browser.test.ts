@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach } from "vitest"
 import {
   getBrowserBrands,
   isEdgeBrowser,
+  isOperaBrowser,
   getExtensionShortcutsUrl,
 } from "@/lib/browser"
 
@@ -54,5 +55,31 @@ describe("isEdgeBrowser / getExtensionShortcutsUrl", () => {
     })
     expect(isEdgeBrowser()).toBe(false)
     expect(getExtensionShortcutsUrl()).toBe("chrome://extensions/shortcuts")
+  })
+})
+
+describe("isOperaBrowser", () => {
+  it("OB-01: 正常系: detects Opera from userAgentData brands", () => {
+    vi.stubGlobal("navigator", {
+      userAgentData: {
+        brands: [
+          { brand: "Chromium", version: "140" },
+          { brand: "Opera", version: "125" },
+        ],
+      },
+    })
+    expect(isOperaBrowser()).toBe(true)
+
+    vi.stubGlobal("navigator", {
+      userAgentData: { brands: [{ brand: "Google Chrome", version: "140" }] },
+    })
+    expect(isOperaBrowser()).toBe(false)
+  })
+
+  it("OB-02: 正常系: detects Opera from the user agent without userAgentData", () => {
+    vi.stubGlobal("navigator", {
+      userAgent: "Mozilla/5.0 Chrome/140.0.0.0 Safari/537.36 OPR/125.0.0.0",
+    })
+    expect(isOperaBrowser()).toBe(true)
   })
 })

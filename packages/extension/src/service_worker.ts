@@ -71,6 +71,7 @@ import {
   type FetchWiktionaryProps,
 } from "@/services/hoverCard/wiktionaryApi"
 import { refreshExchangeRates } from "@/services/currency/exchangeRateStore"
+import { OPERA_AI_SETTINGS_URL } from "@/services/hoverCard/translatorSetup"
 import { getExtensionShortcutsUrl } from "@/lib/browser"
 
 import { importIf } from "@import-if"
@@ -305,6 +306,18 @@ const commandFuncs = {
       url: getExtensionShortcutsUrl(),
     })
     return false
+  },
+
+  // Responds whether it opened: a browser may refuse to open its pages.
+  [ServiceWorkerCommand.openOperaAiSettings]: (_, __, response): boolean => {
+    chrome.tabs
+      .create({ url: OPERA_AI_SETTINGS_URL })
+      .then(() => response(true))
+      .catch((e) => {
+        console.error("Failed to open the settings of Opera AI", e)
+        response(false)
+      })
+    return true
   },
 
   [ServiceWorkerCommand.addPageRule]: (param: addPageRuleProps): boolean => {

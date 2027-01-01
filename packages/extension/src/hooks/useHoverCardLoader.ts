@@ -13,7 +13,12 @@ import type { HoverCardSelection } from "@/services/hoverCard/selection"
 
 export type HoverCardState =
   | { status: "idle" }
-  | { status: "loading"; progress?: number }
+  | {
+      status: "loading"
+      progress?: number
+      /** The content so far, shown while the rest is loading. */
+      content?: React.ReactNode
+    }
   | { status: "success"; content: React.ReactNode }
   | { status: "empty" }
   | {
@@ -65,6 +70,9 @@ export function useHoverCardLoader(
     controller.current = ac
 
     setState({ status: "loading" })
+    // The content shown so far stays while a model is downloaded, e.g. the
+    // model of another candidate language.
+    let partial: React.ReactNode | undefined
     try {
       const content = await loadHoverCard(opt, text, {
         signal: ac.signal,
@@ -73,8 +81,14 @@ export function useHoverCardLoader(
           targetLanguage: resolveTargetLanguage(opt),
           targetCurrency: opt.targetCurrency,
           onProgress: (progress) => {
-            if (!ac.signal.aborted) setState({ status: "loading", progress })
+            if (ac.signal.aborted) return
+            setState({ status: "loading", progress, content: partial })
           },
+        },
+        onPartial: (content) => {
+          if (ac.signal.aborted) return
+          partial = content
+          setState({ status: "loading", content })
         },
       })
       if (ac.signal.aborted) return
