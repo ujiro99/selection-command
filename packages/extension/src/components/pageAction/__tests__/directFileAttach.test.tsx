@@ -4,6 +4,7 @@ import {
   INSERT,
   createFilePasteParam,
   isPasteKeyboardParam,
+  tryAttachFileNow,
 } from "@/services/pageAction"
 import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
 import { InputMenu } from "../InputPopup"
@@ -224,5 +225,63 @@ describe("Track D — direct filePaste recording", () => {
       screen.queryByTestId("page-action-attach-picker"),
     ).not.toBeInTheDocument()
     expect(Ipc.send).not.toHaveBeenCalled()
+  })
+
+  it("tests sample PNG attachment via paste/fileInput/drop and reports status in recorder", async () => {
+    const file = new File([new Uint8Array([137, 80, 78, 71])], "s.png", {
+      type: "image/png",
+    })
+    const wrapper = document.createElement("div")
+    const target = document.createElement("div")
+    target.id = "sample-drop"
+    const fileInput = document.createElement("input")
+    fileInput.type = "file"
+    fileInput.accept = "image/*"
+    let attachedFiles: File[] = []
+    Object.defineProperty(fileInput, "files", {
+      configurable: true,
+      get: () => attachedFiles,
+      set: (v) => {
+        attachedFiles = Array.from(v)
+      },
+    })
+    wrapper.appendChild(target)
+    wrapper.appendChild(fileInput)
+    document.body.appendChild(wrapper)
+
+    try {
+      // Paste rejected, falls back to adjacent fileInput
+      expect(tryAttachFileNow(target, file)).toBe("fileInput")
+      expect(attachedFiles).toHaveLength(1)
+
+      // When target handles paste (preventDefault), returns "paste"
+      const pasteHandler = vi.fn((e: Event) => e.preventDefault())
+      target.addEventListener("paste", pasteHandler)
+      expect(tryAttachFileNow(target, file)).toBe("paste")
+      expect(pasteHandler).toHaveBeenCalledTimes(1)
+
+      // Full recorder UI flow with default-on sample PNG test
+      render(<PageActionRecorder />)
+      fireEvent.click(
+        await screen.findByTestId("page-action-attach-file-button"),
+      )
+      fireEvent.click(target)
+      expect(
+        await screen.findByTestId("page-action-test-sample-toggle"),
+      ).toBeChecked()
+      fireEvent.click(
+        screen.getByTestId(
+          `page-action-attach-source-${INSERT.CAPTURED_IMAGE}`,
+        ),
+      )
+
+      await waitFor(() =>
+        expect(
+          screen.getByTestId("page-action-sample-status"),
+        ).toHaveTextContent("Sample PNG accepted (paste)"),
+      )
+    } finally {
+      wrapper.remove()
+    }
   })
 })

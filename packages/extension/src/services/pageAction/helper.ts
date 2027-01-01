@@ -324,6 +324,25 @@ export function dropFileInto(element: HTMLElement, file: File): boolean {
   )
 }
 
+/**
+ * Attempts a single immediate file attachment pass (paste -> adjacent file
+ * input -> drop) without polling. Used by the recorder to test a target with
+ * a dummy PNG and unlock post-upload UI steps.
+ */
+export function tryAttachFileNow(
+  element: HTMLElement,
+  file: File,
+): "paste" | "fileInput" | "drop" | null {
+  if (pasteFileInto(element, file)) return "paste"
+  const input = findFileInput(element, file)
+  if (input != null) {
+    attachFileInto(input, file)
+    return "fileInput"
+  }
+  if (dropFileInto(element, file)) return "drop"
+  return null
+}
+
 // How long a filePaste step pastes in vain before it attaches the file
 // through a file input instead: half of the step's wait, leaving the other
 // half for an input that shows up late.

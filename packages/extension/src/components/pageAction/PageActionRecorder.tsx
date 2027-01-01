@@ -16,10 +16,13 @@ import type { StepDraft } from "@/components/pageAction/PageActionItem"
 import {
   buildFilePasteParam,
   createFilePasteParam,
+  decodeImageDataUrl,
   INSERT,
+  tryAttachFileNow,
   type PageAction,
 } from "@/services/pageAction"
-import { PAGE_ACTION_EVENT } from "@/const"
+import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
+import { queryElement } from "@/services/pageAction/queryElement"
 import { generateSelector } from "@/lib/generateSelector"
 import { isTextNode } from "@/services/dom"
 import { Storage, SESSION_STORAGE_KEY as STORAGE_KEY } from "@/services/storage"
@@ -46,6 +49,38 @@ import {
 
 import zc from "@/components/zoomCompensation.module.css"
 import css from "./PageActionRecorder.module.css"
+
+const FALLBACK_PNG_DATA_URL =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+async function createSamplePngFile(): Promise<File> {
+  if (typeof document !== "undefined") {
+    const canvas = document.createElement("canvas")
+    canvas.width = 128
+    canvas.height = 128
+    const ctx = canvas.getContext?.("2d")
+    if (ctx && typeof canvas.toBlob === "function") {
+      const grad = ctx.createLinearGradient(0, 0, 128, 128)
+      grad.addColorStop(0, "#2563eb")
+      grad.addColorStop(1, "#0ea5e9")
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, 128, 128)
+      ctx.fillStyle = "#ffffff"
+      ctx.font = "bold 16px sans-serif"
+      ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
+      ctx.fillText("SAMPLE", 64, 64)
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      )
+      if (blob) {
+        return new File([blob], "sample-capture.png", { type: "image/png" })
+      }
+    }
+  }
+  const bytes = decodeImageDataUrl(FALLBACK_PNG_DATA_URL)
+  return new File([bytes], "sample-capture.png", { type: "image/png" })
+}
 
 export function PageActionRecorder(): JSX.Element {
   const { isRecording } = usePageActionContext()
@@ -77,6 +112,58 @@ export function PageActionRecorder(): JSX.Element {
     | null
   >(null)
   const [hoveredRect, setHoveredRect] = useState<DOMRect | null>(null)
+  const [testSampleImage, setTestSampleImage] = useState(true)
+  const [sampleStatus, setSampleStatus] = useState<{
+    ok: boolean
+    text: string
+  } | null>(null)
+
+  useEffect(() => {
+    if (!sampleStatus) return
+    const timer = setTimeout(() => setSampleStatus(null), 6000)
+    return () => clearTimeout(timer)
+  }, [sampleStatus])
+
+  const injectSampleImageIfRequested = async (
+    selector: string,
+    targetElmOverride?: HTMLElement | null,
+  ) => {
+    const elm =
+      targetElmOverride ??
+      (selector === "body"
+        ? document.body
+        : queryElement(selector, SelectorType.css))
+    if (!elm) {
+      setSampleStatus({
+        ok: false,
+        text: "Target element not found for sample PNG.",
+      })
+      return
+    }
+    try {
+      const file = await createSamplePngFile()
+      const method = tryAttachFileNow(elm, file)
+      if (method) {
+        const methodLabel =
+          method === "fileInput" ? "file input" : method
+        setSampleStatus({
+          ok: true,
+          text: `Sample PNG accepted (${methodLabel}). You can record the next step now.`,
+        })
+      } else {
+        setSampleStatus({
+          ok: false,
+          text: "Sample PNG not accepted — try another target or Current page (body).",
+        })
+      }
+    } catch (err) {
+      console.warn("[PageActionRecorder] Sample PNG test failed:", err)
+      setSampleStatus({
+        ok: false,
+        text: "Sample PNG test failed — try another target or Current page (body).",
+      })
+    }
+  }
 
   const addFilePasteStep = (
     selector: string,
@@ -108,6 +195,9 @@ export function PageActionRecorder(): JSX.Element {
       elm.innerText ||
       "File paste"
     addFilePasteStep(selector, source, truncate(rawLabel))
+    if (source === INSERT.CAPTURED_IMAGE && testSampleImage && elm instanceof HTMLElement) {
+      void injectSampleImageIfRequested(selector, elm)
+    }
   }
 
   useEffect(() => {
@@ -356,6 +446,31 @@ export function PageActionRecorder(): JSX.Element {
               ref={setControllerElm}
             />
           </Draggable>
+          {sampleStatus && (
+            <div
+              className={cn(
+                "fixed top-3 left-1/2 -translate-x-1/2 pointer-events-auto z-30 flex items-center gap-2 px-3 py-2 text-xs border",
+                sampleStatus.ok
+                  ? "bg-emerald-50 text-emerald-900 border-emerald-300 dark:bg-emerald-950/95 dark:text-emerald-100 dark:border-emerald-700"
+                  : "bg-amber-50 text-amber-900 border-amber-300 dark:bg-amber-950/95 dark:text-amber-100 dark:border-amber-700",
+                css.zoomScope,
+                zc.rounded,
+                zc.shadowLg,
+              )}
+              style={zoomStyle}
+              data-sc-attach-ui="true"
+              data-testid="page-action-sample-status"
+            >
+              <span>{sampleStatus.text}</span>
+              <button
+                type="button"
+                className="underline font-medium"
+                onClick={() => setSampleStatus(null)}
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
           {attachState?.mode === "picking" && hoveredRect && (
             <div
               className="fixed border-2 border-dashed border-sky-500 bg-sky-500/10 pointer-events-none z-20"
@@ -434,6 +549,15 @@ export function PageActionRecorder(): JSX.Element {
                   {attachState.selector}
                 </code>
               </div>
+              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={testSampleImage}
+                  onChange={(e) => setTestSampleImage(e.target.checked)}
+                  data-testid="page-action-test-sample-toggle"
+                />
+                <span>Test with dummy PNG now (unlocks next steps)</span>
+              </label>
               <div className="flex flex-wrap gap-1.5">
                 {(
                   [
@@ -453,12 +577,15 @@ export function PageActionRecorder(): JSX.Element {
                       zc.roundedSm,
                     )}
                     data-testid={`page-action-attach-source-${source}`}
-                    onClick={() => {
+                    onClick={async () => {
                       addFilePasteStep(
                         attachState.selector,
                         source,
                         attachState.label,
                       )
+                      if (source === INSERT.CAPTURED_IMAGE && testSampleImage) {
+                        await injectSampleImageIfRequested(attachState.selector)
+                      }
                       setAttachState(null)
                     }}
                   >

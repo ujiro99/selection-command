@@ -101,15 +101,15 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
     return (
       <div
         className={cn(
-          "flex flex-col items-center gap-2 w-fit pointer-events-auto",
-          "backdrop-blur-sm bg-gray-100/60 dark:bg-gray-900/80 rounded-md py-4 pl-5 pr-3 shadow-md",
+          "flex flex-col items-stretch gap-2 w-fit pointer-events-auto",
+          "backdrop-blur-sm bg-gray-100/60 dark:bg-gray-900/80 py-4 pl-5 pr-4 shadow-md",
           zc.rounded,
           zc.shadowMd,
         )}
         ref={ref}
         data-hover={hover}
       >
-        <div className="controller flex w-100 justify-between">
+        <div className="controller flex items-center justify-between gap-4 min-w-100 w-full whitespace-nowrap">
           {isListening ? (
             <button
               type="button"
@@ -150,7 +150,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
             </button>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               className={css.button}
               onClick={() => finish()}
@@ -201,7 +201,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
             )}
           </div>
         </div>
-        <div className="timeline relative w-104.5 h-6">
+        <div className="timeline relative min-w-104.5 w-full h-6">
           <StepList
             steps={props.steps}
             currentId={currentId}
