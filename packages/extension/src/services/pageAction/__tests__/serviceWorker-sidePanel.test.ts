@@ -610,12 +610,12 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
         ...createPendingAction(),
         url: "https://a.example",
         selectedText: "first",
-      })
+      } as any)
       const b = enqueuePendingSidePanelAction({
         ...createPendingAction(),
         url: "https://b.example",
         selectedText: "second",
-      })
+      } as any)
       const [stampedA, stampedB] = await Promise.all([a, b])
 
       expect(stampedA.id).toBeTruthy()
@@ -634,12 +634,12 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
         ...createPendingAction(),
         url: "https://chatgpt.com",
         selectedText: "one",
-      })
+      } as any)
       const second = await enqueuePendingSidePanelAction({
         ...createPendingAction(),
         url: "https://chatgpt.com",
         selectedText: "two",
-      })
+      } as any)
 
       await removePendingSidePanelAction(first)
 
@@ -656,12 +656,12 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
         ...createPendingAction(),
         url: "https://other.example",
         selectedText: "keep-me",
-      })
+      } as any)
       await enqueuePendingSidePanelAction({
         ...createPendingAction(),
         url: "https://chatgpt.com",
         selectedText: "consume-me",
-      })
+      } as any)
 
       const port = createMockPort("https://chatgpt.com")
       await handleSidePanelConnect(port as any)
@@ -685,7 +685,7 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
           ...createPendingAction(),
           url: "https://chatgpt.com",
           selectedText: "stale",
-        })
+        } as any)
         vi.advanceTimersByTime(60_000)
 
         const port = createMockPort("https://chatgpt.com")
