@@ -65,11 +65,19 @@ const isNotAllowed = (e: unknown): boolean =>
 
 // Fail when the download makes no progress, instead of loading forever.
 const CREATE_STALL_TIMEOUT_MS = 15_000
+// A model already downloaded reports no progress while it is loaded, which
+// takes long on some browsers: seen over 15 seconds on Opera for Windows.
+const CREATE_LOAD_TIMEOUT_MS = 120_000
 
+/**
+ * @param downloaded - Whether the model is downloaded ("available"): no
+ *   progress is reported then, and it is given longer to load.
+ */
 async function getTranslator(
   sourceLanguage: string,
   targetLanguage: string,
   onProgress?: (fraction: number) => void,
+  downloaded = false,
 ): Promise<AITranslator> {
   const key = `${sourceLanguage}>${targetLanguage}`
   const cached = translators.get(key)
@@ -86,13 +94,22 @@ async function getTranslator(
     // Abort create() on a stall too, so that the browser does not keep a
     // pending creation (and its download) that later ones may wait behind.
     const controller = new AbortController()
+    const started = performance.now()
     let timer = 0
     const armTimer = () => {
       window.clearTimeout(timer)
-      timer = window.setTimeout(() => {
-        reject(new HoverCardError("failed", "Model download stalled"))
-        controller.abort()
-      }, CREATE_STALL_TIMEOUT_MS)
+      timer = window.setTimeout(
+        () => {
+          reject(
+            new HoverCardError(
+              "failed",
+              downloaded ? "Model load timed out" : "Model download stalled",
+            ),
+          )
+          controller.abort()
+        },
+        downloaded ? CREATE_LOAD_TIMEOUT_MS : CREATE_STALL_TIMEOUT_MS,
+      )
     }
     armTimer()
     Translator!
@@ -115,6 +132,12 @@ async function getTranslator(
           translator.destroy()
           return
         }
+        logHoverCard(
+          "translator created in",
+          Math.round(performance.now() - started),
+          "ms:",
+          key,
+        )
         entries.set(translator, { key, entry })
         resolve(translator)
       }, reject)
@@ -230,13 +253,18 @@ function trackCall(translator: AITranslator, signal: AbortSignal) {
 async function withTranslator<T>(
   sourceLanguage: string,
   targetLanguage: string,
-  opts: { signal: AbortSignal; onProgress?: (fraction: number) => void },
+  opts: {
+    signal: AbortSignal
+    onProgress?: (fraction: number) => void
+    availability: AIAvailability
+  },
   fn: (translator: AITranslator, signal: AbortSignal) => Promise<T>,
 ): Promise<T> {
   const translator = await createTranslator(
     sourceLanguage,
     targetLanguage,
     opts.onProgress,
+    opts.availability === "available",
   )
   const failed = new AbortController()
   const signal = AbortSignal.any([opts.signal, failed.signal])
@@ -313,7 +341,7 @@ export async function translateTexts(
   return withTranslator(
     sourceLanguage,
     targetLanguage,
-    { signal, onProgress },
+    { signal, onProgress, availability },
     (translator, signal) =>
       Promise.all(
         texts.map((text, i) =>
@@ -355,10 +383,13 @@ const createTranslator = (
   sourceLanguage: string,
   targetLanguage: string,
   onProgress?: (fraction: number) => void,
+  downloaded?: boolean,
 ): Promise<AITranslator> =>
-  getTranslator(sourceLanguage, targetLanguage, onProgress).catch((e) => {
-    throw toCreateError(e, sourceLanguage, targetLanguage)
-  })
+  getTranslator(sourceLanguage, targetLanguage, onProgress, downloaded).catch(
+    (e) => {
+      throw toCreateError(e, sourceLanguage, targetLanguage)
+    },
+  )
 
 // Words in the text; a name or a short phrase often stays the same.
 const WORD = /\p{L}+/gu
@@ -724,7 +755,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
       const blocks = await withTranslator(
         source,
         targetLanguage,
-        { signal, onProgress: ctx.onProgress },
+        { signal, onProgress: ctx.onProgress, availability },
         (translator, signal) =>
           translateBlocks(
             translator,
@@ -792,6 +823,7 @@ export const chromeTranslatorBackend: HoverCardBackend<
 export const __test = {
   MAX_TRANSLATORS,
   CREATE_STALL_TIMEOUT_MS,
+  CREATE_LOAD_TIMEOUT_MS,
   SLOW_MS_PER_CHAR,
   SLOW_MIN_MS,
   slowPairs,

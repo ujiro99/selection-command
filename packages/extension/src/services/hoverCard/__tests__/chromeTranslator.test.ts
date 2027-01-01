@@ -9,6 +9,7 @@ import { Storage } from "@/services/storage"
 
 const {
   CREATE_STALL_TIMEOUT_MS,
+  CREATE_LOAD_TIMEOUT_MS,
   getTranslator,
   MAX_TRANSLATORS,
   releaseTranslators,
@@ -300,6 +301,41 @@ describe("chromeTranslatorBackend", () => {
     await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS)
     await assertion
     expect(createSignal?.aborted).toBe(true)
+  })
+
+  it("HC-T-60: 正常系: ダウンロード済みのモデルは、進捗がなくても読み込みを待つ", async () => {
+    // Seen on Opera for Windows: loading the model takes over 15 seconds,
+    // with no download progress.
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "available" }
+    let resolveCreate: (t: unknown) => void = () => {}
+    create.mockImplementation(
+      () => new Promise((resolve) => (resolveCreate = resolve)),
+    )
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    await vi.advanceTimersByTimeAsync(CREATE_STALL_TIMEOUT_MS * 2)
+    resolveCreate({ translate: async () => "おはよう", destroy: () => {} })
+    expect((await result).text).toBe("おはよう")
+  })
+
+  it("HC-T-61: 異常系: ダウンロード済みのモデルでも、読み込みが長すぎれば諦める", async () => {
+    vi.useFakeTimers()
+    mockCandidates(["de"])
+    availability = { "de>ja": "available" }
+    create.mockImplementation(() => new Promise(() => {}))
+
+    const result = chromeTranslatorBackend.run(
+      { text: "Guten Morgen" },
+      { signal, ctx },
+    )
+    const assertion = expect(result).rejects.toBeInstanceOf(HoverCardError)
+    await vi.advanceTimersByTimeAsync(CREATE_LOAD_TIMEOUT_MS)
+    await assertion
   })
 
   it("HC-T-18: 異常系: 停滞で諦めた後に作成された翻訳器は解放する", async () => {
