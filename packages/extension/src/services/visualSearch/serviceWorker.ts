@@ -271,6 +271,8 @@ export type ExecuteVisualSearchFromSnapshotParam = {
   selectedText?: string
   selectionFromClipboard?: boolean
   pageUrl?: string
+  pageHtml?: string
+  selectionHtml?: string
 }
 
 export const handleCaptureVisualSnapshot = (
@@ -363,6 +365,8 @@ export const handleExecuteVisualSearchFromSnapshot = (
             srcUrl: param.pageUrl || sender.tab?.url || "",
             clipboardText: "",
             selectionFromClipboard: param.selectionFromClipboard,
+            pageHtml: param.pageHtml,
+            selectionHtml: param.selectionHtml,
             userVariables: userVariables ?? [],
             capturedImage,
           }
@@ -406,6 +410,8 @@ export const handleExecuteVisualSearchFromSnapshot = (
             selectedText: param.selectedText ?? "",
             srcUrl: param.pageUrl || sender.tab?.url || "",
             openMode,
+            pageHtml: param.pageHtml,
+            selectionHtml: param.selectionHtml,
             userVariables: userVariables ?? [],
             capturedImage,
           },

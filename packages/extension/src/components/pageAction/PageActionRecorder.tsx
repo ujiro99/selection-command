@@ -82,6 +82,28 @@ async function createSamplePngFile(): Promise<File> {
   return new File([bytes], "sample-capture.png", { type: "image/png" })
 }
 
+async function createSampleFile(
+  source: INSERT.CAPTURED_IMAGE | INSERT.PAGE_HTML | INSERT.SELECTION_HTML,
+): Promise<File> {
+  if (source === INSERT.PAGE_HTML) {
+    return new File(
+      [
+        "<!doctype html><html><head><title>Sample Page</title></head><body><p>Sample page HTML for recording</p></body></html>",
+      ],
+      "sample-page.html",
+      { type: "text/html" },
+    )
+  }
+  if (source === INSERT.SELECTION_HTML) {
+    return new File(
+      ["<div>Sample selection HTML for recording</div>"],
+      "sample-selection.html",
+      { type: "text/html" },
+    )
+  }
+  return createSamplePngFile()
+}
+
 export function PageActionRecorder(): JSX.Element {
   const { isRecording } = usePageActionContext()
   // The controller and the input menu always cancel the browser zoom,
@@ -124,8 +146,9 @@ export function PageActionRecorder(): JSX.Element {
     return () => clearTimeout(timer)
   }, [sampleStatus])
 
-  const injectSampleImageIfRequested = async (
+  const injectSampleFileIfRequested = async (
     selector: string,
+    source: FileAttachSource,
     targetElmOverride?: HTMLElement | null,
   ) => {
     const elm =
@@ -133,34 +156,35 @@ export function PageActionRecorder(): JSX.Element {
       (selector === "body"
         ? document.body
         : queryElement(selector, SelectorType.css))
+    const kind = source === INSERT.CAPTURED_IMAGE ? "PNG" : "HTML"
     if (!elm) {
       setSampleStatus({
         ok: false,
-        text: "Target element not found for sample PNG.",
+        text: `Target element not found for sample ${kind}.`,
       })
       return
     }
     try {
-      const file = await createSamplePngFile()
+      const file = await createSampleFile(source)
       const method = tryAttachFileNow(elm, file)
       if (method) {
         const methodLabel =
           method === "fileInput" ? "file input" : method
         setSampleStatus({
           ok: true,
-          text: `Sample PNG accepted (${methodLabel}). You can record the next step now.`,
+          text: `Sample ${kind} accepted (${methodLabel}). Recording-only test — live runs send real content.`,
         })
       } else {
         setSampleStatus({
           ok: false,
-          text: "Sample PNG not accepted — try another target or Current page (body).",
+          text: `Sample ${kind} not accepted — try another target or Current page (body).`,
         })
       }
     } catch (err) {
-      console.warn("[PageActionRecorder] Sample PNG test failed:", err)
+      console.warn(`[PageActionRecorder] Sample ${kind} test failed:`, err)
       setSampleStatus({
         ok: false,
-        text: "Sample PNG test failed — try another target or Current page (body).",
+        text: `Sample ${kind} test failed — try another target or Current page (body).`,
       })
     }
   }
@@ -195,8 +219,8 @@ export function PageActionRecorder(): JSX.Element {
       elm.innerText ||
       "File paste"
     addFilePasteStep(selector, source, truncate(rawLabel))
-    if (source === INSERT.CAPTURED_IMAGE && testSampleImage && elm instanceof HTMLElement) {
-      void injectSampleImageIfRequested(selector, elm)
+    if (testSampleImage && elm instanceof HTMLElement) {
+      void injectSampleFileIfRequested(selector, source, elm)
     }
   }
 
@@ -556,7 +580,7 @@ export function PageActionRecorder(): JSX.Element {
                   onChange={(e) => setTestSampleImage(e.target.checked)}
                   data-testid="page-action-test-sample-toggle"
                 />
-                <span>Test with dummy PNG now (unlocks next steps)</span>
+                <span>Test with sample file now (recording only)</span>
               </label>
               <div className="flex flex-wrap gap-1.5">
                 {(
@@ -583,8 +607,11 @@ export function PageActionRecorder(): JSX.Element {
                         source,
                         attachState.label,
                       )
-                      if (source === INSERT.CAPTURED_IMAGE && testSampleImage) {
-                        await injectSampleImageIfRequested(attachState.selector)
+                      if (testSampleImage) {
+                        await injectSampleFileIfRequested(
+                          attachState.selector,
+                          source,
+                        )
                       }
                       setAttachState(null)
                     }}

@@ -441,4 +441,108 @@ describe("PageAction.execute", () => {
       ).toBe(false)
     })
   })
+
+  describe("HTML filePaste attachments (pageHtml / selectionHtml)", () => {
+    it("PA-12: populates pageHtml in SIDE_PANEL pending payload when a filePaste step uses {{PageHtml}}", async () => {
+      document.body.innerHTML = "<main><h1>Ted Lasso</h1><p>Real DOM content</p></main>"
+      const command = {
+        ...baseCommand,
+        pageActionOption: {
+          ...baseCommand.pageActionOption,
+          openMode: PAGE_ACTION_OPEN_MODE.SIDE_PANEL,
+          steps: [
+            {
+              id: "fp-1",
+              param: {
+                type: PAGE_ACTION_EVENT.filePaste,
+                label: "Attach page HTML",
+                selector: "body",
+                selectorType: "css",
+                value: "{{PageHtml}}",
+                fileName: "page.html",
+                fileType: "text/html",
+              },
+            },
+          ],
+        },
+      }
+
+      await PageAction.execute({
+        command: command as any,
+        selectionText: "",
+        selectionFromClipboard: false,
+        position: { x: 10, y: 10 },
+      })
+
+      const stored = vi.mocked(Storage.set).mock.calls[0]?.[1] as any
+      expect(stored.pageHtml).toContain("Ted Lasso")
+      expect(stored.pageHtml).toContain("Real DOM content")
+      expect(stored.selectionHtml).toBeUndefined()
+    })
+
+    it("PA-13: populates pageHtml and selectionHtml in openAndRunPageAction payload and omits them when unused", async () => {
+      document.body.innerHTML = "<article id='a'><span>Selected snippet</span></article>"
+      const range = document.createRange()
+      range.selectNodeContents(document.getElementById("a")!)
+      const sel = window.getSelection()!
+      sel.removeAllRanges()
+      sel.addRange(range)
+
+      const htmlCmd = {
+        ...baseCommand,
+        pageActionOption: {
+          ...baseCommand.pageActionOption,
+          openMode: PAGE_ACTION_OPEN_MODE.TAB,
+          steps: [
+            {
+              id: "fp-page",
+              param: {
+                type: PAGE_ACTION_EVENT.filePaste,
+                label: "Page HTML",
+                selector: "body",
+                selectorType: "css",
+                value: "{{PageHtml}}",
+                fileName: "page.html",
+                fileType: "text/html",
+              },
+            },
+            {
+              id: "fp-sel",
+              param: {
+                type: PAGE_ACTION_EVENT.filePaste,
+                label: "Selection HTML",
+                selector: "body",
+                selectorType: "css",
+                value: "{{SelectionHtml}}",
+                fileName: "sel.html",
+                fileType: "text/html",
+              },
+            },
+          ],
+        },
+      }
+
+      await PageAction.execute({
+        command: htmlCmd as any,
+        selectionText: "Selected snippet",
+        selectionFromClipboard: false,
+        position: { x: 10, y: 10 },
+      })
+
+      const payload = vi.mocked(Ipc.send).mock.calls[0]?.[1] as any
+      expect(payload.pageHtml).toContain("Selected snippet")
+      expect(payload.selectionHtml).toContain("<span>Selected snippet</span>")
+
+      vi.clearAllMocks()
+      await PageAction.execute({
+        command: baseCommand as any,
+        selectionText: "text",
+        selectionFromClipboard: false,
+        position: { x: 10, y: 10 },
+      })
+      const plainPayload = vi.mocked(Ipc.send).mock.calls[0]?.[1] as any
+      expect(plainPayload.pageHtml).toBeUndefined()
+      expect(plainPayload.selectionHtml).toBeUndefined()
+    })
+  })
 })

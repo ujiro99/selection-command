@@ -48,6 +48,8 @@ type RegionInvocationContext = {
   selectionText?: string
   selectionFromClipboard?: boolean
   pageUrl?: string
+  pageHtml?: string
+  selectionHtml?: string
 }
 
 const waitTwoFrames = (): Promise<void> =>
@@ -184,6 +186,8 @@ export function RegionSearchController(): JSX.Element | null {
                   selectedText: invocation?.selectionText,
                   selectionFromClipboard: invocation?.selectionFromClipboard,
                   pageUrl: invocation?.pageUrl,
+                  pageHtml: invocation?.pageHtml,
+                  selectionHtml: invocation?.selectionHtml,
                 },
               )
             },
@@ -272,6 +276,8 @@ export function RegionSearchController(): JSX.Element | null {
           selectionText?: string
           selectionFromClipboard?: boolean
           pageUrl?: string
+          pageHtml?: string
+          selectionHtml?: string
         }>
       ).detail
       const cmd = commandUsesRegionCapture(detail?.command)
@@ -281,6 +287,8 @@ export function RegionSearchController(): JSX.Element | null {
         selectionText: detail?.selectionText,
         selectionFromClipboard: detail?.selectionFromClipboard,
         pageUrl: detail?.pageUrl,
+        pageHtml: detail?.pageHtml,
+        selectionHtml: detail?.selectionHtml,
       })
     }
 
@@ -331,6 +339,8 @@ export function RegionSearchController(): JSX.Element | null {
         selectedText: current.invocation?.selectionText,
         selectionFromClipboard: current.invocation?.selectionFromClipboard,
         pageUrl: current.invocation?.pageUrl,
+        pageHtml: current.invocation?.pageHtml,
+        selectionHtml: current.invocation?.selectionHtml,
       },
     )
   }

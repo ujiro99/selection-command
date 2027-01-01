@@ -6,6 +6,7 @@ import {
 import type { OpenSidePanelProps } from "@/services/chrome"
 import { enqueuePendingSidePanelAction } from "@/services/pageAction/serviceWorker-sidePanel"
 import { getWindowPosition } from "@/services/screen"
+import { getPageHtml, getSelectionHtml } from "@/services/dom"
 import { isValidString } from "@/lib/utils"
 import {
   isPageActionCommand,
@@ -19,6 +20,7 @@ import type { OpenAndRunProps } from "@/services/pageAction/serviceWorker"
 import {
   INSERT,
   templateReferencesInsert,
+  toInsertTemplate,
   withClearBeforeFirstInput,
 } from "@/services/pageAction"
 
@@ -47,24 +49,6 @@ export const PageAction = {
       return
     }
 
-    // When a Page Action consumes {{CapturedImage}} and no capture exists yet,
-    // trigger the snapshot-first region selector while preserving any selected
-    // text, clipboard fallback flag, origin URL, and user variables.
-    if (!captureId && pageActionUsesCapturedImage(command)) {
-      window.dispatchEvent(
-        new CustomEvent(VISUAL_SEARCH_LOCAL_START_EVENT, {
-          detail: {
-            command,
-            selectionText,
-            selectionFromClipboard,
-            pageUrl: pageUrl ?? "",
-            userVariables: command.pageActionOption.userVariables,
-          },
-        }),
-      )
-      return
-    }
-
     const effectiveUserVariables =
       userVariables ?? command.pageActionOption.userVariables
 
@@ -74,6 +58,41 @@ export const PageAction = {
       command.pageActionOption.clearFirstInput === false
         ? command.pageActionOption.steps
         : withClearBeforeFirstInput(command.pageActionOption.steps)
+
+    const needPageHtml = steps.some(
+      (step) =>
+        step.param.type === PAGE_ACTION_EVENT.filePaste &&
+        step.param.value.includes(toInsertTemplate(INSERT.PAGE_HTML)),
+    )
+    const needSelectionHtml = steps.some(
+      (step) =>
+        step.param.type === PAGE_ACTION_EVENT.filePaste &&
+        step.param.value.includes(toInsertTemplate(INSERT.SELECTION_HTML)),
+    )
+    const domAvailable = typeof document !== "undefined"
+    const pageHtml = needPageHtml && domAvailable ? getPageHtml() : undefined
+    const selectionHtml =
+      needSelectionHtml && domAvailable ? getSelectionHtml() : undefined
+
+    // When a Page Action consumes {{CapturedImage}} and no capture exists yet,
+    // trigger the snapshot-first region selector while preserving any selected
+    // text, clipboard fallback flag, origin URL, HTML attachments, and user variables.
+    if (!captureId && pageActionUsesCapturedImage(command)) {
+      window.dispatchEvent(
+        new CustomEvent(VISUAL_SEARCH_LOCAL_START_EVENT, {
+          detail: {
+            command,
+            selectionText,
+            selectionFromClipboard,
+            pageUrl: pageUrl ?? "",
+            pageHtml,
+            selectionHtml,
+            userVariables: effectiveUserVariables,
+          },
+        }),
+      )
+      return
+    }
 
     // Checks if any step needs clipboard data, directly or through a user variable
     const clipboardForSteps = steps.some(
@@ -100,6 +119,8 @@ export const PageAction = {
         clipboardText: "",
         selectionFromClipboard,
         clipboardForSteps,
+        pageHtml,
+        selectionHtml,
         userVariables: effectiveUserVariables,
       }
       try {
@@ -148,6 +169,8 @@ export const PageAction = {
       selectedText: selectionText,
       srcUrl: pageUrl ?? "",
       openMode,
+      pageHtml,
+      selectionHtml,
       userVariables: effectiveUserVariables,
     })
   },
