@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "正在读取样式…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "在保留现有设置、快捷键和冲突 ID 的前提下，从文件添加新的命令和文件夹。"
+  },
+  "Option_Import_mode_merge": {
+    "message": "合并（默认）"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "保留现有命令、设置和快捷键；跳过重复 ID。"
+  },
+  "Option_Import_mode_replace": {
+    "message": "替换"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "用文件内容替换现有命令、文件夹和设置。"
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "将添加的新命令：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "已跳过的相同重复项：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "冲突 ID（保留现有）：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "将添加的新文件夹：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "已重映射到根目录的缺失文件夹引用：$COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "导入完成（合并）："
+  },
+  "Option_Import_readError": {
+    "message": "无法读取配置文件。"
   }
 }

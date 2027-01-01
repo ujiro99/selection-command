@@ -1980,5 +1980,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Membaca gaya…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Tambahkan perintah dan folder baru dari file sambil mempertahankan pengaturan, pintasan, dan ID yang bentrok."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Gabungkan (default)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Pertahankan perintah, pengaturan, dan pintasan yang ada; lewati ID duplikat."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Ganti"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Ganti perintah, folder, dan pengaturan yang ada dengan file."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "Perintah baru untuk ditambahkan: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Duplikat identik dilewati: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "ID bentrok (mempertahankan yang ada): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "Folder baru untuk ditambahkan: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Referensi folder hilang dipindahkan ke root: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Impor selesai (Gabungkan):"
+  },
+  "Option_Import_readError": {
+    "message": "Gagal membaca file pengaturan."
   }
 }

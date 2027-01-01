@@ -11,7 +11,7 @@ import {
   hasAvailableBackup,
   getAvailableBackups,
 } from "@/services/settings/importExport"
-import type { BackupType } from "@/services/settings/importExport"
+import type { BackupType, ImportMode } from "@/services/settings/importExport"
 
 import css from "./Option.module.css"
 
@@ -32,6 +32,9 @@ export function ImportExport() {
   const [restoreDialog, setRestoreDialog] = useState(false)
   const {
     importJson,
+    importMode,
+    setImportMode,
+    mergePreview,
     backupStatus,
     selectedBackupType,
     setSelectedBackupType,
@@ -141,11 +144,15 @@ export function ImportExport() {
         open={importDialog}
         onClose={handleImportClose}
         title={"Import settings"}
-        description={() => (
-          <span
-            dangerouslySetInnerHTML={{ __html: t("Option_Import_Description") }}
-          />
-        )}
+        description={() =>
+          importMode === "merge" ? (
+            <span>{t("Option_Import_mergeDescription")}</span>
+          ) : (
+            <span
+              dangerouslySetInnerHTML={{ __html: t("Option_Import_Description") }}
+            />
+          )
+        }
         okText={t("Option_Import")}
         okDisabled={importJson == null}
       >
@@ -157,6 +164,68 @@ export function ImportExport() {
           className={`${css.buttonImport}`}
           data-testid={TEST_IDS.importFileInput}
         />
+        <RadioGroup
+          value={importMode}
+          onValueChange={(value) => setImportMode(value as ImportMode)}
+          className="mt-4 space-y-2"
+        >
+          <div className="flex items-start space-x-2">
+            <RadioGroupItem value="merge" id="import-mode-merge" className="mt-0.5" />
+            <label htmlFor="import-mode-merge" className="text-sm cursor-pointer">
+              <span className="font-medium">
+                {t("Option_Import_mode_merge")}
+              </span>
+              <span className="block text-xs text-gray-600 dark:text-gray-400">
+                {t("Option_Import_mode_merge_desc")}
+              </span>
+            </label>
+          </div>
+          <div className="flex items-start space-x-2">
+            <RadioGroupItem value="replace" id="import-mode-replace" className="mt-0.5" />
+            <label htmlFor="import-mode-replace" className="text-sm cursor-pointer">
+              <span className="font-medium">
+                {t("Option_Import_mode_replace")}
+              </span>
+              <span className="block text-xs text-gray-600 dark:text-gray-400">
+                {t("Option_Import_mode_replace_desc")}
+              </span>
+            </label>
+          </div>
+        </RadioGroup>
+        {importMode === "merge" && mergePreview && (
+          <div
+            className="mt-3 rounded-md border border-border p-2.5 text-xs space-y-1 text-gray-700 dark:text-gray-300"
+            data-testid="import-merge-preview"
+          >
+            <div>
+              {t("Option_Import_preview_addedCommands", [
+                String(mergePreview.addedCommands),
+              ])}
+            </div>
+            <div>
+              {t("Option_Import_preview_identicalDuplicates", [
+                String(mergePreview.identicalDuplicates),
+              ])}
+            </div>
+            <div>
+              {t("Option_Import_preview_conflictingIds", [
+                String(mergePreview.conflictingIds.length),
+              ])}
+            </div>
+            <div>
+              {t("Option_Import_preview_addedFolders", [
+                String(mergePreview.addedFolders),
+              ])}
+            </div>
+            {mergePreview.remappedFolderRefs > 0 && (
+              <div>
+                {t("Option_Import_preview_remappedFolders", [
+                  String(mergePreview.remappedFolderRefs),
+                ])}
+              </div>
+            )}
+          </div>
+        )}
       </Dialog>
       <Dialog
         open={restoreDialog}

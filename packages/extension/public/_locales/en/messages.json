@@ -2082,5 +2082,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Reading styles…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Add new commands and folders from the file while keeping your existing settings, shortcuts, and conflicting IDs."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Merge (default)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Keep existing commands, settings, and shortcuts; skip duplicate IDs."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Replace"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Replace existing commands, folders, and settings with the file."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "New commands to add: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Identical duplicates skipped: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "Conflicting IDs (kept existing): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "New folders to add: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Missing folder references remapped to root: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Import complete (Merge):"
+  },
+  "Option_Import_readError": {
+    "message": "Failed to read settings file."
   }
 }

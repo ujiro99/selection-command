@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "Leyendo estilos…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "Añade nuevos comandos y carpetas del archivo manteniendo tu configuración, atajos e IDs en conflicto existentes."
+  },
+  "Option_Import_mode_merge": {
+    "message": "Combinar (predeterminado)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "Conservar comandos, configuración y atajos existentes; omitir IDs duplicados."
+  },
+  "Option_Import_mode_replace": {
+    "message": "Reemplazar"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "Reemplazar los comandos, carpetas y configuración existentes con el archivo."
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "Nuevos comandos por añadir: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "Duplicados idénticos omitidos: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "IDs en conflicto (se conservó el existente): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "Nuevas carpetas por añadir: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "Referencias de carpeta faltantes movidas a la raíz: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "Importación completada (Combinar):"
+  },
+  "Option_Import_readError": {
+    "message": "No se pudo leer el archivo de configuración."
   }
 }

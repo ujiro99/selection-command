@@ -1977,5 +1977,66 @@
   "HoverCard_textStyle_loading": {
     "message": "स्टाइल पढ़ी जा रही है…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_Import_mergeDescription": {
+    "message": "मौजूदा सेटिंग्स, शॉर्टकट और टकराव वाले ID को सुरक्षित रखते हुए फ़ाइल से नए कमांड और फ़ोल्डर जोड़ें।"
+  },
+  "Option_Import_mode_merge": {
+    "message": "मर्ज करें (डिफ़ॉल्ट)"
+  },
+  "Option_Import_mode_merge_desc": {
+    "message": "मौजूदा कमांड, सेटिंग्स और शॉर्टकट रखें; डुप्लिकेट ID छोड़ दें।"
+  },
+  "Option_Import_mode_replace": {
+    "message": "बदलें"
+  },
+  "Option_Import_mode_replace_desc": {
+    "message": "मौजूदा कमांड, फ़ोल्डर और सेटिंग्स को फ़ाइल से बदल दें।"
+  },
+  "Option_Import_preview_addedCommands": {
+    "message": "जोड़ने के लिए नए कमांड: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_identicalDuplicates": {
+    "message": "छोड़े गए समान डुप्लिकेट: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_conflictingIds": {
+    "message": "टकराव वाले ID (मौजूदा रखा गया): $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_addedFolders": {
+    "message": "जोड़ने के लिए नए फ़ोल्डर: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_preview_remappedFolders": {
+    "message": "रूट पर स्थानांतरित गुम फ़ोल्डर संदर्भ: $COUNT$",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "Option_Import_complete_merge": {
+    "message": "आयात पूर्ण हुआ (मर्ज):"
+  },
+  "Option_Import_readError": {
+    "message": "कॉन्फ़िगरेशन फ़ाइल पढ़ने में विफल।"
   }
 }
