@@ -5,8 +5,14 @@ import {
   checkBackupStatus,
   readSettingsFile,
   previewMergeImport,
+  importSettings,
   INITIAL_BACKUP_STATUS,
 } from "@/services/settings/importExport"
+
+vi.mock("@/services/i18n", () => ({
+  t: (key: string, params?: string[]) =>
+    params ? `${key}:${params.join(",")}` : key,
+}))
 
 vi.mock("@/services/settings/importExport", async (importOriginal) => {
   const actual =
@@ -16,12 +22,14 @@ vi.mock("@/services/settings/importExport", async (importOriginal) => {
     checkBackupStatus: vi.fn(),
     readSettingsFile: vi.fn(),
     previewMergeImport: vi.fn(),
+    importSettings: vi.fn(),
   }
 })
 
 const mockCheckBackupStatus = vi.mocked(checkBackupStatus)
 const mockReadSettingsFile = vi.mocked(readSettingsFile)
 const mockPreviewMergeImport = vi.mocked(previewMergeImport)
+const mockImportSettings = vi.mocked(importSettings)
 
 describe("useImportExport", () => {
   let alertSpy: ReturnType<typeof vi.spyOn>
@@ -88,6 +96,42 @@ describe("useImportExport", () => {
 
       await act(() => result.current.selectImportFile(new File([""], "b.json")))
       expect(result.current.importJson).toBeUndefined()
+    })
+  })
+
+  describe("runImport", () => {
+    it("UIE-04: alerts localized merge summary including folders and remapped refs", async () => {
+      const json = { folders: [], commands: [] } as any
+      mockReadSettingsFile.mockResolvedValue(json)
+      mockImportSettings.mockResolvedValue({
+        addedCommands: 2,
+        identicalDuplicates: 1,
+        conflictingIds: ["c1"],
+        addedFolders: 1,
+        skippedFolders: 0,
+        remappedFolderRefs: 1,
+      })
+      const reloadSpy = vi.fn()
+      Object.defineProperty(window, "location", {
+        configurable: true,
+        value: { ...window.location, reload: reloadSpy },
+      })
+
+      const { result } = await renderImportExport()
+      await act(() => result.current.selectImportFile(new File([""], "a.json")))
+      await act(() => result.current.runImport())
+
+      expect(mockImportSettings).toHaveBeenCalledWith(json, "merge")
+      expect(alertSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Option_Import_complete_merge"),
+      )
+      expect(alertSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Option_Import_preview_addedFolders:1"),
+      )
+      expect(alertSpy).toHaveBeenCalledWith(
+        expect.stringContaining("Option_Import_preview_remappedFolders:1"),
+      )
+      expect(reloadSpy).toHaveBeenCalledTimes(1)
     })
   })
 })
