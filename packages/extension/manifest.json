@@ -56,6 +56,7 @@
   "permissions": [
     "storage",
     "tabs",
+    "activeTab",
     "contextMenus",
     "declarativeNetRequest",
     "clipboardRead",
@@ -66,6 +67,9 @@
   "host_permissions": [
     "http://*/*",
     "https://*/*"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
   ],
   "web_accessible_resources": [
     {
@@ -100,6 +104,21 @@
         "mac": "Command+Shift+3"
       },
       "description": "Command slot 3"
+    },
+    "slot_4": {
+      "description": "Command slot 4"
+    },
+    "slot_5": {
+      "description": "Command slot 5"
+    },
+    "slot_6": {
+      "description": "Command slot 6"
+    },
+    "slot_7": {
+      "description": "Command slot 7"
+    },
+    "slot_8": {
+      "description": "Command slot 8"
     }
   }
 }

@@ -1,6 +1,11 @@
 import { SHORTCUT_NO_SELECTION_BEHAVIOR, SCREEN } from "@/const"
 import type { executeActionProps } from "@/services/contextMenus"
 import { Ipc, TabCommand } from "@/services/ipc"
+import {
+  commandUsesRegionCapture,
+  pageActionUsesSelectedText,
+} from "@/lib/commandGuards"
+import { startVisualSearchInTab } from "@/services/visualSearch/serviceWorker"
 import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { getCurrentTab } from "@/services/chrome"
 import { isEmpty } from "@/lib/utils"
@@ -54,7 +59,13 @@ const syncSidePanelShortcutIds = (): Promise<void> => {
         const command = settings.commands.find(
           (c) => c.id === shortcut.commandId,
         )
-        if (command && usesSidePanel(command)) ids.add(shortcut.id)
+        if (
+          command &&
+          !commandUsesRegionCapture(command) &&
+          usesSidePanel(command)
+        ) {
+          ids.add(shortcut.id)
+        }
       }
       sidePanelShortcutIds = ids
     } catch (error) {
@@ -136,6 +147,49 @@ async function handleShortcutCommand(
     }
     const enableSendTab =
       tab?.id && !isBrowserInternalUrl(tab.url) && !isBrowserStoreUrl(tab.url)
+
+    // Region-based commands (Visual Search or CapturedImage Page Actions)
+    // trigger snapshot-first region selection directly. If a CapturedImage
+    // Page Action also references {{SelectedText}}, preserve the existing
+    // selection-reading and noSelectionBehavior/clipboard-fallback logic.
+    if (commandUsesRegionCapture(command)) {
+      if (enableSendTab && tab?.id != null) {
+        let selectionText = ""
+        let selectionFromClipboard = false
+        if (pageActionUsesSelectedText(command)) {
+          const lastFocusedWindow = await chrome.windows
+            .getLastFocused()
+            .catch(() => undefined)
+          if (lastFocusedWindow?.focused) {
+            const selection = await Ipc.sendTab<
+              unknown,
+              string | Error | undefined
+            >(tab.id, TabCommand.getSelection)
+            if (typeof selection === "string") selectionText = selection
+          }
+          if (isEmpty(selectionText)) {
+            if (
+              shortcut.noSelectionBehavior ===
+              SHORTCUT_NO_SELECTION_BEHAVIOR.DO_NOTHING
+            ) {
+              return
+            } else if (
+              shortcut.noSelectionBehavior ===
+              SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD
+            ) {
+              selectionFromClipboard = true
+            }
+          }
+        }
+        await startVisualSearchInTab(tab.id, command, {
+          selectionText,
+          selectionFromClipboard,
+          pageUrl: tab.url ?? "",
+        })
+        executed = true
+      }
+      return
+    }
 
     // A global shortcut can be pressed while another app has focus. Then the
     // selection left in the page is ignored, as the user may have copied

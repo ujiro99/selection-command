@@ -17,7 +17,114 @@ import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { CACHE_SECTIONS } from "@/services/settings/settingsCache"
 import { isDataUrl } from "@/lib/dataUrl"
 import { isUrl } from "@/lib/url"
-import { APP_ID } from "@/const"
+import { APP_ID, ROOT_FOLDER } from "@/const"
+
+export type ImportMode = "merge" | "replace"
+
+export type ImportMergeSummary = {
+  addedCommands: number
+  identicalDuplicates: number
+  conflictingIds: string[]
+  addedFolders: number
+  skippedFolders: number
+  remappedFolderRefs: number
+}
+
+function stableStringify(value: unknown): string {
+  if (Array.isArray(value)) {
+    return `[${value.map(stableStringify).join(",")}]`
+  }
+  if (value != null && typeof value === "object") {
+    const obj = value as Record<string, unknown>
+    const keys = Object.keys(obj)
+      .filter((k) => obj[k] !== undefined)
+      .sort()
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(obj[k])}`).join(",")}}`
+  }
+  return JSON.stringify(value)
+}
+
+/**
+ * Compute a non-destructive merge of imported commands and folders into the
+ * current settings. Preserves current global settings, shortcuts, and ordering;
+ * keeps existing items on duplicate IDs and classifies identical vs conflicting.
+ */
+export function planMergeImport<T extends UserSettings>(
+  current: T,
+  imported: UserSettings,
+): { merged: T; summary: ImportMergeSummary } {
+  const existingFolders = Array.isArray(current.folders) ? current.folders : []
+  const importedFolders = Array.isArray(imported.folders)
+    ? imported.folders
+    : []
+  const folderIds = new Set(existingFolders.map((f) => f.id))
+  const mergedFolders = [...existingFolders]
+  let addedFolders = 0
+  let skippedFolders = 0
+  for (const folder of importedFolders) {
+    if (folderIds.has(folder.id)) {
+      skippedFolders++
+    } else {
+      folderIds.add(folder.id)
+      mergedFolders.push(folder)
+      addedFolders++
+    }
+  }
+
+  const existingCommands = Array.isArray(current.commands)
+    ? current.commands
+    : []
+  const importedCommands = Array.isArray(imported.commands)
+    ? imported.commands
+    : []
+  const existingById = new Map(existingCommands.map((c) => [c.id, c]))
+  const mergedCommands = [...existingCommands]
+  let addedCommands = 0
+  let identicalDuplicates = 0
+  const conflictingIds: string[] = []
+  let remappedFolderRefs = 0
+
+  for (const rawCmd of importedCommands) {
+    const existing = existingById.get(rawCmd.id)
+    if (existing) {
+      if (stableStringify(existing) === stableStringify(rawCmd)) {
+        identicalDuplicates++
+      } else {
+        conflictingIds.push(rawCmd.id)
+      }
+      continue
+    }
+    const parentFolderId = rawCmd.parentFolderId
+    const needsRemap =
+      parentFolderId != null &&
+      parentFolderId !== "" &&
+      parentFolderId !== ROOT_FOLDER &&
+      !folderIds.has(parentFolderId)
+    const nextCmd = needsRemap
+      ? { ...rawCmd, parentFolderId: ROOT_FOLDER }
+      : rawCmd
+    if (needsRemap) remappedFolderRefs++
+    existingById.set(nextCmd.id, nextCmd)
+    mergedCommands.push(nextCmd)
+    addedCommands++
+  }
+
+  return {
+    merged: {
+      ...current,
+      folders: mergedFolders,
+      commands: mergedCommands,
+    },
+    summary: {
+      addedCommands,
+      identicalDuplicates,
+      conflictingIds,
+      addedFolders,
+      skippedFolders,
+      remappedFolderRefs,
+    },
+  }
+}
 
 // Backup type constants
 export const BACKUP_TYPES = {
@@ -142,11 +249,21 @@ export function readSettingsFile(file: File): Promise<UserSettings> {
 
 /**
  * Import settings, keeping the user's local-only states.
+ * Defaults to "replace" for existing programmatic callers; the UI defaults to "merge".
  */
-export async function importSettings(importJson: UserSettings): Promise<void> {
-  await Settings.set(
-    await prepareImport(importJson, await enhancedSettings.get()),
-  )
+export async function importSettings(
+  importJson: UserSettings,
+  mode: ImportMode = "replace",
+): Promise<ImportMergeSummary | null> {
+  const current = await enhancedSettings.get()
+  if (mode === "merge") {
+    const migratedImport = await prepareImport(importJson, current)
+    const { merged, summary } = planMergeImport(current, migratedImport)
+    await Settings.set(merged)
+    return summary
+  }
+  await Settings.set(await prepareImport(importJson, current))
+  return null
 }
 
 async function prepareImport(importJson: UserSettings, current: UserStats) {

@@ -4,7 +4,7 @@ import { STYLE, SIDE, ROOT_FOLDER } from "@/const"
 import { TEST_IDS } from "@/testIds"
 import { useSettingsWithImageCache } from "@/hooks/useSettingsWithImageCache"
 import { cn } from "@/lib/utils"
-import { isSelectionCommand } from "@/lib/commandGuards"
+import { isSelectionCommand, commandSupportsInput } from "@/lib/commandGuards"
 import { toCommandTree } from "@/services/option/commandTree"
 import { usePopupContext } from "@/hooks/usePopupContext"
 import type { Command } from "@/types"
@@ -18,15 +18,16 @@ export function Menu(): JSX.Element {
   const [hoverContent, setHoverContent] = useState("")
   const { commands, folders, userSettings, loading } =
     useSettingsWithImageCache()
-  const { extraCommands } = usePopupContext()
+  const { extraCommands, inputMode } = usePopupContext()
   const isHorizontal = userSettings.style === STYLE.HORIZONTAL
   const side = userSettings.popupPlacement?.side ?? SIDE.top
+  const effectiveInputMode = inputMode ?? "text"
 
   // Wait for the user's commands before adding the extras, so the menu does
   // not open with the extras alone and then shift as the rest arrive.
   const commandTree = toCommandTree(
     (loading ? commands : mergeExtraCommands(commands, extraCommands)).filter(
-      isSelectionCommand,
+      (cmd) => commandSupportsInput(cmd, effectiveInputMode),
     ),
     folders,
   )

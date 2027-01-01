@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Save } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -30,13 +30,33 @@ type InputEditorProps = {
   onSubmit: (value: string) => void
   portal?: boolean
   userVariables?: Array<UserVariable>
+  /** When true, exposes the File Attach menu (including CapturedImage) for filePaste steps. */
+  showFilePaste?: boolean
+  /** When true, disables saving an empty value (e.g. when converting to a filePaste step). */
+  requireNonEmpty?: boolean
 }
 
 export function InputEditor(props: InputEditorProps) {
   const defaultVal = convSymbolsToReadableKeys(props.value ?? "")
   const [textarea, setTextarea] = useState<HTMLTextAreaElement | null>(null)
+  const [hasValue, setHasValue] = useState(defaultVal.trim().length > 0)
+
+  useEffect(() => {
+    setHasValue(defaultVal.trim().length > 0)
+  }, [defaultVal, props.open])
+
+  useEffect(() => {
+    if (!textarea) return
+    const sync = () => setHasValue(textarea.value.trim().length > 0)
+    sync()
+    textarea.addEventListener("input", sync)
+    return () => textarea.removeEventListener("input", sync)
+  }, [textarea])
+
+  const saveDisabled = props.requireNonEmpty === true && !hasValue
 
   const handleSubmit = () => {
+    if (saveDisabled) return
     props.onSubmit(convReadableKeysToSymbols(textarea?.value || ""))
   }
 
@@ -60,7 +80,7 @@ export function InputEditor(props: InputEditorProps) {
             <InputMenu
               targetElm={textarea}
               className="w-fit relative left-full -translate-x-full -top-1"
-              hideFilePaste
+              hideFilePaste={!props.showFilePaste}
               userVariables={props.userVariables}
             />
             <Textarea
@@ -78,7 +98,11 @@ export function InputEditor(props: InputEditorProps) {
                 {t("PageAction_InputEditor_cancel")}
               </Button>
             </DialogClose>
-            <Button type="button" onClick={handleSubmit}>
+            <Button
+              type="button"
+              onClick={handleSubmit}
+              disabled={saveDisabled}
+            >
               <Save size={16} className="mr-0.5" />
               {t("PageAction_InputEditor_save")}
             </Button>

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from "react"
-import { Trash2, Check } from "lucide-react"
+import { Trash2, Check, Paperclip } from "lucide-react"
 
 import {
   Popover,
@@ -17,7 +17,7 @@ import zc from "@/components/zoomCompensation.module.css"
 
 import { cn, capitalize, onHover } from "@/lib/utils"
 import { t } from "@/services/i18n"
-import { paramToStr } from "@/services/pageAction"
+import { getFilePasteTargetSelector, paramToStr } from "@/services/pageAction"
 import type { PageActionStep, DeepPartial } from "@/types"
 import type { PageAction } from "@/services/pageAction"
 import { PAGE_ACTION_EVENT } from "@/const"
@@ -26,6 +26,12 @@ const isInputParam = (
   param: PageAction.Parameter,
 ): param is PageAction.Input => {
   return param.type === PAGE_ACTION_EVENT.input
+}
+
+const isFilePasteParam = (
+  param: PageAction.Parameter,
+): param is PageAction.FilePaste => {
+  return param.type === PAGE_ACTION_EVENT.filePaste
 }
 
 const isKeyboardParam = (
@@ -40,6 +46,11 @@ const isScrollParam = (
   return param.type === PAGE_ACTION_EVENT.scroll
 }
 
+export type StepDraft = {
+  delayMs: number
+  label: string
+}
+
 type Props = {
   step: PageActionStep
   className?: string
@@ -48,6 +59,7 @@ type Props = {
   failedMessage: string | undefined
   onClickRemove: (id: string) => void
   onClickEdit: (id: string) => void
+  onConvertToFilePaste?: (id: string, draft: StepDraft) => void
   onChange: (id: string, partial: DeepPartial<PageActionStep>) => void
   testId?: string
 }
@@ -65,10 +77,21 @@ export function PageActionItem(props: Props): JSX.Element {
 
   const param = step.param
   const isInput = isInputParam(param)
+  const isFilePaste = isFilePasteParam(param)
   const isKey = isKeyboardParam(param)
   const isScroll = isScrollParam(param)
+  const canConvertToFilePaste =
+    props.onConvertToFilePaste != null &&
+    getFilePasteTargetSelector(param) != null
 
   const contentRef = useRef<HTMLDivElement | null>(null)
+
+  const readDraft = (): StepDraft => {
+    let delayMs = parseInt(delayInputRef.current?.value ?? "0", 10)
+    isNaN(delayMs) && (delayMs = 0)
+    const label = labelInputRef.current?.value ?? ""
+    return { delayMs, label }
+  }
 
   const onHoverTrigger = (hover: boolean) => {
     if (isEditing && !hover) return
@@ -85,16 +108,22 @@ export function PageActionItem(props: Props): JSX.Element {
   }
 
   const handleClickEditFinish = () => {
-    let delayMs = parseInt(delayInputRef.current?.value ?? "0", 10)
-    isNaN(delayMs) && (delayMs = 0)
-    const label = labelInputRef.current?.value ?? ""
+    const { delayMs, label } = readDraft()
     props.onChange(step.id, { delayMs, param: { label } })
     setIsEditing(false)
   }
 
   const handleEditInputValue = () => {
-    if (!isEditing || !isInput) return
+    if (!isEditing || (!isInput && !isFilePaste)) return
     props.onClickEdit(step.id)
+  }
+
+  const handleConvertToFilePaste = () => {
+    if (!props.onConvertToFilePaste || !canConvertToFilePaste) return
+    const draft = readDraft()
+    setIsEditing(false)
+    setIsOpen(false)
+    props.onConvertToFilePaste(step.id, draft)
   }
 
   const handleClickRemove = () => {
@@ -184,7 +213,7 @@ export function PageActionItem(props: Props): JSX.Element {
                 />
               </div>
 
-              {(isInput || isScroll || isKey) && (
+              {(isInput || isFilePaste || isScroll || isKey) && (
                 <div className="flex items-center gap-1">
                   <label className="w-1/3 text-xs">
                     {t("Option_pageAction_value")}
@@ -192,7 +221,7 @@ export function PageActionItem(props: Props): JSX.Element {
                   <pre
                     className={cn(
                       "w-2/3 max-h-32 truncate text-xs p-2 bg-gray-100 dark:bg-(--sc-input-bg,var(--color-gray-800)) font-mono rounded-sm whitespace-pre-line",
-                      isInput &&
+                      (isInput || isFilePaste) &&
                         isEditing && [
                           "border border-gray-300 dark:border-gray-700 shadow-sm cursor-pointer",
                           zc.border,
@@ -221,6 +250,18 @@ export function PageActionItem(props: Props): JSX.Element {
                   }}
                 />
               </div>
+
+              {isEditing && canConvertToFilePaste && (
+                <button
+                  type="button"
+                  className="w-full mt-1 px-2 py-1 text-xs font-medium rounded-sm border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 inline-flex items-center justify-center gap-1.5"
+                  onClick={handleConvertToFilePaste}
+                  data-testid="page-action-convert-to-file-paste"
+                >
+                  <Paperclip className="size-3.5" />
+                  {t("PageAction_Item_convertToFilePaste")}
+                </button>
+              )}
             </div>
 
             <div className="flex justify-end gap-0.5 mt-2">

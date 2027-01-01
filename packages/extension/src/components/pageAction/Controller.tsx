@@ -7,8 +7,10 @@ import {
   RotateCcw,
   Check,
   LoaderCircle,
+  Paperclip,
 } from "lucide-react"
 import { StepList } from "@/components/pageAction/StepList"
+import type { StepDraft } from "@/components/pageAction/PageActionItem"
 import { usePageActionContext } from "@/hooks/pageAction/usePageActionContext"
 import { PageActionListener as Listener } from "@/services/pageAction"
 import { Ipc, ServiceWorkerCommand, RunPageAction } from "@/services/ipc"
@@ -29,6 +31,8 @@ type Props = {
   isRecordEnabled: boolean
   onClickRemove: (id: string) => void
   onClickEdit: (id: string) => void
+  onConvertToFilePaste?: (id: string, draft: StepDraft) => void
+  onClickAttachFile?: () => void
   onChange: (id: string, partial: DeepPartial<PageActionStep>) => void
 }
 
@@ -97,15 +101,15 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
     return (
       <div
         className={cn(
-          "flex flex-col items-center gap-2 w-fit pointer-events-auto",
-          "backdrop-blur-sm bg-gray-100/60 dark:bg-gray-900/80 rounded-md py-4 pl-5 pr-3 shadow-md",
+          "flex flex-col items-stretch gap-2 w-fit pointer-events-auto",
+          "backdrop-blur-sm bg-gray-100/60 dark:bg-gray-900/80 py-4 pl-5 pr-4 shadow-md",
           zc.rounded,
           zc.shadowMd,
         )}
         ref={ref}
         data-hover={hover}
       >
-        <div className="controller flex w-100 justify-between">
+        <div className="controller flex items-center justify-between gap-4 min-w-100 w-full whitespace-nowrap">
           {isListening ? (
             <button
               type="button"
@@ -146,7 +150,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
             </button>
           )}
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               className={css.button}
               onClick={() => finish()}
@@ -182,9 +186,22 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
                 {t("PageAction_Controller_reset")}
               </span>
             </button>
+            {props.onClickAttachFile && !isRunning && (
+              <button
+                type="button"
+                className={css.button}
+                onClick={props.onClickAttachFile}
+                data-testid="page-action-attach-file-button"
+              >
+                <Paperclip className="size-3.5 stroke-gray-600 dark:stroke-gray-400" />
+                <span className={css.buttonLabel}>
+                  {t("PageAction_InputMenu_fileAttach")}
+                </span>
+              </button>
+            )}
           </div>
         </div>
-        <div className="timeline relative w-104.5 h-6">
+        <div className="timeline relative min-w-104.5 w-full h-6">
           <StepList
             steps={props.steps}
             currentId={currentId}
@@ -192,6 +209,7 @@ export const Controller = forwardRef<HTMLDivElement, Props>(
             failedMessage={failedMessage}
             onClickRemove={props.onClickRemove}
             onClickEdit={props.onClickEdit}
+            onConvertToFilePaste={props.onConvertToFilePaste}
             onChange={props.onChange}
             onChangeHover={setHover}
           />

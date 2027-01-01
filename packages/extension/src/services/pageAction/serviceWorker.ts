@@ -153,6 +153,25 @@ export const add = (
         if (context.urlChanged) {
           step.delayMs = DELAY_AFTER_URL_CHANGED
         }
+      } else if (type === EVENT.filePaste) {
+        // Mirror `input`: a click used solely to focus the target before
+        // attaching a file is redundant on replay.
+        if (
+          (prevType === "click" || prevType === "doubleClick") &&
+          isSameElement(prev.param)
+        ) {
+          steps.pop()
+        } else if (
+          prevType === EVENT.filePaste &&
+          isSameElement(prev.param) &&
+          (prev.param as PageAction.FilePaste).value ===
+            (step.param as PageAction.FilePaste).value
+        ) {
+          // Collapse duplicate consecutive filePaste steps targeting the same
+          // element and attachment source, while preserving distinct sources.
+          response(true)
+          return
+        }
       } else if (type === "input") {
         // Remove preceding click on the same element when an input step follows;
         // the input step is sufficient for replay (the dispatcher applies focus if needed).
@@ -267,13 +286,18 @@ export const update = (
     const index = steps.findIndex((s) => s.id === param.id)
     if (index !== -1) {
       const step = steps[index]
+      const nextParam =
+        param.partial.param?.type &&
+        param.partial.param.type !== step.param.type
+          ? (param.partial.param as PageAction.Parameter)
+          : ({
+              ...step.param,
+              ...param.partial.param,
+            } as PageAction.Parameter)
       steps[index] = {
         ...step,
         ...param.partial,
-        param: {
-          ...step.param,
-          ...param.partial.param,
-        } as PageAction.Parameter,
+        param: nextParam,
       }
       await Storage.set<PageActionRecordingData>(
         SESSION_STORAGE_KEY.PA_RECORDING,
@@ -505,6 +529,9 @@ const run = (
     pageHtml,
     selectionHtml,
   } = param
+  // Scoped strictly to this execution session; cleared in `finally` on
+  // completion, cancellation, timeout, or failure.
+  let sessionCapturedImage = param.capturedImage
   const tabId = param.tabId || sender.tab?.id
   if (tabId == null) {
     console.error("tabId not found")
@@ -548,6 +575,7 @@ const run = (
         userVariables,
         pageHtml: isFilePaste ? pageHtml : undefined,
         selectionHtml: isFilePaste ? selectionHtml : undefined,
+        capturedImage: isFilePaste ? sessionCapturedImage : undefined,
       })
       if (ret == null) {
         if (retryCount >= RETRY_MAX) {
@@ -638,6 +666,7 @@ const run = (
       console.error("PageAction run error:", errorMessage)
       response(false)
     } finally {
+      sessionCapturedImage = undefined
       await RunningStatus.clearTab(tabId)
     }
   }

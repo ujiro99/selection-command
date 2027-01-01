@@ -3,6 +3,7 @@ import { ServiceWorkerData } from "@/services/serviceWorkerData"
 import { SESSION_STORAGE_KEY } from "@/services/storage/const"
 import { PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { PageActionStep, UserVariable } from "@/types"
+import type { PageAction } from "@/services/pageAction/pageActionTypes"
 import { isServiceWorker } from "@/lib/utils"
 import { isBrowserStoreUrl } from "@/lib/url"
 
@@ -91,6 +92,13 @@ export enum ServiceWorkerCommand {
   savePictureInPictureSize = "savePictureInPictureSize",
   fetchWiktionaryDefinition = "fetchWiktionaryDefinition",
   fetchExchangeRates = "fetchExchangeRates",
+  // Visual Search
+  preOpenVisualSearchSidePanel = "preOpenVisualSearchSidePanel",
+  captureVisualSnapshot = "captureVisualSnapshot",
+  captureRegion = "captureRegion",
+  discardVisualCapture = "discardVisualCapture",
+  executeVisualSearch = "executeVisualSearch",
+  executeVisualSearchFromSnapshot = "executeVisualSearchFromSnapshot",
   // Hub
   shareCommandToHub = "shareCommandToHub",
   editCommandToHub = "editCommandToHub",
@@ -128,6 +136,8 @@ export enum TabCommand {
   // PageAction
   sendWindowSize = "sendWindowSize",
   execPageAction = "execPageAction",
+  // Visual Search
+  startRegionSelection = "startRegionSelection",
   // Developer tools
   checkAiSelectors = "checkAiSelectors",
 }
@@ -185,6 +195,7 @@ export type RunPageAction = {
   userVariables?: Array<UserVariable>
   pageHtml?: string
   selectionHtml?: string
+  capturedImage?: PageAction.RuntimeImageInput
 }
 
 /**
@@ -204,7 +215,10 @@ export type SidePanelPendingAction = {
   clipboardForSteps?: boolean
   pageHtml?: string
   selectionHtml?: string
+  capturedImage?: PageAction.RuntimeImageInput
   userVariables?: Array<UserVariable>
+  /** Timestamp set when enqueued; used to expire stale unconsumed entries. */
+  createdAt?: number
 }
 
 export namespace ExecPageAction {
@@ -217,6 +231,7 @@ export namespace ExecPageAction {
     userVariables?: Array<UserVariable>
     pageHtml?: string
     selectionHtml?: string
+    capturedImage?: PageAction.RuntimeImageInput
   }
   export type Return = {
     result: boolean

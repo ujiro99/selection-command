@@ -18,10 +18,13 @@ import {
   isAiPromptCommand,
   isSearchCommand,
   isPageActionCommand,
+  isVisualSearchCommand,
+  pageActionUsesCapturedImage,
 } from "@/lib/commandGuards"
 import css from "./ShortcutList.module.css"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
 import { paramToStr } from "@/services/pageAction/helper"
+import { mergeShortcutSlots } from "@/services/shortcut/slots"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
@@ -57,7 +60,13 @@ const referencesPlaceholder = (
     return hasPlaceholder(command.aiPromptOption.prompt)
   }
 
-  // copy / getTextStyles / linkPopup always operate on the current selection.
+  // Visual Search captures a screen region rather than reading selected text
+  // or clipboard content.
+  if (isVisualSearchCommand(command)) {
+    return false
+  }
+
+  // copy / getTextStyles / linkPopup / hoverCard always operate on the current selection.
   return true
 }
 
@@ -70,17 +79,24 @@ const willUseClipboard = (command: Command): boolean =>
 const isTextSelectionOnly = (command: Command) => {
   const { openMode } = command
 
-  // Search and AiPrompt commands can use the clipboard in every open mode,
-  // the side panel included: the service worker reads it through the
-  // offscreen document, which works while the side panel has the focus.
-  if (isSearchCommand(command) || isAiPromptCommand(command)) {
+  // Search, AiPrompt, and Visual Search do not require a text selection:
+  // Search/AiPrompt can fall back to the clipboard, and Visual Search starts
+  // region capture directly.
+  if (
+    isSearchCommand(command) ||
+    isAiPromptCommand(command) ||
+    isVisualSearchCommand(command)
+  ) {
     return false
   }
 
   if (isPageActionCommand(command)) {
+    const usesImageOnly = pageActionUsesCapturedImage(command)
     return (
       command.pageActionOption.openMode === PAGE_ACTION_OPEN_MODE.CURRENT_TAB &&
-      willUseClipboard(command)
+      (usesImageOnly
+        ? referencesPlaceholder(command, hasSelectionPlaceholder)
+        : willUseClipboard(command))
     )
   }
 
@@ -186,15 +202,14 @@ export function ShortcutList({ control }: ShortcutListProps) {
   }, [])
 
   useEffect(() => {
-    // Initialize the shortcuts
-    if (!isShortcutsEmpty) return
-    const initialData = commands.map((cmd) => ({
-      id: cmd.name || "",
-      commandId: SHORTCUT_PLACEHOLDER,
-      noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
-    }))
-    replace(initialData)
-  }, [isShortcutsEmpty, replace, commands, userCommands])
+    if (commands.length === 0) return
+    const current = (shortcutValues ?? []) as ShortcutCommand[]
+    const commandIds = commands.map((cmd) => cmd.name || "").filter(Boolean)
+    const existingIds = new Set(current.map((s) => s?.id))
+    const hasMissingSlot = commandIds.some((id) => !existingIds.has(id))
+    if (!isShortcutsEmpty && !hasMissingSlot) return
+    replace(mergeShortcutSlots(current, commandIds))
+  }, [isShortcutsEmpty, replace, commands, shortcutValues])
 
   const options = useMemo(
     () => toCommandOptions(userCommands, folders, createNameRender),
@@ -237,8 +252,9 @@ export function ShortcutList({ control }: ShortcutListProps) {
         </span>
       </p>
       <div className="space-y-4">
-        {fields.map((_, index) => {
-          const chromeCmd = commands[index]
+        {fields.map((field, index) => {
+          const chromeCmd =
+            commands.find((cmd) => cmd.name === field.id) ?? commands[index]
           if (!chromeCmd) return null
 
           const opts = [

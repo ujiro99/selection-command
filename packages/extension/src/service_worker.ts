@@ -39,6 +39,15 @@ import {
   registerLifecycleListeners,
 } from "@/services/lifecycle/serviceWorker"
 import { registerShortcutListeners } from "@/services/shortcut/serviceWorker"
+import { clearTabCaptures } from "@/services/visualSearch/captureCache"
+import {
+  handleCaptureRegion,
+  handleCaptureVisualSnapshot,
+  handleDiscardVisualCapture,
+  handleExecuteVisualSearch,
+  handleExecuteVisualSearchFromSnapshot,
+  handlePreOpenVisualSearchSidePanel,
+} from "@/services/visualSearch/serviceWorker"
 import {
   openHoverCardWindow,
   onHoverCardWindowRemoved,
@@ -548,6 +557,16 @@ const commandFuncs = {
     return true
   },
 
+  // Visual Search
+  [ServiceWorkerCommand.preOpenVisualSearchSidePanel]:
+    handlePreOpenVisualSearchSidePanel,
+  [ServiceWorkerCommand.captureVisualSnapshot]: handleCaptureVisualSnapshot,
+  [ServiceWorkerCommand.captureRegion]: handleCaptureRegion,
+  [ServiceWorkerCommand.discardVisualCapture]: handleDiscardVisualCapture,
+  [ServiceWorkerCommand.executeVisualSearch]: handleExecuteVisualSearch,
+  [ServiceWorkerCommand.executeVisualSearchFromSnapshot]:
+    handleExecuteVisualSearchFromSnapshot,
+
   //
   // Hub
   //
@@ -833,6 +852,12 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   forgetSidePanelGeneration(tabId)
   updateActiveTabId()
   PageActionServiceWorker.unregisterSidePanelHostTab(tabId)
+  clearTabCaptures(tabId)
+})
+chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
+  if (changeInfo.url) {
+    clearTabCaptures(tabId)
+  }
 })
 getSidePanelEvent("onClosed")?.addListener(({ tabId }) => {
   if (tabId != null) markSidePanelClosed(tabId)

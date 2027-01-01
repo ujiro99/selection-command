@@ -109,6 +109,16 @@ export namespace PageAction {
     selectorType: SelectorType
   }
 
+  /**
+   * Explicitly typed binary image input supplied at runtime (never persisted
+   * inside string-based user variables or written to the system clipboard).
+   */
+  export type RuntimeImageInput = {
+    dataUrl: string
+    fileName: string
+    fileType: string
+  }
+
   export type FilePaste = {
     type: PAGE_ACTION_EVENT.filePaste
     label: string
@@ -122,6 +132,7 @@ export namespace PageAction {
   export type FilePasteExec = FilePaste & {
     pageHtml?: string
     selectionHtml?: string
+    capturedImage?: RuntimeImageInput
   }
 
   export type Scroll = {

@@ -6,6 +6,7 @@ import {
   Languages,
   FileCode,
   Code,
+  Image as ImageIcon,
   ChevronDown,
   ChevronUp,
   Braces,
@@ -166,6 +167,10 @@ const useVisibleDelay = (props: useDelayProps) => {
 
 export function InputPopup(props: {
   userVariables?: Array<UserVariable>
+  onSelectFileAttach?: (
+    source: INSERT.CAPTURED_IMAGE | INSERT.PAGE_HTML | INSERT.SELECTION_HTML,
+    targetElm: HTMLElement | Text,
+  ) => void
 }): JSX.Element {
   const [targetElm, setTargetElm] = useState<HTMLElement | Text | null>(null)
   const [disabled, setDisabled] = useState(false)
@@ -251,7 +256,18 @@ export function InputPopup(props: {
             <InputMenu
               targetElm={targetElm}
               disabled={disabled}
-              hideFilePaste
+              hideFilePaste={!props.onSelectFileAttach}
+              onSelectFileAttach={
+                props.onSelectFileAttach
+                  ? (source) => {
+                      const target = targetElm
+                      setMenuVisible(false)
+                      setShouldRender(false)
+                      setTargetElm(null)
+                      props.onSelectFileAttach!(source, target)
+                    }
+                  : undefined
+              }
               userVariables={props.userVariables}
             />
           </PopoverContent>
@@ -267,9 +283,20 @@ type MenuProps = {
   disabled?: boolean
   hideFilePaste?: boolean
   fileAttachDisabled?: boolean
+  /** Optional direct handler for Attach File items (creates a filePaste step during recording). */
+  onSelectFileAttach?: (
+    source: INSERT.CAPTURED_IMAGE | INSERT.PAGE_HTML | INSERT.SELECTION_HTML,
+  ) => void
   /** User variables offered as insertable placeholders alongside the built-in ones. */
   userVariables?: Array<UserVariable>
 }
+
+const isFileAttachSource = (
+  menu: INSERT,
+): menu is INSERT.CAPTURED_IMAGE | INSERT.PAGE_HTML | INSERT.SELECTION_HTML =>
+  menu === INSERT.CAPTURED_IMAGE ||
+  menu === INSERT.PAGE_HTML ||
+  menu === INSERT.SELECTION_HTML
 
 export function InputMenu(props: MenuProps): JSX.Element {
   const disabled = props.disabled ?? false
@@ -284,6 +311,11 @@ export function InputMenu(props: MenuProps): JSX.Element {
   const showFileAttachMenu = !props.hideFilePaste
 
   const onClickItem = async (menu: INSERT) => {
+    if (isFileAttachSource(menu) && props.onSelectFileAttach) {
+      props.onSelectFileAttach(menu)
+      setSelectedMenu("")
+      return
+    }
     if (props.targetElm) {
       insertText(props.targetElm, t(LocaleKey + menu))
     }
@@ -412,6 +444,13 @@ export function InputMenu(props: MenuProps): JSX.Element {
               >
                 <Code className="size-4 mr-2 stroke-gray-600 dark:stroke-gray-400" />
                 {t("PageAction_InputMenu_selectionHtml")}
+              </InputMenuItem>
+              <InputMenuItem
+                onClick={onClickItem}
+                value={INSERT.CAPTURED_IMAGE}
+              >
+                <ImageIcon className="size-4 mr-2 stroke-gray-600 dark:stroke-gray-400" />
+                {t("PageAction_InputMenu_capturedImage")}
               </InputMenuItem>
             </MenubarContent>
           </MenubarMenu>

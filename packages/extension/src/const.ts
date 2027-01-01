@@ -32,6 +32,7 @@ export enum COMMAND_TYPE {
   HOVER_CARD = "hoverCard",
   // A HOVER_CARD command with the currency provider.
   CURRENCY = "currency",
+  VISUAL_SEARCH = "visualSearch",
   API = "api",
   OPTION = "option",
 }
@@ -51,6 +52,7 @@ export const OPEN_MODE_TYPE_MAP = {
   [OPEN_MODE.OPTION]: COMMAND_TYPE.OPTION,
   [OPEN_MODE.ADD_PAGE_RULE]: COMMAND_TYPE.OPTION,
   [OPEN_MODE.HOVER_CARD]: COMMAND_TYPE.HOVER_CARD,
+  [OPEN_MODE.VISUAL_SEARCH]: COMMAND_TYPE.VISUAL_SEARCH,
 } as const satisfies Record<OPEN_MODE, COMMAND_TYPE>
 
 // Reverse mapping: COMMAND_TYPE -> OPEN_MODE[]
@@ -70,6 +72,7 @@ export const COMMAND_TYPE_OPEN_MODES_MAP = {
   [COMMAND_TYPE.GET_TEXT_STYLES]: [OPEN_MODE.GET_TEXT_STYLES],
   [COMMAND_TYPE.HOVER_CARD]: [OPEN_MODE.HOVER_CARD],
   [COMMAND_TYPE.CURRENCY]: [OPEN_MODE.HOVER_CARD],
+  [COMMAND_TYPE.VISUAL_SEARCH]: [OPEN_MODE.VISUAL_SEARCH],
   [COMMAND_TYPE.OPTION]: [OPEN_MODE.OPTION, OPEN_MODE.ADD_PAGE_RULE],
 } as const
 
@@ -119,6 +122,11 @@ export const COMMAND_TYPE_METADATA = {
     titleKey: "commandType_currency_title",
     descKey: "commandType_currency_desc",
   },
+  [COMMAND_TYPE.VISUAL_SEARCH]: {
+    iconName: "ScanSearch",
+    titleKey: "commandType_visualSearch_title",
+    descKey: "commandType_visualSearch_desc",
+  },
   [COMMAND_TYPE.API]: {
     iconName: "Code",
     titleKey: "commandType_api_title",
@@ -140,6 +148,7 @@ export const COMMAND_TYPE_GROUPS = [
       COMMAND_TYPE.SEARCH,
       COMMAND_TYPE.AI_PROMPT,
       COMMAND_TYPE.PAGE_ACTION,
+      COMMAND_TYPE.VISUAL_SEARCH,
     ],
   },
   {

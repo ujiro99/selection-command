@@ -11,7 +11,7 @@ import {
   hasAvailableBackup,
   getAvailableBackups,
 } from "@/services/settings/importExport"
-import type { BackupType } from "@/services/settings/importExport"
+import type { BackupType, ImportMode } from "@/services/settings/importExport"
 
 import css from "./Option.module.css"
 
@@ -32,6 +32,9 @@ export function ImportExport() {
   const [restoreDialog, setRestoreDialog] = useState(false)
   const {
     importJson,
+    importMode,
+    setImportMode,
+    mergePreview,
     backupStatus,
     selectedBackupType,
     setSelectedBackupType,
@@ -141,11 +144,18 @@ export function ImportExport() {
         open={importDialog}
         onClose={handleImportClose}
         title={"Import settings"}
-        description={() => (
-          <span
-            dangerouslySetInnerHTML={{ __html: t("Option_Import_Description") }}
-          />
-        )}
+        description={() =>
+          importMode === "merge" ? (
+            <span>
+              Add new commands and folders from the file while keeping your
+              existing settings, shortcuts, and conflicting IDs.
+            </span>
+          ) : (
+            <span
+              dangerouslySetInnerHTML={{ __html: t("Option_Import_Description") }}
+            />
+          )
+        }
         okText={t("Option_Import")}
         okDisabled={importJson == null}
       >
@@ -157,6 +167,52 @@ export function ImportExport() {
           className={`${css.buttonImport}`}
           data-testid={TEST_IDS.importFileInput}
         />
+        <RadioGroup
+          value={importMode}
+          onValueChange={(value) => setImportMode(value as ImportMode)}
+          className="mt-4 space-y-2"
+        >
+          <div className="flex items-start space-x-2">
+            <RadioGroupItem value="merge" id="import-mode-merge" className="mt-0.5" />
+            <label htmlFor="import-mode-merge" className="text-sm cursor-pointer">
+              <span className="font-medium">Merge (default)</span>
+              <span className="block text-xs text-gray-600 dark:text-gray-400">
+                Keep existing commands, settings, and shortcuts; skip duplicate IDs.
+              </span>
+            </label>
+          </div>
+          <div className="flex items-start space-x-2">
+            <RadioGroupItem value="replace" id="import-mode-replace" className="mt-0.5" />
+            <label htmlFor="import-mode-replace" className="text-sm cursor-pointer">
+              <span className="font-medium">Replace</span>
+              <span className="block text-xs text-gray-600 dark:text-gray-400">
+                Replace existing commands, folders, and settings with the file.
+              </span>
+            </label>
+          </div>
+        </RadioGroup>
+        {importMode === "merge" && mergePreview && (
+          <div
+            className="mt-3 rounded-md border border-border p-2.5 text-xs space-y-1 text-gray-700 dark:text-gray-300"
+            data-testid="import-merge-preview"
+          >
+            <div>New commands to add: {mergePreview.addedCommands}</div>
+            <div>
+              Identical duplicates skipped: {mergePreview.identicalDuplicates}
+            </div>
+            <div>
+              Conflicting IDs (kept existing):{" "}
+              {mergePreview.conflictingIds.length}
+            </div>
+            <div>New folders to add: {mergePreview.addedFolders}</div>
+            {mergePreview.remappedFolderRefs > 0 && (
+              <div>
+                Missing folder references remapped to root:{" "}
+                {mergePreview.remappedFolderRefs}
+              </div>
+            )}
+          </div>
+        )}
       </Dialog>
       <Dialog
         open={restoreDialog}

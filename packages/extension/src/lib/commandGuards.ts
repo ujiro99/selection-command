@@ -4,6 +4,7 @@ import {
   SEARCH_OPEN_MODE,
   COMMAND_TYPE,
   OPEN_MODE_TYPE_MAP,
+  PAGE_ACTION_EVENT,
 } from "@/const"
 import type {
   SelectionCommand,
@@ -15,8 +16,14 @@ import type {
   CopyCommand,
   ApiCommand,
   HoverCardCommand,
+  VisualSearchCommand,
 } from "@/types"
 import { TEXT_STYLE_PROVIDER_ID } from "@/services/hoverCard/providerIds"
+import { INSERT, toInsertTemplate } from "@/services/pageAction/insertSymbols"
+import type { CommandInputMode } from "@/services/visualSearch/types"
+
+const CAPTURED_IMAGE_TEMPLATE = toInsertTemplate(INSERT.CAPTURED_IMAGE)
+const SELECTED_TEXT_TEMPLATE = toInsertTemplate(INSERT.SELECTED_TEXT)
 
 type SearchOpenMode = (typeof SEARCH_OPEN_MODE)[number]
 
@@ -100,6 +107,75 @@ export function isHoverCardCommand(
     "hoverCardOption" in data &&
     data.hoverCardOption != null
   )
+}
+
+export function isVisualSearchCommand(
+  data: unknown,
+): data is WithOpenMode<VisualSearchCommand, OPEN_MODE.VISUAL_SEARCH> {
+  return (
+    hasOpenMode(data) &&
+    data.openMode === OPEN_MODE.VISUAL_SEARCH &&
+    "visualSearchOption" in data &&
+    data.visualSearchOption != null
+  )
+}
+
+/**
+ * Whether a Page Action command contains at least one filePaste step referencing
+ * the runtime `{{CapturedImage}}` binary image placeholder.
+ */
+export function pageActionUsesCapturedImage(
+  command: unknown,
+): command is WithOpenMode<PageActionCommand, OPEN_MODE.PAGE_ACTION> {
+  if (!isPageActionCommand(command)) return false
+  return command.pageActionOption.steps.some(
+    (step) =>
+      step.param.type === PAGE_ACTION_EVENT.filePaste &&
+      step.param.value.trim() === CAPTURED_IMAGE_TEMPLATE,
+  )
+}
+
+/**
+ * Whether a Page Action command references the `{{SelectedText}}` placeholder
+ * in any input/filePaste step value.
+ */
+export function pageActionUsesSelectedText(command: unknown): boolean {
+  if (!isPageActionCommand(command)) return false
+  return command.pageActionOption.steps.some(
+    (step) =>
+      (step.param.type === PAGE_ACTION_EVENT.input ||
+        step.param.type === PAGE_ACTION_EVENT.filePaste) &&
+      step.param.value.includes(SELECTED_TEXT_TEMPLATE),
+  )
+}
+
+/**
+ * Whether invoking the command starts the snapshot-first region capture flow
+ * (either a built-in Visual Search command or a CapturedImage Page Action).
+ */
+export function commandUsesRegionCapture(
+  command: unknown,
+): command is
+  | WithOpenMode<VisualSearchCommand, OPEN_MODE.VISUAL_SEARCH>
+  | WithOpenMode<PageActionCommand, OPEN_MODE.PAGE_ACTION> {
+  return isVisualSearchCommand(command) || pageActionUsesCapturedImage(command)
+}
+
+/**
+ * Whether a command supports the given input capability.
+ * Existing commands operate on selected text ("text"); visual search and
+ * CapturedImage Page Action commands operate on captured image regions ("region").
+ */
+export function commandSupportsInput(
+  command: unknown,
+  inputMode: CommandInputMode,
+): boolean {
+  if (inputMode === "region") {
+    return commandUsesRegionCapture(command)
+  }
+  // Normal text-selection popup lists region-capture commands as an invocation
+  // trigger so users can launch them from the popup they already know.
+  return isSelectionCommand(command)
 }
 
 /** A HOVER_CARD command that converts an amount of money. */

@@ -3,8 +3,8 @@ import { enhancedSettings } from "@/services/settings/enhancedSettings"
 import { ContextMenu, __test } from "../contextMenus"
 import { __test as sidePanelPreOpenTest } from "../sidePanelPreOpen"
 
-const { toMenuId } = __test
-import { OPEN_MODE, OPTION_FOLDER, ROOT_FOLDER } from "@/const"
+const { toMenuId, toPinnedMenuId } = __test
+import { OPEN_MODE, OPTION_FOLDER, PAGE_ACTION_OPEN_MODE, ROOT_FOLDER } from "@/const"
 import type { Command, CommandFolder } from "@/types"
 
 // Mock dependencies
@@ -644,6 +644,49 @@ describe("Context Menu Multi-level Hierarchy", () => {
       expect(toMenuId(popupCommand)).toBe("cmd-popup")
     })
 
+    it("CM-17b: should never prefix pinned region-capture commands with sidePanel:", () => {
+      const regularSidePanel = {
+        ...createCommand("cmd-sp", "Side panel", "folder1"),
+        openMode: OPEN_MODE.SIDE_PANEL,
+      }
+      const visualSearchSidePanel = {
+        id: "cmd-vs",
+        title: "Google Lens",
+        iconUrl: "https://example.com/lens.png",
+        openMode: OPEN_MODE.VISUAL_SEARCH,
+        visualSearchOption: {
+          provider: "googleLens",
+          openMode: OPEN_MODE.SIDE_PANEL,
+        },
+      } as unknown as Command
+      const capturedImagePageAction = {
+        id: "cmd-pa-img",
+        title: "Image PA",
+        iconUrl: "https://example.com/pa.png",
+        openMode: OPEN_MODE.PAGE_ACTION,
+        pageActionOption: {
+          startUrl: "https://example.com/upload",
+          openMode: PAGE_ACTION_OPEN_MODE.SIDE_PANEL,
+          steps: [
+            {
+              id: "fp-1",
+              param: {
+                type: "filePaste",
+                selector: "input[type=file]",
+                value: "{{CapturedImage}}",
+              },
+            },
+          ],
+        },
+      } as unknown as Command
+
+      expect(toPinnedMenuId(regularSidePanel)).toBe("sidePanel:pinned:cmd-sp")
+      expect(toPinnedMenuId(visualSearchSidePanel)).toBe("pinned:cmd-vs")
+      expect(toPinnedMenuId(capturedImagePageAction)).toBe("pinned:cmd-pa-img")
+      expect(toMenuId(visualSearchSidePanel)).toBe("cmd-vs")
+      expect(toMenuId(capturedImagePageAction)).toBe("cmd-pa-img")
+    })
+
     it("CM-18: should pre-open the side panel only for a side panel menu ID", () => {
       const original = global.chrome.sidePanel
       const open = vi.fn().mockResolvedValue(undefined)
@@ -723,6 +766,317 @@ describe("Context Menu Multi-level Hierarchy", () => {
       expect(mockSendMessage).not.toHaveBeenCalled()
       expect(warnSpy).toHaveBeenCalled()
       warnSpy.mockRestore()
+    })
+  })
+
+  describe("Pinned per-command context menus (showInContextMenu)", () => {
+    it("CM-20: shows true and undefined commands by default and hides explicit false", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-pinned", "Pinned Search"),
+            showInContextMenu: true,
+          },
+          createCommand("cmd-default", "Default Search"),
+          {
+            ...createCommand("cmd-hidden", "Hidden Search"),
+            showInContextMenu: false,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      const rootId = (chrome.contextMenus.create as any).mock.results[0].value
+      expect(created).toHaveLength(3)
+      expect(created[0]).toMatchObject({
+        id: "selection-command-root",
+        title: "Selection Command",
+        contexts: ["selection"],
+      })
+      expect(created[1]).toMatchObject({
+        id: "pinned:cmd-pinned",
+        title: "Pinned Search",
+        contexts: ["selection"],
+        parentId: rootId,
+      })
+      expect(created[2]).toMatchObject({
+        id: "pinned:cmd-default",
+        title: "Default Search",
+        contexts: ["selection"],
+        parentId: rootId,
+      })
+      expect(created.some((c: any) => c.id === "pinned:cmd-hidden")).toBe(false)
+    })
+
+    it("CM-21: uses sidePanel prefix for pinned SIDE_PANEL commands so preOpenSidePanel works", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-sp", "Pinned Panel"),
+            openMode: OPEN_MODE.SIDE_PANEL,
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created[0]).toMatchObject({
+        id: "sidePanel:pinned:cmd-sp",
+        title: "Pinned Panel",
+        contexts: ["selection"],
+      })
+    })
+
+    it("CM-22: offers page and selection contexts for pinned PAGE_ACTION and AI_PROMPT commands", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-pa", "My Action"),
+            openMode: OPEN_MODE.PAGE_ACTION,
+            pageActionOption: { startUrl: "https://example.com", steps: [] },
+            showInContextMenu: true,
+          },
+          {
+            ...createCommand("cmd-ai", "My Prompt"),
+            openMode: OPEN_MODE.AI_PROMPT,
+            aiPromptOption: {
+              serviceId: "chatgpt",
+              prompt: "hi",
+              openMode: OPEN_MODE.TAB,
+            },
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(created.find((c: any) => c.title === "My Action")?.contexts).toEqual(
+        ["page", "selection"],
+      )
+      expect(created.find((c: any) => c.title === "My Prompt")?.contexts).toEqual(
+        ["page", "selection"],
+      )
+    })
+
+    it("CM-23: syncCommandIdObj restores pinned commands when startupMethod is textSelection", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-sp", "Pinned Panel"),
+            openMode: OPEN_MODE.SIDE_PANEL,
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.syncCommandIdObj()
+
+      expect(ContextMenu.commandIdObj["sidePanel:pinned:cmd-sp"]?.id).toBe(
+        "cmd-sp",
+      )
+    })
+
+    it("CM-24: avoids duplicate selection entry when startupMethod is contextMenu", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "contextMenu" },
+        commands: [
+          {
+            ...createCommand("cmd-pinned", "Pinned Search"),
+            showInContextMenu: true,
+          },
+          {
+            ...createCommand("cmd-ai-page", "Standalone AI"),
+            openMode: OPEN_MODE.AI_PROMPT,
+            aiPromptOption: {
+              serviceId: "chatgpt",
+              prompt: "Summarize page",
+              openMode: OPEN_MODE.TAB,
+            },
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      // Selection-only pinned search must NOT be duplicated outside submenu.
+      expect(created.some((c: any) => c.id === "pinned:cmd-pinned")).toBe(false)
+      // Page-capable pinned AI prompt appears on "page" only (no selection duplicate).
+      expect(
+        created.find((c: any) => c.id === "pinned:cmd-ai-page")?.contexts,
+      ).toEqual(["page"])
+    })
+
+    it("CM-25: restricts AI Prompt / Page Action using SelectedText to selection context only", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "textSelection" },
+        commands: [
+          {
+            ...createCommand("cmd-ai-sel", "Translate Selection"),
+            openMode: OPEN_MODE.AI_PROMPT,
+            aiPromptOption: {
+              serviceId: "chatgpt",
+              prompt: "Translate: {{SelectedText}}",
+              openMode: OPEN_MODE.TAB,
+            },
+            showInContextMenu: true,
+          },
+          {
+            ...createCommand("cmd-pa-sel", "Type Selection"),
+            openMode: OPEN_MODE.PAGE_ACTION,
+            pageActionOption: {
+              startUrl: "https://example.com",
+              steps: [
+                {
+                  id: "s1",
+                  delayMs: 0,
+                  skipRenderWait: false,
+                  param: { type: "input", value: "{{SelectedText}}" },
+                },
+              ],
+            },
+            showInContextMenu: true,
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      expect(
+        created.find((c: any) => c.id === "pinned:cmd-ai-sel")?.contexts,
+      ).toEqual(["selection"])
+      expect(
+        created.find((c: any) => c.id === "pinned:cmd-pa-sel")?.contexts,
+      ).toEqual(["selection"])
+    })
+
+    it("CM-26: preserves showInContextMenu through schema parsing", async () => {
+      const { commandSchema } = await import("@/types/schema")
+      const parsed = commandSchema.parse({
+        id: "cmd-persist",
+        title: "Pinned",
+        iconUrl: "https://example.com/icon.png",
+        openMode: OPEN_MODE.TAB,
+        openModeSecondary: OPEN_MODE.TAB,
+        spaceEncoding: "plus",
+        searchUrl: "https://example.com/?q=%s",
+        showInContextMenu: true,
+      })
+      expect(parsed.showInContextMenu).toBe(true)
+
+      const roundTripped = commandSchema.parse(
+        JSON.parse(JSON.stringify(parsed)),
+      )
+      expect(roundTripped.showInContextMenu).toBe(true)
+    })
+
+    it("CM-27: pins VISUAL_SEARCH command across all contexts and excludes it from text submenu", async () => {
+      const enhancedSettingsModule = await import(
+        "@/services/settings/enhancedSettings"
+      )
+      vi.spyOn(
+        enhancedSettingsModule.enhancedSettings,
+        "get",
+      ).mockResolvedValue({
+        startupMethod: { method: "contextMenu" },
+        commands: [
+          createCommand("cmd-1", "Google"),
+          {
+            id: "vs-1",
+            title: "Google Lens",
+            iconUrl: "https://example.com/lens.png",
+            openMode: OPEN_MODE.VISUAL_SEARCH,
+            showInContextMenu: true,
+            visualSearchOption: {
+              provider: "googleLens" as const,
+              openMode: OPEN_MODE.SIDE_PANEL,
+            },
+          },
+        ],
+        folders: [],
+      } as any)
+
+      await ContextMenu.init()
+
+      const created = (chrome.contextMenus.create as any).mock.calls.map(
+        (call: any[]) => call[0],
+      )
+      // Snapshot-first Visual Search must NOT carry the sidePanel: prefix so
+      // clicking it does not pre-open a blank side panel before region drag.
+      expect(
+        created.find((c: any) => c.id === "pinned:vs-1")?.contexts,
+      ).toEqual(["page", "image", "video", "selection"])
+      expect(
+        created.find((c: any) => c.id === "sidePanel:pinned:vs-1"),
+      ).toBeUndefined()
+      // Excluded from the text-selection submenu so there is no duplicate.
+      expect(
+        created.filter((c: any) => c.title === "Google Lens"),
+      ).toHaveLength(1)
     })
   })
 })

@@ -18,6 +18,9 @@ export enum OPEN_MODE {
   // Shows a translation or dictionary card on hover. Not shared on the Hub,
   // like COPY (see NEW_HUB_SHAREABLE_OPEN_MODES in the extension).
   HOVER_CARD = "hoverCard",
+  // Captures a screen region and sends it to a visual search provider.
+  // Not shared on the Hub, like HOVER_CARD.
+  VISUAL_SEARCH = "visualSearch",
 }
 
 /**

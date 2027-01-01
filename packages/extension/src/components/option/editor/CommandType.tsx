@@ -8,6 +8,7 @@ import {
   Paintbrush,
   EllipsisVertical,
   BotMessageSquare,
+  ScanSearch,
   Languages,
 } from "lucide-react"
 import { ExchangeDollar } from "@/components/icon/ExchangeDollar"
@@ -29,6 +30,7 @@ const IconMap = {
   Paintbrush,
   EllipsisVertical,
   BotMessageSquare,
+  ScanSearch,
   Languages,
   ExchangeDollar,
 } as const

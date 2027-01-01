@@ -1096,7 +1096,7 @@
     "message": "Insertar Texto"
   },
   "PageAction_InputMenu_fileAttach": {
-    "message": "Adjuntar HTML"
+    "message": "Adjuntar archivo"
   },
   "PageAction_InputMenu_selectedText": {
     "message": "Texto seleccionado"
@@ -1977,5 +1977,85 @@
   "HoverCard_textStyle_loading": {
     "message": "Leyendo estilos…",
     "description": "Shown while the Get Styles hover card reads the styles."
+  },
+  "Option_showInContextMenu": {
+    "message": "Show in context menu",
+    "description": "Option label to pin a command in the browser right-click menu"
+  },
+  "Option_showInContextMenu_desc": {
+    "message": "Add this command directly to the browser right-click menu regardless of the startup method.",
+    "description": "Tooltip describing the showInContextMenu option"
+  },
+  "Option_commandType_visualSearch_title": {
+    "message": "Visual Search",
+    "description": "Title of the Visual Search command type"
+  },
+  "Option_commandType_visualSearch_desc": {
+    "message": "Select a screen region and search it visually with Google Lens.",
+    "description": "Description of the Visual Search command type"
+  },
+  "Option_visualSearch_provider": {
+    "message": "Provider",
+    "description": "Label for visual search provider selector"
+  },
+  "Option_visualSearch_provider_googleLens": {
+    "message": "Google Lens",
+    "description": "Name of the Google Lens visual search provider"
+  },
+  "Option_visualSearch_openMode": {
+    "message": "Open results in",
+    "description": "Label for visual search output destination selector"
+  },
+  "Option_visualSearch_capturePermission": {
+    "message": "Popup capture permission",
+    "description": "Label for optional <all_urls> host permission enabling Visual Search capture from the in-page popup"
+  },
+  "Option_visualSearch_capturePermission_checking": {
+    "message": "Checking permission status...",
+    "description": "Shown while checking optional host permission state"
+  },
+  "Option_visualSearch_capturePermission_granted": {
+    "message": "Enabled for all sites (in-page popup, context menu, and shortcuts)",
+    "description": "Shown when optional <all_urls> permission is granted"
+  },
+  "Option_visualSearch_capturePermission_notGranted": {
+    "message": "Active tab only (context menu and shortcuts work; enable for in-page popup)",
+    "description": "Shown when optional <all_urls> permission is not granted"
+  },
+  "Option_visualSearch_capturePermission_enable": {
+    "message": "Enable",
+    "description": "Button to request optional <all_urls> permission"
+  },
+  "Option_visualSearch_capturePermission_revoke": {
+    "message": "Revoke",
+    "description": "Button to revoke optional <all_urls> permission"
+  },
+  "Option_visualSearch_capturePermission_denied": {
+    "message": "Permission was not granted. You can still use Visual Search via context menu or keyboard shortcut.",
+    "description": "Shown when the user denies the optional host permission request"
+  },
+  "Option_visualSearch_provider_yandexImages": {
+    "message": "Yandex Images",
+    "description": "Visual search provider label for Yandex Images"
+  },
+  "Option_visualSearch_provider_bingVisualSearch": {
+    "message": "Bing Visual Search",
+    "description": "Visual search provider label for Bing Visual Search"
+  },
+  "PageAction_InputMenu_capturedImage": {
+    "message": "CapturedImage",
+    "description": "Placeholder name inserted into a filePaste step for runtime binary image input"
+  },
+  "PageAction_InputMenu_mark_capturedImage": {
+    "message": "CapturedImage",
+    "description": "Readable placeholder token inserted into a filePaste step for runtime binary image input"
+  },
+  "PageAction_Item_convertToFilePaste": {
+    "message": "Convertir a pegar archivo",
+    "description": "Button in the Page Action step editor to convert a recorded step into a filePaste step"
+  },
+  "Option_pageAction_requiresRegionCapture": {
+    "message": "Requiere captura de región",
+    "description": "Badge shown in the Page Action editor when a filePaste step uses CapturedImage"
   }
 }
