@@ -2148,7 +2148,7 @@
     "description": "Visual search provider label for Bing Visual Search"
   },
   "PageAction_InputMenu_capturedImage": {
-    "message": "CapturedImage",
+    "message": "Captured Image",
     "description": "Placeholder name inserted into a filePaste step for runtime binary image input"
   },
   "PageAction_InputMenu_mark_capturedImage": {

@@ -153,6 +153,25 @@ export const add = (
         if (context.urlChanged) {
           step.delayMs = DELAY_AFTER_URL_CHANGED
         }
+      } else if (type === EVENT.filePaste) {
+        // Mirror `input`: a click used solely to focus the target before
+        // attaching a file is redundant on replay.
+        if (
+          (prevType === "click" || prevType === "doubleClick") &&
+          isSameElement(prev.param)
+        ) {
+          steps.pop()
+        } else if (
+          prevType === EVENT.filePaste &&
+          isSameElement(prev.param) &&
+          (prev.param as PageAction.FilePaste).value ===
+            (step.param as PageAction.FilePaste).value
+        ) {
+          // Collapse duplicate consecutive filePaste steps targeting the same
+          // element and attachment source, while preserving distinct sources.
+          response(true)
+          return
+        }
       } else if (type === "input") {
         // Remove preceding click on the same element when an input step follows;
         // the input step is sufficient for replay (the dispatcher applies focus if needed).

@@ -259,7 +259,13 @@ export function InputPopup(props: {
               hideFilePaste={!props.onSelectFileAttach}
               onSelectFileAttach={
                 props.onSelectFileAttach
-                  ? (source) => props.onSelectFileAttach!(source, targetElm)
+                  ? (source) => {
+                      const target = targetElm
+                      setMenuVisible(false)
+                      setShouldRender(false)
+                      setTargetElm(null)
+                      props.onSelectFileAttach!(source, target)
+                    }
                   : undefined
               }
               userVariables={props.userVariables}

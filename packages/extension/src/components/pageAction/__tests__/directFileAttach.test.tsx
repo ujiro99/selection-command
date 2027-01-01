@@ -7,7 +7,7 @@ import {
   tryAttachFileNow,
 } from "@/services/pageAction"
 import { PAGE_ACTION_EVENT, SelectorType } from "@/const"
-import { InputMenu } from "../InputPopup"
+import { InputMenu, InputPopup } from "../InputPopup"
 import { PageActionRecorder } from "../PageActionRecorder"
 import { usePageActionContext } from "@/hooks/pageAction/usePageActionContext"
 import { Ipc, ServiceWorkerCommand } from "@/services/ipc"
@@ -142,6 +142,39 @@ describe("Track D — direct filePaste recording", () => {
 
     expect(onSelectFileAttach).toHaveBeenCalledWith(INSERT.CAPTURED_IMAGE)
     expect(textarea.value).toBe("keep me")
+  })
+
+  it("closes InputPopup immediately after selecting an Attach File item and preserves targetElm", async () => {
+    const textarea = document.createElement("textarea")
+    textarea.id = "composer"
+    document.body.appendChild(textarea)
+    const onSelectFileAttach = vi.fn()
+
+    try {
+      render(<InputPopup onSelectFileAttach={onSelectFileAttach} />)
+      fireEvent.focusIn(textarea)
+
+      const attachMenu = await screen.findByText(
+        "PageAction_InputMenu_fileAttach",
+      )
+      fireEvent.mouseEnter(attachMenu)
+      fireEvent.click(
+        await screen.findByText("PageAction_InputMenu_capturedImage"),
+      )
+
+      expect(onSelectFileAttach).toHaveBeenCalledTimes(1)
+      expect(onSelectFileAttach).toHaveBeenCalledWith(
+        INSERT.CAPTURED_IMAGE,
+        textarea,
+      )
+      await waitFor(() =>
+        expect(
+          screen.queryByText("PageAction_InputMenu_fileAttach"),
+        ).not.toBeInTheDocument(),
+      )
+    } finally {
+      textarea.remove()
+    }
   })
 
   it("picks an upload target without activating its click handler and creates a filePaste step directly", async () => {
