@@ -16,6 +16,7 @@ vi.mock("@/services/ipc", () => ({
 
 vi.mock("@/services/storage", () => ({
   Storage: {
+    get: vi.fn().mockResolvedValue(null),
     set: vi.fn().mockResolvedValue(undefined),
   },
   SESSION_STORAGE_KEY: {

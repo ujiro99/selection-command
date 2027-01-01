@@ -29,7 +29,7 @@ import type { OpenAndRunProps } from "@/services/pageAction/serviceWorker"
 import type { OpenSidePanelProps } from "@/services/chrome"
 import { findAiService } from "@/services/aiPrompt"
 import { INSERT, InsertSymbol, toInsertTemplate } from "@/services/pageAction"
-import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
+import { enqueuePendingSidePanelAction } from "@/services/pageAction/serviceWorker-sidePanel"
 import { getUILanguage } from "@/services/i18n"
 import { getSelectionHtml, getPageHtml } from "@/services/dom"
 
@@ -550,10 +550,7 @@ const runSidePanelAction = async (params: {
     selectionHtml,
   }
   try {
-    await Storage.set<SidePanelPendingAction>(
-      SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
-      pending,
-    )
+    await enqueuePendingSidePanelAction(pending)
   } catch (e) {
     console.error("Failed to store pending side panel action:", e)
     return

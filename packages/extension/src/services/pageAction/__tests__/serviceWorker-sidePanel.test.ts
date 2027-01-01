@@ -5,6 +5,8 @@ import {
   mockReadClipboard,
 } from "./serviceWorker-setup"
 import {
+  enqueuePendingSidePanelAction,
+  removePendingSidePanelAction,
   handleSidePanelConnect,
   handleSidePanelOpened,
   registerSidePanelTab,
@@ -589,6 +591,111 @@ describe("serviceWorker.ts - Side Panel Connection", () => {
           }),
         }),
       )
+    })
+  })
+
+  describe("pending action queue (concurrency, TTL, unique ID)", () => {
+    const createInMemoryStore = () => {
+      let current: unknown = null
+      mockStorage.get.mockImplementation(async () => current)
+      mockStorage.set.mockImplementation(async (_k: string, v: unknown) => {
+        current = v
+      })
+      return { get: () => current }
+    }
+
+    it("SP-20: serializes concurrent enqueues without dropping entries", async () => {
+      const store = createInMemoryStore()
+      const a = enqueuePendingSidePanelAction({
+        ...createPendingAction(),
+        url: "https://a.example",
+        selectedText: "first",
+      })
+      const b = enqueuePendingSidePanelAction({
+        ...createPendingAction(),
+        url: "https://b.example",
+        selectedText: "second",
+      })
+      const [stampedA, stampedB] = await Promise.all([a, b])
+
+      expect(stampedA.id).toBeTruthy()
+      expect(stampedB.id).toBeTruthy()
+      expect(stampedA.id).not.toBe(stampedB.id)
+      expect(Array.isArray(store.get())).toBe(true)
+      expect((store.get() as any[]).map((x) => x.selectedText)).toEqual([
+        "first",
+        "second",
+      ])
+    })
+
+    it("SP-21: removes only the targeted entry by ID when two same-origin entries exist", async () => {
+      const store = createInMemoryStore()
+      const first = await enqueuePendingSidePanelAction({
+        ...createPendingAction(),
+        url: "https://chatgpt.com",
+        selectedText: "one",
+      })
+      const second = await enqueuePendingSidePanelAction({
+        ...createPendingAction(),
+        url: "https://chatgpt.com",
+        selectedText: "two",
+      })
+
+      await removePendingSidePanelAction(first)
+
+      // Backward-compatible single object remains when queue shrinks to 1.
+      expect(store.get()).toMatchObject({
+        id: second.id,
+        selectedText: "two",
+      })
+    })
+
+    it("SP-22: atomically dequeues only the matching origin and keeps others queued", async () => {
+      const store = createInMemoryStore()
+      await enqueuePendingSidePanelAction({
+        ...createPendingAction(),
+        url: "https://other.example",
+        selectedText: "keep-me",
+      })
+      await enqueuePendingSidePanelAction({
+        ...createPendingAction(),
+        url: "https://chatgpt.com",
+        selectedText: "consume-me",
+      })
+
+      const port = createMockPort("https://chatgpt.com")
+      await handleSidePanelConnect(port as any)
+
+      expect(port.postMessage).toHaveBeenCalledWith(
+        expect.objectContaining({
+          param: expect.objectContaining({ selectedText: "consume-me" }),
+        }),
+      )
+      expect(store.get()).toMatchObject({
+        url: "https://other.example",
+        selectedText: "keep-me",
+      })
+    })
+
+    it("SP-23: prunes expired pending actions (TTL >= 60s) on read", async () => {
+      vi.useFakeTimers()
+      try {
+        const store = createInMemoryStore()
+        await enqueuePendingSidePanelAction({
+          ...createPendingAction(),
+          url: "https://chatgpt.com",
+          selectedText: "stale",
+        })
+        vi.advanceTimersByTime(60_000)
+
+        const port = createMockPort("https://chatgpt.com")
+        await handleSidePanelConnect(port as any)
+
+        expect(port.postMessage).not.toHaveBeenCalled()
+        expect(store.get()).toBeNull()
+      } finally {
+        vi.useRealTimers()
+      }
     })
   })
 })

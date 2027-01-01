@@ -193,6 +193,10 @@ export type RunPageAction = {
  * panel content script connects via port (side panels have no tab.id).
  */
 export type SidePanelPendingAction = {
+  /** Optional unique ID assigned on enqueue for exact removal/correlation. */
+  id?: string
+  /** Optional enqueue timestamp (ms) used to expire stale pending actions. */
+  createdAt?: number
   url: string
   steps: PageActionStep[]
   selectedText: string

@@ -239,37 +239,148 @@ export const resetSidePanelState = (): void => {
   sidePanelHostTabIds = null
 }
 
-/**
- * Read a pending side panel action from session storage.
- * Returns the action if valid, otherwise null.
- */
-const getPendingAction = async (): Promise<SidePanelPendingAction | null> => {
-  const pending = await Storage.get<SidePanelPendingAction | null>(
-    SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
-  )
-  if (!pending?.url || !pending?.steps?.length) return null
-  return pending
+const PENDING_ACTION_TTL_MS = 60_000
+
+// Serializes async read-modify-write operations on PA_SIDE_PANEL_PENDING so
+// concurrent enqueue/dequeue/remove calls cannot interleave and drop entries.
+let pendingQueueLock: Promise<unknown> = Promise.resolve()
+const withPendingQueueLock = <T>(fn: () => Promise<T>): Promise<T> => {
+  const next = pendingQueueLock.then(fn, fn)
+  pendingQueueLock = next.catch(() => {})
+  return next
+}
+
+const isExpiredPending = (
+  entry: SidePanelPendingAction | null | undefined,
+  now: number,
+): boolean =>
+  typeof entry?.createdAt === "number" &&
+  now - entry.createdAt >= PENDING_ACTION_TTL_MS
+
+const isValidPending = (
+  entry: SidePanelPendingAction | null | undefined,
+  now: number,
+): entry is SidePanelPendingAction =>
+  Boolean(entry?.url && entry?.steps?.length && !isExpiredPending(entry, now))
+
+const writePendingQueue = async (
+  queue: SidePanelPendingAction[],
+): Promise<void> => {
+  const value =
+    queue.length === 0 ? null : queue.length === 1 ? queue[0] : queue
+  await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, value)
+}
+
+const readPendingQueue = async (): Promise<SidePanelPendingAction[]> => {
+  const raw = await Storage.get<
+    SidePanelPendingAction | SidePanelPendingAction[] | null
+  >(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING)
+  if (!raw) return []
+  const items = Array.isArray(raw) ? raw : [raw]
+  const now = Date.now()
+  const hadExpired = items.some((item) => isExpiredPending(item, now))
+  const valid = items.filter((item) => isValidPending(item, now))
+  // Prune expired entries immediately so stale payloads do not linger.
+  if (hadExpired) {
+    await writePendingQueue(valid)
+  }
+  return valid
 }
 
 /**
- * Check for a pending side panel action in session storage.
- * If a pending action exists for the port's origin, clears the stored action
- * and runs the steps through the port.
+ * Enqueue a pending side panel action without silently overwriting concurrent
+ * actions. Assigns a unique ID and timestamp, and stays backward-compatible
+ * with the single-object storage shape when only one entry is queued.
+ */
+let nextPendingSeq = 0
+const createPendingId = (): string =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `pending-${Date.now()}-${++nextPendingSeq}`
+
+export const enqueuePendingSidePanelAction = (
+  action: SidePanelPendingAction,
+): Promise<SidePanelPendingAction> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    const stamped: SidePanelPendingAction = {
+      ...action,
+      id: action.id ?? createPendingId(),
+      createdAt: action.createdAt ?? Date.now(),
+    }
+    queue.push(stamped)
+    await writePendingQueue(queue)
+    return stamped
+  })
+
+/**
+ * Remove a specific pending action (by unique ID when available) without
+ * disturbing sibling entries, including same-origin actions.
+ */
+export const removePendingSidePanelAction = (
+  target: SidePanelPendingAction,
+): Promise<void> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    let removed = false
+    const remaining = queue.filter((item) => {
+      if (removed) return true
+      const sameEntry =
+        target.id != null && item.id != null
+          ? item.id === target.id
+          : target.createdAt != null &&
+              item.createdAt === target.createdAt &&
+              item.url === target.url
+      if (sameEntry) {
+        removed = true
+        return false
+      }
+      return true
+    })
+    await writePendingQueue(remaining)
+  })
+
+/**
+ * Read the most recently enqueued valid pending action (without consuming it).
+ */
+const getLatestPendingAction = (): Promise<SidePanelPendingAction | null> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    return queue.at(-1) ?? null
+  })
+
+/**
+ * Atomically dequeue the oldest pending side panel action matching `origin`.
+ */
+const dequeuePendingActionForOrigin = (
+  origin: string,
+): Promise<SidePanelPendingAction | null> =>
+  withPendingQueueLock(async () => {
+    const queue = await readPendingQueue()
+    const idx = queue.findIndex((item) => {
+      try {
+        return new URL(item.url).origin === origin
+      } catch {
+        return false
+      }
+    })
+    if (idx === -1) return null
+    const [matched] = queue.splice(idx, 1)
+    await writePendingQueue(queue)
+    return matched
+  })
+
+/**
+ * Check for a pending side panel action matching the port's origin.
+ * Atomically dequeues only the matching entry and runs the steps through the port.
  */
 const runPendingSidePanelAction = async (
   port: chrome.runtime.Port,
 ): Promise<void> => {
   const origin = port.sender?.origin
   if (!origin) return
-  const pending = await getPendingAction()
+  const pending = await dequeuePendingActionForOrigin(origin)
   if (!pending) return
-  try {
-    const pendingOrigin = new URL(pending.url).origin
-    if (origin !== pendingOrigin) return
-  } catch {
-    return
-  }
-  await Storage.set(SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING, null)
   if (pending.selectionFromClipboard || pending.clipboardForSteps) {
     try {
       const clipboard = await readClipboard()
@@ -326,7 +437,7 @@ export const handleSidePanelOpened = async (): Promise<void> => {
   const port = sidePanelPorts.get(tabId)
   if (!port) return
 
-  const pending = await getPendingAction()
+  const pending = await getLatestPendingAction()
   if (!pending) return
 
   // Navigate to trigger a page reload and port reconnect.
