@@ -22,6 +22,7 @@ import {
 import css from "./ShortcutList.module.css"
 import { INSERT, toInsertTemplate } from "@/services/pageAction"
 import { paramToStr } from "@/services/pageAction/helper"
+import { mergeShortcutSlots } from "@/services/shortcut/slots"
 
 const t = (key: string, p?: string[]) => _t(`Option_${key}`, p)
 
@@ -186,15 +187,14 @@ export function ShortcutList({ control }: ShortcutListProps) {
   }, [])
 
   useEffect(() => {
-    // Initialize the shortcuts
-    if (!isShortcutsEmpty) return
-    const initialData = commands.map((cmd) => ({
-      id: cmd.name || "",
-      commandId: SHORTCUT_PLACEHOLDER,
-      noSelectionBehavior: SHORTCUT_NO_SELECTION_BEHAVIOR.USE_CLIPBOARD,
-    }))
-    replace(initialData)
-  }, [isShortcutsEmpty, replace, commands, userCommands])
+    if (commands.length === 0) return
+    const current = (shortcutValues ?? []) as ShortcutCommand[]
+    const commandIds = commands.map((cmd) => cmd.name || "").filter(Boolean)
+    const existingIds = new Set(current.map((s) => s?.id))
+    const hasMissingSlot = commandIds.some((id) => !existingIds.has(id))
+    if (!isShortcutsEmpty && !hasMissingSlot) return
+    replace(mergeShortcutSlots(current, commandIds))
+  }, [isShortcutsEmpty, replace, commands, shortcutValues])
 
   const options = useMemo(
     () => toCommandOptions(userCommands, folders, createNameRender),
@@ -237,8 +237,9 @@ export function ShortcutList({ control }: ShortcutListProps) {
         </span>
       </p>
       <div className="space-y-4">
-        {fields.map((_, index) => {
-          const chromeCmd = commands[index]
+        {fields.map((field, index) => {
+          const chromeCmd =
+            commands.find((cmd) => cmd.name === field.id) ?? commands[index]
           if (!chromeCmd) return null
 
           const opts = [
