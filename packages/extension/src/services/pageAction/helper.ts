@@ -9,6 +9,7 @@ import {
   PAGE_ACTION_EVENT,
   PAGE_ACTION_CONTROL,
   PAGE_ACTION_TIMEOUT as TIMEOUT,
+  SelectorType,
 } from "@/const"
 import { pollUntil, type PollOptions } from "./elementWait"
 import { queryElement } from "./queryElement"
@@ -61,6 +62,7 @@ export function convReadableKeysToSymbols(value?: string | null): string {
     [t(LocaleKey + INSERT.LANG)]: InsertSymbol[INSERT.LANG],
     [t(LocaleKey + INSERT.PAGE_HTML)]: InsertSymbol[INSERT.PAGE_HTML],
     [t(LocaleKey + INSERT.SELECTION_HTML)]: InsertSymbol[INSERT.SELECTION_HTML],
+    [t(LocaleKey + INSERT.CAPTURED_IMAGE)]: InsertSymbol[INSERT.CAPTURED_IMAGE],
   })
 }
 
@@ -72,6 +74,7 @@ export function convSymbolsToReadableKeys(value?: string | null): string {
     [InsertSymbol[INSERT.LANG]]: t(LocaleKey + INSERT.LANG),
     [InsertSymbol[INSERT.PAGE_HTML]]: t(LocaleKey + INSERT.PAGE_HTML),
     [InsertSymbol[INSERT.SELECTION_HTML]]: t(LocaleKey + INSERT.SELECTION_HTML),
+    [InsertSymbol[INSERT.CAPTURED_IMAGE]]: t(LocaleKey + INSERT.CAPTURED_IMAGE),
   })
 }
 
@@ -211,9 +214,35 @@ export const withClearBeforeFirstInput = (
   )
 }
 
-// Builds the file a filePaste step attaches: its value with the HTML
-// placeholders expanded.
-function createPasteFile(param: PageAction.FilePasteExec): File {
+const IMAGE_DATA_URL_PREFIX = /^data:(image\/[a-z0-9.+-]+);base64,/i
+
+/**
+ * Decode a base64 image data URL into raw bytes for synthetic File creation.
+ */
+export function decodeImageDataUrl(dataUrl: string): Uint8Array {
+  const match = IMAGE_DATA_URL_PREFIX.exec(dataUrl)
+  if (!match) {
+    throw new Error("Expected a base64-encoded image data URL.")
+  }
+  const base64 = dataUrl.slice(match[0].length)
+  const binary = atob(base64)
+  const bytes = new Uint8Array(binary.length)
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i)
+  }
+  return bytes
+}
+
+// Builds the file a filePaste step attaches: either the explicit runtime
+// captured image (`{{CapturedImage}}`) or text with HTML placeholders expanded.
+export function createPasteFile(param: PageAction.FilePasteExec): File {
+  const capturedPlaceholder = `{{${InsertSymbol[INSERT.CAPTURED_IMAGE]}}}`
+  if (param.value.trim() === capturedPlaceholder && param.capturedImage) {
+    const bytes = decodeImageDataUrl(param.capturedImage.dataUrl)
+    return new File([bytes], param.capturedImage.fileName, {
+      type: param.capturedImage.fileType,
+    })
+  }
   const { pageHtml, selectionHtml, fileName, fileType } = param
   const content = safeInterpolate(param.value, {
     [InsertSymbol[INSERT.PAGE_HTML]]: pageHtml ?? "",
@@ -278,6 +307,42 @@ function attachFileInto(input: HTMLInputElement, file: File): void {
   input.dispatchEvent(new Event("change", { bubbles: true }))
 }
 
+/**
+ * Drops the file onto the element via synthetic DragEvent("drop") as a
+ * fallback for dropzones that do not expose an adjacent input[type="file"].
+ */
+export function dropFileInto(element: HTMLElement, file: File): boolean {
+  if (typeof DragEvent === "undefined") return false
+  const dt = new DataTransfer()
+  dt.items.add(file)
+  return !element.dispatchEvent(
+    new DragEvent("drop", {
+      dataTransfer: dt,
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+}
+
+/**
+ * Attempts a single immediate file attachment pass (paste -> adjacent file
+ * input -> drop) without polling. Used by the recorder to test a target with
+ * a dummy PNG and unlock post-upload UI steps.
+ */
+export function tryAttachFileNow(
+  element: HTMLElement,
+  file: File,
+): "paste" | "fileInput" | "drop" | null {
+  if (pasteFileInto(element, file)) return "paste"
+  const input = findFileInput(element, file)
+  if (input != null) {
+    attachFileInto(input, file)
+    return "fileInput"
+  }
+  if (dropFileInto(element, file)) return "drop"
+  return null
+}
+
 // How long a filePaste step pastes in vain before it attaches the file
 // through a file input instead: half of the step's wait, leaving the other
 // half for an input that shows up late.
@@ -292,7 +357,7 @@ export const PASTE_FALLBACK_MS = TIMEOUT / 2
  * (e.g. Claude). An editor that takes the paste cancels the event (checked on
  * ChatGPT, Gemini, Claude and Perplexity), so paste again on every tick until
  * it does. Once that fails for PASTE_FALLBACK_MS, attach the file through the
- * page's file input instead, which works in a hidden tab as well.
+ * page's file input instead, or fall back to a synthetic drop event.
  */
 export async function runFilePaste(
   param: PageAction.FilePasteExec,
@@ -309,9 +374,12 @@ export async function runFilePaste(
       if (pasteFileInto(element, file)) return true
       if (Date.now() - foundAt < PASTE_FALLBACK_MS) return null
       const input = findFileInput(element, file)
-      if (input == null) return null
-      attachFileInto(input, file)
-      return true
+      if (input != null) {
+        attachFileInto(input, file)
+        return true
+      }
+      if (dropFileInto(element, file)) return true
+      return null
     },
     TIMEOUT,
     poll,
@@ -322,6 +390,69 @@ export async function runFilePaste(
     return [false, `Element not found: ${label}`]
   }
   return [false, `Paste not accepted: ${label}`]
+}
+
+export function isPasteKeyboardParam(
+  param: PageAction.Parameter,
+): param is PageAction.Keyboard {
+  return (
+    param.type === PAGE_ACTION_EVENT.keyboard &&
+    (param.ctrlKey || param.metaKey) &&
+    param.key.toLowerCase() === "v"
+  )
+}
+
+export function getFilePasteTargetSelector(
+  param: PageAction.Parameter,
+): { selector: string; selectorType: SelectorType } | null {
+  if (isPasteKeyboardParam(param)) {
+    return param.targetSelector.trim() !== ""
+      ? { selector: param.targetSelector, selectorType: param.selectorType }
+      : null
+  }
+  if (param.type === PAGE_ACTION_EVENT.input) {
+    return param.selector.trim() !== ""
+      ? { selector: param.selector, selectorType: param.selectorType }
+      : null
+  }
+  return null
+}
+
+export function createFilePasteParam(
+  selector: string,
+  source: INSERT.CAPTURED_IMAGE | INSERT.PAGE_HTML | INSERT.SELECTION_HTML,
+  label: string,
+  selectorType: SelectorType = SelectorType.css,
+): PageAction.FilePaste {
+  const isImage = source === INSERT.CAPTURED_IMAGE
+  return {
+    type: PAGE_ACTION_EVENT.filePaste,
+    label: label.trim() || "File paste",
+    selector,
+    selectorType,
+    value: toInsertTemplate(source),
+    fileName: isImage ? "capture.png" : "page.html",
+    fileType: isImage ? "image/png" : "text/html",
+  }
+}
+
+export function buildFilePasteParam(
+  param: PageAction.Parameter,
+  value: string,
+  labelOverride?: string,
+): PageAction.FilePaste | null {
+  const target = getFilePasteTargetSelector(param)
+  if (!target) return null
+  const label = (labelOverride ?? param.label).trim() || "File paste"
+  return {
+    type: PAGE_ACTION_EVENT.filePaste,
+    label,
+    selector: target.selector,
+    selectorType: target.selectorType,
+    value,
+    fileName: "capture.png",
+    fileType: "image/png",
+  }
 }
 
 export const paramToStr = (param: PageAction.Parameter): string => {

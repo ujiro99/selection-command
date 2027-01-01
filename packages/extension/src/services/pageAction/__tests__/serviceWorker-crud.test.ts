@@ -947,6 +947,131 @@ describe("serviceWorker.ts - CRUD Operations", () => {
           expect(steps[3].param).toMatchObject(css)
         })
       })
+
+      describe("filePaste deduplication", () => {
+        const recordFilePaste = async (saved: object[], newStep: object) => {
+          mockStorage.get.mockImplementation((key: string) =>
+            Promise.resolve(
+              key === "pa_recording"
+                ? { steps: [...saved] }
+                : { urlChanged: false },
+            ),
+          )
+          const cb = vi.fn()
+          add(newStep as any, mockSender as any, cb)
+          await vi.runAllTimersAsync()
+          const setCall = mockStorage.set.mock.calls.find(
+            (call: any[]) => call[0] === "pa_recording",
+          )
+          return { savedData: setCall?.[1], cb }
+        }
+
+        it("SWD-15-o: Integration: Previous click or doubleClick is removed when followed by filePaste on the same element", async () => {
+          for (const clickType of ["click", "doubleClick"] as const) {
+            mockStorage.set.mockClear()
+            const prevClick = {
+              id: `${clickType}-1`,
+              param: {
+                type: clickType,
+                selector: ".upload-box",
+                label: "Focus",
+              },
+            }
+            const filePaste = {
+              id: "fp-1",
+              param: {
+                type: "filePaste",
+                selector: ".upload-box",
+                label: "Attach",
+                value: "{{PageHtml}}",
+              },
+            }
+
+            const { savedData } = await recordFilePaste([prevClick], filePaste)
+            expect(savedData.steps).toHaveLength(2)
+            expect(savedData.steps[0]).toEqual(filePaste)
+            expect(savedData.steps[1].param.type).toBe("end")
+          }
+        })
+
+        it("SWD-15-p: Integration: Duplicate consecutive filePaste on the same element and source is skipped", async () => {
+          const existing = {
+            id: "fp-1",
+            param: {
+              type: "filePaste",
+              selector: ".upload-box",
+              label: "Attach",
+              value: "{{PageHtml}}",
+            },
+          }
+          const duplicate = {
+            id: "fp-2",
+            param: {
+              type: "filePaste",
+              selector: ".upload-box",
+              label: "Attach",
+              value: "{{PageHtml}}",
+            },
+          }
+
+          const { savedData, cb } = await recordFilePaste([existing], duplicate)
+          expect(cb).toHaveBeenCalledWith(true)
+          expect(savedData).toBeUndefined()
+        })
+
+        it("SWD-15-q: Boundary: Distinct consecutive filePaste sources on the same element are preserved", async () => {
+          const first = {
+            id: "fp-1",
+            param: {
+              type: "filePaste",
+              selector: ".upload-box",
+              label: "Attach Image",
+              value: "{{CapturedImage}}",
+            },
+          }
+          const second = {
+            id: "fp-2",
+            param: {
+              type: "filePaste",
+              selector: ".upload-box",
+              label: "Attach HTML",
+              value: "{{PageHtml}}",
+            },
+          }
+
+          const { savedData } = await recordFilePaste([first], second)
+          expect(savedData.steps).toHaveLength(3)
+          expect(savedData.steps[0]).toEqual(first)
+          expect(savedData.steps[1]).toEqual(second)
+          expect(savedData.steps[2].param.type).toBe("end")
+        })
+
+        it("SWD-15-r: Boundary: Previous click on a different element is preserved before filePaste", async () => {
+          const otherClick = {
+            id: "click-1",
+            param: {
+              type: "click",
+              selector: ".open-drawer",
+              label: "Open",
+            },
+          }
+          const filePaste = {
+            id: "fp-1",
+            param: {
+              type: "filePaste",
+              selector: ".upload-box",
+              label: "Attach",
+              value: "{{PageHtml}}",
+            },
+          }
+
+          const { savedData } = await recordFilePaste([otherClick], filePaste)
+          expect(savedData.steps).toHaveLength(3)
+          expect(savedData.steps[0]).toEqual(otherClick)
+          expect(savedData.steps[1]).toEqual(filePaste)
+          expect(savedData.steps[2].param.type).toBe("end")
+        })
+      })
     })
 
     describe("Error handling", () => {

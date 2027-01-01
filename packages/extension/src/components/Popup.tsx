@@ -28,6 +28,7 @@ import {
   toPopupSpeedValues,
 } from "@/services/option/popupSpeed"
 import { EXIT_DURATION, SIDE, ALIGN } from "@/const"
+import { VISUAL_SEARCH_LOCAL_START_EVENT } from "@/action/visualSearch"
 import type { ResolvedCommand } from "@/hooks/useSettingsWithImageCache"
 
 import css from "./Popup.module.css"
@@ -114,6 +115,25 @@ export const Popup = forwardRef<HTMLDivElement, PopupProps>(
         clearTimeout(delayTimer)
       }
     }, [visible, userSettings?.userStyles, userSettings?.startupMethod?.method])
+
+    // Unmount immediately (skipping EXIT_DURATION fade) when Visual Search
+    // starts so the popup never appears inside the frozen screenshot snapshot.
+    useEffect(() => {
+      if (isPreview) return
+      const onVisualSearchStart = () => {
+        setInTransition(false)
+        setShouldRender(false)
+      }
+      window.addEventListener(
+        VISUAL_SEARCH_LOCAL_START_EVENT,
+        onVisualSearchStart,
+      )
+      return () =>
+        window.removeEventListener(
+          VISUAL_SEARCH_LOCAL_START_EVENT,
+          onVisualSearchStart,
+        )
+    }, [isPreview])
 
     useEffect(() => {
       if (!visible || props.positionElm == null) {

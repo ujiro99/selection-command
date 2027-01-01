@@ -1,6 +1,10 @@
 import { OPEN_MODE, PAGE_ACTION_OPEN_MODE } from "@/const"
 import type { Command } from "@/types"
-import { isAiPromptCommand, isPageActionCommand } from "@/lib/commandGuards"
+import {
+  isAiPromptCommand,
+  isPageActionCommand,
+  isVisualSearchCommand,
+} from "@/lib/commandGuards"
 import { closeSidePanel } from "@/services/chrome"
 import {
   isSidePanelSupported,
@@ -94,6 +98,9 @@ export const usesSidePanel = (command: Command): boolean => {
     return (
       command.pageActionOption?.openMode === PAGE_ACTION_OPEN_MODE.SIDE_PANEL
     )
+  }
+  if (isVisualSearchCommand(command)) {
+    return command.visualSearchOption?.openMode === OPEN_MODE.SIDE_PANEL
   }
   return command.openMode === OPEN_MODE.SIDE_PANEL
 }

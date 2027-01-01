@@ -4,6 +4,7 @@ import { useUserSettings } from "@/hooks/useSettings"
 import { useLeftClickHold } from "@/hooks/useLeftClickHold"
 import { useSelectContext } from "@/hooks/useSelectContext"
 import { STARTUP_METHOD, KEYBOARD } from "@/const"
+import { VISUAL_SEARCH_LOCAL_START_EVENT } from "@/action/visualSearch"
 import { Ipc, TabCommand } from "@/services/ipc"
 import { isEmpty, isPopupAllowed } from "@/lib/utils"
 
@@ -29,6 +30,21 @@ export function useDetectStartup(props: Props) {
       setHide(true)
       return false
     })
+  }, [])
+
+  // Dismiss any open selection popup before Visual Search captures its
+  // full-viewport snapshot so the popup never appears in the screenshot.
+  useEffect(() => {
+    const onVisualSearchStart = () => setHide(true)
+    window.addEventListener(
+      VISUAL_SEARCH_LOCAL_START_EVENT,
+      onVisualSearchStart,
+    )
+    return () =>
+      window.removeEventListener(
+        VISUAL_SEARCH_LOCAL_START_EVENT,
+        onVisualSearchStart,
+      )
   }, [])
 
   useEffect(() => {

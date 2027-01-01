@@ -51,6 +51,7 @@ import { OpenModeToggleField } from "@/components/option/field/OpenModeToggleFie
 import { PageActionSection } from "@/components/option/editor/PageActionSection"
 import { AiPromptSection } from "@/components/option/editor/AiPromptSection"
 import { HoverCardSection } from "@/components/option/editor/HoverCardSection"
+import { VisualSearchSection } from "@/components/option/editor/VisualSearchSection"
 import { HOVER_CARD_SYSTEM_LANGUAGE } from "@/services/hoverCard/language"
 import { CURRENCY_SYSTEM } from "@/services/currency/currencies"
 import { PageActionHelp } from "@/components/help/PageActionHelp"
@@ -109,6 +110,7 @@ import {
   HOVER_CARD_DEFAULT_ICON_URL,
   CURRENCY_DEFAULT_ICON_URL,
   TEXT_STYLE_DEFAULT_ICON_URL,
+  VISUAL_SEARCH_DEFAULT_ICON_URL,
   COPY_DEFAULT_ICON_URL,
 } from "@/types/schema"
 import type {
@@ -171,11 +173,13 @@ const getDefault = (
         sourceType: base?.sourceType ?? COMMAND_SOURCE_TYPE.SELF_CREATED,
         sourceId: base?.sourceId ?? COMMAND_SOURCE_ID.SELF_CREATED,
         excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
+        showInContextMenu: base?.showInContextMenu ?? true,
       }
     : {
         sourceType: base?.sourceType,
         sourceId: base?.sourceId,
         excludeFromGlobalIconColor: base?.excludeFromGlobalIconColor ?? false,
+        showInContextMenu: base?.showInContextMenu ?? true,
       }
 
   if (isSearchOpenMode(openMode)) {
@@ -296,6 +300,20 @@ const getDefault = (
       openMode: OPEN_MODE.HOVER_CARD as const,
       parentFolderId: ROOT_FOLDER,
     }
+  }
+  if (openMode === OPEN_MODE.VISUAL_SEARCH) {
+    return {
+      ...base,
+      ...sourceDefaults,
+      title: base?.title || "Google Lens",
+      iconUrl: base?.iconUrl || VISUAL_SEARCH_DEFAULT_ICON_URL,
+      openMode: OPEN_MODE.VISUAL_SEARCH as const,
+      parentFolderId: ROOT_FOLDER,
+      visualSearchOption: {
+        provider: "googleLens" as const,
+        openMode: OPEN_MODE.SIDE_PANEL as (typeof SEARCH_OPEN_MODE)[number],
+      },
+    } as CommandSchemaType
   }
   if (openMode === OPEN_MODE.AI_PROMPT) {
     return {
@@ -728,7 +746,7 @@ const CommandEditDialogInner = ({
                               />
                             </FormControl>
                           </div>
-                          {isSearchOpenMode(openMode) && (
+                    {isSearchOpenMode(openMode) && (
                             <SearchUrlAssistButton
                               onClick={() => {
                                 setAssistDialogOpen(true)
@@ -890,6 +908,10 @@ const CommandEditDialogInner = ({
                   <HoverCardSection form={form} />
                 )}
 
+                {openMode === OPEN_MODE.VISUAL_SEARCH && (
+                  <VisualSearchSection form={form} />
+                )}
+
                 {openMode === OPEN_MODE.COPY && (
                   <>
                     <SelectField
@@ -980,6 +1002,13 @@ const CommandEditDialogInner = ({
                               ? t("iconUrl_desc_aiPrompt")
                               : ""
                       }
+                    />
+
+                    <SwitchField
+                      control={form.control}
+                      name="showInContextMenu"
+                      formLabel={t("showInContextMenu")}
+                      tooltip={t("showInContextMenu_desc")}
                     />
 
                     {isSearchOpenMode(openMode) && (

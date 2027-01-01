@@ -1,5 +1,6 @@
 import { z } from "zod"
 import { HOVER_CARD_PROVIDER_IDS } from "@/services/hoverCard/providerIds"
+import { VISUAL_SEARCH_PROVIDER_IDS } from "@/services/visualSearch/providerIds"
 import {
   ALIGN,
   SIDE,
@@ -66,6 +67,7 @@ const commandSourceSchema = {
   sourceType: z.nativeEnum(COMMAND_SOURCE_TYPE).optional(),
   sourceId: z.string().optional(),
   excludeFromGlobalIconColor: z.boolean().optional(),
+  showInContextMenu: z.boolean().optional(),
   // Hub content tracking; kept as-is so edits in the dialog do not drop them.
   contentUpdatedAt: z.string().optional(),
   contentHash: z.string().optional(),
@@ -226,6 +228,36 @@ const hoverCardSchema = z.object({
   // Size of the content in Picture-in-Picture, saved when the user resizes
   // the PiP window.
   pictureInPictureOption: windowSizeSchema.optional(),
+})
+
+export const VISUAL_SEARCH_DEFAULT_ICON_URL =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3Cpath d='m16 16-1.9-1.9'/%3E%3C/svg%3E"
+
+// VISUAL_SEARCH commands are not shared on the Hub (NEW_HUB_SHAREABLE_OPEN_MODES),
+// matching HOVER_CARD, so the Hub never imports them.
+const visualSearchSchema = z.object({
+  openMode: z.enum([OPEN_MODE.VISUAL_SEARCH]),
+  id: z.string(),
+  parentFolderId: z.string().optional(),
+  ...commandSourceSchema,
+  title: commandTitleSchema.default("Google Lens"),
+  iconUrl: z
+    .string()
+    .url({ message: t("Option_zod_url") })
+    .max(1000, { message: t("Option_zod_string_max", ["1000"]) })
+    .default(VISUAL_SEARCH_DEFAULT_ICON_URL),
+  visualSearchOption: z
+    .object({
+      provider: z.enum(VISUAL_SEARCH_PROVIDER_IDS),
+      openMode: z.enum([
+        OPEN_MODE.POPUP,
+        OPEN_MODE.TAB,
+        OPEN_MODE.BACKGROUND_TAB,
+        OPEN_MODE.WINDOW,
+        OPEN_MODE.SIDE_PANEL,
+      ]),
+    })
+    .default({ provider: "googleLens", openMode: OPEN_MODE.SIDE_PANEL }),
 })
 
 const PageActionStartSchema = z.object({
@@ -437,6 +469,7 @@ export const commandSchema = z.discriminatedUnion("openMode", [
   copySchema,
   textStyleSchema,
   hoverCardSchema,
+  visualSearchSchema,
 ])
 
 export type CommandSchemaType = z.infer<typeof commandSchema>

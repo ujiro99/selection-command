@@ -31,7 +31,8 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
     useCommandExecutor()
   const onlyIcon = props.onlyIcon
   const { iconUrl, title, preserveOriginalColor } = props.command
-  const { isPreview, inOnboarding } = usePopupContext()
+  const { isPreview, inOnboarding, captureId, onCommandExecuted } =
+    usePopupContext()
   const { selectionText, target } = useSelectContext()
   // Searching URLs in a large selection is costly, so the result is kept
   // while the command and the selection are unchanged.
@@ -113,8 +114,10 @@ export function MenuItem(props: MenuItemProps): React.ReactNode {
       selectionText,
       target,
       useSecondary,
+      captureId,
       trigger: "menu",
     })
+    onCommandExecuted?.()
 
     e.stopPropagation()
   }

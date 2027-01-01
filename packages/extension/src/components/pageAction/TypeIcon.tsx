@@ -6,6 +6,7 @@ import {
   Keyboard,
   Type,
   Mouse,
+  Paperclip,
   CircleHelp,
 } from "lucide-react"
 
@@ -33,6 +34,8 @@ export const TypeIcon = ({
       return <Type size={size} className={className} />
     case "scroll":
       return <Mouse size={size} className={className} />
+    case "filePaste":
+      return <Paperclip size={size} className={className} />
     default:
       return <CircleHelp size={size} className={className} />
   }
