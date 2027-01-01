@@ -4,7 +4,7 @@ import {
   SidePanelPendingAction,
 } from "@/services/ipc"
 import type { OpenSidePanelProps } from "@/services/chrome"
-import { Storage, SESSION_STORAGE_KEY } from "@/services/storage"
+import { enqueuePendingSidePanelAction } from "@/services/pageAction/serviceWorker-sidePanel"
 import { getWindowPosition } from "@/services/screen"
 import { isValidString } from "@/lib/utils"
 import { isPageActionCommand } from "@/lib/commandGuards"
@@ -80,10 +80,7 @@ export const PageAction = {
         userVariables: effectiveUserVariables,
       }
       try {
-        await Storage.set<SidePanelPendingAction>(
-          SESSION_STORAGE_KEY.PA_SIDE_PANEL_PENDING,
-          pending,
-        )
+        await enqueuePendingSidePanelAction(pending)
       } catch (e) {
         console.error("Failed to store pending side panel action:", e)
         return

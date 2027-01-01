@@ -33,6 +33,7 @@ vi.mock("@/services/aiPrompt", () => ({
 
 vi.mock("@/services/storage", () => ({
   Storage: {
+    get: vi.fn().mockResolvedValue(null),
     set: vi.fn().mockResolvedValue(undefined),
   },
   SESSION_STORAGE_KEY: {
